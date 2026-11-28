@@ -38,7 +38,7 @@ level.
 | [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | refined |
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
 | [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | done |
-| [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | refined |
+| [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | in-progress |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
