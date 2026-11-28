@@ -44,6 +44,8 @@ export const COMPONENTS = [
       '.claude/',
       'AGENTS.md',
       '.agents/',
+      // What service-images.test.mjs reads, besides .github/workflows/.
+      'charts/osaan-microservice/',
       // What check-compose-versions reads.
       'docker-compose.yaml',
       'setup-cluster.sh',
@@ -105,8 +107,10 @@ const NAMES = COMPONENTS.map((c) => c.name);
 
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
+  // Markdown and service Dockerfiles are checked by scripts wherever they are.
+  const checkedByScripts = (f) => /\.md$/i.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f);
   return COMPONENTS.filter((c) => changedFiles.some((f) =>
-    (c.name === 'scripts' && /\.md$/i.test(f)) || c.paths.some((p) => f === p || f.startsWith(p)),
+    (c.name === 'scripts' && checkedByScripts(f)) || c.paths.some((p) => f === p || f.startsWith(p)),
   )).map((c) => c.name);
 }
 

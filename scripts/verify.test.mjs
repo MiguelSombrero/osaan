@@ -53,6 +53,18 @@ test('a change to Compose or to a file that declares a k3d version selects the v
   assert.ok(scripts.steps.some((s) => s.args?.includes('scripts/check-compose-versions.mjs')));
 });
 
+test('a change to a service image definition or its chart selects the image check', () => {
+  for (const file of [
+    'microservices/Dockerfile',
+    'microservices/employee-service/Dockerfile',
+    'charts/osaan-microservice/values.yaml',
+    'charts/osaan-microservice/templates/deployment.yaml',
+  ]) {
+    assert.ok(selectComponents([file]).includes('scripts'), file);
+  }
+  assert.deepEqual(selectComponents(['microservices/Dockerfile']), ['scripts']);
+});
+
 test('a parent POM or wrapper change verifies every Maven module', () => {
   const modules = ['osaan-core', 'employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
   for (const file of [

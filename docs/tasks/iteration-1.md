@@ -29,7 +29,7 @@ level.
 |---|---|---|
 | [01](iteration-1/01-one-maven-build.md) | One Maven build for the microservices | done |
 | [02](iteration-1/02-spring-upgrade.md) | Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies | done |
-| [03](iteration-1/03-container-images.md) | Smaller, non-root service images | refined |
+| [03](iteration-1/03-container-images.md) | Smaller, non-root service images | done |
 | [04](iteration-1/04-employee-service-tests.md) | employee-service tests to the skill-catalog-service pattern | done |
 | [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | refined |
 | [06](iteration-1/06-service-configuration.md) | One way to configure each service | refined |
@@ -38,6 +38,7 @@ level.
 | [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | refined |
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
 | [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | refined |
+| [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.

@@ -44,7 +44,7 @@ jobs:
 
           SERVICES_JSON='[]'
           for SVC in "${ALL_SERVICES[@]}"; do
-            if grep -qE "^microservices/(${SVC}/|osaan-core/|pom[.]xml$|mvnw([.]cmd)?$|[.]mvn/)" <<< "$CHANGED_FILES"; then
+            if grep -qE "^microservices/(${SVC}/|osaan-core/|Dockerfile$|pom[.]xml$|mvnw([.]cmd)?$|[.]mvn/)" <<< "$CHANGED_FILES"; then
               SERVICES_JSON=$(jq -c --arg svc "$SVC" '. + [$svc]' <<< "$SERVICES_JSON")
             fi
           done
@@ -110,12 +110,16 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # Fixed timestamps give unchanged layers the same digest on every run, so
+      # a code change ships only the application layer.
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
+        env:
+          SOURCE_DATE_EPOCH: 0
         with:
           context: ./microservices/${{ matrix.service }}
-          file: ./microservices/${{ matrix.service }}/Dockerfile
-          push: true
+          file: ./microservices/Dockerfile
+          outputs: type=registry,rewrite-timestamp=true
           platforms: linux/amd64,linux/arm64
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/osaan-${{ matrix.service }}:latest

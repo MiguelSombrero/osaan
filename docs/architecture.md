@@ -130,6 +130,15 @@ dependencies and test plugins. Each service builds with the `osaan-core`
 sources from the same checkout, which removes the separate library
 publication and GitHub Packages credentials from the build.
 
+**One layered Dockerfile for the services.**
+[`microservices/Dockerfile`](../microservices/Dockerfile) takes the jar
+Maven has already built, splits it into Spring Boot's layers on a JRE and
+runs it as a non-root user. Fixed timestamps in CI keep the digest of an
+unchanged layer, so a code change ships only the application. Cloud Native
+Buildpacks and Jib were rejected in favour of a plain Dockerfile. There is
+no JVM AOT cache yet: its training run would need a database while the
+image builds.
+
 **k3d is the only full-stack runtime.** `docker-compose.yaml` runs only the
 shared infrastructure that IDE and `npm run dev` work needs, at the versions
 the k3d files declare, which `scripts/check-compose-versions.mjs` enforces.

@@ -62,11 +62,14 @@ modules without tests.
 
 ### Publish a multi-architecture image manually
 
-After logging in to Docker Hub, run the command from the service directory.
-For example, from `microservices/competence-matching-service`:
+All four services share [`Dockerfile`](Dockerfile), which splits an already
+built jar into layers on a JRE base and runs it as user 10001. After
+`make build-services` and logging in to Docker Hub, run the command from the
+service directory. For example, from
+`microservices/competence-matching-service`:
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t miguelsombrero/osaan-competence-matching-service:latest --push .
+docker buildx build --platform linux/amd64,linux/arm64 -f ../Dockerfile -t miguelsombrero/osaan-competence-matching-service:latest --push .
 ```
 
 If Buildx reports that the Docker driver does not support multi-platform

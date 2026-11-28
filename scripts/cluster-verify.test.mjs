@@ -19,6 +19,10 @@ const UIS = ['osaan-ui', 'osaan-admin-ui', 'osaan-admin-backend'];
 
 // --- choosing components -----------------------------------------------------
 
+test('a change to the shared service Dockerfile selects every service', () => {
+  assert.deepEqual(selectApps(['microservices/Dockerfile']).apps, SERVICES);
+});
+
 test('a change inside one service selects that service and the tests', () => {
   assert.deepEqual(selectApps(['microservices/employee-service/src/main/resources/application.yaml']), {
     apps: ['employee-service'],
@@ -341,7 +345,7 @@ test('a service image is built with the wrapper and its reactor dependencies', (
       ['-B', '--no-transfer-progress', '-q', '-pl', 'employee-service', '-am', 'clean', 'package', '-DskipTests'],
       { cwd: 'microservices' },
     ],
-    ['docker', ['build', '-t', 'osaan-local/employee-service:t', 'microservices/employee-service']],
+    ['docker', ['build', '-f', 'microservices/Dockerfile', '-t', 'osaan-local/employee-service:t', 'microservices/employee-service']],
   ]);
 });
 

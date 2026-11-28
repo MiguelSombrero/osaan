@@ -33,11 +33,12 @@ const MANAGED_BY = { 'app.kubernetes.io/managed-by': 'cluster-verify' };
 export const ROOT_APP = 'osaan-apps';
 export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e'];
 
+const SERVICE_DOCKERFILE = 'microservices/Dockerfile';
 const service = (name) => ({
   name,
   chart: 'osaan-microservice',
-  build: { dir: `microservices/${name}`, maven: true },
-  paths: [`microservices/${name}/`, ...MAVEN_SHARED_PATHS],
+  build: { dir: `microservices/${name}`, dockerfile: SERVICE_DOCKERFILE, maven: true },
+  paths: [`microservices/${name}/`, SERVICE_DOCKERFILE, ...MAVEN_SHARED_PATHS],
 });
 const ui = (name, dir) => ({ name, chart: 'osaan-ui', build: { dir }, paths: [`${dir}/`] });
 
@@ -213,7 +214,8 @@ export function buildCommands(app, image) {
       { cwd: 'microservices' },
     ]);
   }
-  commands.push(['docker', ['build', '-t', image, app.build.dir]]);
+  const file = app.build.dockerfile ? ['-f', app.build.dockerfile] : [];
+  commands.push(['docker', ['build', ...file, '-t', image, app.build.dir]]);
   return commands;
 }
 
