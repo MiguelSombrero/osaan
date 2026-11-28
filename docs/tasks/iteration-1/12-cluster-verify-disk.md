@@ -1,6 +1,6 @@
 # Task 12: cluster-verify does not fill Docker's disk
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -42,13 +42,13 @@ database was evicted mid-run and `make cluster-verify` failed. See
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that a run removes older
+- [x] `make verify COMPONENTS=scripts` tests that a run removes older
       verification tags, preserves the current run's tags and unrelated
       tags, and protects tags used by another active run.
-- [ ] `make verify COMPONENTS=scripts` tests each disk check with simulated
+- [x] `make verify COMPONENTS=scripts` tests each disk check with simulated
       readings. At 20% free the check passes. Below 20% the run exits
       nonzero before the next step and reports available space, the required
       minimum, and recovery instructions.
-- [ ] Run `make cluster-verify COMPONENTS=employee-service` twice on the
+- [x] Run `make cluster-verify COMPONENTS=employee-service` twice on the
       implementation branch. Both runs pass, and `docker images` shows only
       the second run's tags among the verification images.

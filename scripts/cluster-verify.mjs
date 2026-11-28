@@ -14,6 +14,7 @@
 //   node scripts/cluster-verify.mjs --list               print the selection and stop
 //   node scripts/cluster-verify.mjs --reset              return every app to what dev declares
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -25,6 +26,7 @@ import { changedFiles, MAVEN_SHARED_PATHS } from './verify.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLUSTER = 'osaan-dev';
 const CONTEXT = `k3d-${CLUSTER}`;
+const MIN_DOCKER_FREE_PERCENT = 20;
 const NAMESPACE = 'osaan-dev';
 // Where Testkube puts a workflow's git content; the workflows' workingDir is under it.
 const REPO_MOUNT = '/data/repo';
@@ -114,12 +116,19 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     if (interrupted()) throw new Interrupted();
     return value;
   };
+  const checkDisk = (stage) => step(`check Docker disk ${stage}`, () => ops.checkDisk(stage));
   let paused = false;
   try {
     const images = {};
-    for (const app of apps) images[app] = await step(`build ${app}`, () => ops.build(app));
     if (apps.length > 0) {
+      await step('remove old verification tags', ops.pruneImages);
+      await checkDisk('before building');
+      for (const app of apps) images[app] = await step(`build ${app}`, () => ops.build(app));
+      // The previous run stayed available until the replacement images built.
+      await step('remove superseded verification tags', ops.pruneImages);
+      await checkDisk('before importing');
       await step('import images into k3d', () => ops.importImages(apps.map((a) => images[a])));
+      await checkDisk('before pausing ArgoCD auto-sync');
       await step(`pause auto-sync of ${ROOT_APP}`, async () => undo.push(await ops.disableAutoSync(ROOT_APP)));
       paused = true;
       for (const app of apps) {
@@ -243,6 +252,73 @@ function sh(cmd, args, { input, capture = false, env, cwd = '.' } = {}) {
   return result.stdout;
 }
 
+function processIsRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    if (err.code === 'ESRCH') return false;
+    if (err.code === 'EPERM') return true;
+    throw err;
+  }
+}
+
+export function imageStorageOps({ runId, command = sh }) {
+  const docker = (...args) => command('docker', args, { capture: true });
+  const listTags = () => docker('image', 'ls', '--format', '{{.Repository}}:{{.Tag}}', 'osaan-local/*').trim().split('\n');
+  return {
+    pruneImages() {
+      const tags = listTags().flatMap((image) => {
+        const [repository, id] = image.split(':');
+        if (!repository.startsWith('osaan-local/') || !NAMES.includes(repository.slice('osaan-local/'.length))) return [];
+        // New tags record the controller PID, which is shared across worktrees
+        // on the host. Recognize the old timestamp-only tags for cleanup too.
+        const run = id?.match(/^cluster-verify-(\d{17})-([1-9]\d{0,8})-[0-9a-f]{8}$/);
+        const timestamp = run?.[1] ?? id?.match(/^\d{14}$/)?.[0].padEnd(17, '0');
+        return timestamp ? [{ image, id, timestamp, pid: run ? Number(run[2]) : null }] : [];
+      });
+      tags.sort((a, b) => b.timestamp.localeCompare(a.timestamp) || b.id.localeCompare(a.id));
+      const latest = tags[0]?.id;
+      // Older worktrees have timestamp-only tags with no recorded owner.
+      // Defer their cleanup while another verification process is visible.
+      const legacyRunMayBeActive = tags.some(({ id, pid }) => id !== latest && pid === null) &&
+        command('ps', ['-ww', '-A', '-o', 'pid=', '-o', 'args='], { capture: true }).split('\n').some((line) => {
+          const owner = line.match(/^\s*(\d+)\s+(?:\S*\/)?node(?:js)?\s+/);
+          return owner && Number(owner[1]) !== process.pid && /[\s/]cluster-verify\.mjs(?:\s|$)/.test(line);
+        });
+      for (const { image, id, pid } of tags) {
+        if (id === runId || id === latest) continue;
+        if (pid === null ? legacyRunMayBeActive : processIsRunning(pid)) continue;
+        try {
+          docker('image', 'rm', '--no-prune', image);
+        } catch (err) {
+          // A concurrent run may have already removed this tag.
+          if (listTags().includes(image)) throw err;
+        }
+      }
+    },
+
+    checkDisk(stage) {
+      const node = `${CONTEXT}-server-0`;
+      const output = docker('exec', node, 'df', '-kP', '/var/lib/kubelet');
+      const [, blocks, , available] = output.trim().split('\n').at(-1).trim().split(/\s+/);
+      const total = Number(blocks);
+      const free = Number(available);
+      if (!Number.isSafeInteger(total) || total <= 0 || !Number.isSafeInteger(free) || free > total) {
+        throw new Error(`could not read Docker disk space ${stage} from ${node}`);
+      }
+      const percent = (Math.max(0, free) * 100) / total;
+      if (percent < MIN_DOCKER_FREE_PERCENT) {
+        const shown = (Math.floor(percent * 100) / 100).toFixed(2);
+        throw new Error(
+          `Docker disk ${stage}: ${shown}% free, ${MIN_DOCKER_FREE_PERCENT}% required. ` +
+          'Free up space by removing unused Docker images or containers, or increase Docker’s disk limit, then retry make cluster-verify.',
+        );
+      }
+    },
+  };
+}
+
 const kubectl = (args, options) => sh('kubectl', ['--context', CONTEXT, ...args], options);
 const getJson = (kind, name, namespace = 'argocd') =>
   JSON.parse(kubectl(['-n', namespace, 'get', kind, name, '-o', 'json'], { capture: true }));
@@ -308,6 +384,7 @@ function clusterOps({ runId }) {
   const appOf = (name) => APPS.find((a) => a.name === name);
 
   return {
+    ...imageStorageOps({ runId }),
     async build(name) {
       const image = `osaan-local/${name}:${runId}`;
       for (const [cmd, args, options] of buildCommands(appOf(name), image)) sh(cmd, args, options);
@@ -508,7 +585,8 @@ async function main(argv) {
   process.on('SIGTERM', onSignal);
 
   console.log(`cluster-verify: apps [${selection.apps.join(', ')}], tests ${selection.tests ? 'yes' : 'no'}`);
-  const runId = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+  const timestamp = new Date().toISOString().replace(/\D/g, '');
+  const runId = `cluster-verify-${timestamp}-${process.pid}-${randomBytes(4).toString('hex')}`;
   const ops = clusterOps({ runId });
   const result = await runClusterVerify(selection, ops, {
     log: (msg) => console.log(`\n=== cluster-verify: ${msg}`),

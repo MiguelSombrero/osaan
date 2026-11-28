@@ -110,6 +110,8 @@ checks the affected components. `make verify COMPONENTS=scripts` runs the
 repository script, documentation and Helm chart checks.
 
 Run `make cluster-verify` to test changed application images against k3d.
+It removes superseded verification image tags from the host and checks for
+at least 20% free Docker disk space before building, importing, and deploying.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
 ## Test data
