@@ -1,0 +1,65 @@
+package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.repository;
+
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
+import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
+import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.mapper.DomainEntityCompetenceMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+@RequiredArgsConstructor
+class CompetenceRepositoryAdapter implements CompetenceRepository {
+
+    private final CompetenceJdbcRepository repository;
+    private final DomainEntityCompetenceMapper mapper;
+
+    @Override
+    public List<Competence> saveAll(List<Competence> competences) {
+        List<CompetenceEntity> entities = competences.stream().map(mapper::toEntity).toList();
+        return toDomain(repository.saveAll(entities));
+    }
+
+    @Override
+    public Competence save(Competence competence) {
+        return mapper.toDomain(repository.save(mapper.toEntity(competence)));
+    }
+
+    @Override
+    public void delete(Competence competence) {
+        repository.delete(mapper.toEntity(competence));
+    }
+
+    @Override
+    public Optional<Competence> findById(UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Competence> findByEmployeeId(UUID employeeId) {
+        return toDomain(repository.findByEmployeeId(employeeId));
+    }
+
+    @Override
+    public Optional<Competence> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId) {
+        return repository.findByEmployeeIdAndSkillId(employeeId, skillId).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Competence> findBySkillId(UUID skillId) {
+        return toDomain(repository.findBySkillId(skillId));
+    }
+
+    @Override
+    public List<Competence> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating) {
+        return toDomain(repository.findBySkillIdAndRatingGreaterThanEqual(skillId, rating));
+    }
+
+    private List<Competence> toDomain(List<CompetenceEntity> entities) {
+        return entities.stream().map(mapper::toDomain).toList();
+    }
+}

@@ -1,0 +1,93 @@
+package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
+
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(value = "/v1/competences")
+@SecurityRequirement(name = "bearer")
+@Tag(name = "Competences", description = "REST API for operations on competences")
+@ApiResponses(value = {
+        @ApiResponse(responseCode = "400", description = "Bad Request"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "403", description = "Forbidden"),
+        @ApiResponse(responseCode = "404", description = "Not Found"),
+        @ApiResponse(responseCode = "500", description = "Internal Server Error")
+})
+@RequiredArgsConstructor
+class CompetenceController {
+
+    private final ManageCompetencesPort service;
+    private final ApiDomainCompetenceMapper mapper;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "201", description = "Created")
+    @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
+    public List<CompetenceDto> createCompetences(
+            AuthenticatedUser user,
+            @RequestBody List<CompetenceDto> competences) {
+        List<Competence> toSave = competences.stream().map(mapper::toDomain).toList();
+        return service.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
+    }
+
+    @GetMapping
+    @ApiResponse(responseCode = "200", description = "OK")
+    @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
+    public CompetenceProfile getProfile(AuthenticatedUser user) {
+        return service.getProfile(user);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "204", description = "No Content")
+    @Operation(summary = "Delete Competence", description = "Deletes a competence from the authenticated user's profile")
+    public void deleteCompetence(AuthenticatedUser user, @PathVariable UUID id) {
+        service.deleteCompetence(user, id);
+    }
+
+    @PatchMapping("/{id}")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @Operation(summary = "Update Competence Rating", description = "Updates the rating of a competence in the authenticated user's profile")
+    public CompetenceDto updateCompetenceRating(
+            AuthenticatedUser user,
+            @PathVariable UUID id,
+            @RequestBody UpdateRatingRequest request) {
+        return mapper.toDto(service.updateCompetenceRating(user, id, request.rating()));
+    }
+
+    private record UpdateRatingRequest(int rating) {}
+
+    @GetMapping("/search")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @Operation(summary = "Search Competences", description = "Searches for employees having competences by skill and rating")
+    public List<EmployeeSearchResult> search(
+            @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "java",
+                    description = "Skill name to search for (case-insensitive, partial match)."))
+            @RequestParam(required = false) String skillName,
+            @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "number", example = "3",
+                    description = "Minimum rating to filter competences (inclusive)."))
+            @RequestParam(required = false) Integer rating) {
+        return service.searchBySkillAndRating(skillName, Optional.ofNullable(rating));
+    }
+}

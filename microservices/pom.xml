@@ -32,6 +32,15 @@
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -45,6 +54,13 @@
                 <groupId>com.github.miguelsombrero.osaan</groupId>
                 <artifactId>osaan-core</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.miguelsombrero.osaan</groupId>
+                <artifactId>osaan-core</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
             </dependency>
             <dependency>
                 <groupId>net.ttddyy.observation</groupId>
