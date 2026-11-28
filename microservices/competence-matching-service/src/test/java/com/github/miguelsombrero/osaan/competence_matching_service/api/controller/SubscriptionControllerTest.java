@@ -1,6 +1,5 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.miguelsombrero.osaan.competence_matching_service.api.dto.SubscriptionDto;
 import com.github.miguelsombrero.osaan.competence_matching_service.api.mapper.ApiDomainSubscriptionMapper;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
@@ -23,6 +22,7 @@ import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.List;
@@ -61,7 +61,7 @@ class SubscriptionControllerTest {
     private ApiDomainSubscriptionMapper mapper;
 
     private MockMvc mockMvc;
-    private ObjectMapper objectMapper;
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setUp() {
@@ -70,8 +70,6 @@ class SubscriptionControllerTest {
                 .setCustomArgumentResolvers(new JwtArgumentResolver(TEST_JWT))
                 .setControllerAdvice(new LocalExceptionHandler())
                 .build();
-        objectMapper = new ObjectMapper();
-        objectMapper.findAndRegisterModules();
     }
 
     @Test

@@ -1,8 +1,9 @@
 # Task 02: Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-2
+- **PR:** [#11](https://github.com/MiguelSombrero/osaan/pull/11)
 
 ## Why
 
@@ -45,11 +46,11 @@ and Testcontainers starts `postgres:latest` while k3d runs PostgreSQL 17.
 
 ## Acceptance criteria
 
-- [ ] `./mvnw help:evaluate -Dexpression=project.parent.version` in a
-      service prints `4.2.0`, and the effective POM imports Spring Cloud
-      `2026.0.0`
-- [ ] `make verify` passes, running every test that passed before the
+- [x] `./mvnw -N help:evaluate -Dexpression=project.parent.version` in
+      `microservices/`, the services' shared parent, prints `4.2.0`, and the
+      effective POM imports Spring Cloud `2026.0.0`
+- [x] `make verify` passes, running every test that passed before the
       upgrade
-- [ ] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+- [x] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
       passes
-- [ ] No Testcontainers configuration uses an image tagged `latest`
+- [x] No Testcontainers configuration uses an image tagged `latest`

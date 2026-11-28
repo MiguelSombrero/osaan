@@ -1,6 +1,5 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
@@ -17,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
@@ -43,7 +43,7 @@ class AdminSkillControllerTest {
     private ApiDomainSkillMapper apiMapper;
 
     private MockMvc mockMvc;
-    private ObjectMapper objectMapper;
+    private final JsonMapper objectMapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setUp() {
@@ -51,7 +51,6 @@ class AdminSkillControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ResourceNotFoundExceptionHandler())
                 .build();
-        objectMapper = new ObjectMapper();
     }
 
     @Test

@@ -42,9 +42,6 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
-  cloud:
-    refresh:
-      enabled: false # Compatibility issues with Spring Boot 4.0.0-SNAPSHOT
   datasource:
     url: jdbc:postgresql://${POSTGRESQL_HOST}:5432/${POSTGRES_DB}
     username: ${POSTGRES_USER}
