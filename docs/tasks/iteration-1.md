@@ -29,7 +29,7 @@ level.
 |---|---|---|
 | [01](iteration-1/01-one-maven-build.md) | One Maven build for the microservices | done |
 | [02](iteration-1/02-spring-upgrade.md) | Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies | done |
-| [03](iteration-1/03-container-images.md) | Smaller, non-root service images | refined |
+| [03](iteration-1/03-container-images.md) | Smaller, non-root service images | in-progress |
 | [04](iteration-1/04-employee-service-tests.md) | employee-service tests to the skill-catalog-service pattern | refined |
 | [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | refined |
 | [06](iteration-1/06-service-configuration.md) | One way to configure each service | refined |

@@ -9,6 +9,12 @@ image:
 
 replicas: 1
 
+# The user the service image declares (microservices/Dockerfile).
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+
 ports:
   app: 8080
   management: 4004
