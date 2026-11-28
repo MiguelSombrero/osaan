@@ -1,6 +1,6 @@
 # Task 11: A slow start does not get a service killed
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 

@@ -102,12 +102,12 @@ sops --decrypt secrets.enc.yaml | kubectl apply -f -
 
 ### Verify
 
-Run `make verify` from the repository root with Node.js 24, Java 25 and
-Docker available. The Maven Wrapper supplies Maven. The gate runs the
-local checks used in PR CI, including
-link validation for tracked, hand-maintained Markdown. `make verify-changed`
+Run `make verify` from the repository root with Node.js 24, Java 25,
+Docker and Helm available. The Maven Wrapper supplies Maven. The gate runs
+the local checks used in PR CI, including link validation for tracked,
+hand-maintained Markdown. `make verify-changed`
 checks the affected components. `make verify COMPONENTS=scripts` runs the
-repository script and documentation checks.
+repository script, documentation and Helm chart checks.
 
 Run `make cluster-verify` to test changed application images against k3d.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.

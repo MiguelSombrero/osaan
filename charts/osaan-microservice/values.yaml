@@ -28,6 +28,11 @@ resources:
     cpu: "500m"
 
 probes:
+  startup:
+    # Startup gates readiness and liveness for up to 24 x 5 seconds.
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 24
   readiness:
     path: /actuator/health/readiness
     port: 4004

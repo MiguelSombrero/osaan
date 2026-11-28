@@ -37,7 +37,7 @@ level.
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | refined |
 | [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | refined |
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
-| [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | refined |
+| [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | in-progress |
 | [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
