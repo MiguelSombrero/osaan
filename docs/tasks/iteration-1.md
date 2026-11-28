@@ -28,7 +28,7 @@ level.
 | ID | Task | Status |
 |---|---|---|
 | [01](iteration-1/01-one-maven-build.md) | One Maven build for the microservices | done |
-| [02](iteration-1/02-spring-upgrade.md) | Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies | in-progress |
+| [02](iteration-1/02-spring-upgrade.md) | Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies | done |
 | [03](iteration-1/03-container-images.md) | Smaller, non-root service images | refined |
 | [04](iteration-1/04-employee-service-tests.md) | employee-service tests to the skill-catalog-service pattern | refined |
 | [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | refined |
@@ -36,6 +36,8 @@ level.
 | [07](iteration-1/07-openapi-export.md) | Services export their OpenAPI spec | refined |
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | refined |
 | [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | needs-refinement |
+| [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | needs-refinement |
+| [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.

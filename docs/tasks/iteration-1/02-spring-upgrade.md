@@ -1,6 +1,6 @@
 # Task 02: Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-2
 
@@ -50,6 +50,6 @@ and Testcontainers starts `postgres:latest` while k3d runs PostgreSQL 17.
       effective POM imports Spring Cloud `2026.0.0`
 - [x] `make verify` passes, running every test that passed before the
       upgrade
-- [ ] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+- [x] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
       passes
 - [x] No Testcontainers configuration uses an image tagged `latest`
