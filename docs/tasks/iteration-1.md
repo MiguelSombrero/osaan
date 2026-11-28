@@ -43,3 +43,5 @@ The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
 02 comes next, so tests and images are written against the Spring versions
 they ship with. 08 is merged before 05, and 06 before 07.
+Run 11 early to stabilize cluster verification for the remaining tasks.
+09 follows 06.

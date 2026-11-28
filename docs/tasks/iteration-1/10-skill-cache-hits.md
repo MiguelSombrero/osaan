@@ -27,20 +27,24 @@ serializer.
 
 ## Constraints
 
-**None.**
+- Use a Redis value serializer typed to `Skill` that reads the existing
+  JSON format. Keep the existing cache keys and expiry.
+- This task can proceed independently of
+  [task 06](06-service-configuration.md). The integration test exercises
+  the production cache configuration with the Valkey image used by
+  Compose, which follows the k3d pin.
 
 ## Open questions
 
-- Should the cache keep a Redis serializer typed to `Skill`, or enable
-  type information in the generic one? The generic one deserializes
-  whatever class the cache entry names, unless it is limited.
-- Should this wait for [task 06](06-service-configuration.md), which
-  changes the services' profiles and configuration files?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A test stores a skill through the production cache configuration in
-      Redis or Valkey and reads a `Skill` back, in `make verify
-      COMPONENTS=skill-catalog-service`
-- [ ] After `make cluster-verify COMPONENTS=skill-catalog-service`, the
-      service has logged no `Evicting incompatible cache entry`
+- [ ] `make verify COMPONENTS=skill-catalog-service` runs a Valkey
+      integration test with the production cache configuration. A second
+      lookup by ID and a second lookup by name each return the skill with
+      one repository read per lookup pair. The test also reads an entry
+      written in the pre-fix JSON format.
+- [ ] `make cluster-verify COMPONENTS=skill-catalog-service` passes.
+      Repeated skill lookups against the branch's pod during verification
+      produce no `Evicting incompatible cache entry` warnings.
