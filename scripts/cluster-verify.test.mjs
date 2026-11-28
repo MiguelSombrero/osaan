@@ -1,8 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   APPS,
   buildCommands,
+  imageStorageOps,
   ROOT_APP,
   WORKFLOWS,
   parseArgs,
@@ -127,6 +133,8 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
     if (failOn === `${name} ${arg}` || failOn === name) throw new Error(`${name} failed`);
   };
   const ops = {
+    pruneImages: async () => call('prune-images'),
+    checkDisk: async () => call('check-disk'),
     build: async (app) => (call('build', app), `osaan-local/${app}:test`),
     importImages: async (images) => call('import', images.join(',')),
     disableAutoSync: async (name) => {
@@ -159,9 +167,14 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
   const result = await runClusterVerify({ apps: ['employee-service', 'osaan-ui'], tests: true }, ops, quiet);
   assert.equal(result.ok, true);
   assert.deepEqual(calls, [
+    'prune-images',
+    'check-disk',
     'build employee-service',
     'build osaan-ui',
+    'prune-images',
+    'check-disk',
     'import osaan-local/employee-service:test,osaan-local/osaan-ui:test',
+    'check-disk',
     `disable-auto-sync ${ROOT_APP}`,
     'ignore-sync-policy employee-service',
     'disable-auto-sync employee-service',
@@ -186,6 +199,123 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
   ]);
 });
 
+test('a run prunes old host tags and keeps its tags, active runs and unrelated images', async () => {
+  const staleLegacy = 'osaan-local/employee-service:20261128010000';
+  const stale = 'osaan-local/employee-service:cluster-verify-20261128020000000-999999999-deadbeef';
+  const active = `osaan-local/skill-catalog-service:cluster-verify-20261128030000000-${process.pid}-deadbeef`;
+  const previous = [
+    'osaan-local/employee-service:20261128040000',
+    'osaan-local/osaan-ui:20261128040000',
+  ];
+  const unrelated = [
+    'osaan-local/employee-service:debug',
+    'osaan-local/other:20261128010000',
+    'other/employee-service:20261128010000',
+  ];
+  const runId = 'cluster-verify-20261128050000000-999999999-deadbeef';
+  const current = `osaan-local/employee-service:${runId}`;
+  const newer = 'osaan-local/osaan-ui:cluster-verify-20261128060000000-999999999-deadbeef';
+  const tags = new Set([staleLegacy, stale, active, ...previous, ...unrelated]);
+  const { ops } = fakeOps();
+  const readings = [];
+  const command = (cmd, args) => {
+    if (cmd === 'ps') return `  ${process.pid} node scripts/cluster-verify.mjs --only employee-service\n`;
+    assert.equal(cmd, 'docker');
+    if (args[0] === 'exec') {
+      assert.deepEqual(args.slice(1), ['k3d-osaan-dev-server-0', 'df', '-kP', '/var/lib/kubelet']);
+      readings.push([...tags]);
+      return 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/vda1 100000 79999 20000 80% /var/lib/kubelet\n';
+    }
+    if (args[1] === 'ls') return [...tags].reverse().join('\n');
+    assert.deepEqual(args.slice(0, -1), ['image', 'rm', '--no-prune']);
+    assert.ok(tags.delete(args.at(-1)));
+  };
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, {
+    ...ops,
+    ...imageStorageOps({ runId, command }),
+    build: () => {
+      tags.add(current);
+      tags.add(newer);
+      return current;
+    },
+  }, quiet);
+  assert.equal(result.ok, true, result.error?.message);
+  assert.deepEqual(readings, [
+    [active, ...previous, ...unrelated],
+    [active, ...unrelated, current, newer],
+    [active, ...unrelated, current, newer],
+  ]);
+});
+
+test('cleanup leaves legacy tags alone while verification is running in an older worktree', () => {
+  const { pruneImages } = imageStorageOps({
+    runId: 'cluster-verify-20261128050000000-999999999-deadbeef',
+    command(cmd, args) {
+      if (cmd === 'ps') return '  123 node /other/worktree/scripts/cluster-verify.mjs --only employee-service\n';
+      assert.deepEqual(args.slice(0, 2), ['image', 'ls']);
+      return 'osaan-local/employee-service:20261128010000\nosaan-local/osaan-ui:20261128020000\n';
+    },
+  });
+  pruneImages();
+});
+
+for (const [check, stage, expectedWork] of [
+  [1, 'before building', []],
+  [2, 'before importing', ['build']],
+  [3, 'before pausing ArgoCD auto-sync', ['build', 'import']],
+]) {
+  test(`the CLI fails at ${stage} when Docker falls below 20% free`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'cluster-verify-test-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const work = join(dir, 'work');
+    writeFileSync(work, '');
+    writeFileSync(join(dir, 'docker'), `#!/bin/sh
+case "$1 $2" in
+  "image ls") exit 0 ;;
+  "exec k3d-osaan-dev-server-0")
+    check=$(cat "$CHECKS" 2>/dev/null || echo 0)
+    check=$((check + 1))
+    echo "$check" > "$CHECKS"
+    available=200000
+    if [ "$check" -eq "${check}" ]; then available=199999; fi
+    echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+    echo "/dev/vda1 1000000 800000 $available 80% /var/lib/kubelet"
+    ;;
+  build*) echo build >> "$WORK" ;;
+  *) exit 3 ;;
+esac
+`, { mode: 0o755 });
+    writeFileSync(join(dir, 'k3d'), '#!/bin/sh\necho import >> "$WORK"\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'kubectl'), `#!/bin/sh
+case "$3" in
+  config) exit 0 ;;
+  -n)
+    if [ "$5" = get ]; then
+      echo '{"spec":{"syncPolicy":{"automated":{}}}}'
+    else
+      echo pause >> "$WORK"
+      exit 3
+    fi
+    ;;
+  *) exit 3 ;;
+esac
+`, { mode: 0o755 });
+    const result = spawnSync(process.execPath, [
+      fileURLToPath(new URL('./cluster-verify.mjs', import.meta.url)), '--only', 'osaan-ui',
+    ], {
+      encoding: 'utf8',
+      timeout: 10_000,
+      env: { ...process.env, PATH: [dir, process.env.PATH].join(delimiter), CHECKS: join(dir, 'checks'), WORK: work },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stderr.includes(stage), result.stderr);
+    assert.match(result.stderr, /19\.99% free.*20% required/);
+    assert.match(result.stderr, /free up space.*retry/i);
+    assert.equal(readFileSync(join(dir, 'checks'), 'utf8').trim(), String(check));
+    assert.deepEqual(readFileSync(work, 'utf8').trim().split('\n').filter(Boolean), expectedWork);
+  });
+}
+
 test('the workflows run in the declared order: smoke first', () => {
   assert.deepEqual(WORKFLOWS, ['cluster-smoke', 'osaan-ui-e2e']);
 });
@@ -209,7 +339,7 @@ test('a failed build stops before the cluster is touched', async () => {
   const result = await runClusterVerify({ apps: ['employee-service', 'osaan-ui'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.match(result.error.message, /build failed/);
-  assert.deepEqual(calls, ['build employee-service', 'build osaan-ui']);
+  assert.deepEqual(calls, ['prune-images', 'check-disk', 'build employee-service', 'build osaan-ui']);
 });
 
 for (const failOn of ['deploy', 'rollout', 'create-workflow', 'disable-auto-sync employee-service']) {
