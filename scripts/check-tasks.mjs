@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks docs/tasks/ against docs/tasks/template.md.
+// Checks docs/tasks/ against docs/tasks/TASK_TEMPLATE.md.
 // Usage: node scripts/check-tasks.mjs [tasks-dir]
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';

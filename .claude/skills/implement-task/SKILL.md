@@ -65,6 +65,8 @@ this orders them.
     and why and names the task. Push and open a PR to `dev` titled like the
     task, with: what changed, each acceptance criterion and what its check
     showed, and anything skipped with the reason. Never merge.
+   Write the body from [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
+   `gh pr create --body` does not apply it.
 12. **Review comments are a dialogue.** Weigh each one. If you agree, change
     the code and reply with what changed. If you disagree, reply with the
     concern and an alternative, and change nothing until it is settled.

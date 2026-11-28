@@ -92,7 +92,7 @@ deliberately small:
 | `refine-iteration` skill | Refine an iteration, or a single task, in one conversation |
 | `implement-task` skill | Take one `refined` task to a PR, worktree setup and teardown included |
 | `upgrade-component` skill | Upgrade one component, one major version at a time |
-| `scripts/check-tasks.mjs` | Check task files against [the template](template.md), with its own tests |
+| `scripts/check-tasks.mjs` | Check task files against [the template](TASK_TEMPLATE.md), with its own tests |
 | `make verify` + `pre-push` hook | The local gate, the same checks CI runs |
 | `.claude/session-checkpoint.md` | Gitignored progress note, read first when resuming interrupted work |
 

@@ -6,7 +6,7 @@ description: Numbered procedure for refining an Osaan iteration (or a single tas
 # Refine an iteration
 
 The rules are in [docs/tasks/README.md](../../../docs/tasks/README.md#how-we-work)
-and [the template](../../../docs/tasks/template.md); this orders them. The
+and [the template](../../../docs/tasks/TASK_TEMPLATE.md); this orders them. The
 unit is one iteration: its tasks share vocabulary and one `Done when`, so
 their questions are asked together. For a single task, run the same steps
 on that task alone.
