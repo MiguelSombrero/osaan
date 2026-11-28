@@ -1,6 +1,6 @@
 # Task 08: competence-profile-service to the hexagonal layout
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-4
 
@@ -44,10 +44,10 @@ again.
 
 ## Acceptance criteria
 
-- [ ] The ArchUnit test fails on today's competence-profile-service and
+- [x] The ArchUnit test fails on today's competence-profile-service and
       passes after the move, in `make verify
       COMPONENTS=competence-profile-service`
-- [ ] The same ArchUnit test runs and passes in `make verify` for the other
+- [x] The same ArchUnit test runs and passes in `make verify` for the other
       three services
-- [ ] Every test that passed before the move still passes, and
+- [x] Every test that passed before the move still passes, and
       `make cluster-verify COMPONENTS=competence-profile-service` passes
