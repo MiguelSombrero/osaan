@@ -121,6 +121,12 @@
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>com.github.miguelsombrero.osaan</groupId>
+            <artifactId>osaan-core</artifactId>
+            <type>test-jar</type>
+        </dependency>
     </dependencies>
 
     <build>
