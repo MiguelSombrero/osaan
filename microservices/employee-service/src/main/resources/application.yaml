@@ -28,9 +28,6 @@ app:
 spring:
   application:
     name: employee-service
-  cloud:
-    refresh:
-      enabled: false # Compatibility issues with Spring Boot 4.0.0-SNAPSHOT
   security:
     oauth2:
       resourceserver:

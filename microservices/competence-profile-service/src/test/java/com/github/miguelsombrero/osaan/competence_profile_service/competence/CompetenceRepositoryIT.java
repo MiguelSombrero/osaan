@@ -1,15 +1,12 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.competence;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -20,16 +17,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(properties = {
         "app.auth.disabled=true",
         "employee.service.url=http://localhost:0",
-        "skill.service.url=http://localhost:0",
-        "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration"
+        "skill.service.url=http://localhost:0"
 })
 @EnableTestBinder
-@Testcontainers
+@Import(TestcontainersConfiguration.class)
 class CompetenceRepositoryIT {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(DockerImageName.parse("postgres:latest"));
 
     @Autowired
     private CompetenceRepository repository;
