@@ -1,6 +1,6 @@
 # Task 11: A slow start does not get a service killed
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -27,17 +27,25 @@ Pods running the images from `dev` were killed the same way. See
 
 ## Constraints
 
-**None.**
+- Keep this task in iteration 1 and run it early so the remaining backend
+  tasks can rely on cluster verification.
+- The shared chart gives all four services a two-minute startup allowance
+  using the Actuator liveness endpoint. Keep the existing liveness probe
+  period, timeout and failure threshold once startup succeeds.
+- Keep the 500m CPU limit.
 
 ## Open questions
 
-- How long may a start take before the pod is restarted?
-- Is the 500m CPU limit part of this task, or left as it is?
-- Does this belong here or in [iteration 4](../iteration-4.md) task 1,
-  which restructures the charts?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A test in `scripts/*.test.mjs` (`make verify`) fails if the
-      microservice chart renders a deployment without a startup probe
-- [ ] `make cluster-verify` passes for all four services
+- [ ] `make verify COMPONENTS=scripts` renders the shared chart for all
+      four services and checks the startup probe's endpoint, management
+      port and two-minute budget, and the steady-state liveness settings.
+      A change to the shared chart selects this check in PR verification.
+- [ ] In k3d, a branch service started with a temporary delay beyond the
+      old liveness budget becomes Ready within the new allowance without
+      restarting. Restore the normal start command after the check.
+- [ ] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+      passes.
