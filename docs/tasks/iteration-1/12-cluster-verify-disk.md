@@ -18,23 +18,37 @@ database was evicted mid-run and `make cluster-verify` failed. See
 
 ## Scope
 
-- A `make cluster-verify` run does not leave the images of earlier runs on
-  the host.
-- A run that is likely to fill the disk says so before it deploys anything.
+- Reclaim Docker disk space occupied by images from earlier verification runs.
+- Stop a run when Docker lacks enough free space to build, import, or deploy
+  the verification images.
 
 ## Constraints
 
-**None.**
+- Remove older `osaan-local/*` tags created by `cluster-verify` from the host
+  before checking space for a new build. Keep the latest run's tags and
+  protect images used by an active run. The kubelet manages images imported
+  into k3d.
+- Keep using the shared Docker build cache without pruning it or changing
+  its limits.
+- Require at least 20% free on the Docker filesystem used by k3d. Check
+  before building, before importing into k3d, and before pausing ArgoCD
+  auto-sync for deployment. Below that minimum, exit nonzero and report
+  the measured free space, the required minimum, and how to free space and
+  retry.
 
 ## Open questions
 
-- May a run delete the `osaan-local/*` images of earlier runs, and should it
-  also limit the build cache, which other projects on the machine share?
-- How much free disk should a run require?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A test in `scripts/*.test.mjs` (`make verify`) fails if a run does not
-      remove the images of earlier runs
-- [ ] After two `make cluster-verify` runs in a row, `docker images` lists
-      `osaan-local/*` images of the latest run only
+- [ ] `make verify COMPONENTS=scripts` tests that a run removes older
+      verification tags, preserves the current run's tags and unrelated
+      tags, and protects tags used by another active run.
+- [ ] `make verify COMPONENTS=scripts` tests each disk check with simulated
+      readings. At 20% free the check passes. Below 20% the run exits
+      nonzero before the next step and reports available space, the required
+      minimum, and recovery instructions.
+- [ ] Run `make cluster-verify COMPONENTS=employee-service` twice on the
+      implementation branch. Both runs pass, and `docker images` shows only
+      the second run's tags among the verification images.
