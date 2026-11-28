@@ -1,8 +1,9 @@
 # Task 03: Smaller, non-root service images
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-3
+- **PR:** [#15](https://github.com/MiguelSombrero/osaan/pull/15)
 
 ## Why
 
@@ -42,10 +43,10 @@ images; `make cluster-verify` builds the same Dockerfile locally.
 
 ## Acceptance criteria
 
-- [ ] `docker image inspect` of a freshly built employee-service image
+- [x] `docker image inspect` of a freshly built employee-service image
       shows a size under 551 MB and a non-root `User`
-- [ ] `docker run --rm --entrypoint id <image>` does not print `uid=0`
-- [ ] A test in `scripts/*.test.mjs` (`make verify`) fails if a service
+- [x] `docker run --rm --entrypoint id <image>` does not print `uid=0`
+- [x] A test in `scripts/*.test.mjs` (`make verify`) fails if a service
       image definition uses a JDK base or no non-root user
-- [ ] `make cluster-verify` passes for all four services with the new
+- [x] `make cluster-verify` passes for all four services with the new
       images, and pods start with `runAsNonRoot: true`
