@@ -1,6 +1,6 @@
 # Task 11: A slow start does not get a service killed
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -40,12 +40,12 @@ Pods running the images from `dev` were killed the same way. See
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` renders the shared chart for all
+- [x] `make verify COMPONENTS=scripts` renders the shared chart for all
       four services and checks the startup probe's endpoint, management
       port and two-minute budget, and the steady-state liveness settings.
       A change to the shared chart selects this check in PR verification.
-- [ ] In k3d, a branch service started with a temporary delay beyond the
+- [x] In k3d, a branch service started with a temporary delay beyond the
       old liveness budget becomes Ready within the new allowance without
       restarting. Restore the normal start command after the check.
-- [ ] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+- [x] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
       passes.
