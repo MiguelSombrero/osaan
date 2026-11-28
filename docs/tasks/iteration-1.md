@@ -35,9 +35,9 @@ level.
 | [06](iteration-1/06-service-configuration.md) | One way to configure each service | refined |
 | [07](iteration-1/07-openapi-export.md) | Services export their OpenAPI spec | refined |
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | refined |
-| [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | needs-refinement |
-| [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | needs-refinement |
-| [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | needs-refinement |
+| [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | refined |
+| [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
+| [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | refined |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.

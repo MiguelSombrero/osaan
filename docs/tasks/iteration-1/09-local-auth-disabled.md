@@ -1,6 +1,6 @@
 # Task 09: A local run works, signed in or not
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
