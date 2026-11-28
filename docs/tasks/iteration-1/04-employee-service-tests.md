@@ -1,6 +1,6 @@
 # Task 04: employee-service tests to the skill-catalog-service pattern
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-4
 
@@ -48,10 +48,10 @@ JPA; the others use Spring Data JDBC.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=employee-service` runs a test class for each
+- [x] `make verify COMPONENTS=employee-service` runs a test class for each
       layer listed in Scope, and they pass
-- [ ] Every endpoint in `EmployeeController` has a passing test for its
+- [x] Every endpoint in `EmployeeController` has a passing test for its
       happy path and each error status it can return
-- [ ] Removing the `hasRole("USER")` rule makes a test fail
-- [ ] `POST /v1/employees` with a blank name or an invalid email returns
+- [x] Removing the `hasRole("USER")` rule makes a test fail
+- [x] `POST /v1/employees` with a blank name or an invalid email returns
       400 in a controller test (today it is stored)
