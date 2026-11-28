@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.employee_service.api.controller;
 
+import com.github.miguelsombrero.osaan.employee_service.api.dto.CreateEmployeeRequest;
 import com.github.miguelsombrero.osaan.employee_service.api.dto.EmployeeDto;
 import com.github.miguelsombrero.osaan.employee_service.api.mapper.ApiDomainEmployeeMapper;
 import com.github.miguelsombrero.osaan.employee_service.application.port.ManageEmployeesPort;
@@ -7,9 +8,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
@@ -38,11 +43,17 @@ class EmployeeController {
             @ApiResponse(responseCode = "500", description = "Internal Server Error")
     })
     @PostMapping
-    public ResponseEntity<EmployeeDto> createEmployee(@RequestBody EmployeeDto employeeDto) {
+    public ResponseEntity<EmployeeDto> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
         EmployeeDto savedEmployee = apiMapper.domainToApi(
-                manageEmployeesPort.saveEmployee(apiMapper.apiToDomain(employeeDto))
+                manageEmployeesPort.saveEmployee(apiMapper.apiToDomain(request))
         );
-        URI location = URI.create("/v1/employees/" + savedEmployee.getId());
+        if (!StringUtils.hasText(savedEmployee.getKeycloakId())) {
+            return ResponseEntity.status(HttpStatus.CREATED).body(savedEmployee);
+        }
+        URI location = UriComponentsBuilder.fromPath("/v1/employees/{keycloakId}")
+                .encode()
+                .buildAndExpand(savedEmployee.getKeycloakId())
+                .toUri();
         return ResponseEntity.created(location).body(savedEmployee);
     }
 
@@ -66,7 +77,6 @@ class EmployeeController {
             description = "Get employee by Keycloak ID")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "OK"),
-            @ApiResponse(responseCode = "400", description = "Bad Request"),
             @ApiResponse(responseCode = "404", description = "Not Found"),
             @ApiResponse(responseCode = "500", description = "Internal Server Error")
     })
