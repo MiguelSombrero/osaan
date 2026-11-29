@@ -23,9 +23,10 @@ level, and the k3d cluster has room for two tasks in progress at once.
   when it no longer matches the code, and the admin UI generates its client
   from it.
 - **DW-7:** Synced and idle, the k3d cluster's containers use at most
-  7.5 GiB in `docker stats` (10.3 GiB on 2026-11-29), and a
+  10 GiB in `docker stats` (10.3 GiB on 2026-11-29), and a
   `make cluster-verify` of every app passes while `make verify` runs
-  alongside, with no container OOM-killed.
+  alongside, with no container OOM-killed. The limit was 7.5 GiB until the
+  PO revised it after the iteration measured 9.2–9.4 GiB.
 
 ## Tasks
 
@@ -58,6 +59,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [25](iteration-1/25-app-metrics-not-scraped.md) | Prometheus scrapes the apps' own metrics | done |
 | [26](iteration-1/26-deleted-skill-profile.md) | A deleted skill does not take the whole profile with it | done |
 | [27](iteration-1/27-stale-cluster-images.md) | k3d runs the images dev publishes | done |
+| [28](iteration-1/28-scanned-test-containers.md) | A test starts only the containers it asks for | refined |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
