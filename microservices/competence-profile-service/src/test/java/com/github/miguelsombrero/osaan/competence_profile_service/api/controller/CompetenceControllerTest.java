@@ -1,88 +1,251 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitWebConfig(CompetenceMvcTestConfiguration.class)
 class CompetenceControllerTest {
 
+    private static final String COMPETENCES = "/v1/competences";
+    private static final UUID EMPLOYEE_ID = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID SKILL_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
+    private static final UUID COMPETENCE_ID = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
+
+    private static final AuthenticatedUser USER =
+            new AuthenticatedUser("john-subject", "John", "Doe", "john@example.com");
 
     private static final EmployeeSearchResult SEARCH_RESULT = new EmployeeSearchResult(
-            UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001"),
-            "John", "Doe", "john@example.com",
+            EMPLOYEE_ID, "John", "Doe", "john@example.com",
             List.of(new EmployeeSearchResult.MatchedSkill(SKILL_ID, "Java", 3))
     );
 
-    @Mock
+    private static final String VALID_COMPETENCES = """
+            [{"skillId":"bbbbbbbb-0000-0000-0000-000000000001","rating":3}]
+            """;
+
+    @MockitoBean
     private ManageCompetencesPort service;
 
-    @Mock
-    private ApiDomainCompetenceMapper mapper;
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     private MockMvc mockMvc;
 
     @BeforeEach
-    void setUp() {
-        CompetenceController controller = new CompetenceController(service, mapper);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    void setUp(@Autowired WebApplicationContext context) {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(jwt()
+                        .jwt(token -> token.subject(USER.keycloakId())
+                                .claim("given_name", USER.firstName())
+                                .claim("family_name", USER.lastName())
+                                .claim("email", USER.email()))
+                        .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .build();
+    }
+
+    @Test
+    void createCompetences_returns201WithSavedCompetences() throws Exception {
+        Competence requested = new Competence(null, null, SKILL_ID, 3);
+        Competence saved = new Competence(COMPETENCE_ID, EMPLOYEE_ID, SKILL_ID, 3);
+        when(service.saveCompetences(USER, List.of(requested))).thenReturn(List.of(saved));
+
+        mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].id").value(COMPETENCE_ID.toString()))
+                .andExpect(jsonPath("$[0].employeeId").value(EMPLOYEE_ID.toString()))
+                .andExpect(jsonPath("$[0].skillId").value(SKILL_ID.toString()))
+                .andExpect(jsonPath("$[0].rating").value(3));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            [{"skillId":"bbbbbbbb-0000-0000-0000-000000000001","rating":0}]
+            """,
+            """
+            [{"skillId":"bbbbbbbb-0000-0000-0000-000000000001","rating":6}]
+            """,
+            """
+            [{"skillId":"bbbbbbbb-0000-0000-0000-000000000001"}]
+            """,
+            """
+            [{"rating":3}]
+            """,
+            """
+            [{"skillId":"not-a-uuid","rating":3}]
+            """,
+            "[null]",
+            "{}",
+            "["
+    })
+    void createCompetences_invalidBody_returns400BeforeCallingService(String body) throws Exception {
+        mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void createCompetences_unknownSkill_returns404() throws Exception {
+        when(service.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND, "Not Found", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
+
+        mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getProfile_returnsOwnProfile() throws Exception {
+        Employee employee = new Employee(EMPLOYEE_ID, "John", "Doe", "john@example.com", USER.keycloakId());
+        when(service.getProfile(USER)).thenReturn(new CompetenceProfile(
+                employee, List.of(new CompetenceDetail(COMPETENCE_ID, "Java", 4))));
+
+        mockMvc.perform(get(COMPETENCES))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.employee.id").value(EMPLOYEE_ID.toString()))
+                .andExpect(jsonPath("$.competences[0].id").value(COMPETENCE_ID.toString()))
+                .andExpect(jsonPath("$.competences[0].skillName").value("Java"))
+                .andExpect(jsonPath("$.competences[0].rating").value(4));
+    }
+
+    @Test
+    void deleteCompetence_ownCompetence_returns204() throws Exception {
+        mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
+                .andExpect(status().isNoContent());
+
+        verify(service).deleteCompetence(USER, COMPETENCE_ID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {403, 404})
+    void deleteCompetence_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.valueOf(statusCode)))
+                .when(service).deleteCompetence(USER, COMPETENCE_ID);
+
+        mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
+                .andExpect(status().is(statusCode));
+    }
+
+    @Test
+    void deleteCompetence_invalidId_returns400() throws Exception {
+        mockMvc.perform(delete(COMPETENCES + "/not-a-uuid"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void updateCompetenceRating_returnsUpdatedCompetence() throws Exception {
+        when(service.updateCompetenceRating(USER, COMPETENCE_ID, 5))
+                .thenReturn(new Competence(COMPETENCE_ID, EMPLOYEE_ID, SKILL_ID, 5));
+
+        mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(COMPETENCE_ID.toString()))
+                .andExpect(jsonPath("$.rating").value(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"rating\":0}", "{\"rating\":6}", "{}", "{"})
+    void updateCompetenceRating_invalidBody_returns400BeforeCallingService(String body) throws Exception {
+        mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {403, 404})
+    void updateCompetenceRating_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
+        when(service.updateCompetenceRating(any(), any(), anyInt()))
+                .thenThrow(new ResponseStatusException(HttpStatus.valueOf(statusCode)));
+
+        mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
+                .andExpect(status().is(statusCode));
     }
 
     @Test
     void search_withSkillNameAndRating_returns200WithMatchedSkillAndRating() throws Exception {
         when(service.searchBySkillAndRating("Java", Optional.of(3))).thenReturn(List.of(SEARCH_RESULT));
 
-        mockMvc.perform(get("/v1/competences/search")
-                        .param("skillName", "Java")
-                        .param("rating", "3"))
+        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].firstName").value("John"))
                 .andExpect(jsonPath("$[0].lastName").value("Doe"))
                 .andExpect(jsonPath("$[0].email").value("john@example.com"))
                 .andExpect(jsonPath("$[0].matchedSkills[0].skillName").value("Java"))
                 .andExpect(jsonPath("$[0].matchedSkills[0].rating").value(3));
-
-        verify(service).searchBySkillAndRating(eq("Java"), eq(Optional.of(3)));
     }
 
     @Test
     void search_withSkillNameOnly_delegatesEmptyRatingToService() throws Exception {
         when(service.searchBySkillAndRating("Python", Optional.empty())).thenReturn(List.of(SEARCH_RESULT));
 
-        mockMvc.perform(get("/v1/competences/search").param("skillName", "Python"))
+        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Python"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].firstName").value("John"))
-                .andExpect(jsonPath("$[0].matchedSkills[0].skillName").value("Java"))
-                .andExpect(jsonPath("$[0].matchedSkills[0].rating").value(3));
-
-        verify(service).searchBySkillAndRating(eq("Python"), eq(Optional.empty()));
+                .andExpect(jsonPath("$[0].matchedSkills[0].skillName").value("Java"));
     }
 
     @Test
     void search_withNoParams_returns200WithEmptyList() throws Exception {
         when(service.searchBySkillAndRating(null, Optional.empty())).thenReturn(List.of());
 
-        mockMvc.perform(get("/v1/competences/search"))
+        mockMvc.perform(get(COMPETENCES + "/search"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void search_nonNumericRating_returns400() throws Exception {
+        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "high"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
     }
 }

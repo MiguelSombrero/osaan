@@ -86,4 +86,44 @@ class CompetenceRepositoryIT {
         assertThat(result.get().getRating()).isEqualTo(5);
         assertThat(repository.findByEmployeeId(employeeId)).hasSize(1);
     }
+
+    @Test
+    void findByEmployeeId_returnsOnlyThatEmployeesCompetences() {
+        UUID employeeId = UUID.randomUUID();
+        Competence java = repository.save(new Competence(null, employeeId, UUID.randomUUID(), 3));
+        Competence docker = repository.save(new Competence(null, employeeId, UUID.randomUUID(), 5));
+        repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 5));
+
+        assertThat(repository.findByEmployeeId(employeeId)).containsExactlyInAnyOrder(java, docker);
+    }
+
+    @Test
+    void findBySkillId_returnsEveryRatingOfThatSkillOnly() {
+        UUID skillId = UUID.randomUUID();
+        Competence low = repository.save(new Competence(null, UUID.randomUUID(), skillId, 1));
+        Competence high = repository.save(new Competence(null, UUID.randomUUID(), skillId, 5));
+        repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 5));
+
+        assertThat(repository.findBySkillId(skillId)).containsExactlyInAnyOrder(low, high);
+    }
+
+    @Test
+    void findBySkillIdAndRatingGreaterThanEqual_includesTheRatingItself() {
+        UUID skillId = UUID.randomUUID();
+        repository.save(new Competence(null, UUID.randomUUID(), skillId, 2));
+        Competence exact = repository.save(new Competence(null, UUID.randomUUID(), skillId, 3));
+        Competence above = repository.save(new Competence(null, UUID.randomUUID(), skillId, 4));
+
+        assertThat(repository.findBySkillIdAndRatingGreaterThanEqual(skillId, 3))
+                .containsExactlyInAnyOrder(exact, above);
+    }
+
+    @Test
+    void delete_removesTheCompetence() {
+        Competence saved = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
+
+        repository.delete(saved);
+
+        assertThat(repository.findById(saved.getId())).isEmpty();
+    }
 }

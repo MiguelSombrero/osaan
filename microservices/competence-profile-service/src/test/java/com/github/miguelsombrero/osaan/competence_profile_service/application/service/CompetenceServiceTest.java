@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
@@ -9,6 +11,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,8 +27,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -171,5 +175,150 @@ class CompetenceServiceTest {
         List<Competence> secondCallEntities = allCalls.get(1);
         assertThat(secondCallEntities).hasSize(1);
         assertThat(secondCallEntities.get(0).getId()).isEqualTo(existingId);
+    }
+
+    @Test
+    void saveCompetences_createsEmployee_whenUserHasNoneYet() {
+        when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+        when(integration.createEmployee(user)).thenReturn(employee);
+        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.saveAll(anyList()))
+                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3)));
+
+        service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
+
+        verify(integration).createEmployee(user);
+        verify(repository).saveAll(List.of(new Competence(null, EMPLOYEE_ID, SKILL_ID, 3)));
+    }
+
+    @Test
+    void getProfile_returnsCompetencesWithSkillNames() {
+        UUID competenceId = UUID.randomUUID();
+        when(repository.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(List.of(new Competence(competenceId, EMPLOYEE_ID, SKILL_ID, 4)));
+
+        CompetenceProfile profile = service.getProfile(user);
+
+        assertThat(profile.employee()).isEqualTo(employee);
+        assertThat(profile.competences()).containsExactly(new CompetenceDetail(competenceId, "Python", 4));
+    }
+
+    @Test
+    void getProfile_returnsEmptyProfile_whenUserHasNoEmployee() {
+        when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+
+        CompetenceProfile profile = service.getProfile(user);
+
+        assertThat(profile.employee()).isNull();
+        assertThat(profile.competences()).isEmpty();
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void deleteCompetence_deletesOwnCompetence() {
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+
+        service.deleteCompetence(user, own.getId());
+
+        verify(repository).delete(own);
+    }
+
+    @Test
+    void deleteCompetence_refusesAnotherEmployeesCompetence() {
+        Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
+        when(repository.findById(other.getId())).thenReturn(Optional.of(other));
+
+        assertStatus(() -> service.deleteCompetence(user, other.getId()), HttpStatus.FORBIDDEN);
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void deleteCompetence_reportsMissingCompetence() {
+        UUID missing = UUID.randomUUID();
+        when(repository.findById(missing)).thenReturn(Optional.empty());
+
+        assertStatus(() -> service.deleteCompetence(user, missing), HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void deleteCompetence_reportsNotFound_whenUserHasNoEmployee() {
+        when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+
+        assertStatus(() -> service.deleteCompetence(user, UUID.randomUUID()), HttpStatus.NOT_FOUND);
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateCompetenceRating_savesNewRatingOnOwnCompetence() {
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.save(own)).thenReturn(own);
+
+        Competence updated = service.updateCompetenceRating(user, own.getId(), 5);
+
+        assertThat(updated.getRating()).isEqualTo(5);
+        verify(repository).save(own);
+    }
+
+    @Test
+    void updateCompetenceRating_refusesAnotherEmployeesCompetence() {
+        Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
+        when(repository.findById(other.getId())).thenReturn(Optional.of(other));
+
+        assertStatus(() -> service.updateCompetenceRating(user, other.getId(), 5), HttpStatus.FORBIDDEN);
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void updateCompetenceRating_reportsMissingCompetence() {
+        UUID missing = UUID.randomUUID();
+        when(repository.findById(missing)).thenReturn(Optional.empty());
+
+        assertStatus(() -> service.updateCompetenceRating(user, missing, 5), HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void searchBySkillAndRating_returnsEmployeesAtOrAboveTheRating() {
+        when(integration.findSkillByName("python")).thenReturn(skill);
+        when(repository.findBySkillIdAndRatingGreaterThanEqual(SKILL_ID, 3))
+                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 4)));
+        when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
+
+        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.of(3));
+
+        assertThat(result).containsExactly(new EmployeeSearchResult(
+                EMPLOYEE_ID, "John", "Doe", "john@example.com",
+                List.of(new EmployeeSearchResult.MatchedSkill(SKILL_ID, "Python", 4))));
+    }
+
+    @Test
+    void searchBySkillAndRating_searchesEveryRating_whenNoneGiven() {
+        when(integration.findSkillByName("python")).thenReturn(skill);
+        when(repository.findBySkillId(SKILL_ID))
+                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 1)));
+        when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
+
+        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.empty());
+
+        assertThat(result).hasSize(1);
+        verify(repository, never()).findBySkillIdAndRatingGreaterThanEqual(any(), anyInt());
+    }
+
+    @Test
+    void searchBySkillAndRating_passesOnOtherErrorsFromTheSkillCatalog() {
+        when(integration.findSkillByName("python"))
+                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertStatus(() -> service.searchBySkillAndRating("python", Optional.empty()), HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    private static void assertStatus(ThrowingCallable call, HttpStatus status) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(status));
     }
 }
