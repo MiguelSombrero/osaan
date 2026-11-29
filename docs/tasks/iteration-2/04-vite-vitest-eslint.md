@@ -26,8 +26,10 @@ unused, and do not support ESLint 10 either.
 - jsdom, `@testing-library/jest-dom`, `globals` and the root
   `concurrently` move to their current majors in the same task, since they
   are part of the build and test toolchain.
-- The lint config works on ESLint 10 and keeps the zero-warning policy.
+- The frontend lints on ESLint 10 without `eslint-plugin-react`, with
+  `eslint-plugin-react-hooks` enabled, and keeps the zero-warning policy.
   Lint errors the new rules raise are fixed, not disabled.
+  `eslint-plugin-import` and `eslint-plugin-jsx-a11y` are removed.
 - `vite.config.ts` and `vitest.config.ts` are one file if Vitest 5 allows
   it, so the alias and plugins are not kept twice.
 
@@ -35,12 +37,14 @@ unused, and do not support ESLint 10 either.
 
 - TypeScript stays on 5.9 until [iteration 5](../iteration-5.md) task 2;
   `typescript-eslint` 8.74 supports TypeScript below 6.1.
+- `eslint-plugin-react` is dropped, not replaced: `eslint-plugin-react-hooks`
+  7 and `typescript-eslint` cover the rules that matter, with no new
+  dependency. Decided by the PO at refinement.
+- Runs after [task 06](06-admin-e2e.md).
 
 ## Open questions
 
-1. `eslint-plugin-react` does not support ESLint 10. Drop it and enable
-   `eslint-plugin-react-hooks`, replace it with `@eslint-react/eslint-plugin`
-   (a new devDependency), or keep the admin UI on ESLint 9 until it does?
+**None.**
 
 ## Acceptance criteria
 

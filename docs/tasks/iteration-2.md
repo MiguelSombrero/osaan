@@ -1,9 +1,9 @@
 # Iteration 2 — Admin UI
 
 Goal: the admin UI and its Express backend run on current React, MUI, Vite
-and backend libraries, the backend is tested with sign-in on, the API code
-is generated from the services' specs, and an e2e test proves the admin UI
-works in k3d.
+and backend libraries, as non-root images; the backend is tested with
+sign-in on, the API code is generated from the services' specs, and an
+e2e test proves the admin UI works in k3d.
 
 ## Done when
 
@@ -22,6 +22,8 @@ works in k3d.
 - **DW-5:** A signed-in skill request through the admin UI shows in Jaeger
   as one trace with spans from both `osaan-admin-backend` and
   `skill-catalog-service`.
+- **DW-6:** Both admin UI images run as a non-root user, and their pods
+  run with no privilege escalation and all capabilities dropped.
 
 ## Tasks
 
@@ -33,8 +35,12 @@ works in k3d.
 | [04](iteration-2/04-vite-vitest-eslint.md) | Vite 8, Vitest 5 and ESLint 10 in the admin UI | needs-refinement |
 | [05](iteration-2/05-orval.md) | The admin UI generates its API code with Orval | needs-refinement |
 | [06](iteration-2/06-admin-e2e.md) | Admin UI e2e in k3d | needs-refinement |
+| [07](iteration-2/07-admin-images-non-root.md) | Admin UI images run as non-root | needs-refinement |
 
 The iteration starts once [iteration 1](iteration-1.md) task 22 is merged.
-02 goes before 03, so MUI 9 is tested against React 19. 05 goes after 04,
-so the generated code is linted and tested by the toolchain it ships with.
-01 touches only the backend and may run beside the frontend tasks.
+06 goes first: the frontend tasks are verified against its e2e workflow.
+02 goes before 03, so MUI 9 is tested against React 19. 05 goes after 04
+and 01, so the generated code meets the toolchain and the 401 it ships
+with. 01 and 07 touch no frontend dependencies and may run beside 02–04;
+every task takes its turn on the shared k3d cluster for `make
+cluster-verify`.

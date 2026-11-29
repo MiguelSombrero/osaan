@@ -26,7 +26,10 @@ The registry has Orval 8.50 and MSW 3.0.8; the frontend has MSW 2.12.
   code replaces are removed; components and tests use the generated code.
   Query keys and cache invalidation after create and delete keep working.
 - ProblemDetail errors from the backend still reach the user as today's
-  alerts, with the same texts.
+  alerts, with the same texts, including the 401 that
+  [task 01](01-admin-backend.md) introduces.
+- axios leaves the frontend: the generated client and `useAuth` use
+  `fetch`.
 - `openapi-generator-cli`, `openapitools.json` and the generated
   `typescript-axios` clients are removed.
 - MSW 2 → 3 through `upgrade-component`, so the generated handlers target
@@ -38,15 +41,20 @@ The registry has Orval 8.50 and MSW 3.0.8; the frontend has MSW 2.12.
 - Orval was decided at iteration 0 refinement, with types, client, hooks
   and MSW mocks generated and committed.
 - osaan-ui moves to Orval in [iteration 3](../iteration-3.md) task 6.
+- The generated client uses `fetch`, Orval's default, not axios. Decided
+  by the PO at refinement.
+- The generated MSW handlers, with `@faker-js/faker` as a new
+  devDependency, replace the hand-written ones in both the tests and
+  `npm run dev:mock`. Each test sets the data it needs through the
+  generated handlers' overrides. `dev:mock` shows random skills and no
+  longer lists a skill created in it. Decided by the PO at refinement.
+- Runs after [task 04](04-vite-vitest-eslint.md) and
+  [task 01](01-admin-backend.md), so the generated code meets the
+  toolchain and the 401 it ships with.
 
 ## Open questions
 
-1. Is the generated client built on `fetch` (Orval's default, and the
-   frontend drops axios) or on axios as today?
-2. Orval's MSW handlers answer with random data from `@faker-js/faker`
-   (a new devDependency). Do they replace the hand-written handlers in
-   `npm run dev:mock` as well as in tests, where each test sets its own
-   data? `dev:mock` then no longer shows a created skill in the list.
+**None.**
 
 ## Acceptance criteria
 
@@ -57,7 +65,7 @@ The registry has Orval 8.50 and MSW 3.0.8; the frontend has MSW 2.12.
       admin UI is regenerated
 - [ ] `src/api/skillsApi.ts`, `src/api/adminSkillsApi.ts`,
       `src/skill/hooks/useSkills.ts` and `openapitools.json` are gone, and
-      `npm ls @openapitools/openapi-generator-cli` finds nothing
+      `npm ls @openapitools/openapi-generator-cli axios` finds nothing
 - [ ] Every test that passed before passes on the generated code, including
       the error-state tests of `SkillForm` and `SkillList`
 - [ ] The [task 06](06-admin-e2e.md) workflow passes in

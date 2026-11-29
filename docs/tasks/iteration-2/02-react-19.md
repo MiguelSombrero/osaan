@@ -18,6 +18,10 @@ longer publishes. `react-i18next` 18 needs `i18next` 27; the frontend has
 - React and React DOM 18 → 19 with their types, through `upgrade-component`:
   the React 19 upgrade guide read, its codemods run where they apply, and
   removed APIs and new warnings fixed.
+- React Router 7 → 8: `react-router-dom` is replaced by `react-router`,
+  through `upgrade-component`.
+- `i18next` 25 → 27, `react-i18next` 16 → 18 and `i18next-http-backend`
+  3 → 4, through `upgrade-component`, one major at a time.
 - Tests and the dev build run with no React deprecation warnings.
 - `zustand` and `i18next-browser-languagedetector` are removed: nothing
   imports them. The admin UI's `CLAUDE.md` and `docs/architecture.md` stop
@@ -25,19 +29,19 @@ longer publishes. `react-i18next` 18 needs `i18next` 27; the frontend has
 
 ## Constraints
 
-**None.**
+- React Router 8 and the i18next family move in this task, because they
+  need React 19 and its current bindings. Decided by the PO at refinement.
+- Runs after [task 06](06-admin-e2e.md), whose workflow verifies it.
 
 ## Open questions
 
-1. Do React Router 7 → 8 (`react-router-dom` → `react-router`) and the
-   i18next family (`i18next` 27, `react-i18next` 18,
-   `i18next-http-backend` 4) move in this task, since they need React 19,
-   or in a task of their own?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] `npm ls react react-dom` in `ui/osaan-admin-ui/frontend` shows 19.3
-      or later
+- [ ] `npm ls react react-dom react-router i18next react-i18next` in
+      `ui/osaan-admin-ui/frontend` shows React 19.3 or later, React Router
+      8, i18next 27 and react-i18next 18, and `react-router-dom` is gone
 - [ ] `make verify COMPONENTS=admin-frontend` passes, running every test
       that passed before the upgrade
 - [ ] `npm test -- --run` prints no React deprecation or `act` warning

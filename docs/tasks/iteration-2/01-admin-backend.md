@@ -48,6 +48,10 @@ headers only, while the services' Micrometer tracing defaults to W3C.
   `upgrade-component`, one major at a time, with the same tests passing
   before and after. `express` and the other dependencies move to their
   current minor.
+- Signed out, every `/api/*` route except `/api/login`, `/api/logout` and
+  `/api/user` answers 401 problem+json, and so does a request whose token
+  refresh fails. The SPA shows its existing "unauthorized" alert for it,
+  and `RequireRole` still sends a signed-out user to sign-in.
 - Tracing: one signed-in skill request shows in Jaeger as one trace with
   spans from both `osaan-admin-backend` and `skill-catalog-service`, and
   `/health` and `/metrics` requests make no spans.
@@ -63,19 +67,28 @@ headers only, while the services' Micrometer tracing defaults to W3C.
   refinement).
 - ESLint itself moves to 10 in [task 04](04-vite-vitest-eslint.md), for
   both the frontend and the backend.
+- **Signed out (binds tasks 01 and 05):** a signed-out or failed-refresh
+  `/api/*` call answers 401 problem+json with type
+  `https://problems.osaan.fi/unauthorized`, not a 302 to Keycloak. Decided
+  by the PO at refinement.
+- The Valkey session test starts a real Valkey with Testcontainers for Node
+  (`testcontainers`, a new devDependency), on the `valkey/valkey` image
+  and tag Compose and k3d run. Decided by the PO at refinement.
+- `NODE_TLS_REJECT_UNAUTHORIZED=0` in the k3d values stays; it is replaced
+  for both UIs in [iteration 4](../iteration-4.md) task 8 (decided by the
+  PO at refinement).
 
 ## Open questions
 
-1. Signed out, should `/api/*` answer 401 problem+json, so the SPA can
-   send the user to sign-in, instead of a 302 to Keycloak?
-2. Is the Valkey session test run against a real Valkey with Testcontainers
-   for Node (`testcontainers`, a new devDependency)?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=admin-backend` runs a test for each item in
       the Scope's test list, and they pass
 - [ ] Removing `authMiddleware` from the `/api` routes makes a test fail
+- [ ] A signed-out `GET /api/v1/skills` answers 401 problem+json in a test
+      (today it answers 302)
 - [ ] `npm ls` in `ui/osaan-admin-ui/backend` shows `@opentelemetry/sdk-node`
       0.301 or later, `express-openid-connect` 3, `redis` 6 and
       `connect-redis` 11

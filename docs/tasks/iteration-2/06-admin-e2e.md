@@ -22,21 +22,25 @@ and `make cluster-verify` runs it and `cluster-smoke` for any changed app.
 - A second test signs in as `liisa` (USER) and is refused the skills page.
 - A run removes skills left by an earlier failed run, so the shared dev
   database does not collect them.
-- The test runs in Testkube, triggered when an admin UI deployment's image
-  changes, and `make cluster-verify` runs it for the admin apps.
+- The tests run in their own TestWorkflow, `osaan-admin-ui-e2e`, in
+  Chromium, triggered when an admin UI deployment's image changes.
+  `make cluster-verify` runs it after `osaan-ui-e2e`, and disables and
+  restores its trigger as it does the others'.
 - The e2e README lists the new coverage.
 
 ## Constraints
 
-**None.**
+- Runs first in the iteration, so tasks 02–05 are verified against it.
+  Decided by the PO at refinement.
+- Its own TestWorkflow in Chromium only, not a project inside
+  `osaan-ui-e2e` and not all three browsers: an admin tool, at about a
+  third of the time and memory. Decided by the PO at refinement.
+- The admin e2e specs stay out of `osaan-ui-e2e`, which today runs every
+  spec under `e2e/tests/` except `smoke/`.
 
 ## Open questions
 
-1. Does this task run first, so tasks 02–05 are verified against it, as
-   iteration 3 does with its e2e task?
-2. Is it its own TestWorkflow (`osaan-admin-ui-e2e`, its own trigger, run by
-   `make cluster-verify` after `osaan-ui-e2e`) or a project inside
-   `osaan-ui-e2e`? And in Chromium only, or in all three browsers?
+**None.**
 
 ## Acceptance criteria
 
