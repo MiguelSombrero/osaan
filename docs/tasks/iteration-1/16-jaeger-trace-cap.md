@@ -1,15 +1,14 @@
 # Task 16: Jaeger keeps a bounded number of traces
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
 
 ## Why
 
-Jaeger runs all-in-one with in-memory storage and no limit on how many
-traces it keeps, while istiod samples 100% of requests. It used 360 Mi
-after a day and grows until the pod restarts.
+Jaeger runs all-in-one with a built-in in-memory limit of 100,000 traces,
+while istiod samples 100% of requests. It used 360 Mi after a day.
 
 ## Scope
 

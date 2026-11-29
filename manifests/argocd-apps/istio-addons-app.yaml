@@ -112,18 +112,13 @@ spec:
     helm:
       releaseName: jaeger
       values: |
-        provisionDataStore:
-          cassandra: false
-        allInOne:
-          enabled: true
-        storage:
-          type: none
-        agent:
-          enabled: false
-        collector:
-          enabled: false
-        query:
-          enabled: false
+        jaeger:
+          # Override the built-in all-in-one store and keep its Zipkin receiver.
+          args:
+            - --set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=10000
+          resources:
+            limits:
+              memory: 512Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
