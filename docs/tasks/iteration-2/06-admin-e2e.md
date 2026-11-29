@@ -1,6 +1,6 @@
 # Task 06: Admin UI e2e in k3d
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-4
 
@@ -44,10 +44,10 @@ and `make cluster-verify` runs it and `cluster-smoke` for any changed app.
 
 ## Acceptance criteria
 
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
       runs the admin e2e test and it passes
-- [ ] Breaking the admin backend's `TARGET_API` in the branch's chart
+- [x] Breaking the admin backend's `TARGET_API` in the branch's chart
       values makes the same run fail
-- [ ] After a run, no skill created by the test remains in the skill list
-- [ ] `node --test scripts/cluster-verify.test.mjs` covers the admin e2e
+- [x] After a run, no skill created by the test remains in the skill list
+- [x] `node --test scripts/cluster-verify.test.mjs` covers the admin e2e
       workflow being run for the admin apps
