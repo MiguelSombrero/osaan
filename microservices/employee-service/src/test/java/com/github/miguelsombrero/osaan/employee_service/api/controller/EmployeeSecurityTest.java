@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -83,6 +84,16 @@ class EmployeeSecurityTest {
         mockMvc.perform(post(EMPLOYEES)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(EMPLOYEES)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(EMPLOYEES + "/employee-subject")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(manageEmployeesPort);
+    }
+
+    @Test
+    void employeeEndpointsRejectAnInvalidToken() throws Exception {
+        when(jwtDecoder.decode("employee-token")).thenThrow(new BadJwtException("not valid"));
+
+        mockMvc.perform(get(EMPLOYEES + "/employee-subject").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(manageEmployeesPort);
     }

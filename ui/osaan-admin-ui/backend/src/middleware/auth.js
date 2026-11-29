@@ -31,14 +31,14 @@ export function setupAuth(app) {
     },
     session: {
       name: 'osaan.sid',
-      store,
+      ...(store && { store }),
       rolling: true,
       cookie,
     },
   };
 
   app.set('trust proxy', 1);
-  app.use(sessionMiddleware);
+  if (sessionMiddleware) app.use(sessionMiddleware);
   app.use(auth(config));
 
   console.log('[Auth] Keycloak enabled');

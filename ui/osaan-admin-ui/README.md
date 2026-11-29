@@ -37,7 +37,23 @@ npm run dev
 
 Vite serves [localhost:5173](http://localhost:5173) and calls Express at
 `http://localhost:3000`. Express calls the skill catalog at
-`http://localhost:8092`. The development setup defaults to sign-in disabled.
+`http://localhost:8092`. The development setup defaults to sign-in off.
+
+### Sign-in on
+
+Start `skill-catalog-service` with [sign-in on](../../microservices/README.md#sign-in-on),
+and the backend with the `osaan-admin-ui` client's `secret` from the
+[Compose realm](../../keycloak/realms/osaan-realm.json):
+
+```bash
+# From ui/osaan-admin-ui/backend
+KEYCLOAK_ENABLED=true KEYCLOAK_CLIENT_SECRET=<secret> npm run dev
+```
+
+Sign in as `anna` with the matching [test password](../../README.md#test-data).
+Signing in and out both return to the Vite frontend. Without Redis the backend
+keeps the session in an encrypted cookie; add `REDIS_ENABLED=true` to keep it
+in the Compose Valkey.
 
 ## Run in Kubernetes
 

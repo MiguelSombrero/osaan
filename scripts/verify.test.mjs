@@ -136,3 +136,7 @@ test('npm ci runs in CI, with no node_modules, or when the lockfile is newer tha
   assert.equal(needsNpmCi({ ci: false, installedAt: 100, lockfileAt: 200 }), true);
   assert.equal(needsNpmCi({ ci: false, installedAt: 200, lockfileAt: 100 }), false);
 });
+
+test('a change to the Compose realm verifies the components whose tests read it', () => {
+  assert.deepEqual(selectComponents(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
+});

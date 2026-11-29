@@ -18,10 +18,28 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The
 [environment template](.env.local.example) has the default service URLs
-and disables Keycloak and Redis for local development. Use the
-[k3d stack](../../README.md#kubernetes) for sign-in and user-specific flows.
-Open [osaan.local](https://osaan.local) and use one of the
-[seeded accounts](../../README.md#test-data).
+and turns Keycloak and Redis off.
+
+### Sign-in off (the default)
+
+The navigation links need a signed-in user, so open
+[My skills](http://localhost:3000/competences) and
+[Subscriptions](http://localhost:3000/subscriptions) directly. Both show the
+seeded user `mikko`.
+
+### Sign-in on
+
+Start the services with [sign-in on](../../microservices/README.md#sign-in-on),
+and set in `.env.local`:
+
+- `KEYCLOAK_ENABLED=true`
+- `KEYCLOAK_CLIENT_SECRET`: the `osaan-ui` client's `secret` in the
+  [Compose realm](../../keycloak/realms/osaan-realm.json)
+
+Sign in with one of the [seeded accounts](../../README.md#test-data).
+
+In k3d, open [osaan.local](https://osaan.local) after
+[cluster setup](../../README.md#kubernetes).
 
 ## Test and build
 

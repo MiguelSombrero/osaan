@@ -21,8 +21,10 @@ export const dynamic = 'force-dynamic';
 
 export default function CompetencesPage() {
   const { t } = useTranslation();
-  const { userId } = useAppSession();
-  const employeeId = userId ?? undefined;
+  const { userId, isLoading: sessionLoading } = useAppSession();
+  // With sign-in off there is no session. The services take the user from the
+  // token, or from the seeded local user, so the id here only keys the requests.
+  const employeeId = sessionLoading ? undefined : (userId ?? 'local');
 
   const { selected, toggle, setRating, clear, selectedCount, unratedCount } =
     useCompetenceSelection();
