@@ -1,6 +1,6 @@
 # Task 26: A deleted skill does not take the whole profile with it
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -26,20 +26,29 @@ reproduced.
 
 ## Constraints
 
-**None.**
+- **Delete, then clean up by event.** Deleting a skill stays allowed.
+  skill-catalog-service publishes a `SkillDeletedEvent` (in `osaan-core`,
+  beside `SkillCreatedEvent`), and competence-profile-service removes the
+  competences that refer to it. Decided by the PO at refinement.
+- **A read in between leaves the skill out.** Until the event is handled, a
+  profile read leaves out a competence whose skill the catalog answers
+  with 404. Any other catalog failure still fails the read. Decided by the
+  PO at refinement.
+- The profile API contract and osaan-ui do not change. Subscriptions in
+  competence-matching-service match by skill name and stay as they are.
 
 ## Open questions
 
-- Should deleting a skill that profiles use be refused, remove those
-  competences, or be allowed while the competences stay?
-- If competences of a deleted skill can remain, what should a profile show
-  for them: leave them out, or list them as deleted so the user can remove
-  them?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] After a skill on a profile is deleted, or its deletion is refused,
-      `GET /v1/competences` returns 200 with the user's other competences,
-      shown by a test run by
-      `make verify COMPONENTS=competence-profile-service`
-- [ ] The deleted skill is handled the way refinement decides
+- [ ] `make verify COMPONENTS=competence-profile-service` runs a test
+      showing that, when the catalog answers 404 for one competence's
+      skill, `GET /v1/competences` returns 200 with the user's other
+      competences
+- [ ] `make verify COMPONENTS=skill-catalog-service` runs a test showing
+      that deleting a skill publishes a `SkillDeletedEvent`
+- [ ] `make verify COMPONENTS=competence-profile-service` runs an
+      integration test showing that a `SkillDeletedEvent` received from a
+      real RabbitMQ removes every competence of that skill and no other

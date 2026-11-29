@@ -1,6 +1,6 @@
 # Task 27: k3d runs the images dev publishes
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -52,22 +52,33 @@ Inferred:
 
 ## Constraints
 
-**None.**
+- **In-cluster write-back.** Image Updater writes the digest it finds to
+  the Application itself (write-back method `argocd`), not to git. The
+  `dev` ruleset requires a pull request and has no bypass actors, so git
+  write-back to `dev` would be rejected even with credentials. Decided by
+  the PO at refinement.
+- The `charts/*/.argocd-source-*.yaml` pins are removed, and the
+  ApplicationSets leave the image parameters Image Updater sets alone, so
+  neither the stale pins nor the ApplicationSet controller undoes them.
+  How ArgoCD 3.3 and Image Updater v1.2.0 do this is read from their docs
+  for those versions.
+- `setup-cluster.sh` no longer asks for or creates GitHub credentials; the
+  Docker Hub ones stay. The root README, `CLAUDE.md` and
+  `docs/architecture.md` say how images reach the cluster.
+- [Iteration 4](../iteration-4.md) item 2 still decides the long-term
+  image versioning and whether Image Updater stays.
+- DW-7 is measured on the images this task makes the cluster run.
 
 ## Open questions
 
-- Should write-back be restored (credentials given at cluster setup), should
-  the new images reach the cluster another way, or should this wait for
-  [iteration 4](../iteration-4.md) item 2, which revisits image versioning
-  and the Image Updater?
-- Should `setup-cluster.sh` keep only warning when the credentials are
-  missing?
-- Which images must the cluster run when DW-7 is measured?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] After a change to a service is merged to `dev` and its image is
-      published, the synced cluster runs that image, shown by comparing the
-      pod's image digest with the published one
-- [ ] A test run by `make verify COMPONENTS=scripts` covers the behaviour
-      refinement decides on
+- [ ] With ArgoCD pointed at the branch, every app in `osaan-dev` runs the
+      digest that `miguelsombrero/osaan-<app>:latest` has on Docker Hub,
+      shown in the PR by comparing each pod's image digest with the
+      registry's, and it still does after an ApplicationSet sync
+- [ ] `make verify COMPONENTS=scripts` tests that no
+      `.argocd-source-*.yaml` pin is left in `charts/` and that both
+      ApplicationSets use the `argocd` write-back method
