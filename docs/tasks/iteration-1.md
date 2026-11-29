@@ -72,3 +72,37 @@ tasks; a backend task that touches different files may run beside them.
 13 goes first: it removes the largest spike. 20 follows 06, 21 follows
 14, and 22 goes last, using the sizes the others measured.
 27 goes before DW-7 is measured, so the measurement runs dev's images.
+
+## Closing notes
+
+The `Done when` criteria were run on `dev` on 2026-11-29, after task 22,
+and passed, DW-7 against its revised limit. Task 28 came out of those runs;
+it was verified with `make verify` and a `make cluster-verify` of the four
+services, without repeating DW-7.
+
+Two findings are covered by [iteration 4](iteration-4.md): the Testkube
+TestTriggers that never fire (item 9) and the verification images that
+pile up in the k3d node (item 2).
+
+The following were dropped:
+
+- `make delete-cluster` leaves volume folders under `~/.osaan/k3d-storage`.
+  The 145 old ones were moved to the Trash once, on the PO's word; clearing
+  them stays a manual step.
+- Under memory pressure a platform pod using more than it requests can be
+  evicted before a test pod ([task 22](iteration-1/22-honest-scheduling.md)).
+  Requests large enough to prevent it would break the task's 25% limit.
+- No memory pressure was induced to watch eviction happen: it would put the
+  shared cluster at risk to confirm standard kubelet behaviour.
+- The k3s add-ons keep k3s's own memory requests, because k3s reapplies
+  their manifests.
+- The Keycloak realm import Job still requests 1700 Mi
+  ([task 17](iteration-1/17-keycloak-dev-size.md)). It runs briefly and
+  fits the node.
+- TestTriggers start soon after an image update, when a recreated pod may
+  still be starting ([task 19](iteration-1/19-dev-rollouts.md)). Not
+  observed, and nothing waits on those runs.
+- A test database connection once failed with an SSL setup error
+  ([task 28](iteration-1/28-scanned-test-containers.md)). Seen once; it is
+  in [common failures](../common-failures.md).
+
