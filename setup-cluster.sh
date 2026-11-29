@@ -13,6 +13,8 @@ K3D_STORAGE_DIR="${HOME}/.osaan/k3d-storage"    # persistent; survives reboots
 ISTIO_VERSION="1.29.2"          # https://istio.io/latest/docs/releases/supported-releases/
 CERT_MANAGER_VERSION="v1.19.5"  # https://github.com/cert-manager/cert-manager/releases
 KEYCLOAK_VERSION="26.6.1"       # https://github.com/keycloak/keycloak-k8s-resources/tags
+PGO_VERSION="5.8.9"             # https://github.com/CrunchyData/postgres-operator/releases
+RABBITMQ_OPERATOR_VERSION="v2.23.3"     # https://github.com/rabbitmq/cluster-operator/releases
 ARGOCD_VERSION="v3.3.8"         # https://github.com/argoproj/argo-cd/releases
 ARGOCD_IMAGE_UPDATER_VERSION="v1.2.0"   # https://github.com/argoproj-labs/argocd-image-updater/releases
 EXTERNAL_SECRETS_CHART_VERSION="2.4.0"   # https://github.com/external-secrets/external-secrets/releases
@@ -35,7 +37,7 @@ fi
 # --- 2. Tarkista että kaikki tarvittavat työkalut on asennettu ---
 check_prereqs() {
   local missing=()
-  for cmd in kubectl helm operator-sdk sops keytool docker; do
+  for cmd in kubectl helm sops keytool docker; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
   done
   if [[ ${#missing[@]} -gt 0 ]]; then
@@ -94,23 +96,7 @@ wait_for_deployments() {
   kubectl -n "$namespace" wait --timeout=600s --for=condition=available deployment --all || true
 }
 
-# --- 6. Install Operator Lifecycle Manager (if not already installed) ---
-echo ""
-echo "==> Checking Operator Lifecycle Manager..."
-if ! operator-sdk olm status >/dev/null 2>&1; then
-    echo "Installing OLM..."
-    operator-sdk olm install --timeout 10m
-    # Wait for OLM to be ready
-    until operator-sdk olm status >/dev/null 2>&1; do
-        echo "Waiting for OLM to be ready..."
-        sleep 5
-    done
-    echo "✅ OLM installed successfully"
-else
-    echo "✅ OLM is already installed"
-fi
-
-# --- 7. Installing Namespaces ---
+# --- 6. Installing Namespaces ---
 echo ""
 echo "==> Installing Namespaces..."
 kubectl apply -f manifests/common/namespaces.yaml
@@ -164,20 +150,22 @@ kubectl -n keycloak apply -f "https://raw.githubusercontent.com/keycloak/keycloa
 wait_for_deployments "keycloak"
 
 # --- Installing Postgres Operator ---
+# Helm installs a chart's CRDs only once: a new PGO_VERSION on an existing
+# cluster needs them applied separately.
 echo ""
-echo "=== Installing CrunchyData Postgres Operator ..."
-kubectl apply -f https://operatorhub.io/install/postgresql.yaml
-echo "⏳ Waiting for PostgresCluster CRD to be registered..."
-until kubectl get crd postgresclusters.postgres-operator.crunchydata.com >/dev/null 2>&1; do
-  sleep 5
-done
-echo "✅ PostgresCluster CRD registered"
+echo "=== Installing CrunchyData Postgres Operator ${PGO_VERSION}..."
+helm upgrade --install pgo oci://registry.developers.crunchydata.com/crunchydata/pgo \
+  --version "${PGO_VERSION}" \
+  -n postgres-operator \
+  --create-namespace
+wait_for_deployments "postgres-operator"
 
 # --- Installing RabbitMQ Operator ---
+# Needs cert-manager: the manifest issues its webhook certificate with it.
 echo ""
-echo "=== Installing RabbitMQ Operator ..."
-kubectl apply -f https://operatorhub.io/install/rabbitmq-cluster-operator.yaml
-wait_for_deployments "operators"
+echo "=== Installing RabbitMQ Cluster Operator ${RABBITMQ_OPERATOR_VERSION}..."
+kubectl apply -f "https://github.com/rabbitmq/cluster-operator/releases/download/${RABBITMQ_OPERATOR_VERSION}/cluster-operator.yml"
+wait_for_deployments "rabbitmq-system"
 
 # --- Installing ArgoCD ---
 echo ""

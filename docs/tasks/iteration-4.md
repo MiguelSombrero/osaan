@@ -38,7 +38,7 @@ and the change follows from that comparison.
    ambient mode instead of sidecars once on 1.32: osaan-dev would need a
    waypoint to keep its L7 telemetry, tracing and DestinationRules. If
    ambient is chosen, remove iteration 1 task 18's `Sidecar` resource.
-6. **PostgreSQL operator.** CrunchyData via OLM, or CloudNativePG — decided
+6. **PostgreSQL operator.** CrunchyData PGO, or CloudNativePG — decided
    at refinement.
 7. **Keycloak 26.6 → 26.8**, realm import reviewed (operator
    realm import or keycloak-config-cli); Keycloak admin passwords changed (old TODO).
