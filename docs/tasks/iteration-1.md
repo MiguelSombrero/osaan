@@ -55,6 +55,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
 | [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
+| [25](iteration-1/25-app-metrics-not-scraped.md) | Prometheus scrapes the apps' own metrics | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
