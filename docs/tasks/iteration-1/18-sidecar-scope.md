@@ -1,16 +1,16 @@
 # Task 18: Istio sidecars hold only the config they use
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** [#38](https://github.com/MiguelSombrero/osaan/pull/38)
 
 ## Why
 
-The 13 sidecars in `osaan-dev` use about 820 Mi, about 63 Mi each. With no
-`Sidecar` resource, each proxy gets listeners and clusters for every
-service in the mesh, including ArgoCD, Testkube, OLM and the observability
-stack, none of which `osaan-dev` calls.
+The earlier baseline was about 820 Mi across 13 sidecars in `osaan-dev`,
+about 63 Mi each. Without a `Sidecar` resource, each proxy gets listeners
+and clusters for every service in the mesh, including unused services in
+ArgoCD, Testkube and the observability stack.
 
 ## Scope
 
@@ -31,9 +31,9 @@ stack, none of which `osaan-dev` calls.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the `Sidecar` resource
+- [x] `make verify COMPONENTS=scripts` tests that the `Sidecar` resource
       exists for `osaan-dev` and lists the namespaces its workloads call.
-- [ ] With ArgoCD pointed at the branch, `make cluster-verify` passes,
+- [x] With ArgoCD pointed at the branch, `make cluster-verify` passes,
       `istioctl proxy-config cluster` on a service pod no longer lists
       `argocd` or `testkube` hosts, and the sidecars' total memory is
       recorded in the PR before and after.
