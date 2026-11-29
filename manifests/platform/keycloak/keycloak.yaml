@@ -10,9 +10,9 @@ spec:
   additionalOptions:
     - name: cache
       value: local
-  # Sized from use, for the server and the realm import Job alike. The JVM
-  # needs about 400Mi besides the heap, so change the limit and the heap
-  # together.
+  # Sized from use. The JVM needs about 400Mi besides the heap, so change the
+  # limit and the heap together. The realm import Job gets the heap but not
+  # these resources: the operator takes its from the KeycloakRealmImport.
   resources:
     requests:
       memory: 640Mi
