@@ -68,3 +68,4 @@ Run 11 early to stabilize cluster verification for the remaining tasks.
 Tasks 13–23 free cluster memory and go before the remaining backend
 tasks. 13 goes first: it removes the largest spike. 20 follows 06, 21
 follows 14, and 22 goes last, using the sizes the others measured.
+27 goes before DW-7 is measured, so the measurement runs dev's images.

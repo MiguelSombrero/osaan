@@ -23,16 +23,30 @@ consumer tests.
 
 ## Constraints
 
-**None.**
+- **One message per recipient.** The `SkillCreatedEvent` consumer only
+  finds the matching subscriptions and publishes one notification message
+  per recipient to a queue of its own, with its own retries and dead-letter
+  queue. A send that keeps failing ends in that dead-letter queue, holding
+  the recipient and the event. Decided by the PO at refinement.
+- **One email per address.** Matches are deduplicated by email address
+  before they are queued, so a manager whose several subscriptions match
+  gets one email. Decided by the PO at refinement.
+- Delivery is at-least-once: if the broker fails part way through the
+  fan-out, the event is retried and an email may repeat. A failure to send
+  never repeats one.
+- A failure before the fan-out (reading subscriptions) still retries the
+  event and dead-letters it, as today.
 
 ## Open questions
 
-- How should a failed recipient be kept: one message per recipient on a
-  queue of its own, or a log entry with the event continuing?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] With one failing recipient among several, each other subscriber gets
-      exactly one email, shown by a test run by
+      exactly one email, and an address with two matching subscriptions
+      gets one, shown by an integration test against a real RabbitMQ run by
       `make verify COMPONENTS=competence-matching-service`
-- [ ] The failed send is visible in the way refinement decides
+- [ ] In the same test, the failing recipient's message ends in the
+      notification dead-letter queue with its address and the event, and
+      no other recipient's message does

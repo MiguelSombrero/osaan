@@ -15,13 +15,13 @@ refined. Each task compares what is there against current practice first,
 and the change follows from that comparison.
 
 1. **GitOps layout.** Separate reusable charts from environment values.
-   Today per-service values and Image Updater's `.argocd-source-*.yaml`
-   write-backs live inside the chart directories. Put all ArgoCD
+   Today per-service values live inside the chart directories. Put all ArgoCD
    applications in one place (now split between `argocd/` and
    `manifests/argocd-apps/`), and use an AppProject instead of `default`.
 2. **Image versioning.** Immutable tags from CI instead of `latest` plus
-   digest write-back, and decide whether Image Updater stays. It is the
-   source of the "build: automatic update" commits on `dev`. Also remove
+   digest write-back, and decide whether Image Updater stays. Since
+   iteration 1 task 27 it writes digests to the Applications in the
+   cluster, not to git, because the `dev` ruleset rejects its pushes. Also remove
    the `osaan-local/*` images that `make cluster-verify` imports into the
    k3d nodes; each run adds one per app and nothing deletes them.
 3. **One owner per component.** Istio is installed by `setup-cluster.sh`
