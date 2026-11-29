@@ -1,6 +1,6 @@
 # Task 25: Prometheus scrapes the apps' own metrics
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -41,11 +41,11 @@ dashboards for these apps. Found while measuring
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that each chart renders the
+- [x] `make verify COMPONENTS=scripts` tests that each chart renders the
       `prometheus.io/*` annotations on the pod template, and not on the
       Deployment, for the apps whose values enable them, and none for the
       others
-- [ ] With ArgoCD pointed at the branch, Prometheus holds `jvm_*` series
+- [x] With ArgoCD pointed at the branch, Prometheus holds `jvm_*` series
       for each of the four services and Node.js process series for
       osaan-admin-backend, Kiali's runtime dashboards for them show data,
       and Prometheus's series count and memory before and after are
