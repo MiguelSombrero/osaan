@@ -58,7 +58,6 @@ if ! k3d cluster list | grep -q "${CLUSTER_NAME}"; then
     -p '9080:80@loadbalancer' \
     -p '443:443@loadbalancer' \
     --volume "${K3D_STORAGE_DIR}:/var/lib/rancher/k3s/storage@all" \
-    --agents 2 \
     --k3s-arg '--disable=traefik@server:*'
 else
   echo "✅ Cluster '${CLUSTER_NAME}' already exists."

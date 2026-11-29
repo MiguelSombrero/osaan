@@ -95,6 +95,34 @@ test('setup-cluster.sh installs both operators at pinned versions without OLM or
   assert.deepEqual(operatorProblems(SCRIPT), []);
 });
 
+// k3d starts one server and no agents unless the command says otherwise.
+function nodeProblems(script) {
+  const create = commands(script).split('\n').filter((line) => line.startsWith('k3d cluster create '));
+  if (create.length !== 1) return [`expected one k3d cluster create, found ${create.length}`];
+  const problems = [];
+  const count = (long, short) =>
+    // A short flag may carry its value attached: -a2.
+    [...create[0].matchAll(new RegExp(`\\s(?:${long}(?:\\s+|=)|${short}(?:\\s*|=))["']?([^\\s"'=]+)`, 'g'))].map((m) => m[1]);
+  if (count('--agents', '-a').some((n) => n !== '0')) problems.push('the cluster has agent nodes');
+  if (count('--servers', '-s').some((n) => n !== '1')) problems.push('the cluster has more than one server');
+  if (/\s(?:--config|-c)[\s=]/.test(create[0])) problems.push('a config file could add nodes');
+  return problems;
+}
+
+test('a k3d cluster with agents or several servers is a problem', () => {
+  const create = (flags) => `k3d cluster create osaan \\\n  --api-port 6550 \\\n  ${flags}\n`;
+  assert.deepEqual(nodeProblems(create('--agents 0')), []);
+  assert.deepEqual(nodeProblems(create('--k3s-arg "--disable=traefik@server:*"')), []);
+  for (const flags of ['--agents 2', '--agents=1', '-a 2', '-a2', '--agents "${AGENTS}"', '--servers 3', '-s 3', '--config k3d.yaml']) {
+    assert.equal(nodeProblems(create(flags)).length, 1, flags);
+  }
+  assert.match(nodeProblems('echo no cluster\n')[0], /found 0/);
+});
+
+test('setup-cluster.sh creates a one-node cluster without agents', () => {
+  assert.deepEqual(nodeProblems(SCRIPT), []);
+});
+
 test('setup-cluster.sh asks for and creates Docker Hub credentials, no GitHub ones', () => {
   const run = commands(SCRIPT);
   assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)|argocd-image-updater-secret/);
