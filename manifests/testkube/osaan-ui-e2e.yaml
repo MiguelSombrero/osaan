@@ -20,13 +20,16 @@ spec:
     env:
       - name: NODE_ENV
         value: development
+    # Measured with 1 worker: about 1.2 GiB working set, 1.1 GiB of it anonymous.
+    # The first run on a node also pays for the browsers' file cache (2.4 GiB
+    # when unconstrained), which the kernel reclaims at the limit.
     resources:
       requests:
         cpu: "2"
-        memory: 2Gi
+        memory: 1280Mi
       limits:
         cpu: "4"
-        memory: 4Gi
+        memory: 2Gi
 
   steps:
     - name: Install dependencies
@@ -35,7 +38,7 @@ spec:
 
     - name: Run Playwright tests
       shell: |
-        npx --yes playwright test
+        npx --yes playwright test --workers=1
       artifacts:
         paths:
           - playwright-report/**/*
