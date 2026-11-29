@@ -1,6 +1,6 @@
 # Task 10: The skill cache hits in Redis
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -45,6 +45,6 @@ serializer.
       lookup by ID and a second lookup by name each return the skill with
       one repository read per lookup pair. The test also reads an entry
       written in the pre-fix JSON format.
-- [ ] `make cluster-verify COMPONENTS=skill-catalog-service` passes.
+- [x] `make cluster-verify COMPONENTS=skill-catalog-service` passes.
       Repeated skill lookups against the branch's pod during verification
       produce no `Evicting incompatible cache entry` warnings.
