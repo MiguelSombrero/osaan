@@ -40,7 +40,7 @@ serializer.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=skill-catalog-service` runs a Valkey
+- [x] `make verify COMPONENTS=skill-catalog-service` runs a Valkey
       integration test with the production cache configuration. A second
       lookup by ID and a second lookup by name each return the skill with
       one repository read per lookup pair. The test also reads an entry
