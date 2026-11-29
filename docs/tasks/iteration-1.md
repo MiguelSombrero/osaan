@@ -66,6 +66,7 @@ they ship with. 08 is merged before 05, and 06 before 07.
 Run 11 early to stabilize cluster verification for the remaining tasks.
 09 follows 06.
 Tasks 13–23 free cluster memory and go before the remaining backend
-tasks. 13 goes first: it removes the largest spike. 20 follows 06, 21
-follows 14, and 22 goes last, using the sizes the others measured.
+tasks; a backend task that touches different files may run beside them.
+13 goes first: it removes the largest spike. 20 follows 06, 21 follows
+14, and 22 goes last, using the sizes the others measured.
 27 goes before DW-7 is measured, so the measurement runs dev's images.
