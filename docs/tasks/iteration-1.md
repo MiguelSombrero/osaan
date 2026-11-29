@@ -39,7 +39,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [06](iteration-1/06-service-configuration.md) | One way to configure each service | done |
 | [07](iteration-1/07-openapi-export.md) | Services export their OpenAPI spec | refined |
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | done |
-| [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | in-progress |
+| [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | done |
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | done |
 | [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | done |
 | [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | done |

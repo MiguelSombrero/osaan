@@ -1,8 +1,9 @@
 # Task 09: A local run works, signed in or not
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
+- **PR:** link, added when the PR opens
 
 ## Why
 
@@ -64,18 +65,18 @@ out ends on `Cannot GET /` at the backend.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+- [x] `make verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
       exercises each service's local auth-off security chain with and
       without a bearer header. Profile and subscription tests verify that
       reads and writes use the seeded identity in both cases. Auth-enabled
       tests verify that protected requests require a valid token and the
       required role, and that user-specific requests use its subject.
-- [ ] `make verify COMPONENTS=admin-backend` starts the admin backend with
+- [x] `make verify COMPONENTS=admin-backend` starts the admin backend with
       sign-in on and Redis off, and verifies that both sign-in and sign-out
       return to the frontend using the development defaults.
-- [ ] With `make up` and the documented local settings, the competence
+- [x] With `make up` and the documented local settings, the competence
       profile and subscriptions load without sign-in. With local sign-in
       enabled, a seeded user can load their own profile and subscriptions
       and the admin UI returns to Vite after sign-in and sign-out.
-- [ ] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service,osaan-admin-backend`
       passes.
