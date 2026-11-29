@@ -1,0 +1,10 @@
+# Below the default priority, 0, that every other pod has: when the node is
+# short of memory a test pod waits to be scheduled, or is evicted, before the
+# platform or an application is touched.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: osaan-test
+value: -100
+preemptionPolicy: Never
+description: Test pods, the first to wait or go under memory pressure.

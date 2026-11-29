@@ -123,6 +123,59 @@ test('setup-cluster.sh creates a one-node cluster without agents', () => {
   assert.deepEqual(nodeProblems(SCRIPT), []);
 });
 
+// Docker Desktop's VM has 20 GB. The node reports at most this much, leaving
+// about 3 GiB for image builds and Testcontainers, which run outside it.
+const NODE_MEMORY_CEILING_MIB = 16.5 * 1024;
+const mib = (quantity) => {
+  const match = String(quantity).match(/^(\d+(?:\.\d+)?)(m|g|Mi|Gi)$/);
+  return match ? Number(match[1]) * (match[2].startsWith('g') || match[2] === 'Gi' ? 1024 : 1) : NaN;
+};
+
+function memoryProblems(script) {
+  const create = commands(script).split('\n').find((line) => line.startsWith('k3d cluster create ')) ?? '';
+  const problems = [];
+  const cap = mib(create.match(/\s--servers-memory[\s=]+["']?([^\s"']+)/)?.[1]);
+  if (!(cap <= NODE_MEMORY_CEILING_MIB)) problems.push('the node memory is not capped below Docker\'s');
+
+  const kubelet = Object.fromEntries(
+    [...create.matchAll(/--k3s-arg\s+'--kubelet-arg=([^=']+)=([^']*)@server:\*'/g)].map((m) => [m[1], m[2].split(',')]),
+  );
+  const hard = kubelet['eviction-hard'] ?? [];
+  const available = hard.map((t) => t.match(/^memory\.available<(.+)$/)?.[1]).find(Boolean);
+  if (!(mib(available) >= 500)) problems.push('the kubelet does not evict on low memory');
+  // Setting eviction-hard replaces the list, so k3s's disk thresholds must be repeated.
+  for (const signal of ['imagefs.available', 'nodefs.available']) {
+    if (!hard.some((t) => t.startsWith(`${signal}<`))) problems.push(`${signal} is no longer a threshold`);
+  }
+  // What k3s and containerd use is not any pod's request.
+  if (!(kubelet['system-reserved'] ?? []).some((r) => mib(r.match(/^memory=(.+)$/)?.[1]) > 0)) {
+    problems.push('no memory is reserved for k3s itself');
+  }
+  return problems;
+}
+
+test('a node that is uncapped, never evicts or reserves nothing is a problem', () => {
+  const create = (flags) => `k3d cluster create osaan \\\n  ${flags.join(' \\\n  ')}\n`;
+  const cap = '--servers-memory 16g';
+  const hard = "--k3s-arg '--kubelet-arg=eviction-hard=memory.available<1Gi,imagefs.available<5%,nodefs.available<5%@server:*'";
+  const reserved = "--k3s-arg '--kubelet-arg=system-reserved=memory=2Gi@server:*'";
+  assert.deepEqual(memoryProblems(create([cap, hard, reserved])), []);
+  for (const [flags, problem] of [
+    [[hard, reserved], /not capped/],
+    [['--servers-memory 20g', hard, reserved], /not capped/],
+    [[cap, reserved], /does not evict/],
+    [[cap, hard.replace('memory.available<1Gi,', ''), reserved], /does not evict/],
+    [[cap, hard.replace(',nodefs.available<5%', ''), reserved], /nodefs\.available is no longer/],
+    [[cap, hard], /reserved for k3s/],
+  ]) {
+    assert.match(memoryProblems(create(flags)).join('; '), problem, flags.join(' '));
+  }
+});
+
+test('setup-cluster.sh caps the node memory and sets kubelet eviction thresholds', () => {
+  assert.deepEqual(memoryProblems(SCRIPT), []);
+});
+
 test('setup-cluster.sh asks for and creates Docker Hub credentials, no GitHub ones', () => {
   const run = commands(SCRIPT);
   assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)|argocd-image-updater-secret/);

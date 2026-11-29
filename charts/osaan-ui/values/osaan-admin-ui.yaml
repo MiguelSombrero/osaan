@@ -14,3 +14,6 @@ probes:
 configMap:
   data:
     API_URL: http://osaan-admin-backend-svc
+resources:
+  requests:
+    memory: "24Mi"

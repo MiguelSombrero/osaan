@@ -25,8 +25,16 @@ spec:
           enabled: false
         prometheus-node-exporter:
           enabled: false
+        configmapReload:
+          prometheus:
+            resources:
+              requests:
+                memory: 24Mi
         server:
           retention: 1d
+          resources:
+            requests:
+              memory: 304Mi
           service:
             type: ClusterIP
         scrapeConfigs:
@@ -76,6 +84,9 @@ spec:
       releaseName: grafana
       values: |
         adminPassword: admin
+        resources:
+          requests:
+            memory: 144Mi
         datasources:
           datasources.yaml:
             apiVersion: 1
@@ -117,6 +128,8 @@ spec:
           args:
             - --set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=10000
           resources:
+            requests:
+              memory: 96Mi
             limits:
               memory: 512Mi
   destination:
@@ -158,6 +171,9 @@ spec:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80
         deployment:
+          resources:
+            requests:
+              memory: 64Mi
           ingress:
             enabled: false
   destination:

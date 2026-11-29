@@ -1,0 +1,25 @@
+# Testkube's memory requests, applied by setup-cluster.sh: what each pod uses
+# when idle, so the scheduler's total is real.
+testkube-api:
+  resources:
+    requests:
+      memory: 144Mi
+  minio:
+    resources:
+      requests:
+        memory: 160Mi
+mongodb:
+  resources:
+    requests:
+      memory: 192Mi
+nats:
+  container:
+    merge:
+      resources:
+        requests:
+          memory: 24Mi
+  reloader:
+    merge:
+      resources:
+        requests:
+          memory: 8Mi

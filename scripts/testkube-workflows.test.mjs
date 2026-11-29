@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -76,3 +76,29 @@ test('the e2e workflow runs every browser project in the Playwright config', () 
   const [run] = readWorkflow('osaan-ui-e2e').spec.steps.map((s) => s.shell ?? '').filter((s) => s.includes('playwright test'));
   assert.doesNotMatch(run, /--project|--grep|--shard/);
 });
+
+// Under memory pressure a test pod waits, or is evicted, before the platform or
+// an application: every other pod has the default priority, 0, or higher.
+function testPriorityClass() {
+  const declared = readdirSync(MANIFESTS)
+    .map((file) => file.replace(/\.yaml$/, ''))
+    .filter((file) => /^kind: PriorityClass$/m.test(readFileSync(join(MANIFESTS, `${file}.yaml`), 'utf8')));
+  assert.equal(declared.length, 1, 'manifests/testkube declares one PriorityClass');
+  return readWorkflow(declared[0]);
+}
+
+test('the test priority class is below every other pod and preempts none', () => {
+  const priority = testPriorityClass();
+  assert.ok(priority.value < 0, `${priority.value} is not below the default priority`);
+  assert.notEqual(priority.globalDefault, true);
+  assert.equal(priority.preemptionPolicy, 'Never');
+});
+
+for (const name of Object.keys(BUDGETS)) {
+  test(`${name} and its -local copy run in the test priority class`, () => {
+    const { metadata } = testPriorityClass();
+    const workflow = readWorkflow(name);
+    assert.equal(workflow.spec.pod?.priorityClassName, metadata.name);
+    assert.deepEqual(workflowCopy(workflow, []).spec.pod, workflow.spec.pod);
+  });
+}
