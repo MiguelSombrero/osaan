@@ -25,6 +25,7 @@ test('the osaan-dev Sidecar imports local services and the required cross-namesp
     assert.equal(spec.egress.length, 1);
     assert.deepEqual(spec.egress[0].hosts.toSorted(), [
       './*',
+      'default/kubernetes.default.svc.cluster.local',
       'istio-system/istio-ingressgateway.istio-system.svc.cluster.local',
       'istio-system/istiod.istio-system.svc.cluster.local',
       'istio-system/jaeger.istio-system.svc.cluster.local',

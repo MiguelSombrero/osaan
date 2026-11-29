@@ -8,6 +8,8 @@ spec:
     - hosts:
         # Osaan services, PostgreSQL, Valkey, RabbitMQ, Mailhog and the keycloak.local mesh route.
         - ./*
+        # Patroni and RabbitMQ use the Kubernetes API for coordination and discovery.
+        - default/kubernetes.default.svc.cluster.local
         - istio-system/istiod.istio-system.svc.cluster.local
         - istio-system/jaeger.istio-system.svc.cluster.local
         # Keep the ingress gateway used by the ServiceEntry and the mesh TLS route's destination.
