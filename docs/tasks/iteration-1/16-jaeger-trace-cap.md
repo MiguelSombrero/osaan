@@ -1,0 +1,35 @@
+# Task 16: Jaeger keeps a bounded number of traces
+
+- **Status:** needs-refinement
+- **Iteration:** [1](../iteration-1.md)
+- **Covers:** DW-7
+- **PR:** link, added when the PR opens
+
+## Why
+
+Jaeger runs all-in-one with in-memory storage and no limit on how many
+traces it keeps, while istiod samples 100% of requests. It used 360 Mi
+after a day and grows until the pod restarts.
+
+## Scope
+
+- Jaeger's in-memory store keeps at most a fixed number of traces.
+- Its pod has a memory limit that fits that cap.
+- Sampling stays at 100%, so every e2e request is still traced.
+
+## Constraints
+
+- Values change on today's chart (4.7.0). The chart upgrade and the move
+  from Zipkin to OTLP stay in [iteration 4](../iteration-4.md) item 10.
+
+## Open questions
+
+- Agenda item 5: the trace cap.
+
+## Acceptance criteria
+
+- [ ] `make verify COMPONENTS=scripts` tests that the Jaeger application's
+      values set the trace cap and a memory limit.
+- [ ] With ArgoCD pointed at the branch, Jaeger shows traces from an e2e
+      run, and its memory after two `make cluster-verify` runs is recorded
+      in the PR and below the limit.

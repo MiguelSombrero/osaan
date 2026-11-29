@@ -31,7 +31,10 @@ and the change follows from that comparison.
 4. **Secrets.** SOPS decrypted by the script and External Secrets are both
    in use; keep one mechanism.
 5. **Istio 1.29 → 1.32**, one minor version at a time. Also decide on
-   Kubernetes Gateway API instead of Istio `Gateway` resources.
+   Kubernetes Gateway API instead of Istio `Gateway` resources, and on
+   ambient mode instead of sidecars once on 1.32: osaan-dev would need a
+   waypoint to keep its L7 telemetry, tracing and DestinationRules. If
+   ambient is chosen, remove iteration 1 task 18's `Sidecar` resource.
 6. **PostgreSQL operator.** CrunchyData via OLM, or CloudNativePG — decided
    at refinement.
 7. **Keycloak 26.6 → 26.8**, realm import reviewed (operator

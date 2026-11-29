@@ -1,0 +1,46 @@
+# Task 13: The e2e workflow runs in a bounded pod
+
+- **Status:** needs-refinement
+- **Iteration:** [1](../iteration-1.md)
+- **Covers:** DW-7
+- **PR:** link, added when the PR opens
+
+## Why
+
+`osaan-ui-e2e` is the largest memory spike in the cluster. Its pod requests
+2 GiB and may grow to 4 GiB. The workflow does not set `CI`, so
+`e2e/playwright.config.ts` leaves `workers` unset. Playwright then starts
+half of the CPUs Node sees (5 on a 10-core Mac) and runs chromium, firefox
+and webkit in parallel. A `make cluster-verify` while another task builds
+or tests is enough to run Docker's VM out of memory.
+
+## Scope
+
+- The in-cluster e2e run uses a fixed, small number of Playwright workers.
+- Its pod's memory request and limit are set from what that run uses,
+  measured, instead of 2 GiB / 4 GiB.
+- The same tests run on the same three browsers as today.
+- `cluster-smoke` is measured too and resized if its 256 Mi / 512 Mi is far
+  from what it uses.
+
+## Constraints
+
+- Applies to the Testkube workflows in `manifests/testkube/` and the
+  `-local` copies `make cluster-verify` makes of them. Running Playwright
+  on the host (`npx playwright test` in `e2e/`) keeps its defaults.
+
+## Open questions
+
+- Agenda item 4: do the deployment-image-update TestTriggers move here from
+  [iteration 4](../iteration-4.md) item 9?
+
+## Acceptance criteria
+
+- [ ] `make verify COMPONENTS=scripts` tests that the e2e workflow manifest
+      sets a worker count and memory request and limit no higher than the
+      values this task chose, and that `cluster-verify`'s `-local` copy
+      keeps them.
+- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes, the e2e run covers
+      the same tests on chromium, firefox and webkit as before, and the
+      peak memory of its pod (from `kubectl top pod -n testkube` during the
+      run) is recorded in the PR and below the new limit.
