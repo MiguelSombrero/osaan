@@ -1,30 +1,3 @@
-logging:
-  level:
-    com.github.miguelsombrero.osaan: TRACE
-    org.hibernate.stat: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.springframework.jdbc: DEBUG
-    web: DEBUG
-
-management:
-  server.port: 4004
-  tracing.export.zipkin.enabled: false # Traces are collected in k3d only
-  tracing.sampling.probability: 1.0
-
+# Shared local settings are in osaan-core's osaan-defaults.yaml.
 server:
   port: 8091
-
-APP_AUTH_DISABLED: true
-API_DOCS_ENABLED: true
-SWAGGER_UI_ENABLED: true
-
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
-    username: postgres
-    password: osaan_pass # The Compose database, for local development only
-  jpa:
-    properties:
-      hibernate:
-        format_sql: true
-        generate_statistics: true

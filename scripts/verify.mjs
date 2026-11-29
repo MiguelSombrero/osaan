@@ -26,10 +26,12 @@ const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
 const vitest = run('npx', '--no-install', 'vitest', 'run');
 
+// A service's configuration test loads its chart values, so a change to them
+// verifies the service too.
 const mavenModule = (name) => ({
   name,
   dir: 'microservices',
-  paths: [`microservices/${name}/`, ...MAVEN_SHARED_PATHS],
+  paths: [`microservices/${name}/`, `charts/osaan-microservice/values/${name}.yaml`, ...MAVEN_SHARED_PATHS],
   steps: [run('./mvnw', '-B', '--no-transfer-progress', '-pl', name, '-am', 'clean', 'verify')],
 });
 

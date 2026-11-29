@@ -16,7 +16,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
+// The mail sender is a mock, which the mail health check cannot use.
+@SpringBootTest(properties = "management.health.mail.enabled=false")
 @EnableTestBinder
 @Import(TestcontainersConfiguration.class)
 class SubscriptionRepositoryIT {

@@ -1,32 +1,11 @@
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
-    username: postgres
-    password: osaan_pass # The Compose database, for local development only
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
-
-logging:
-  level:
-    com.github.miguelsombrero.osaan: TRACE
-    com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cache: DEBUG
-    com.github.benmanes.caffeine: DEBUG
-    org.springframework.cache: DEBUG
-    org.springframework:
-      jdbc: DEBUG
-      security: DEBUG
-    web: DEBUG
-
-management:
-  server.port: 4002
-  tracing.export.zipkin.enabled: false # Traces are collected in k3d only
-  tracing.sampling.probability: 1.0
-
+# Shared local settings are in osaan-core's osaan-defaults.yaml.
 server:
   port: 8092
 
-APP_AUTH_DISABLED: true
-API_DOCS_ENABLED: true
-SWAGGER_UI_ENABLED: true
-CACHE_TYPE: caffeine
+management:
+  server.port: 4002
+
+spring:
+  data:
+    redis:
+      host: localhost

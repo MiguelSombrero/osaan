@@ -1,4 +1,9 @@
-APP_AUTH_DISABLED: true
+# Shared local settings are in osaan-core's osaan-defaults.yaml.
+server:
+  port: 8093
+
+management:
+  server.port: 4001
 
 employee:
   service:
@@ -8,29 +13,6 @@ skill:
   service:
     url: http://localhost:8092
 
-logging:
-  level:
-    io.github.resilience4j: TRACE
-    org.springframework.jdbc: DEBUG
-    web: TRACE
-
-management:
-  server.port: 4001
-  tracing.export.zipkin.enabled: false # Traces are collected in k3d only
-  tracing.sampling.probability: 1.0
-
-server:
-  port: 8093
-
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/postgres
-    username: postgres
-    password: osaan_pass # The Compose database, for local development only
   rabbitmq:
     host: localhost
-    port: 5672
-    username: guest
-    password: guest # Default RabbitMQ credentials for local development
-
-  LOGGING_LEVEL_APPLICATION: TRACE
