@@ -1,4 +1,4 @@
-# Task 13: One failing email does not repeat or block the others
+# Task 24: One failing email does not repeat or block the others
 
 - **Status:** needs-refinement
 - **Iteration:** [1](../iteration-1.md)

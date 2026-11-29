@@ -1,8 +1,8 @@
 # Iteration 1 — Backend
 
 Goal: the microservices build as one Maven project on current Spring, run
-from smaller images, and every service is tested to skill-catalog-service's
-level.
+from smaller images, every service is tested to skill-catalog-service's
+level, and the k3d cluster has room for two tasks in progress at once.
 
 ## Done when
 
@@ -22,6 +22,10 @@ level.
 - **DW-6:** Each service's OpenAPI spec is committed, `make verify` fails
   when it no longer matches the code, and the admin UI generates its client
   from it.
+- **DW-7:** Synced and idle, the k3d cluster's containers use at most
+  7.5 GiB in `docker stats` (10.3 GiB on 2026-11-29), and a
+  `make cluster-verify` of every app passes while `make verify` runs
+  alongside, with no container OOM-killed.
 
 ## Tasks
 
@@ -39,7 +43,18 @@ level.
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
 | [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | done |
 | [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | done |
-| [13](iteration-1/13-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
+| [13](iteration-1/13-e2e-pod-size.md) | The e2e workflow runs in a bounded pod | refined |
+| [14](iteration-1/14-operators-without-olm.md) | Operators install without OLM | refined |
+| [15](iteration-1/15-prometheus-footprint.md) | Prometheus keeps only what the mesh views use | refined |
+| [16](iteration-1/16-jaeger-trace-cap.md) | Jaeger keeps a bounded number of traces | refined |
+| [17](iteration-1/17-keycloak-dev-size.md) | Keycloak is sized for one dev instance | refined |
+| [18](iteration-1/18-sidecar-scope.md) | Istio sidecars hold only the config they use | refined |
+| [19](iteration-1/19-dev-rollouts.md) | A dev rollout replaces pods instead of doubling them | refined |
+| [20](iteration-1/20-jvm-memory.md) | The services run with JVM settings sized for their containers | refined |
+| [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | refined |
+| [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
+| [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
+| [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
@@ -47,3 +62,6 @@ are merged. 01 goes first: every later task builds and tests through it.
 they ship with. 08 is merged before 05, and 06 before 07.
 Run 11 early to stabilize cluster verification for the remaining tasks.
 09 follows 06.
+Tasks 13–23 free cluster memory and go before the remaining backend
+tasks. 13 goes first: it removes the largest spike. 20 follows 06, 21
+follows 14, and 22 goes last, using the sizes the others measured.
