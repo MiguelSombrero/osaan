@@ -1,6 +1,6 @@
 # Task 23: PostgreSQL runs without pgBackRest in dev
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
