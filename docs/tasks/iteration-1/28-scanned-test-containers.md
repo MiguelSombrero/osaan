@@ -1,6 +1,6 @@
 # Task 28: A test starts only the containers it asks for
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 - **PR:** link, added when the PR opens
