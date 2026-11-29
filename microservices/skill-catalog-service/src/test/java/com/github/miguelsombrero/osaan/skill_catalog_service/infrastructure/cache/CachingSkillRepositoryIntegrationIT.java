@@ -10,13 +10,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
@@ -31,6 +34,9 @@ class CachingSkillRepositoryIntegrationIT {
     private static final UUID JAVA_SKILL_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
 
     @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
     private ManageSkillsPort manageSkillsPort;
 
     @Autowired
@@ -38,6 +44,12 @@ class CachingSkillRepositoryIntegrationIT {
 
     @MockitoSpyBean
     private SkillRepositoryAdapter skillRepositoryAdapter;
+
+    // This test imports no RabbitMQ configuration, so its context has no RabbitMQ.
+    @Test
+    void context_hasNoContainerTheTestDidNotImport() {
+        assertThat(applicationContext.getBeanNamesForType(RabbitMQContainer.class)).isEmpty();
+    }
 
     @Test
     void findById_secondCallUsesCache() {

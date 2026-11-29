@@ -1,6 +1,6 @@
 # Task 28: A test starts only the containers it asks for
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 - **PR:** link, added when the PR opens
@@ -41,8 +41,8 @@ running iteration 1's tests.
 
 ## Acceptance criteria
 
-- [ ] `make verify` runs, in each of the three services with a RabbitMQ
+- [x] `make verify` runs, in each of the three services with a RabbitMQ
       configuration, an integration test that imports only
       `TestcontainersConfiguration` and asserts that its context has no
       RabbitMQ container; the assertion fails today
-- [ ] `make cluster-verify` passes for all four services
+- [x] `make cluster-verify` passes for all four services
