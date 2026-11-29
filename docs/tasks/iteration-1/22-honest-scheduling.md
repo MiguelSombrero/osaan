@@ -22,18 +22,21 @@ at random, which can be Keycloak or PostgreSQL as easily as a test pod.
   scheduler's total is real.
 - Test pods have the lowest priority, so under pressure they are evicted
   or wait before platform and application pods are touched.
+- The root README's cluster prerequisites say how much memory Docker needs.
 
 ## Constraints
 
 - Follows [task 21](21-one-k3d-node.md) and the sizing tasks (13–20, 23),
   whose measured values it uses.
+- **Docker memory:** Docker Desktop gets 20 GB, set by the PO. The node's
+  capacity leaves about 3 GiB of it for image builds and Testcontainers.
+  Decided by the PO at refinement.
+- Verified the way [task 14](14-operators-without-olm.md) decides for
+  setup changes: a fresh cluster, after asking the PO.
 
 ## Open questions
 
-- Agenda item 1: how much memory Docker gets, which sets the node's
-  capacity.
-- Agenda item 3: how a change to `setup-cluster.sh` is verified on the
-  shared cluster.
+**None.**
 
 ## Acceptance criteria
 

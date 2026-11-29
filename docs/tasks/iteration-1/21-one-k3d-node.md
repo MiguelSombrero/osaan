@@ -22,13 +22,12 @@ containerd overhead, one node-exporter and one load balancer pod each, and
 ## Constraints
 
 - Follows [task 14](14-operators-without-olm.md); both change cluster
-  setup.
+  setup, and this task is verified the way task 14 decides for setup
+  changes: a fresh cluster, after asking the PO.
 
 ## Open questions
 
-- Agenda item 3: how a change to `setup-cluster.sh` is verified on the
-  shared cluster, and whether recreating the cluster with fresh data is
-  acceptable.
+**None.**
 
 ## Acceptance criteria
 

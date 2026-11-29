@@ -25,9 +25,12 @@ and the change follows from that comparison.
    the `osaan-local/*` images that `make cluster-verify` imports into the
    k3d nodes; each run adds one per app and nothing deletes them.
 3. **One owner per component.** Istio is installed by `setup-cluster.sh`
-   *and* managed by ArgoCD, and operators come in through OLM and
-   operatorhub.io URLs. Reduce the script to bootstrap (cluster, ArgoCD,
-   age key) and let ArgoCD install the rest.
+   *and* managed by ArgoCD. Analyse the whole script, reduce it to
+   bootstrap (cluster, ArgoCD, age key) and let ArgoCD install the rest.
+   Decide the most mature, production-ready way to install operators
+   (ArgoCD with OLM Subscriptions, their Helm charts or plain manifests),
+   revisiting iteration 1 task 14, which installs them from the script
+   without OLM (asked by the PO at iteration 1 refinement).
 4. **Secrets.** SOPS decrypted by the script and External Secrets are both
    in use; keep one mechanism.
 5. **Istio 1.29 → 1.32**, one minor version at a time. Also decide on
@@ -43,9 +46,8 @@ and the change follows from that comparison.
    Updater, RabbitMQ operator**, each via `upgrade-component`.
 9. **Testkube 2.9 → 2.16,** with the e2e workflows triggered and reported
    reliably: failure notifications and a way to view Playwright reports
-   (old TODOs). The deployment-image-update TestTriggers also run dev's
-   workflows on every `make cluster-verify` deploy and restore, alongside
-   its own `-local` runs.
+   (old TODOs). The TestTriggers that ran dev's workflows during
+   `make cluster-verify` are handled in iteration 1 task 13.
 10. **Mailhog → Mailpit,** and observability charts (Prometheus, Grafana,
     Jaeger, Kiali) to current versions; decide on an OpenTelemetry
     Collector and on log aggregation (old TODO). The services' tracing

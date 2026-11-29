@@ -28,15 +28,20 @@ than a 512 Mi container.
   setting lives.
 - Every setting is checked against the Java 25 and Spring Boot 4.2 docs,
   not memory.
+- **Where:** the JVM flags go in the image's entrypoint in
+  `microservices/Dockerfile`, sized relative to the container's limit, so
+  they apply wherever the image runs; IDE runs keep the JVM's defaults.
+  Thread pool and other Spring settings go where task 06 puts shared
+  settings. Decided by the PO at refinement.
 
 ## Open questions
 
-- Agenda item 7: are the settings for k3d only, or for every environment?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that every service's rendered
-      deployment carries the chosen JVM settings and memory request and
-      limit.
+- [ ] `make verify COMPONENTS=scripts` tests that `microservices/Dockerfile`
+      starts the JVM with the chosen flags and that every service's
+      rendered deployment carries the chosen memory request and limit.
 - [ ] `make cluster-verify` passes for all four services, and each one's
       memory and startup time are recorded in the PR before and after.

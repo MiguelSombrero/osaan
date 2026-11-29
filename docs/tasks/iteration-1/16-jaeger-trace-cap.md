@@ -13,7 +13,7 @@ after a day and grows until the pod restarts.
 
 ## Scope
 
-- Jaeger's in-memory store keeps at most a fixed number of traces.
+- Jaeger's in-memory store keeps at most 10,000 traces.
 - Its pod has a memory limit that fits that cap.
 - Sampling stays at 100%, so every e2e request is still traced.
 
@@ -21,10 +21,12 @@ after a day and grows until the pod restarts.
 
 - Values change on today's chart (4.7.0). The chart upgrade and the move
   from Zipkin to OTLP stay in [iteration 4](../iteration-4.md) item 10.
+- The cap is decided with Prometheus's retention in
+  [task 15](15-prometheus-footprint.md).
 
 ## Open questions
 
-- Agenda item 5: the trace cap.
+**None.**
 
 ## Acceptance criteria
 

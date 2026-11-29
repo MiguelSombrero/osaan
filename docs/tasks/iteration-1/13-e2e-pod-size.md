@@ -22,17 +22,22 @@ or tests is enough to run Docker's VM out of memory.
 - The same tests run on the same three browsers as today.
 - `cluster-smoke` is measured too and resized if its 256 Mi / 512 Mi is far
   from what it uses.
+- While `make cluster-verify` runs, the deployment-image-update
+  TestTriggers do not start dev's `cluster-smoke` and `osaan-ui-e2e`
+  alongside its own `-local` runs, neither on deploy nor on restore.
 
 ## Constraints
 
 - Applies to the Testkube workflows in `manifests/testkube/` and the
   `-local` copies `make cluster-verify` makes of them. Running Playwright
   on the host (`npx playwright test` in `e2e/`) keeps its defaults.
+- **Triggers:** the TestTrigger part of [iteration 4](../iteration-4.md)
+  item 9 moves here; the Testkube upgrade, failure notifications and
+  Playwright reports stay there. Decided by the PO at refinement.
 
 ## Open questions
 
-- Agenda item 4: do the deployment-image-update TestTriggers move here from
-  [iteration 4](../iteration-4.md) item 9?
+**None.**
 
 ## Acceptance criteria
 
@@ -40,7 +45,11 @@ or tests is enough to run Docker's VM out of memory.
       sets a worker count and memory request and limit no higher than the
       values this task chose, and that `cluster-verify`'s `-local` copy
       keeps them.
+- [ ] `make verify COMPONENTS=scripts` tests that a `cluster-verify` run
+      keeps the TestTriggers from starting workflows while it deploys and
+      restores, and lets them run again afterwards, also when a step fails.
 - [ ] `make cluster-verify COMPONENTS=osaan-ui` passes, the e2e run covers
       the same tests on chromium, firefox and webkit as before, and the
       peak memory of its pod (from `kubectl top pod -n testkube` during the
-      run) is recorded in the PR and below the new limit.
+      run) is recorded in the PR and below the new limit. Testkube's
+      execution list shows only the `-local` runs for that period.

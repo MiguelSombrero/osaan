@@ -15,24 +15,25 @@ most CPU and memory.
 
 ## Scope
 
-- With one replica, the charts' deployments stop the old pod before
-  starting the new one.
+- With one replica, the deployments of both charts, `osaan-microservice`
+  and `osaan-ui`, stop the old pod before starting the new one.
 - `make cluster-verify` still waits for each rollout to complete before it
   runs the tests.
 
 ## Constraints
 
 - Brief downtime of one service during its rollout is acceptable in dev.
+- Both charts change. Decided by the PO at refinement.
 
 ## Open questions
 
-- Agenda item 6: both charts, or only the microservices chart?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that each chart this task
-      changes renders a deployment that adds no pod during a rollout
+- [ ] `make verify COMPONENTS=scripts` tests that both charts, for every
+      app's values file, render a deployment that adds no pod during a rollout
       (`maxSurge: 0`, or `Recreate`).
-- [ ] `make cluster-verify COMPONENTS=employee-service` passes, and
-      `kubectl get pods -n osaan-dev -w` during it shows the old pod
-      terminating before the new one starts.
+- [ ] `make cluster-verify COMPONENTS=employee-service,osaan-ui` passes, and
+      `kubectl get pods -n osaan-dev -w` during it shows each old pod
+      terminating before its new one starts.

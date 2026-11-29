@@ -19,7 +19,7 @@ default of 15 days on a dev cluster that is rebuilt often.
 
 - Prometheus no longer scrapes metrics that Kiali, Grafana and the
   services' own `/actuator/prometheus` and `/metrics` endpoints don't need.
-- Retention is shortened.
+- Retention is 1 day.
 - Kiali's graph, workload metrics and Grafana's Prometheus data source show
   the same data as before.
 
@@ -27,10 +27,12 @@ default of 15 days on a dev cluster that is rebuilt often.
 
 - Values change on today's chart (29.6.0). The chart upgrade stays in
   [iteration 4](../iteration-4.md) item 10.
+- **Retention:** Prometheus keeps 1 day, Jaeger 10,000 traces
+  ([task 16](16-jaeger-trace-cap.md)). Decided by the PO at refinement.
 
 ## Open questions
 
-- Agenda item 5: retention for Prometheus and the Jaeger trace cap.
+**None.**
 
 ## Acceptance criteria
 
