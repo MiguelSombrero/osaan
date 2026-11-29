@@ -1,6 +1,6 @@
 # Task 27: k3d runs the images dev publishes
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -75,10 +75,10 @@ Inferred:
 
 ## Acceptance criteria
 
-- [ ] With ArgoCD pointed at the branch, every app in `osaan-dev` runs the
+- [x] With ArgoCD pointed at the branch, every app in `osaan-dev` runs the
       digest that `miguelsombrero/osaan-<app>:latest` has on Docker Hub,
       shown in the PR by comparing each pod's image digest with the
       registry's, and it still does after an ApplicationSet sync
-- [ ] `make verify COMPONENTS=scripts` tests that no
+- [x] `make verify COMPONENTS=scripts` tests that no
       `.argocd-source-*.yaml` pin is left in `charts/` and that both
       ApplicationSets use the `argocd` write-back method

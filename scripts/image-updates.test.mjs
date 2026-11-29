@@ -29,7 +29,6 @@ after(() => {
 
 function appSet(file) {
   const input = join(decoder, 'input.yaml');
-  // The generator's {{service}} placeholders are strings to YAML, quoted or not.
   writeFileSync(input, readFileSync(fromRoot(`manifests/argocd-apps/${file}`), 'utf8'));
   const json = execFileSync('helm', ['template', 'decoder', decoder, '--set-file', `manifest=${input}`], { encoding: 'utf8' });
   return JSON.parse(json.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
