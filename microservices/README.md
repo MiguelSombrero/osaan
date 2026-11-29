@@ -66,7 +66,6 @@ service overrides a shared value in the second document of its
 `ServiceConfigurationTest` loads the configuration as k3d and as a local run
 do, and fails on a repeated setting.
 
-
 ## JVM settings
 
 The service images start the JVM with settings for a small container, listed
