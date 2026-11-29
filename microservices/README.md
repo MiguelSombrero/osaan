@@ -91,7 +91,7 @@ Skill-catalog-service is the reference suite.
 | Security | Spring Security Test | `SecurityConfigTest` |
 | Repository | Testcontainers, `@ServiceConnection` | `CachingSkillRepositoryIntegrationIT` |
 | REST client | Stub HTTP server | `CompetenceIntegrationIT` |
-| Event flow | RabbitMQ in Testcontainers | `SkillDeletedEventProducerIT`, `SkillDeletedEventConsumerIT` |
+| Event flow | RabbitMQ in Testcontainers | `SkillCreatedEventProducerIT`, `SkillCreatedEventConsumerIT` |
 
 From the repository root, `make build-services` packages all five Maven
 modules without tests.
