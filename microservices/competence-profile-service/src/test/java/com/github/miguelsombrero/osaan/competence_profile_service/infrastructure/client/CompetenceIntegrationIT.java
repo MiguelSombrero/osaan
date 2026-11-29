@@ -133,6 +133,16 @@ class CompetenceIntegrationIT {
         assertThat(SERVICES.requests().getFirst().rawQuery()).isEqualTo("query=C%2B%2B%20%26%20UX");
     }
 
+    // A search may leave the name out; skill-catalog-service reads a blank query as no filter
+    @Test
+    void findSkillByName_withoutANameSendsABlankQuery() {
+        SERVICES.stub("GET", "/v1/skills", 200, skillPageJson(skillJson(SKILL_ID, "Java")));
+
+        client.findSkillByName(null);
+
+        assertThat(SERVICES.requests().getFirst().rawQuery()).isEqualTo("query=");
+    }
+
     @Test
     void findSkillByName_throwsNotFoundWhenNothingMatches() {
         SERVICES.stub("GET", "/v1/skills", 200, skillPageJson());
