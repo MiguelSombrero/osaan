@@ -32,3 +32,6 @@ configMap:
     EMPLOYEE_API_URL: http://employee-svc:80
     COMPETENCE_PROFILE_API_URL: http://competence-profile-svc:80
     COMPETENCE_MATCHING_API_URL: http://competence-matching-svc:80
+resources:
+  requests:
+    memory: "80Mi"

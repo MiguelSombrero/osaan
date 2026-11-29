@@ -205,6 +205,13 @@ using the environment's age key, and Git records the encrypted manifests.
 Plaintext secrets in Git were rejected because everyone with repository
 access could read them.
 
+**The cluster schedules against the memory it has.** The k3d node is limited
+to 16.5 GiB of Docker's 20, reserves 2 GiB for k3s itself, evicts pods about
+1 GiB before that limit, and every workload requests about what it uses. Test
+pods have a lower priority than everything else. Leaving the node to report
+all of Docker's memory was rejected: nothing was ever held back, and the
+kernel killed processes at random.
+
 **Istio for the k3d mesh.** Istio supplies host-based ingress, TLS routing
 and service telemetry using a shared configuration. A standalone ingress
 controller was rejected because mesh traffic policy and service-level

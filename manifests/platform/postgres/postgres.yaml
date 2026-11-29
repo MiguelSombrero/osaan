@@ -18,6 +18,9 @@ spec:
         - keycloakdb 
   instances:
     - name: instance1
+      resources:
+        requests:
+          memory: 128Mi
       dataVolumeClaimSpec:
         accessModes:
         - "ReadWriteOnce"

@@ -47,6 +47,16 @@ spec:
     helm:
       releaseName: istiod
       values: |
+        # Memory requests: what istiod and a sidecar use here, not the chart's
+        # 2 GiB and 128 MiB. setup-cluster.sh installs with the same values.
+        resources:
+          requests:
+            memory: 160Mi
+        global:
+          proxy:
+            resources:
+              requests:
+                memory: 64Mi
         meshConfig:
           accessLogFile: /dev/stdout
           accessLogEncoding: JSON
@@ -91,6 +101,10 @@ spec:
     targetRevision: "1.29.2"
     helm:
       releaseName: istio-ingressgateway
+      values: |
+        resources:
+          requests:
+            memory: 80Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system

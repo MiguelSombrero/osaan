@@ -1,0 +1,10 @@
+# Below the default priority, 0, that every other pod has: a test pod that does
+# not fit waits to be scheduled. When the node evicts, the kubelet takes pods
+# using more than they request first, and among those the test pods go first.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: osaan-test
+value: -100
+preemptionPolicy: Never
+description: Test pods, the first to wait or go under memory pressure.

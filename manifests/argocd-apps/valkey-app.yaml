@@ -16,6 +16,9 @@ spec:
         # Pinned, with docker-compose.yaml following: not the chart's appVersion.
         image:
           tag: "9.0.2"
+        resources:
+          requests:
+            memory: 16Mi
         auth:
           enabled: true
           usersExistingSecret: redis-secret
