@@ -23,9 +23,10 @@ level, and the k3d cluster has room for two tasks in progress at once.
   when it no longer matches the code, and the admin UI generates its client
   from it.
 - **DW-7:** Synced and idle, the k3d cluster's containers use at most
-  7.5 GiB in `docker stats` (10.3 GiB on 2026-11-29), and a
+  10 GiB in `docker stats` (10.3 GiB on 2026-11-29), and a
   `make cluster-verify` of every app passes while `make verify` runs
-  alongside, with no container OOM-killed.
+  alongside, with no container OOM-killed. The limit was 7.5 GiB until the
+  PO revised it after the iteration measured 9.2–9.4 GiB.
 
 ## Tasks
 
