@@ -43,12 +43,12 @@ reproduced.
 
 ## Acceptance criteria
 
-- [ ] When the catalog answers 404 for one competence's skill,
-      `GET /v1/competences` returns 200 with the user's other competences,
-      shown by a test run by
-      `make verify COMPONENTS=competence-profile-service`
-- [ ] Deleting a skill publishes a `SkillDeletedEvent`, shown by a test run
-      by `make verify COMPONENTS=skill-catalog-service`
-- [ ] A `SkillDeletedEvent` received from a real RabbitMQ removes every
-      competence of that skill and no other, shown by an integration test
-      run by `make verify COMPONENTS=competence-profile-service`
+- [ ] `make verify COMPONENTS=competence-profile-service` runs a test
+      showing that, when the catalog answers 404 for one competence's
+      skill, `GET /v1/competences` returns 200 with the user's other
+      competences
+- [ ] `make verify COMPONENTS=skill-catalog-service` runs a test showing
+      that deleting a skill publishes a `SkillDeletedEvent`
+- [ ] `make verify COMPONENTS=competence-profile-service` runs an
+      integration test showing that a `SkillDeletedEvent` received from a
+      real RabbitMQ removes every competence of that skill and no other
