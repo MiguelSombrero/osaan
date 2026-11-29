@@ -16,6 +16,7 @@ class ServiceConfigurationTest {
     void resolvesTheChartValuesAndSecretsOfK3d() {
         Environment environment = ServiceConfiguration.loadAsInK3d("skill-catalog-service",
                 ServiceConfiguration.databaseSecret(),
+                ServiceConfiguration.rabbitMqSecret(),
                 Map.of("SPRING_DATA_REDIS_PASSWORD", "redis-password"));
 
         assertThat(environment.getProperty("spring.datasource.url"))
@@ -33,6 +34,10 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("valkey.osaan-dev.svc.cluster.local");
         assertThat(environment.getProperty("spring.data.redis.port")).isEqualTo("6379");
         assertThat(environment.getProperty("spring.data.redis.password")).isEqualTo("redis-password");
+        assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("broker.test");
+        assertThat(environment.getProperty("spring.rabbitmq.port")).isEqualTo("5673");
+        assertThat(environment.getProperty("spring.rabbitmq.username")).isEqualTo("broker-user");
+        assertThat(environment.getProperty("spring.rabbitmq.password")).isEqualTo("broker-password");
     }
 
     @Test
@@ -51,6 +56,7 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("valkey.osaan-dev.svc.cluster.local");
+        assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("rabbitmq.osaan-dev.svc.cluster.local");
     }
 
     @Test
@@ -69,6 +75,8 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("localhost");
         assertThat(environment.getProperty("spring.data.redis.password")).isEqualTo("");
+        assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("localhost");
+        assertThat(environment.getProperty("spring.rabbitmq.port")).isEqualTo("5672");
     }
 
     @Test

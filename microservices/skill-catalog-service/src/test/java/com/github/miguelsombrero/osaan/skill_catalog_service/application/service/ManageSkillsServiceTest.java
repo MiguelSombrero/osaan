@@ -1,14 +1,18 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
+import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -22,8 +26,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,6 +41,9 @@ class ManageSkillsServiceTest {
 
     @Mock
     private SkillRepository repository;
+
+    @Mock
+    private SkillEventPublisher events;
 
     @InjectMocks
     private ManageSkillsService service;
@@ -175,9 +185,23 @@ class ManageSkillsServiceTest {
     }
 
     @Test
-    void deleteSkill_delegatesToRepository() {
+    void deleteSkill_publishesTheEventAfterDeleting() {
         service.deleteSkill(SKILL_ID);
 
-        verify(repository).deleteById(SKILL_ID);
+        InOrder order = inOrder(repository, events);
+        order.verify(repository).deleteById(SKILL_ID);
+        order.verify(events).publishSkillDeletedEvent(new SkillDeletedEvent(SKILL_ID));
+    }
+
+    // The consumer removes data, so no event may leave for a skill that is still there
+    @Test
+    void deleteSkill_publishesNothing_whenTheDeleteFails() {
+        doThrow(new DataAccessResourceFailureException("database down"))
+                .when(repository).deleteById(SKILL_ID);
+
+        assertThatExceptionOfType(DataAccessResourceFailureException.class)
+                .isThrownBy(() -> service.deleteSkill(SKILL_ID));
+
+        verifyNoInteractions(events);
     }
 }

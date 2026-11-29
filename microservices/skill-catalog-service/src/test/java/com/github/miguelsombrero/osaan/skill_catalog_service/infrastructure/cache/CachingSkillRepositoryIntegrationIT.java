@@ -8,6 +8,7 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.pers
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.stream.binder.test.EnableTestBinder;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest
+@EnableTestBinder
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
 class CachingSkillRepositoryIntegrationIT {

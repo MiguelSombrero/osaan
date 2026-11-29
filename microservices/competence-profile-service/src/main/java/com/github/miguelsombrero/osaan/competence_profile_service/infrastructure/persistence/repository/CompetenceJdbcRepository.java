@@ -14,5 +14,7 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
 
     List<CompetenceEntity> findBySkillId(UUID skillId);
 
+    void deleteBySkillId(UUID skillId);
+
     List<CompetenceEntity> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating);
 }

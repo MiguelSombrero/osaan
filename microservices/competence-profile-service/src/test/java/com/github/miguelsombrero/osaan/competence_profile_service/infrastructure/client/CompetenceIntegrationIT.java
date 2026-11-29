@@ -106,13 +106,29 @@ class CompetenceIntegrationIT {
     void findSkillById_returnsTheSkill() {
         SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
 
-        assertThat(client.findSkillById(SKILL_ID)).isEqualTo(new Skill(SKILL_ID, "Java"));
+        assertThat(client.findSkillById(SKILL_ID)).contains(new Skill(SKILL_ID, "Java"));
     }
 
     @Test
-    void findSkillById_throwsNotFoundOn404() {
+    void findSkillById_returnsEmptyOn404() {
+        assertThat(client.findSkillById(SKILL_ID)).isEmpty();
+    }
+
+    // Only a 404 says the skill is gone, so an answer without one must not pass for it
+    @Test
+    void findSkillById_failsOnAnAnswerWithoutASkill() {
+        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, "");
+
         assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
-                .isInstanceOf(HttpClientErrorException.NotFound.class);
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void findSkillById_passesOnOtherErrors() {
+        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 403, "{}");
+
+        assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
+                .isInstanceOf(HttpClientErrorException.Forbidden.class);
     }
 
     @Test

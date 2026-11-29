@@ -11,6 +11,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +38,8 @@ class CompetenceService implements ManageCompetencesPort {
         UUID employeeId = employee.getId();
 
         List<Skill> skills = competences.stream()
-                .map(c -> integration.findSkillById(c.getSkillId()))
+                .map(c -> integration.findSkillById(c.getSkillId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Skill not found")))
                 .toList();
 
         List<Competence> toSave = competences.stream()
@@ -79,11 +81,11 @@ class CompetenceService implements ManageCompetencesPort {
 
         UUID employeeId = employee.get().getId();
 
+        // A deleted skill's competences stay until its SkillDeletedEvent is handled
         List<CompetenceDetail> competences = repository.findByEmployeeId(employeeId).stream()
-                .map(c -> {
-                    Skill skill = integration.findSkillById(c.getSkillId());
-                    return new CompetenceDetail(c.getId(), skill.getName(), c.getRating());
-                })
+                .flatMap(c -> integration.findSkillById(c.getSkillId())
+                        .map(skill -> new CompetenceDetail(c.getId(), skill.getName(), c.getRating()))
+                        .stream())
                 .toList();
 
         return new CompetenceProfile(employee.get(), competences);
@@ -110,6 +112,12 @@ class CompetenceService implements ManageCompetencesPort {
         }
         competence.setRating(rating);
         return repository.save(competence);
+    }
+
+    @Override
+    public void removeCompetencesOfSkill(UUID skillId) {
+        log.info("Removing the competences of deleted skill {}", skillId);
+        repository.deleteBySkillId(skillId);
     }
 
     @Override

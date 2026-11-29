@@ -1,7 +1,9 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
+import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.springframework.data.domain.Page;
@@ -16,9 +18,11 @@ import java.util.UUID;
 public class ManageSkillsService implements ManageSkillsPort {
 
     private final SkillRepository repository;
+    private final SkillEventPublisher events;
 
-    public ManageSkillsService(SkillRepository repository) {
+    public ManageSkillsService(SkillRepository repository, SkillEventPublisher events) {
         this.repository = repository;
+        this.events = events;
     }
 
     @Override
@@ -62,6 +66,10 @@ public class ManageSkillsService implements ManageSkillsPort {
 
     @Override
     public void deleteSkill(UUID skillId) {
+        // The event follows the delete: its consumers remove data, so it must not leave for a
+        // skill that is still there. It leaves for an unknown ID too, so that deleting again
+        // repairs a delete whose cache eviction or publishing failed.
         repository.deleteById(skillId);
+        events.publishSkillDeletedEvent(new SkillDeletedEvent(skillId));
     }
 }

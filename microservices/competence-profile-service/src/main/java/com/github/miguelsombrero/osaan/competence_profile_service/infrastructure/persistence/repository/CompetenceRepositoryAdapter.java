@@ -35,6 +35,11 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     }
 
     @Override
+    public void deleteBySkillId(UUID skillId) {
+        repository.deleteBySkillId(skillId);
+    }
+
+    @Override
     public Optional<Competence> findById(UUID id) {
         return repository.findById(id).map(mapper::toDomain);
     }

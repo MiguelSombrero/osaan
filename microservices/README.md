@@ -75,10 +75,11 @@ Run these from `microservices/`. The wrapper pins Maven and `-am` builds
 start PostgreSQL or RabbitMQ with Testcontainers need a running Docker
 daemon.
 
-The `SkillCreatedEvent` producer and consumer agree through one
-[example message](osaan-core/src/test/resources/messages/skill-created-event.json).
-Change it together with the event: `SkillCreatedEventProducerIT` and
-`SkillCreatedEventConsumerIT` fail until both services match it.
+Each event's producer and consumer agree through one example message, for
+[`SkillCreatedEvent`](osaan-core/src/test/resources/messages/skill-created-event.json)
+and [`SkillDeletedEvent`](osaan-core/src/test/resources/messages/skill-deleted-event.json).
+Change it together with the event: the event's `ProducerIT` and `ConsumerIT`
+fail until both services match it.
 
 Skill-catalog-service is the reference suite.
 
@@ -90,7 +91,7 @@ Skill-catalog-service is the reference suite.
 | Security | Spring Security Test | `SecurityConfigTest` |
 | Repository | Testcontainers, `@ServiceConnection` | `CachingSkillRepositoryIntegrationIT` |
 | REST client | Stub HTTP server | `CompetenceIntegrationIT` |
-| Event flow | RabbitMQ in Testcontainers | `SkillCreatedEventProducerIT`, `SkillCreatedEventConsumerIT` |
+| Event flow | RabbitMQ in Testcontainers | `SkillDeletedEventProducerIT`, `SkillDeletedEventConsumerIT` |
 
 From the repository root, `make build-services` packages all five Maven
 modules without tests.

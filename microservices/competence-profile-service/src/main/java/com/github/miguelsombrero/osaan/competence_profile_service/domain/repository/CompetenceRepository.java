@@ -14,6 +14,8 @@ public interface CompetenceRepository {
 
     void delete(Competence competence);
 
+    void deleteBySkillId(UUID skillId);
+
     Optional<Competence> findById(UUID id);
 
     List<Competence> findByEmployeeId(UUID employeeId);

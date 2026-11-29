@@ -19,5 +19,7 @@ public interface ManageCompetencesPort {
 
     Competence updateCompetenceRating(AuthenticatedUser user, UUID competenceId, int rating);
 
+    void removeCompetencesOfSkill(UUID skillId);
+
     List<EmployeeSearchResult> searchBySkillAndRating(String skillName, Optional<Integer> minRating);
 }

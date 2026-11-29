@@ -8,10 +8,21 @@ spring:
   application:
     name: competence-profile-service
   cloud:
+    function:
+      definition: skillDeleted
     stream:
       bindings:
         skillCreated-out-0:
           destination: skill.created.queue
+        skillDeleted-in-0:
+          destination: skill.deleted.queue
+          group: competence-profile-service
+      rabbit:
+        bindings:
+          skillDeleted-in-0:
+            consumer:
+              autoBindDlq: true
+              republishToDlq: true
   rabbitmq:
     # The credentials are not declared: k3d sets SPRING_RABBITMQ_USERNAME and
     # SPRING_RABBITMQ_PASSWORD from a Secret, and without them Spring Boot signs

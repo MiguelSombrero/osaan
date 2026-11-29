@@ -12,7 +12,21 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:valkey.osaan-dev.svc.cluster.local}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
+  cloud:
+    stream:
+      bindings:
+        skillDeleted-out-0:
+          destination: skill.deleted.queue
+  rabbitmq:
+    # The credentials are not declared: k3d sets SPRING_RABBITMQ_USERNAME and
+    # SPRING_RABBITMQ_PASSWORD from a Secret, and without them Spring Boot signs
+    # in as guest, which the Compose broker accepts.
+    host: ${SPRING_RABBITMQ_HOST:rabbitmq.osaan-dev.svc.cluster.local}
+    port: ${SPRING_RABBITMQ_PORT:5672}
 
 api:
   title: Skill Catalog Service API
   description: API for managing skills
+
+management:
+  health.rabbit.enabled: true

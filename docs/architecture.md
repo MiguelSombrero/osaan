@@ -180,8 +180,17 @@ request that changed the data. Synchronous REST callbacks were rejected for
 these notifications because they would couple the publisher's success to
 every consumer's availability.
 
+**A deleted skill is cleaned up by event.** skill-catalog-service deletes
+the skill and then publishes `SkillDeletedEvent`, and
+competence-profile-service removes the competences that refer to it. Until
+then a profile read leaves out a competence whose skill the catalog answers
+with 404. Refusing to delete a skill in use was rejected because the catalog
+would have to ask the services that use it. There is no outbox: if the
+cache eviction or the publish fails after the delete, the request fails and
+the rows stay until the skill is deleted again.
+
 **An example message is the event contract.** `osaan-core`'s test jar holds
-one example `SkillCreatedEvent` message, payload and headers. The producer
+one example message per event, payload and headers. The producer
 is tested to publish it and the consumer to handle it, each against its own
 RabbitMQ container. A test module that runs both services together was
 rejected: the end-to-end flow is k3d's to cover.
