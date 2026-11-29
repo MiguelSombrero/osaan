@@ -1,9 +1,9 @@
 # Task 23: PostgreSQL runs without pgBackRest in dev
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** [#37](https://github.com/MiguelSombrero/osaan/pull/37)
 
 ## Why
 
@@ -30,8 +30,8 @@ backups: the dev database holds seeded test data. PGO 5.8.9 makes
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the `PostgresCluster`
+- [x] `make verify COMPONENTS=scripts` tests that the `PostgresCluster`
       manifest declares no backups.
-- [ ] With ArgoCD pointed at the branch, no `osaan-db-repo-host` pod runs,
+- [x] With ArgoCD pointed at the branch, no `osaan-db-repo-host` pod runs,
       `make cluster-verify` passes, and the memory recovered is recorded in
       the PR.
