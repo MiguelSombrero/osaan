@@ -1,9 +1,9 @@
 # Task 17: Keycloak is sized for one dev instance
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** https://github.com/MiguelSombrero/osaan/pull/34
 
 ## Why
 
@@ -31,8 +31,8 @@ clustered cache does work no single instance needs.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the `Keycloak` resource
+- [x] `make verify COMPONENTS=scripts` tests that the `Keycloak` resource
       sets the local cache and memory request and limit.
-- [ ] With ArgoCD pointed at the branch, the Keycloak pod runs with
+- [x] With ArgoCD pointed at the branch, the Keycloak pod runs with
       `KC_CACHE=local` and the new resources, `make cluster-verify` passes,
       and its memory is recorded in the PR before and after.

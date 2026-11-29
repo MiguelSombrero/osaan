@@ -5,6 +5,22 @@ metadata:
   namespace: keycloak
 spec:
   instances: 1
+  # One dev instance: nothing to share a cache with. Set `ispn` again before
+  # raising `instances`.
+  additionalOptions:
+    - name: cache
+      value: local
+  # Sized from use. The JVM needs about 400Mi besides the heap, so change the
+  # limit and the heap together. The realm import Job gets the heap but not
+  # these resources: the operator takes its from the KeycloakRealmImport.
+  resources:
+    requests:
+      memory: 640Mi
+    limits:
+      memory: 1Gi
+  env:
+    - name: JAVA_OPTS_KC_HEAP
+      value: "-Xms64m -Xmx384m"
   db:
     vendor: postgres
     host: osaan-db-primary.osaan-dev.svc
