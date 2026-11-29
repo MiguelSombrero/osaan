@@ -109,8 +109,8 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
   `dev`), Helm charts per workload, SOPS + age secrets, Testkube,
   Prometheus, Grafana, Jaeger and Kiali.
 - CI (`.github/workflows/build.yml`) runs on push to `dev`, builds and pushes
-  only the changed images to Docker Hub. ArgoCD Image Updater pins their
-  digests in `charts/*/.argocd-source-*.yaml`.
+  only the changed images to Docker Hub. ArgoCD Image Updater writes their
+  digests to the ArgoCD applications in the cluster, not to git.
 
 More in [docs/architecture.md](docs/architecture.md).
 

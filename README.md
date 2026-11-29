@@ -42,20 +42,21 @@ keytool. Install the Testkube CLI to run the test workflows.
 Configure SOPS with the age private key for the dev secrets. If you use a
 separate key file, point `SOPS_AGE_KEY_FILE` at it.
 
-Set Docker Hub credentials for authenticated registry access. GitHub
-credentials enable Image Updater write-back. The dev cluster can run the
-pinned digests with write-back disabled. Replace the placeholders for any
-credentials you supply, then run this from the repository root.
+Set Docker Hub credentials for authenticated registry access; without them
+the cluster pulls and polls anonymously, within Docker Hub's rate limits.
+Replace the placeholders, then run this from the repository root.
 
 ```bash
 export DOCKERHUB_USERNAME=...
 export DOCKERHUB_TOKEN=...
-export GITHUB_USERNAME=...
-export GITHUB_TOKEN=...
 
 make setup-cluster
 make cluster-status
 ```
+
+The cluster runs the images CI publishes from `dev`. ArgoCD Image Updater
+checks Docker Hub every two minutes and writes each app's `latest` digest
+into its ArgoCD application in the cluster; nothing is committed to git.
 
 `make setup-cluster` runs `./setup-cluster.sh` and creates the context
 `k3d-osaan-dev`. Add the gateway hosts to `/etc/hosts`:
