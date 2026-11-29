@@ -117,10 +117,13 @@ application's Helm values carry mesh logging, tracing and sampling
 configuration. Versions are pinned in the application manifests and
 the bootstrap script.
 
-When configured, Image Updater polls Docker Hub and writes image digests
-back to `dev`. Bootstrap creates `argocd-image-updater-dockerhub` for
-authenticated polling and `argocd-image-updater-secret` for GitHub
-write-back in the `argocd` namespace when their credentials are supplied.
+Images reach the cluster without a commit. Image Updater polls Docker Hub
+every two minutes and writes the digest of each app's `latest` image into the
+Helm parameters of its ArgoCD application, which the ApplicationSets leave
+alone, and ArgoCD rolls it out. A recreated application starts from `latest`
+until the next poll. Bootstrap creates `argocd-image-updater-dockerhub` in the
+`argocd` namespace for authenticated polling when Docker Hub credentials are
+supplied.
 
 ---
 
@@ -157,6 +160,13 @@ variables set what differs between environments, with defaults that suit
 k3d. One `local` profile covers IDE runs against Compose. Env files and a
 copy of the shared settings in each service were rejected: the first adds a
 second way to set a value, and the copies drift apart.
+
+**Image digests live in the cluster, not in git.** Image Updater writes them
+to the ArgoCD applications. Committing them to `dev` was rejected because the
+branch ruleset requires a pull request and lets nothing bypass it, so the
+digests the cluster ran went stale. Git therefore does not record which
+build is deployed;
+[iteration 4](tasks/iteration-4.md) decides the long-term image versioning.
 
 **A backend for each frontend.** The admin UI uses an Express proxy, and
 the user UI uses Next.js route handlers. Both handle user sessions and
