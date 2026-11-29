@@ -18,9 +18,37 @@ spec:
           enabled: false
         prometheus-pushgateway:
           enabled: false
+        # Only Kiali and Grafana read this Prometheus, so it scrapes only the
+        # annotated pods (Istio, its sidecars and whatever metrics they merge
+        # from their apps) and the two cAdvisor metrics that Kiali queries.
+        kube-state-metrics:
+          enabled: false
+        prometheus-node-exporter:
+          enabled: false
         server:
+          retention: 1d
           service:
             type: ClusterIP
+        scrapeConfigs:
+          prometheus:
+            enabled: false
+          kubernetes-api-servers:
+            enabled: false
+          kubernetes-nodes:
+            enabled: false
+          kubernetes-nodes-cadvisor:
+            metric_relabel_configs:
+              - source_labels: [__name__]
+                action: keep
+                regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes
+          kubernetes-service-endpoints:
+            enabled: false
+          kubernetes-service-endpoints-slow:
+            enabled: false
+          kubernetes-services:
+            enabled: false
+          prometheus-pushgateway:
+            enabled: false
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system

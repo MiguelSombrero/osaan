@@ -1,9 +1,9 @@
 # Task 15: Prometheus keeps only what the mesh views use
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** [MiguelSombrero/osaan#25](https://github.com/MiguelSombrero/osaan/pull/25)
 
 ## Why
 
@@ -36,10 +36,10 @@ default of 15 days on a dev cluster that is rebuilt often.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the Prometheus
+- [x] `make verify COMPONENTS=scripts` tests that the Prometheus
       application's values set the chosen retention and leave out the
       scrape jobs this task drops.
-- [ ] With ArgoCD pointed at the branch, Prometheus's series count (from
+- [x] With ArgoCD pointed at the branch, Prometheus's series count (from
       `/api/v1/status/tsdb`) and memory (`kubectl top`) are recorded in the
       PR before and after, and Kiali's graph for `osaan-dev` shows traffic
       after an e2e run.
