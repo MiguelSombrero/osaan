@@ -81,6 +81,20 @@ public final class ServiceConfiguration {
         return load(variables);
     }
 
+    /**
+     * ConfigMap variables of the service's chart values that no placeholder reads, as a renamed
+     * one would be. JAVA_TOOL_OPTIONS is the JVM's own.
+     */
+    public static List<String> unreadChartVariables(String service) {
+        List<Object> values = new ArrayList<>(settings("osaan-defaults.yaml", false).values());
+        values.addAll(settings("application.yaml", false).values());
+        return chartConfigMap(service).keySet().stream()
+                .filter(name -> !name.equals("JAVA_TOOL_OPTIONS"))
+                .filter(name -> values.stream().map(Object::toString)
+                        .noneMatch(value -> value.contains("${" + name + ":") || value.contains("${" + name + "}")))
+                .toList();
+    }
+
     private static Map<String, String> chartConfigMap(String service) {
         Path values = CHART_VALUES.resolve(service + ".yaml");
         try (Reader reader = Files.newBufferedReader(values)) {

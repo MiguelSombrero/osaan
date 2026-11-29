@@ -36,7 +36,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [03](iteration-1/03-container-images.md) | Smaller, non-root service images | done |
 | [04](iteration-1/04-employee-service-tests.md) | employee-service tests to the skill-catalog-service pattern | done |
 | [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | done |
-| [06](iteration-1/06-service-configuration.md) | One way to configure each service | in-progress |
+| [06](iteration-1/06-service-configuration.md) | One way to configure each service | done |
 | [07](iteration-1/07-openapi-export.md) | Services export their OpenAPI spec | refined |
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | done |
 | [09](iteration-1/09-local-auth-disabled.md) | A local run works, signed in or not | refined |

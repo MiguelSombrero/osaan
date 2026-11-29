@@ -1,6 +1,6 @@
 # Task 06: One way to configure each service
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-5
 
@@ -62,12 +62,12 @@ from a GitHub raw link.
 
 ## Acceptance criteria
 
-- [ ] `find microservices -name 'application-docker.yaml'` finds nothing,
+- [x] `find microservices -name 'application-docker.yaml'` finds nothing,
       and `grep -rn "password: " microservices/*/src/main/resources` finds
       no literal password
-- [ ] A test per service (`make verify`) loads its configuration the way
+- [x] A test per service (`make verify`) loads its configuration the way
       k3d does and asserts the resolved values of datasource, issuer,
       management port and tracing endpoint
-- [ ] With Compose up, each service starts locally the documented way and
+- [x] With Compose up, each service starts locally the documented way and
       `/actuator/health` returns `UP`
-- [ ] `make cluster-verify` passes for all four services
+- [x] `make cluster-verify` passes for all four services

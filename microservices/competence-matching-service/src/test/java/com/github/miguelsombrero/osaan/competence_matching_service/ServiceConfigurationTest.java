@@ -37,6 +37,11 @@ class ServiceConfigurationTest {
     }
 
     @Test
+    void everyChartVariableIsReadByTheConfiguration() {
+        assertThat(ServiceConfiguration.unreadChartVariables("competence-matching-service")).isEmpty();
+    }
+
+    @Test
     void defaultsSuitK3dWhereTheChartSetsNothing() {
         Environment environment = ServiceConfiguration.load(Map.of());
 
