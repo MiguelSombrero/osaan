@@ -1,6 +1,7 @@
 // setup-cluster.sh installs PGO and the RabbitMQ cluster operator from their own
 // published chart and manifest, at pinned versions, without Operator Lifecycle
-// Manager.
+// Manager, and gives Image Updater registry credentials only: it writes to the
+// cluster, so it needs none for GitHub.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -92,4 +93,11 @@ test('OLM and operator-sdk are problems', () => {
 
 test('setup-cluster.sh installs both operators at pinned versions without OLM or operator-sdk', () => {
   assert.deepEqual(operatorProblems(SCRIPT), []);
+});
+
+test('setup-cluster.sh asks for and creates Docker Hub credentials, no GitHub ones', () => {
+  const run = commands(SCRIPT);
+  assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)|argocd-image-updater-secret/);
+  assert.match(run, /kubectl create secret generic argocd-image-updater-dockerhub /);
+  assert.match(run, /\$\{DOCKERHUB_TOKEN\}/);
 });

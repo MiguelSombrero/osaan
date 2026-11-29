@@ -204,24 +204,6 @@ echo "=== Installing ArgoCD Image Updater..."
 kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/${ARGOCD_IMAGE_UPDATER_VERSION}/config/install.yaml"
 wait_for_deployments "argocd"
 
-# Create git write-back credentials for Image Updater (v1.2.0+).
-# Requires GITHUB_USERNAME and GITHUB_TOKEN env vars.
-if [ -z "${GITHUB_USERNAME:-}" ] || [ -z "${GITHUB_TOKEN:-}" ]; then
-  echo "⚠️  GITHUB_USERNAME or GITHUB_TOKEN is not set — Image Updater cannot write back image tags."
-  echo "   Set both and run:"
-  echo "   kubectl create secret generic argocd-image-updater-secret \\"
-  echo "     --from-literal=username=\$GITHUB_USERNAME \\"
-  echo "     --from-literal=password=\$GITHUB_TOKEN \\"
-  echo "     -n argocd"
-else
-  kubectl create secret generic argocd-image-updater-secret \
-    --from-literal=username="${GITHUB_USERNAME}" \
-    --from-literal=password="${GITHUB_TOKEN}" \
-    -n argocd \
-    --dry-run=client -o yaml | kubectl apply -f -
-  echo "✅ ArgoCD Image Updater git credentials configured"
-fi
-
 # Create Docker Hub credentials for Image Updater registry polling.
 # Requires DOCKERHUB_USERNAME and DOCKERHUB_TOKEN env vars.
 if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
