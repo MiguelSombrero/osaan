@@ -58,8 +58,10 @@ The cluster runs the images CI publishes from `dev`. ArgoCD Image Updater
 checks Docker Hub every two minutes and writes each app's `latest` digest
 into its ArgoCD application in the cluster; nothing is committed to git.
 
-`make setup-cluster` runs `./setup-cluster.sh` and creates the context
-`k3d-osaan-dev`. Add the gateway hosts to `/etc/hosts`:
+`make setup-cluster` runs `./setup-cluster.sh`, which creates a one-node
+cluster and the context `k3d-osaan-dev`. It keeps an existing cluster as it
+is: run `make delete-cluster` first to replace it. Add the gateway hosts to
+`/etc/hosts`:
 
 ```text
 127.0.0.1 osaan.admin.local osaan.local

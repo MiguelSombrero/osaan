@@ -51,7 +51,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [18](iteration-1/18-sidecar-scope.md) | Istio sidecars hold only the config they use | refined |
 | [19](iteration-1/19-dev-rollouts.md) | A dev rollout replaces pods instead of doubling them | refined |
 | [20](iteration-1/20-jvm-memory.md) | The services run with JVM settings sized for their containers | done |
-| [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | refined |
+| [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | in-progress |
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
 | [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | done |
