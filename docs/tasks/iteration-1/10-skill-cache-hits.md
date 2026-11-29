@@ -1,6 +1,6 @@
 # Task 10: The skill cache hits in Redis
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
