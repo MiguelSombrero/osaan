@@ -67,8 +67,13 @@ test("a change to a chart's templates or defaults selects every app on that char
   assert.deepEqual(selectApps(['charts/osaan-ui/values.yaml']).apps, UIS);
 });
 
-test('a change to the e2e tests or the two workflows runs the tests without deploying anything', () => {
-  for (const file of ['e2e/tests/smoke/smoke.spec.ts', 'manifests/testkube/osaan-ui-e2e.yaml']) {
+test('a change to the e2e tests or the workflows runs the tests without deploying anything', () => {
+  for (const file of [
+    'e2e/tests/smoke/smoke.spec.ts',
+    'e2e/tests/admin/admin-skills.spec.ts',
+    'manifests/testkube/osaan-ui-e2e.yaml',
+    'manifests/testkube/osaan-admin-ui-e2e.yaml',
+  ]) {
     assert.deepEqual(selectApps([file]), { apps: [], tests: true }, file);
   }
 });
@@ -198,7 +203,10 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',
     'run-workflow osaan-ui-e2e-local',
+    'create-workflow osaan-admin-ui-e2e',
+    'run-workflow osaan-admin-ui-e2e-local',
     `check-still-paused ${ROOT_APP},employee-service,osaan-ui`,
+    'delete-workflow osaan-admin-ui-e2e-local',
     'delete-workflow osaan-ui-e2e-local',
     'delete-workflow cluster-smoke-local',
     'enable-auto-sync osaan-ui',
@@ -330,7 +338,32 @@ esac
 }
 
 test('the workflows run in the declared order: smoke first', () => {
-  assert.deepEqual(WORKFLOWS, ['cluster-smoke', 'osaan-ui-e2e']);
+  assert.deepEqual(WORKFLOWS, ['cluster-smoke', 'osaan-ui-e2e', 'osaan-admin-ui-e2e']);
+});
+
+test('a run of the admin apps runs the admin e2e workflow after the user UI one', async () => {
+  const { ops, calls } = fakeOps();
+  const apps = selectApps([
+    'ui/osaan-admin-ui/frontend/src/App.tsx',
+    'charts/osaan-ui/values/osaan-admin-backend.yaml',
+  ]);
+  assert.deepEqual(apps, { apps: ['osaan-admin-ui', 'osaan-admin-backend'], tests: true });
+  const result = await runClusterVerify(apps, ops, quiet);
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    calls.filter((c) => c.startsWith('run-workflow')),
+    ['cluster-smoke', 'osaan-ui-e2e', 'osaan-admin-ui-e2e'].map((w) => `run-workflow ${w}-local`),
+  );
+});
+
+test('a failing admin e2e workflow fails the run and restores auto-sync', async () => {
+  const { ops, autoSync, triggers, copies } = fakeOps({ workflowFails: 'osaan-admin-ui-e2e-local' });
+  const result = await runClusterVerify({ apps: ['osaan-admin-backend'], tests: true }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /osaan-admin-ui-e2e-local failed/);
+  assert.ok([...autoSync.values()].every(Boolean));
+  assert.equal(copies.size, 0);
+  assert.equal(triggers.paused, false);
 });
 
 test('a tests-only run touches no app and pauses nothing', async () => {
@@ -343,6 +376,9 @@ test('a tests-only run touches no app and pauses nothing', async () => {
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',
     'run-workflow osaan-ui-e2e-local',
+    'create-workflow osaan-admin-ui-e2e',
+    'run-workflow osaan-admin-ui-e2e-local',
+    'delete-workflow osaan-admin-ui-e2e-local',
     'delete-workflow osaan-ui-e2e-local',
     'delete-workflow cluster-smoke-local',
     'resume-triggers',
@@ -465,6 +501,7 @@ function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
   const triggers = [
     trigger('smoke-trigger-osaan-dev', 'deployment-image-update', 'cluster-smoke'),
     trigger('osaan-dev-deployment-trigger', 'deployment-image-update', 'osaan-ui-e2e'),
+    trigger('osaan-admin-deployment-trigger', 'deployment-image-update', 'osaan-admin-ui-e2e'),
     trigger('other-event', 'deployment-scale-update', 'cluster-smoke'),
     trigger('other-workflow', 'deployment-image-update', 'something-else'),
   ];
@@ -490,13 +527,14 @@ function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
 const RUN_ID = 'cluster-verify-20261129000000000-1-deadbeef';
 const noSettle = async () => {};
 
-test('pausing disables the deployment-image-update triggers of both workflows, and resuming enables them', async () => {
+test('pausing disables the deployment-image-update triggers of every workflow, and resuming enables them', async () => {
   const { command, patches } = fakeKubectl();
   const resume = await triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers();
-  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', true], ['osaan-dev-deployment-trigger', true]]);
+  const names = ['smoke-trigger-osaan-dev', 'osaan-dev-deployment-trigger', 'osaan-admin-deployment-trigger'];
+  assert.deepEqual(patches, names.map((name) => [name, true]));
   patches.length = 0;
   await resume();
-  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', null], ['osaan-dev-deployment-trigger', null]]);
+  assert.deepEqual(patches, names.map((name) => [name, null]));
 });
 
 test('pausing refuses triggers another run or a killed one left disabled', async () => {

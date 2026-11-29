@@ -50,6 +50,8 @@ export const COMPONENTS = [
       'charts/osaan-microservice/',
       // What deployment-rollout.test.mjs renders, with the chart above.
       'charts/osaan-ui/',
+      // What testkube-workflows.test.mjs and verify.test.mjs read.
+      'e2e/playwright',
       // What check-compose-versions reads.
       'docker-compose.yaml',
       'setup-cluster.sh',
@@ -101,6 +103,7 @@ export const COMPONENTS = [
       npmCi,
       run('npx', '--no-install', 'playwright', 'test', '--list'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke.config.ts'),
+      run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.admin.config.ts'),
     ],
   },
 ];
