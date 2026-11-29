@@ -17,6 +17,8 @@ spec:
   container:
     image: mcr.microsoft.com/playwright:v1.57.0-noble
     workingDir: /data/repo/e2e
+    # Measured with 1 worker: about 220 MiB working set. Playwright's default,
+    # half the node's CPUs, was 5 workers and 500 MiB.
     resources:
       requests:
         cpu: "500m"
@@ -32,7 +34,7 @@ spec:
 
     - name: Run smoke tests
       shell: |
-        npx --yes playwright test --config playwright.smoke.config.ts
+        npx --yes playwright test --config playwright.smoke.config.ts --workers=1
       artifacts:
         paths:
           - playwright-report/**/*
