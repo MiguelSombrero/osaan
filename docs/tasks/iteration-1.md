@@ -45,7 +45,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | done |
 | [13](iteration-1/13-e2e-pod-size.md) | The e2e workflow runs in a bounded pod | done |
 | [14](iteration-1/14-operators-without-olm.md) | Operators install without OLM | done |
-| [15](iteration-1/15-prometheus-footprint.md) | Prometheus keeps only what the mesh views use | refined |
+| [15](iteration-1/15-prometheus-footprint.md) | Prometheus keeps only what the mesh views use | done |
 | [16](iteration-1/16-jaeger-trace-cap.md) | Jaeger keeps a bounded number of traces | refined |
 | [17](iteration-1/17-keycloak-dev-size.md) | Keycloak is sized for one dev instance | refined |
 | [18](iteration-1/18-sidecar-scope.md) | Istio sidecars hold only the config they use | refined |
@@ -55,6 +55,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
 | [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
+| [25](iteration-1/25-app-metrics-not-scraped.md) | Prometheus scrapes the apps' own metrics | needs-refinement |
 | [26](iteration-1/26-deleted-skill-profile.md) | A deleted skill does not take the whole profile with it | needs-refinement |
 | [27](iteration-1/27-stale-cluster-images.md) | k3d runs the images dev publishes | needs-refinement |
 
