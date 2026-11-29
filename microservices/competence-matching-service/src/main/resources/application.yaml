@@ -9,15 +9,34 @@ spring:
     name: competence-matching-service
   cloud:
     function:
-      definition: skillCreated
+      definition: skillCreated;skillNotification
     stream:
       bindings:
         skillCreated-in-0:
           destination: skill.created.queue
           group: competence-matching-service
+        # One message per recipient, so that a failing email is retried and
+        # dead-lettered on its own
+        skillNotification-out-0:
+          destination: subscription.notification.queue
+          producer:
+            # Declares the queue before the first publish, whether or not the
+            # consumer has done so yet
+            requiredGroups: competence-matching-service
+        skillNotification-in-0:
+          destination: subscription.notification.queue
+          group: competence-matching-service
       rabbit:
         bindings:
           skillCreated-in-0:
+            consumer:
+              autoBindDlq: true
+              republishToDlq: true
+          skillNotification-out-0:
+            producer:
+              # The queue's arguments must match what the consumer declares
+              autoBindDlq: true
+          skillNotification-in-0:
             consumer:
               autoBindDlq: true
               republishToDlq: true
@@ -27,6 +46,8 @@ spring:
     # in as guest, which the Compose broker accepts.
     host: ${SPRING_RABBITMQ_HOST:rabbitmq.osaan-dev.svc.cluster.local}
     port: ${SPRING_RABBITMQ_PORT:5672}
+    # The notification publisher waits for the broker to confirm each message
+    publisher-confirm-type: correlated
   mail:
     host: ${SPRING_MAIL_HOST:mailhog-svc}
     port: ${SPRING_MAIL_PORT:1025}

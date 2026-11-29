@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessSkillEventPort;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
 import io.micrometer.tracing.Span;
@@ -24,6 +25,9 @@ class SkillEventConsumerConfigTest {
 
     @Mock
     private ProcessSkillEventPort processSkillEventPort;
+
+    @Mock
+    private NotificationPort notificationPort;
 
     @Mock
     private Tracer tracer;
@@ -83,5 +87,20 @@ class SkillEventConsumerConfigTest {
 
         verify(span).error(cause);
         verify(span).end();
+    }
+
+    @Test
+    void skillNotification_sendsTheEventToTheRecipient_andEndsSpan() {
+        when(propagator.extract(any(), any())).thenReturn(spanBuilder);
+        when(spanBuilder.name(any())).thenReturn(spanBuilder);
+        when(spanBuilder.start()).thenReturn(span);
+        when(tracer.withSpan(span)).thenReturn(spanInScope);
+
+        consumerConfig.skillNotification()
+                .accept(MessageBuilder.withPayload(new NotificationMessage("a@example.com", EVENT)).build());
+
+        verify(notificationPort).sendNotification("a@example.com", EVENT);
+        verify(span).end();
+        verifyNoMoreInteractions(span);
     }
 }

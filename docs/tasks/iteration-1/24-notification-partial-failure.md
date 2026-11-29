@@ -1,6 +1,6 @@
 # Task 24: One failing email does not repeat or block the others
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-4
 
@@ -43,10 +43,10 @@ consumer tests.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=competence-matching-service` runs an
+- [x] `make verify COMPONENTS=competence-matching-service` runs an
       integration test against a real RabbitMQ showing that, with one
       failing recipient among several, each other subscriber gets exactly
       one email, and an address with two matching subscriptions gets one
-- [ ] In the same test, the failing recipient's message ends in the
+- [x] In the same test, the failing recipient's message ends in the
       notification dead-letter queue with its address and the event, and
       no other recipient's message does

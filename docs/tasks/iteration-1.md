@@ -54,7 +54,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | refined |
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
-| [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | refined |
+| [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | done |
 | [25](iteration-1/25-app-metrics-not-scraped.md) | Prometheus scrapes the apps' own metrics | refined |
 | [26](iteration-1/26-deleted-skill-profile.md) | A deleted skill does not take the whole profile with it | refined |
 | [27](iteration-1/27-stale-cluster-images.md) | k3d runs the images dev publishes | done |

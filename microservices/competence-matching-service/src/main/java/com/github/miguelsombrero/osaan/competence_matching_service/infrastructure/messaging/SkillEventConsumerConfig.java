@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessSkillEventPort;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
 import io.micrometer.tracing.Span;
@@ -19,25 +20,38 @@ import java.util.function.Consumer;
 public class SkillEventConsumerConfig {
 
     private final ProcessSkillEventPort processSkillEventPort;
+    private final NotificationPort notificationPort;
     private final Tracer tracer;
     private final Propagator propagator;
 
     @Bean
     public Consumer<Message<SkillCreatedEvent>> skillCreated() {
-        return message -> {
-            Span span = propagator
-                    .extract(message.getHeaders(), (headers, key) -> headers.get(key, String.class))
-                    .name("skillCreated process")
-                    .start();
-            try (Tracer.SpanInScope ignored = tracer.withSpan(span)) {
-                log.debug("Consuming skillCreatedEvent: {}", message.getPayload());
-                processSkillEventPort.processEvent(message.getPayload());
-            } catch (RuntimeException e) {
-                span.error(e);
-                throw e;
-            } finally {
-                span.end();
-            }
-        };
+        return message -> inSpan("skillCreated process", message, () -> {
+            log.debug("Consuming skillCreatedEvent: {}", message.getPayload());
+            processSkillEventPort.processEvent(message.getPayload());
+        });
+    }
+
+    @Bean
+    public Consumer<Message<NotificationMessage>> skillNotification() {
+        return message -> inSpan("skillNotification process", message, () -> {
+            NotificationMessage notification = message.getPayload();
+            notificationPort.sendNotification(notification.recipient(), notification.event());
+        });
+    }
+
+    private void inSpan(String name, Message<?> message, Runnable processing) {
+        Span span = propagator
+                .extract(message.getHeaders(), (headers, key) -> headers.get(key, String.class))
+                .name(name)
+                .start();
+        try (Tracer.SpanInScope ignored = tracer.withSpan(span)) {
+            processing.run();
+        } catch (RuntimeException e) {
+            span.error(e);
+            throw e;
+        } finally {
+            span.end();
+        }
     }
 }
