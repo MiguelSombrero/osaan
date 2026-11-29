@@ -3,7 +3,7 @@
 - **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
-- **PR:** link, added when the PR opens
+- **PR:** [#44](https://github.com/MiguelSombrero/osaan/pull/44)
 
 ## Why
 
