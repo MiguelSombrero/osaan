@@ -28,10 +28,10 @@ const vitest = run('npx', '--no-install', 'vitest', 'run');
 
 // A service's configuration test loads its chart values, so a change to them
 // verifies the service too.
-const mavenModule = (name) => ({
+const mavenModule = (name, ...readByTests) => ({
   name,
   dir: 'microservices',
-  paths: [`microservices/${name}/`, `charts/osaan-microservice/values/${name}.yaml`, ...MAVEN_SHARED_PATHS],
+  paths: [`microservices/${name}/`, `charts/osaan-microservice/values/${name}.yaml`, ...MAVEN_SHARED_PATHS, ...readByTests],
   steps: [run('./mvnw', '-B', '--no-transfer-progress', '-pl', name, '-am', 'clean', 'verify')],
 });
 
@@ -60,7 +60,8 @@ export const COMPONENTS = [
       run('node', 'scripts/check-compose-versions.mjs'),
     ],
   },
-  mavenModule('osaan-core'),
+  // LocalUserFilterTest compares the seeded user with the Compose realm.
+  mavenModule('osaan-core', 'keycloak/realms/'),
   mavenModule('employee-service'),
   mavenModule('skill-catalog-service'),
   mavenModule('competence-profile-service'),
@@ -68,7 +69,8 @@ export const COMPONENTS = [
   {
     name: 'admin-backend',
     dir: 'ui/osaan-admin-ui/backend',
-    paths: ['ui/osaan-admin-ui/backend/', 'ui/osaan-admin-ui/package.json'],
+    // The sign-in test compares .env.development with the Compose realm.
+    paths: ['ui/osaan-admin-ui/backend/', 'ui/osaan-admin-ui/package.json', 'keycloak/realms/'],
     steps: [npmCi, run('npm', 'run', 'lint'), run('npm', 'test')],
   },
   {
