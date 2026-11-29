@@ -1,6 +1,6 @@
 # Task 13: The e2e workflow runs in a bounded pod
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
@@ -41,14 +41,14 @@ or tests is enough to run Docker's VM out of memory.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the e2e workflow manifest
+- [x] `make verify COMPONENTS=scripts` tests that the e2e workflow manifest
       sets a worker count and memory request and limit no higher than the
       values this task chose, and that `cluster-verify`'s `-local` copy
       keeps them.
-- [ ] `make verify COMPONENTS=scripts` tests that a `cluster-verify` run
+- [x] `make verify COMPONENTS=scripts` tests that a `cluster-verify` run
       keeps the TestTriggers from starting workflows while it deploys and
       restores, and lets them run again afterwards, also when a step fails.
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes, the e2e run covers
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes, the e2e run covers
       the same tests on chromium, firefox and webkit as before, and the
       peak memory of its pod (from `kubectl top pod -n testkube` during the
       run) is recorded in the PR and below the new limit. Testkube's

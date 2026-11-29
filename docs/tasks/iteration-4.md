@@ -47,7 +47,9 @@ and the change follows from that comparison.
 9. **Testkube 2.9 → 2.16,** with the e2e workflows triggered and reported
    reliably: failure notifications and a way to view Playwright reports
    (old TODOs). The TestTriggers that ran dev's workflows during
-   `make cluster-verify` are handled in iteration 1 task 13.
+   `make cluster-verify` are handled in iteration 1 task 13. Found there:
+   on 2.9.5 none of the four TestTriggers ever matches (see
+   [common failures](../common-failures.md)).
 10. **Mailhog → Mailpit,** and observability charts (Prometheus, Grafana,
     Jaeger, Kiali) to current versions; decide on an OpenTelemetry
     Collector and on log aggregation (old TODO). The services' tracing
