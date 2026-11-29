@@ -1,0 +1,38 @@
+// Renders a service's Deployment from the shared chart and returns it parsed,
+// for the tests of what the chart gives each service.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const CHART = fileURLToPath(new URL('../charts/osaan-microservice', import.meta.url));
+
+export const SERVICES = [
+  'employee-service',
+  'skill-catalog-service',
+  'competence-profile-service',
+  'competence-matching-service',
+];
+
+export function renderDeployment(service) {
+  // Let Helm parse its rendered YAML offline, without a cluster or a YAML package.
+  const decoder = mkdtempSync(join(tmpdir(), 'render-chart-'));
+  try {
+    mkdirSync(join(decoder, 'templates'));
+    writeFileSync(join(decoder, 'Chart.yaml'), 'apiVersion: v2\nname: decoder\nversion: 0.1.0\n');
+    writeFileSync(join(decoder, 'templates/deployment.yaml'), '{{ .Values.deployment | fromYaml | mustToJson }}\n');
+    const manifest = execFileSync('helm', [
+      'template', service, CHART, '-f', join(CHART, 'values', `${service}.yaml`),
+      '--show-only', 'templates/deployment.yaml',
+    ], { encoding: 'utf8' });
+    const rendered = join(decoder, 'deployment.yaml');
+    writeFileSync(rendered, manifest);
+    const json = execFileSync('helm', [
+      'template', 'decoder', decoder, '--set-file', `deployment=${rendered}`,
+    ], { encoding: 'utf8' });
+    return JSON.parse(json.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
+  } finally {
+    rmSync(decoder, { recursive: true, force: true });
+  }
+}

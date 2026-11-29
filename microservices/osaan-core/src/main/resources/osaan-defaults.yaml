@@ -4,6 +4,12 @@
 # ConfigMap and Secrets.
 server:
   port: 8080
+  tomcat:
+    # Request threads for a container with half a CPU. Each of the application
+    # and management ports has a pool of its own.
+    threads:
+      max: 25
+      min-spare: 4
 
 api:
   version: 1.0.0

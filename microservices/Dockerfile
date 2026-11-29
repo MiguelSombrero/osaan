@@ -20,4 +20,19 @@ COPY --from=extract /builder/extracted/application/ ./
 # Numeric, so that Kubernetes can check runAsNonRoot. The chart runs this user.
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "application.jar"]
+# Sized for a small container, as the services run in k3d (0.5 CPU, 400Mi):
+#   UseSerialGC               the collector for one CPU and a small heap
+#   MaxRAMPercentage=30       heap of at most 30% of the container's limit
+#   MaxMetaspaceSize=192m     caps class metadata, which is otherwise unlimited
+#   ReservedCodeCacheSize=48m caps compiled code
+#   TieredStopAtLevel=1       C1 compiler only: faster startup and a smaller
+#                             code cache, at the cost of peak throughput
+#   Xss1m                     the x64 default; arm64's is twice that
+ENTRYPOINT ["java", \
+  "-XX:+UseSerialGC", \
+  "-XX:MaxRAMPercentage=30", \
+  "-XX:MaxMetaspaceSize=192m", \
+  "-XX:ReservedCodeCacheSize=48m", \
+  "-XX:TieredStopAtLevel=1", \
+  "-Xss1m", \
+  "-jar", "application.jar"]

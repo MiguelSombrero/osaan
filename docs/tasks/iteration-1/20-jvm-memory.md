@@ -1,9 +1,9 @@
 # Task 20: The services run with JVM settings sized for their containers
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** https://github.com/MiguelSombrero/osaan/pull/24
 
 ## Why
 
@@ -40,8 +40,8 @@ than a 512 Mi container.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that `microservices/Dockerfile`
+- [x] `make verify COMPONENTS=scripts` tests that `microservices/Dockerfile`
       starts the JVM with the chosen flags and that every service's
       rendered deployment carries the chosen memory request and limit.
-- [ ] `make cluster-verify` passes for all four services, and each one's
+- [x] `make cluster-verify` passes for all four services, and each one's
       memory and startup time are recorded in the PR before and after.
