@@ -1,6 +1,6 @@
 # Task 19: A dev rollout replaces pods instead of doubling them
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens

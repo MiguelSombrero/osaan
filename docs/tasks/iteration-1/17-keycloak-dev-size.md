@@ -1,6 +1,6 @@
 # Task 17: Keycloak is sized for one dev instance
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
