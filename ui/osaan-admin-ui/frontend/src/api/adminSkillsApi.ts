@@ -1,4 +1,4 @@
-import { AdminSkillsApi, type Skill } from './generated/admin-skills';
+import { AdminSkillsApi, type SkillDto } from './generated/admin-skills';
 import { Configuration } from './generated/admin-skills/configuration';
 
 const adminSkillsConfig = new Configuration({
@@ -9,7 +9,7 @@ const adminSkillsConfig = new Configuration({
 export const adminSkillApi = new AdminSkillsApi(adminSkillsConfig);
 
 export const adminSkillsApi = {
-  async createSkill(skill: Skill): Promise<Skill> {
+  async createSkill(skill: SkillDto): Promise<SkillDto> {
     const res = await adminSkillApi.createSkill(skill);
     return res.data;
   },

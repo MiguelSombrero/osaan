@@ -5,6 +5,6 @@ base.ts
 common.ts
 configuration.ts
 docs/AdminSkillsApi.md
-docs/Skill.md
+docs/SkillDto.md
 git_push.sh
 index.ts

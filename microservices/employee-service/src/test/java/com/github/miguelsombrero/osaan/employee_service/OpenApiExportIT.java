@@ -1,0 +1,28 @@
+package com.github.miguelsombrero.osaan.employee_service;
+
+import com.github.miguelsombrero.osaan.core.openapi.OpenApiExport;
+import org.junit.jupiter.api.Test;
+import org.springdoc.core.models.GroupedOpenApi;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+
+import java.io.IOException;
+import java.util.List;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "springdoc.api-docs.enabled=true",
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://keycloak.local/realms/osaan",
+        "management.tracing.export.zipkin.enabled=false",
+        "management.server.port=-1"
+})
+@Import(TestcontainersConfiguration.class)
+class OpenApiExportIT {
+
+    @Test
+    void groupedSpecsMatchTheExports(@LocalServerPort int port, @Autowired List<GroupedOpenApi> groups)
+            throws IOException {
+        OpenApiExport.check(port, groups.stream().map(GroupedOpenApi::getGroup).toList());
+    }
+}

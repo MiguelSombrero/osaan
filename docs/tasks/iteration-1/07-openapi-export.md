@@ -1,6 +1,6 @@
 # Task 07: Services export their OpenAPI spec
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-6
 
@@ -51,9 +51,9 @@ other three.
 
 ## Acceptance criteria
 
-- [ ] Each service directory holds one committed spec per springdoc group
-- [ ] Adding a field to a response DTO makes `make verify
+- [x] Each service directory holds one committed spec per springdoc group
+- [x] Adding a field to a response DTO makes `make verify
       COMPONENTS=skill-catalog-service` fail until the spec is regenerated
-- [ ] Running the generate command twice leaves `git status` clean
-- [ ] `make verify COMPONENTS=admin-frontend` passes, generating from the
+- [x] Running the generate command twice leaves `git status` clean
+- [x] `make verify COMPONENTS=admin-frontend` passes, generating from the
       exported specs, and `ui/osaan-admin-ui/backend/src/openapi/` is gone

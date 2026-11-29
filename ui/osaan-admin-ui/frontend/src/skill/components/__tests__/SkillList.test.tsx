@@ -6,7 +6,7 @@ import { SkillList } from '../SkillList';
 import { server } from '@/test/mocks/server';
 import { setMockSkills, skillsErrorHandler, deleteSkillErrorHandler } from '@/test/mocks/handlers';
 import { mockSkills } from '@/test/mocks/data';
-import type { Skill } from '@/api/generated/api';
+import type { SkillDto } from '@/api/generated/skills';
 
 describe('SkillList', () => {
   beforeEach(() => {
@@ -66,7 +66,7 @@ describe('SkillList', () => {
 
   describe('sorting', () => {
     it('allows sorting by skill name', async () => {
-      const skills: Skill[] = [
+      const skills: SkillDto[] = [
         { id: '1', name: 'Zebra' },
         { id: '2', name: 'Apple' },
         { id: '3', name: 'Mango' },
@@ -141,7 +141,7 @@ describe('SkillList', () => {
     });
 
     it('displays filtered skills when search matches', async () => {
-      const skills: Skill[] = [
+      const skills: SkillDto[] = [
         { id: '1', name: 'TypeScript' },
         { id: '2', name: 'JavaScript' },
         { id: '3', name: 'Python' },

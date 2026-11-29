@@ -1,17 +1,17 @@
 import { http, HttpResponse } from 'msw';
 import type { AuthState } from '@/hooks/useAuth';
-import type { Skill } from '@/api/generated/skills/api';
+import type { SkillDto } from '@/api/generated/skills';
 import { mockAdminUser, mockSkills, createMockSkillsResponse } from './data';
 
 // Mutable state for tests to override
 let currentAuthState: AuthState = mockAdminUser;
-let currentSkills: Skill[] = [...mockSkills];
+let currentSkills: SkillDto[] = [...mockSkills];
 
 export function setMockAuthState(state: AuthState) {
   currentAuthState = state;
 }
 
-export function setMockSkills(skills: Skill[]) {
+export function setMockSkills(skills: SkillDto[]) {
   currentSkills = [...skills];
 }
 
@@ -55,8 +55,8 @@ export const handlers = [
 
   // Create skill
   http.post('*/v1/admin/skills', async ({ request }) => {
-    const skill = (await request.json()) as Skill;
-    const newSkill: Skill = {
+    const skill = (await request.json()) as SkillDto;
+    const newSkill: SkillDto = {
       ...skill,
       id: crypto.randomUUID(),
     };

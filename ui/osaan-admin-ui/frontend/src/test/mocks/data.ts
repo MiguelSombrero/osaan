@@ -1,5 +1,5 @@
 import type { AuthState } from '@/hooks/useAuth';
-import type { Skill, GetSkillsResponse } from '@/api/generated/api';
+import type { GetSkillsResponse, SkillDto } from '@/api/generated/skills';
 
 export const mockAdminUser: AuthState = {
   authenticated: true,
@@ -36,7 +36,7 @@ export const mockAuthDisabled: AuthState = {
 };
 
 // Mock skills data
-export const mockSkills: Skill[] = [
+export const mockSkills: SkillDto[] = [
   { id: '1', name: 'TypeScript' },
   { id: '2', name: 'React' },
   { id: '3', name: 'Java' },
@@ -45,6 +45,6 @@ export const mockSkills: Skill[] = [
   { id: '6', name: 'PostgreSQL' },
 ];
 
-export function createMockSkillsResponse(skills: Skill[] = mockSkills): GetSkillsResponse {
+export function createMockSkillsResponse(skills: SkillDto[] = mockSkills): GetSkillsResponse {
   return { skills };
 }
