@@ -3,7 +3,7 @@
 - **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
-- **PR:** link, added when the PR opens
+- **PR:** [#23](https://github.com/MiguelSombrero/osaan/pull/23)
 
 ## Why
 
