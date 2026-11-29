@@ -1,6 +1,6 @@
 # Task 19: A dev rollout replaces pods instead of doubling them
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
@@ -31,9 +31,9 @@ most CPU and memory.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that both charts, for every
+- [x] `make verify COMPONENTS=scripts` tests that both charts, for every
       app's values file, render a deployment that adds no pod during a rollout
       (`maxSurge: 0`, or `Recreate`).
-- [ ] `make cluster-verify COMPONENTS=employee-service,osaan-ui` passes, and
+- [x] `make cluster-verify COMPONENTS=employee-service,osaan-ui` passes, and
       `kubectl get pods -n osaan-dev -w` during it shows each old pod
       terminating before its new one starts.
