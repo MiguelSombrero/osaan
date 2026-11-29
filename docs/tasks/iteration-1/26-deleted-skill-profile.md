@@ -1,6 +1,6 @@
 # Task 26: A deleted skill does not take the whole profile with it
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 

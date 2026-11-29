@@ -1,6 +1,6 @@
 # Task 25: Prometheus scrapes the apps' own metrics
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
