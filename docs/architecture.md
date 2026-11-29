@@ -162,6 +162,12 @@ request that changed the data. Synchronous REST callbacks were rejected for
 these notifications because they would couple the publisher's success to
 every consumer's availability.
 
+**An example message is the event contract.** `osaan-core`'s test jar holds
+one example `SkillCreatedEvent` message, payload and headers. The producer
+is tested to publish it and the consumer to handle it, each against its own
+RabbitMQ container. A test module that runs both services together was
+rejected: the end-to-end flow is k3d's to cover.
+
 **GitOps with ArgoCD.** The cluster reconciles applications and image
 digests declared in Git. Direct deployments from CI were rejected because
 CI would need cluster credentials and live changes could drift from the
