@@ -1,6 +1,6 @@
 # Task 02: React 19 in the admin frontend
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-2
 

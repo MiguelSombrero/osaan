@@ -1,6 +1,6 @@
 # Task 06: Admin UI e2e in k3d
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-4
 

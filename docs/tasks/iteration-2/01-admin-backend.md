@@ -1,6 +1,6 @@
 # Task 01: The admin backend is fully tested and on current libraries
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-1, DW-2, DW-5
 

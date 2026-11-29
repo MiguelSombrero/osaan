@@ -29,13 +29,13 @@ e2e test proves the admin UI works in k3d.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-2/01-admin-backend.md) | The admin backend is fully tested and on current libraries | needs-refinement |
-| [02](iteration-2/02-react-19.md) | React 19 in the admin frontend | needs-refinement |
-| [03](iteration-2/03-mui-9.md) | MUI 9 in the admin frontend | needs-refinement |
-| [04](iteration-2/04-vite-vitest-eslint.md) | Vite 8, Vitest 5 and ESLint 10 in the admin UI | needs-refinement |
-| [05](iteration-2/05-orval.md) | The admin UI generates its API code with Orval | needs-refinement |
-| [06](iteration-2/06-admin-e2e.md) | Admin UI e2e in k3d | needs-refinement |
-| [07](iteration-2/07-admin-images-non-root.md) | Admin UI images run as non-root | needs-refinement |
+| [01](iteration-2/01-admin-backend.md) | The admin backend is fully tested and on current libraries | refined |
+| [02](iteration-2/02-react-19.md) | React 19 in the admin frontend | refined |
+| [03](iteration-2/03-mui-9.md) | MUI 9 in the admin frontend | refined |
+| [04](iteration-2/04-vite-vitest-eslint.md) | Vite 8, Vitest 5 and ESLint 10 in the admin UI | refined |
+| [05](iteration-2/05-orval.md) | The admin UI generates its API code with Orval | refined |
+| [06](iteration-2/06-admin-e2e.md) | Admin UI e2e in k3d | refined |
+| [07](iteration-2/07-admin-images-non-root.md) | Admin UI images run as non-root | refined |
 
 The iteration starts once [iteration 1](iteration-1.md) task 22 is merged.
 06 goes first: the frontend tasks are verified against its e2e workflow.
