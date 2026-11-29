@@ -1,6 +1,6 @@
 # Task 21: The k3d cluster runs on one node
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
@@ -31,8 +31,8 @@ containerd overhead, one node-exporter and one load balancer pod each, and
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh`
+- [x] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh`
       creates the cluster without agents.
-- [ ] On a cluster set up from the branch, `kubectl get nodes` lists one
+- [x] On a cluster set up from the branch, `kubectl get nodes` lists one
       node, `make cluster-status` shows every app Synced and Healthy, and
       `make cluster-verify` passes.
