@@ -12,6 +12,11 @@ metadata:
   {{- end }}
 spec:
   replicas: {{ .Values.replicas }}
+  {{- if eq (int .Values.replicas) 1 }}
+  # A rolling update would run the old and the new pod at once; stop the old one first.
+  strategy:
+    type: Recreate
+  {{- end }}
   selector:
     matchLabels:
       app: {{ include "osaan-ui.name" . }}
