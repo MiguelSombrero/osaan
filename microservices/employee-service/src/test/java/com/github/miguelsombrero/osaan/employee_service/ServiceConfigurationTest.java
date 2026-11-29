@@ -57,11 +57,23 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("postgres");
         assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("compose-password");
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("true");
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("http://localhost:8080/realms/osaan");
         assertThat(environment.getProperty("server.port")).isEqualTo("8091");
         assertThat(environment.getProperty("management.server.port")).isEqualTo("4004");
         assertThat(environment.getProperty("management.tracing.export.zipkin.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("true");
+    }
+
+    @Test
+    void localSignInValidatesTokensAgainstComposeKeycloak() {
+        Environment environment = ServiceConfiguration.load(
+                Map.of("POSTGRES_PASSWORD", "compose-password", "APP_AUTH_DISABLED", "false"), "local");
+
+        assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("http://localhost:8080/realms/osaan");
     }
 
     @Test

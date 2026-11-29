@@ -29,6 +29,28 @@ POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-
 Health is on the management port, for example
 `curl http://localhost:4004/actuator/health` for employee-service.
 
+### Sign-in off (the default)
+
+The `local` profile turns sign-in off. Requests need no token, and a sent one
+is ignored. The competence profile and subscription endpoints read and write
+as the seeded user `mikko`.
+
+### Sign-in on
+
+To validate access tokens of the Compose Keycloak and apply the role checks,
+also set `APP_AUTH_DISABLED=false`. Set it for every service the UI calls:
+competence-profile-service passes the token on to employee-service and
+skill-catalog-service. The signed-in user then owns what they read and write;
+the [seeded users](../README.md#test-data) work.
+
+```bash
+APP_AUTH_DISABLED=false POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-*.jar --spring.profiles.active=local
+```
+
+The UI that calls the services needs sign-in on too: see the
+[admin UI](../ui/osaan-admin-ui/README.md#sign-in-on) and
+[user UI](../ui/osaan-ui/README.md#sign-in-on) READMEs.
+
 ## Configuration
 
 | File | Holds |
@@ -44,9 +66,6 @@ service overrides a shared value in the second document of its
 `ServiceConfigurationTest` loads the configuration as k3d and as a local run
 do, and fails on a repeated setting.
 
-The `local` profile disables authentication. Use the
-[k3d stack](../README.md#kubernetes) to exercise sign-in and user-specific
-flows. Known local gaps are tracked in [iteration 1 task 09](../docs/tasks/iteration-1/09-local-auth-disabled.md).
 
 ## JVM settings
 

@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,10 +19,13 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -76,6 +80,30 @@ class SubscriptionSecurityTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    @Test
+    void subscriptionsRejectAnInvalidToken() throws Exception {
+        when(jwtDecoder.decode("subscription-token")).thenThrow(new BadJwtException("not valid"));
+
+        mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    @Test
+    void subscriptionsBelongToTheTokensSubject() throws Exception {
+        authenticateWithRole("USER");
+
+        mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete(ONE).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isNoContent());
+
+        verify(manageSubscriptionsPort).getSubscriptions("subscription-subject");
+        verify(manageSubscriptionsPort).deleteSubscription(
+                "subscription-subject", UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8"));
     }
 
     // No handler is registered for these here, so 404 means security let the request through

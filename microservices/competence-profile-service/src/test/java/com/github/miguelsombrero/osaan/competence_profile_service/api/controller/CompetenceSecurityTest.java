@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,6 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,10 +20,13 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -88,6 +93,30 @@ class CompetenceSecurityTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void competencesRejectAnInvalidToken() throws Exception {
+        when(jwtDecoder.decode("competence-token")).thenThrow(new BadJwtException("not valid"));
+
+        mockMvc.perform(get(COMPETENCES).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void userSpecificRequestsUseTheTokensSubject() throws Exception {
+        authenticateWithRole("USER");
+
+        mockMvc.perform(get(COMPETENCES).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete(ONE).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isNoContent());
+
+        AuthenticatedUser caller = new AuthenticatedUser("competence-subject", null, null, null);
+        verify(service).getProfile(caller);
+        verify(service).deleteCompetence(caller, UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532"));
     }
 
     // No handler is registered for these here, so 404 means security let the request through

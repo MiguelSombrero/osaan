@@ -78,10 +78,18 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/postgres
     username: postgres
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The Compose Keycloak, used when sign-in is on
+          issuer-uri: ${ISSUER_URI:http://localhost:8080/realms/osaan}
 
+# Sign-in is off unless APP_AUTH_DISABLED=false. While it is off, a sent token is
+# ignored and user-specific requests act as the seeded user mikko.
 app:
   auth:
-    disabled: true
+    disabled: ${APP_AUTH_DISABLED:true}
 
 management:
   tracing.export.zipkin.enabled: false # Traces are collected in k3d only
