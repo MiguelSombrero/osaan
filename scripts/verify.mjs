@@ -48,6 +48,8 @@ export const COMPONENTS = [
       '.agents/',
       // What service-images.test.mjs reads, besides .github/workflows/.
       'charts/osaan-microservice/',
+      // What deployment-rollout.test.mjs renders, with the chart above.
+      'charts/osaan-ui/',
       // What check-compose-versions reads.
       'docker-compose.yaml',
       'setup-cluster.sh',
