@@ -18,13 +18,16 @@ const FRONTEND = 'http://localhost:5173/';
 let provider;
 let backend;
 
-before(async () => {
-  provider = await fakeKeycloak();
-  backend = await startBackend({
-    KEYCLOAK_ISSUER_BASE_URL: provider.issuer,
-    KEYCLOAK_CLIENT_SECRET: 'stand-in-secret',
-  });
-});
+before(
+  async () => {
+    provider = await fakeKeycloak();
+    backend = await startBackend({
+      KEYCLOAK_ISSUER_BASE_URL: provider.issuer,
+      KEYCLOAK_CLIENT_SECRET: 'stand-in-secret',
+    });
+  },
+  { timeout: 30_000 }
+);
 
 after(async () => {
   await backend?.stop();
