@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { workflowCopy } from './cluster-verify.mjs';
+
+// What iteration 1 task 13 chose from measured runs: the workflow pods may use
+// no more than this without a new measurement.
+const BUDGETS = {
+  'osaan-ui-e2e': { workers: 1, request: '1280Mi', limit: '2Gi' },
+  'cluster-smoke': { workers: 1, request: '256Mi', limit: '512Mi' },
+};
+
+const MANIFESTS = fileURLToPath(new URL('../manifests/testkube', import.meta.url));
+let decoder;
+
+before(() => {
+  // Let Helm parse the YAML offline, without a cluster or a YAML package.
+  decoder = mkdtempSync(join(tmpdir(), 'testkube-workflows-'));
+  mkdirSync(join(decoder, 'templates'));
+  writeFileSync(join(decoder, 'Chart.yaml'), 'apiVersion: v2\nname: decoder\nversion: 0.1.0\n');
+  writeFileSync(join(decoder, 'templates/manifest.yaml'), '{{ .Values.manifest | fromYaml | mustToJson }}\n');
+});
+
+after(() => {
+  if (decoder) rmSync(decoder, { recursive: true, force: true });
+});
+
+function readWorkflow(name) {
+  const json = execFileSync('helm', [
+    'template', 'decoder', decoder, '--set-file', `manifest=${join(MANIFESTS, `${name}.yaml`)}`,
+  ], { encoding: 'utf8' });
+  return JSON.parse(json.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
+}
+
+function bytes(quantity) {
+  const match = String(quantity).match(/^(\d+(?:\.\d+)?)(Mi|Gi)$/);
+  assert.ok(match, `memory is written in Mi or Gi, not "${quantity}"`);
+  return Number(match[1]) * (match[2] === 'Gi' ? 1024 ** 3 : 1024 ** 2);
+}
+
+for (const [name, budget] of Object.entries(BUDGETS)) {
+  test(`${name} runs a fixed number of Playwright workers in a bounded pod`, () => {
+    const workflow = readWorkflow(name);
+    assert.equal(workflow.kind, 'TestWorkflow');
+
+    // Testkube sets CI=1, which the Playwright config reads; the command line
+    // says it here, whatever the config or the environment does.
+    const runs = workflow.spec.steps.map((s) => s.shell ?? '').filter((s) => s.includes('playwright test'));
+    assert.equal(runs.length, 1, 'one step runs the tests');
+    const workers = runs[0].match(/--workers[= ](\d+)(?:\s|$)/);
+    assert.ok(workers, `"${runs[0].trim()}" must set --workers`);
+    assert.ok(Number(workers[1]) >= 1 && Number(workers[1]) <= budget.workers, `at most ${budget.workers} worker(s)`);
+
+    const { requests, limits } = workflow.spec.container.resources;
+    assert.ok(bytes(requests.memory) <= bytes(budget.request), `request ${requests.memory} is above ${budget.request}`);
+    assert.ok(bytes(limits.memory) <= bytes(budget.limit), `limit ${limits.memory} is above ${budget.limit}`);
+    assert.ok(bytes(requests.memory) <= bytes(limits.memory));
+    // A step's own container settings would override the bounds above.
+    for (const step of workflow.spec.steps) assert.equal(step.container?.resources, undefined, step.name);
+  });
+
+  test(`cluster-verify's -local copy of ${name} keeps its workers and memory bounds`, () => {
+    const workflow = readWorkflow(name);
+    const copy = workflowCopy(workflow, [{ path: 'e2e/package.json', content: '{}' }]);
+    assert.equal(copy.metadata.name, `${name}-local`);
+    assert.deepEqual(copy.spec.container, workflow.spec.container);
+    assert.deepEqual(copy.spec.steps, workflow.spec.steps);
+  });
+}
+
+test('the e2e workflow runs every browser project in the Playwright config', () => {
+  const [run] = readWorkflow('osaan-ui-e2e').spec.steps.map((s) => s.shell ?? '').filter((s) => s.includes('playwright test'));
+  assert.doesNotMatch(run, /--project|--grep|--shard/);
+});

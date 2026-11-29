@@ -16,6 +16,7 @@ import {
   runClusterVerify,
   selectApps,
   trackingId,
+  triggerOps,
   withTracking,
   workflowCopy,
 } from './cluster-verify.mjs';
@@ -127,6 +128,7 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
   const autoSync = new Map([ROOT_APP, ...APPS.map((a) => a.name)].map((n) => [n, true]));
   const ignored = new Set();
   const copies = new Set();
+  const triggers = { paused: false };
   const call = (name, arg) => {
     calls.push(arg === undefined ? name : `${name} ${arg}`);
     onCall(name, arg);
@@ -134,6 +136,12 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
   };
   const ops = {
     pruneImages: async () => call('prune-images'),
+    pauseTriggers: async () => {
+      call('pause-triggers');
+      triggers.paused = true;
+      return async () => (calls.push('resume-triggers'), (triggers.paused = false));
+    },
+    waitForDevImages: async () => call('wait-for-dev-images'),
     checkDisk: async () => call('check-disk'),
     build: async (app) => (call('build', app), `osaan-local/${app}:test`),
     importImages: async (images) => call('import', images.join(',')),
@@ -157,7 +165,7 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
     runWorkflow: async (name) => (call('run-workflow', name), name !== workflowFails),
     waitForSync: async (apps) => call('wait-for-sync', apps.join(',')),
   };
-  return { ops, calls, autoSync, ignored, copies };
+  return { ops, calls, autoSync, ignored, copies, triggers };
 }
 
 const quiet = { log: () => {} };
@@ -175,6 +183,7 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     'check-disk',
     'import osaan-local/employee-service:test,osaan-local/osaan-ui:test',
     'check-disk',
+    'pause-triggers',
     `disable-auto-sync ${ROOT_APP}`,
     'ignore-sync-policy employee-service',
     'disable-auto-sync employee-service',
@@ -196,6 +205,8 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     'unignore-sync-policy employee-service',
     `enable-auto-sync ${ROOT_APP}`,
     'wait-for-sync employee-service,osaan-ui',
+    'wait-for-dev-images',
+    'resume-triggers',
   ]);
 });
 
@@ -325,12 +336,14 @@ test('a tests-only run touches no app and pauses nothing', async () => {
   const result = await runClusterVerify({ apps: [], tests: true }, ops, quiet);
   assert.equal(result.ok, true);
   assert.deepEqual(calls, [
+    'pause-triggers',
     'create-workflow cluster-smoke',
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',
     'run-workflow osaan-ui-e2e-local',
     'delete-workflow osaan-ui-e2e-local',
     'delete-workflow cluster-smoke-local',
+    'resume-triggers',
   ]);
 });
 
@@ -343,29 +356,32 @@ test('a failed build stops before the cluster is touched', async () => {
 });
 
 for (const failOn of ['deploy', 'rollout', 'create-workflow', 'disable-auto-sync employee-service']) {
-  test(`auto-sync is restored everywhere when "${failOn}" fails`, async () => {
-    const { ops, autoSync, ignored, copies } = fakeOps({ failOn });
+  test(`auto-sync and TestTriggers are restored everywhere when "${failOn}" fails`, async () => {
+    const { ops, autoSync, ignored, copies, triggers, calls } = fakeOps({ failOn });
     const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
     assert.equal(result.ok, false);
     assert.deepEqual(result.restoreErrors, []);
     assert.ok([...autoSync.values()].every(Boolean), 'every app has auto-sync on');
     assert.equal(ignored.size, 0, 'no ApplicationSet still ignores a sync policy');
     assert.equal(copies.size, 0, 'no workflow copy is left behind');
+    assert.equal(triggers.paused, false, 'the TestTriggers run again');
+    assert.equal(calls.at(-1), 'resume-triggers');
   });
 }
 
 test('a failing smoke workflow fails the run, skips e2e, and restores auto-sync', async () => {
-  const { ops, calls, autoSync } = fakeOps({ workflowFails: 'cluster-smoke-local' });
+  const { ops, calls, autoSync, triggers } = fakeOps({ workflowFails: 'cluster-smoke-local' });
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.match(result.error.message, /cluster-smoke-local failed/);
   assert.ok(!calls.includes('run-workflow osaan-ui-e2e-local'));
   assert.ok([...autoSync.values()].every(Boolean));
+  assert.equal(triggers.paused, false);
 });
 
 test('an interrupt stops at the next step and still restores auto-sync', async () => {
   let interrupted = false;
-  const { ops, calls, autoSync } = fakeOps({ onCall: (name) => name === 'deploy' && (interrupted = true) });
+  const { ops, calls, autoSync, triggers } = fakeOps({ onCall: (name) => name === 'deploy' && (interrupted = true) });
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, {
     ...quiet,
     interrupted: () => interrupted,
@@ -376,6 +392,9 @@ test('an interrupt stops at the next step and still restores auto-sync', async (
   assert.ok(calls.includes(`enable-auto-sync ${ROOT_APP}`));
   assert.ok(!calls.some((c) => c.startsWith('wait-for-sync')), 'no wait for ArgoCD after Ctrl-C');
   assert.ok([...autoSync.values()].every(Boolean));
+  assert.equal(triggers.paused, false);
+  // Dev's images coming back would start the workflows, so even then wait for them.
+  assert.deepEqual(calls.slice(-2), ['wait-for-dev-images', 'resume-triggers']);
 });
 
 test('a step that fails because Ctrl-C killed its command counts as interrupted', async () => {
@@ -390,6 +409,111 @@ test('a step that fails because Ctrl-C killed its command counts as interrupted'
   });
   assert.equal(result.interrupted, true);
   assert.ok([...autoSync.values()].every(Boolean));
+});
+
+test('a TestTrigger pause that fails stops the run before the cluster is deployed to', async () => {
+  const { ops, calls } = fakeOps({ failOn: 'pause-triggers' });
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /pause-triggers failed/);
+  assert.equal(calls.at(-1), 'pause-triggers');
+});
+
+for (const failOn of ['wait-for-sync', 'wait-for-dev-images']) {
+  test(`the TestTriggers run again when "${failOn}" fails`, async () => {
+    const { ops, triggers } = fakeOps({ failOn });
+    const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
+    assert.equal(result.ok, true, 'ArgoCD being slow is only a warning');
+    assert.equal(triggers.paused, false);
+  });
+}
+
+test('a TestTrigger that cannot be resumed fails the run', async () => {
+  const { ops, autoSync } = fakeOps();
+  ops.pauseTriggers = async () => async () => {
+    throw new Error('patch failed');
+  };
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.restoreErrors.map((e) => e.message), ['patch failed']);
+  assert.ok([...autoSync.values()].every(Boolean));
+});
+
+// kubectl for the TestTriggers and deployments of a cluster in memory.
+function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
+  const trigger = (name, event, workflow) => ({
+    metadata: { name },
+    spec: { event, testSelector: { name: workflow }, ...(disabled.includes(name) ? { disabled: true } : {}) },
+  });
+  const triggers = [
+    trigger('smoke-trigger-osaan-dev', 'deployment-image-update', 'cluster-smoke'),
+    trigger('osaan-dev-deployment-trigger', 'deployment-image-update', 'osaan-ui-e2e'),
+    trigger('other-event', 'deployment-scale-update', 'cluster-smoke'),
+    trigger('other-workflow', 'deployment-image-update', 'something-else'),
+  ];
+  const patches = [];
+  const command = (cmd, args) => {
+    assert.equal(cmd, 'kubectl');
+    assert.deepEqual(args.slice(0, 2), ['--context', 'k3d-osaan-dev']);
+    const [, namespace, verb, kind, name] = args.slice(2);
+    if (verb === 'get' && kind === 'testtriggers.tests.testkube.io') return JSON.stringify({ items: triggers });
+    if (verb === 'get' && kind === 'deployments') {
+      assert.equal(namespace, 'osaan-dev');
+      const current = images.length > 1 ? images.shift() : images[0];
+      return JSON.stringify({ items: [{ metadata: { name: 'osaan-ui-dep' }, spec: { template: { spec: { containers: [{ image: current }] } } } }] });
+    }
+    assert.equal(verb, 'patch');
+    if (name === failPatch) throw new Error(`cannot patch ${name}`);
+    patches.push([name, JSON.parse(args.at(-1)).spec.disabled]);
+    return '';
+  };
+  return { command, patches };
+}
+
+const RUN_ID = 'cluster-verify-20261129000000000-1-deadbeef';
+const noSettle = async () => {};
+
+test('pausing disables the deployment-image-update triggers of both workflows, and resuming enables them', async () => {
+  const { command, patches } = fakeKubectl();
+  const resume = await triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers();
+  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', true], ['osaan-dev-deployment-trigger', true]]);
+  patches.length = 0;
+  await resume();
+  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', null], ['osaan-dev-deployment-trigger', null]]);
+});
+
+test('pausing refuses triggers another run or a killed one left disabled', async () => {
+  const { command, patches } = fakeKubectl({ disabled: ['osaan-dev-deployment-trigger'] });
+  await assert.rejects(
+    triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers(),
+    /osaan-dev-deployment-trigger.*make cluster-reset/,
+  );
+  assert.deepEqual(patches, []);
+});
+
+test('a pause that fails halfway enables the triggers it had disabled', async () => {
+  const { command, patches } = fakeKubectl({ failPatch: 'osaan-dev-deployment-trigger' });
+  await assert.rejects(triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers(), /cannot patch/);
+  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', true], ['smoke-trigger-osaan-dev', null]]);
+});
+
+test('cluster-reset puts every declared TestTrigger back to what dev declares', async () => {
+  const { command, patches } = fakeKubectl();
+  triggerOps({ runId: RUN_ID, command, settle: noSettle }).restoreDeclaredTriggers([
+    { kind: 'TestTrigger', metadata: { name: 'a' }, spec: {} },
+    { kind: 'TestTrigger', metadata: { name: 'b' }, spec: { disabled: true } },
+    { kind: 'TestWorkflow', metadata: { name: 'c' }, spec: {} },
+  ]);
+  assert.deepEqual(patches, [['a', null], ['b', true]]);
+});
+
+test("waiting for dev's images lasts until no deployment runs this run's tag", async () => {
+  const local = `osaan-local/osaan-ui:${RUN_ID}`;
+  const { command } = fakeKubectl({ images: [local, local, 'docker.io/somerot/osaan-ui:latest'] });
+  let checks = 0;
+  const counting = (...args) => (checks++, command(...args));
+  await triggerOps({ runId: RUN_ID, command: counting, settle: noSettle, interval: 1 }).waitForDevImages();
+  assert.equal(checks, 3);
 });
 
 test('one failing restore step does not stop the others, and fails the run', async () => {

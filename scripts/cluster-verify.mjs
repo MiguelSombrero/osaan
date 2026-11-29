@@ -5,7 +5,8 @@
 // images, waits for the rollout, runs the cluster-smoke and osaan-ui-e2e
 // Testkube workflows with the working tree's e2e/ tests, and restores
 // auto-sync, also when a step fails or the run is interrupted. ArgoCD then
-// returns the apps to what dev declares.
+// returns the apps to what dev declares. The TestTriggers that would run dev's
+// workflows on every image change are disabled until dev's images are back.
 //
 // Usage:
 //   node scripts/cluster-verify.mjs                      what differs from origin/dev
@@ -34,6 +35,7 @@ const MANAGED_BY = { 'app.kubernetes.io/managed-by': 'cluster-verify' };
 
 export const ROOT_APP = 'osaan-apps';
 export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e'];
+const TRIGGERS = 'testtriggers.tests.testkube.io';
 
 const SERVICE_DOCKERFILE = 'microservices/Dockerfile';
 const service = (name) => ({
@@ -118,6 +120,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
   };
   const checkDisk = (stage) => step(`check Docker disk ${stage}`, () => ops.checkDisk(stage));
   let paused = false;
+  let resumeTriggers = null;
   try {
     const images = {};
     if (apps.length > 0) {
@@ -129,6 +132,12 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       await checkDisk('before importing');
       await step('import images into k3d', () => ops.importImages(apps.map((a) => images[a])));
       await checkDisk('before pausing ArgoCD auto-sync');
+    }
+    // Also for a tests-only run: dev's workflows would run beside its copies.
+    await step('disable the TestTriggers that run on image updates', async () => {
+      resumeTriggers = await ops.pauseTriggers();
+    });
+    if (apps.length > 0) {
       await step(`pause auto-sync of ${ROOT_APP}`, async () => undo.push(await ops.disableAutoSync(ROOT_APP)));
       paused = true;
       for (const app of apps) {
@@ -173,6 +182,24 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       await ops.waitForSync(apps);
     } catch (err) {
       log(`warning: ${err.message}`);
+    }
+  }
+  if (resumeTriggers) {
+    // ArgoCD putting dev's images back is an image update too, so the triggers
+    // stay disabled until it has, even after Ctrl-C.
+    if (paused && result.restoreErrors.length === 0) {
+      log("wait for dev's images before enabling the TestTriggers");
+      try {
+        await ops.waitForDevImages();
+      } catch (err) {
+        log(`warning: ${err.message}`);
+      }
+    }
+    log('enable the TestTriggers');
+    try {
+      await resumeTriggers();
+    } catch (err) {
+      result.restoreErrors.push(err);
     }
   }
   result.ok = result.ok && result.restoreErrors.length === 0;
@@ -368,6 +395,70 @@ function e2eFiles() {
   return files;
 }
 
+// A disabled TestTrigger drops the events it sees (Testkube checks the flag
+// when the event arrives, before the trigger's delay), so nothing is run late.
+export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000 }) {
+  const kubectlIn = (namespace, ...args) =>
+    command('kubectl', ['--context', CONTEXT, '-n', namespace, ...args], { capture: true });
+  const setDisabled = (name, disabled) =>
+    kubectlIn('testkube', 'patch', 'testtrigger', name, '--type', 'merge', '-p', JSON.stringify({ spec: { disabled } }));
+  const enable = (names) => {
+    const errors = [];
+    for (const name of names) {
+      try {
+        setDisabled(name, null);
+      } catch (err) {
+        errors.push(err.message);
+      }
+    }
+    if (errors.length > 0) throw new Error(errors.join('; '));
+  };
+
+  return {
+    async pauseTriggers() {
+      const triggers = JSON.parse(kubectlIn('testkube', 'get', TRIGGERS, '-o', 'json')).items.filter(
+        (t) => t.spec.event === 'deployment-image-update' && WORKFLOWS.includes(t.spec.testSelector?.name),
+      );
+      const off = triggers.filter((t) => t.spec.disabled).map((t) => t.metadata.name);
+      if (off.length > 0) {
+        throw new Error(
+          `TestTrigger ${off.join(', ')} is already disabled. Another cluster-verify may be running; if not, run make cluster-reset`,
+        );
+      }
+      const disabled = [];
+      try {
+        for (const { metadata } of triggers) {
+          setDisabled(metadata.name, true);
+          disabled.push(metadata.name);
+        }
+        // Testkube hears of the change through a watch of its own.
+        await settle();
+      } catch (err) {
+        enable(disabled);
+        throw err;
+      }
+      return async () => {
+        // Let Testkube see the last image update while the triggers are still off.
+        await settle();
+        enable(disabled);
+      };
+    },
+
+    restoreDeclaredTriggers(objects) {
+      for (const t of objects.filter((o) => o.kind === 'TestTrigger')) setDisabled(t.metadata.name, t.spec.disabled ?? null);
+    },
+
+    async waitForDevImages() {
+      await waitFor(5 * 60, () => {
+        const local = JSON.parse(kubectlIn(NAMESPACE, 'get', 'deployments', '-o', 'json'))
+          .items.filter((d) => d.spec.template.spec.containers.some((c) => c.image.endsWith(`:${runId}`)))
+          .map((d) => d.metadata.name);
+        return local.length === 0 ? null : `${local.join(', ')} still run the local images`;
+      }, interval);
+    },
+  };
+}
+
 function clusterOps({ runId }) {
   const deployments = new Map();
   let kubeconfigDir = null;
@@ -385,6 +476,7 @@ function clusterOps({ runId }) {
 
   return {
     ...imageStorageOps({ runId }),
+    ...triggerOps({ runId }),
     async build(name) {
       const image = `osaan-local/${name}:${runId}`;
       for (const [cmd, args, options] of buildCommands(appOf(name), image)) sh(cmd, args, options);
@@ -493,13 +585,13 @@ function clusterOps({ runId }) {
 }
 
 // Polls until check() returns null; throws its last message on timeout.
-async function waitFor(seconds, check) {
+async function waitFor(seconds, check, interval = 5000) {
   const deadline = Date.now() + seconds * 1000;
   for (;;) {
     const pending = check();
     if (pending === null) return;
     if (Date.now() > deadline) throw new Error(`timed out after ${seconds}s: ${pending}`);
-    await sleep(5000);
+    await sleep(interval);
   }
 }
 
@@ -536,6 +628,14 @@ async function reset() {
     for (const app of children) patch('application', app.metadata.name, { spec: { syncPolicy: appset.spec.template.spec.syncPolicy } });
   }
 
+  const restoreTriggers = async () => {
+    log('restore the TestTriggers');
+    const manifests = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', 'manifests/testkube/'], { capture: true })
+      .split('\n')
+      .filter((f) => /\.ya?ml$/.test(f));
+    triggerOps({}).restoreDeclaredTriggers(toObjects(manifests.map(fromDev).join('\n---\n')));
+  };
+
   log('hard-refresh every app and wait until all are Synced and Healthy');
   kubectl(['-n', 'argocd', 'annotate', 'applications', '--all', 'argocd.argoproj.io/refresh=hard', '--overwrite'], { capture: true });
   await sleep(5000);
@@ -548,6 +648,8 @@ async function reset() {
     });
   } finally {
     for (const r of rows) console.log(`${r.name.padEnd(30)}  ${r.sync.padEnd(10)}  ${r.health}`);
+    // Last, so dev's images coming back do not start the workflows.
+    await restoreTriggers();
   }
 }
 
@@ -598,7 +700,9 @@ async function main(argv) {
   if (result.ok) console.log('ok: deployed, tested and restored');
   if (result.error) console.error(`FAIL: ${result.error.message}`);
   for (const err of result.restoreErrors) console.error(`RESTORE FAILED: ${err.message}`);
-  if (result.restoreErrors.length > 0) console.error('Auto-sync may still be off: run make cluster-reset');
+  if (result.restoreErrors.length > 0) {
+    console.error('Auto-sync may still be off or TestTriggers disabled: run make cluster-reset');
+  }
   if (result.interrupted) return 130;
   return result.ok ? 0 : 1;
 }

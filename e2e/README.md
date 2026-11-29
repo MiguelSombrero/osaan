@@ -4,6 +4,9 @@ These Playwright suites run against the [k3d stack](../README.md#kubernetes).
 Testkube's normal workflows use the tests on `dev`. Run `make cluster-verify`
 from the repository root to test working-tree changes with local app images
 and Testkube workflows.
+It disables the image-update TestTriggers until dev's images are back, so
+dev's workflows do not run beside its own; `make cluster-reset` restores
+them after a killed run.
 
 | TestWorkflow | Coverage | Deployment update triggers |
 |---|---|---|
@@ -22,7 +25,10 @@ testkube get testworkflowexecution --testworkflow cluster-smoke
 
 In-cluster tests reach the Istio gateway through its service DNS name.
 Smoke tests set the virtual host and make HTTP requests directly, so they
-need no browser (about 256 MiB). The browser workflow needs about 2 GiB.
+need no browser. Both workflows run one Playwright worker; Testkube sets
+`CI`, and `--workers` in the manifest says it too. Smoke uses about 220 MiB.
+The browser workflow uses about 1.2 GiB, more on a node's first run, and is
+limited to 2 GiB.
 
 ## Run smoke tests from the host
 

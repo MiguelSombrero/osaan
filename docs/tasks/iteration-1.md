@@ -43,7 +43,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [10](iteration-1/10-skill-cache-hits.md) | The skill cache hits in Redis | refined |
 | [11](iteration-1/11-slow-start-probes.md) | A slow start does not get a service killed | done |
 | [12](iteration-1/12-cluster-verify-disk.md) | cluster-verify does not fill Docker's disk | done |
-| [13](iteration-1/13-e2e-pod-size.md) | The e2e workflow runs in a bounded pod | refined |
+| [13](iteration-1/13-e2e-pod-size.md) | The e2e workflow runs in a bounded pod | done |
 | [14](iteration-1/14-operators-without-olm.md) | Operators install without OLM | refined |
 | [15](iteration-1/15-prometheus-footprint.md) | Prometheus keeps only what the mesh views use | refined |
 | [16](iteration-1/16-jaeger-trace-cap.md) | Jaeger keeps a bounded number of traces | refined |
