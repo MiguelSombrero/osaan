@@ -44,6 +44,10 @@ and the change follows from that comparison.
    realm import or keycloak-config-cli); Keycloak admin passwords changed (old TODO).
 8. **ArgoCD 3.3 → 3.6, cert-manager 1.19 → 1.21, External Secrets, Image
    Updater, RabbitMQ operator**, each via `upgrade-component`.
+   With cert-manager, the cluster CA is published to `osaan-dev` and both
+   UI backends trust it through `NODE_EXTRA_CA_CERTS`, so
+   `NODE_TLS_REJECT_UNAUTHORIZED=0` leaves their values (decided at
+   iteration 2 refinement).
 9. **Testkube 2.9 → 2.16,** with the e2e workflows triggered and reported
    reliably: failure notifications and a way to view Playwright reports
    (old TODOs). The TestTriggers that ran dev's workflows during

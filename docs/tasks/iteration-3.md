@@ -27,3 +27,6 @@ refined.
    refinement): types, Zod schemas and MSW mocks from the exported service
    specs replace the hand-written `src/types/` and request schemas (old TODO
    "add some library for generating API related models").
+7. **osaan-ui's image runs as non-root,** with the `securityContext` the
+   shared `osaan-ui` chart takes since iteration 2 task 7 (decided at
+   iteration 2 refinement).
