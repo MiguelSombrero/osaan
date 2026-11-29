@@ -30,7 +30,7 @@ backups: the dev database holds seeded test data. PGO 5.8.9 makes
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the `PostgresCluster`
+- [x] `make verify COMPONENTS=scripts` tests that the `PostgresCluster`
       manifest declares no backups.
 - [ ] With ArgoCD pointed at the branch, no `osaan-db-repo-host` pod runs,
       `make cluster-verify` passes, and the memory recovered is recorded in
