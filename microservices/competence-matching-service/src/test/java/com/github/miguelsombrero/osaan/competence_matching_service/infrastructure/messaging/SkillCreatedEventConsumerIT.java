@@ -18,11 +18,14 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -32,6 +35,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -48,10 +53,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class SkillCreatedEventConsumerIT {
 
     private static final SkillCreatedEventExample EXAMPLE = SkillCreatedEventExample.load();
-    private static final String DEAD_LETTER_QUEUE =
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final String EVENT_DEAD_LETTER_QUEUE =
             SkillCreatedEventExample.DESTINATION + ".competence-matching-service.dlq";
+    private static final String NOTIFICATION_DEAD_LETTER_QUEUE =
+            "subscription.notification.queue.competence-matching-service.dlq";
 
-    @Autowired
+    @MockitoSpyBean
     private SubscriptionRepository subscriptions;
 
     @Autowired
@@ -72,7 +80,8 @@ class SkillCreatedEventConsumerIT {
     @BeforeEach
     void setUp() {
         jdbc.update("DELETE FROM subscriptions");
-        amqpAdmin.purgeQueue(DEAD_LETTER_QUEUE);
+        amqpAdmin.purgeQueue(EVENT_DEAD_LETTER_QUEUE);
+        amqpAdmin.purgeQueue(NOTIFICATION_DEAD_LETTER_QUEUE);
     }
 
     @Test
@@ -106,17 +115,55 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void aMessageWhoseEmailFailsLandsInTheDeadLetterQueue() {
-        subscribe("exact@example.com", "Java", 4);
-        doThrow(new MailSendException("mail server down")).when(mailSender).send(any(SimpleMailMessage.class));
+    void oneFailingRecipientNeitherRepeatsNorBlocksTheOthers() {
+        subscribe("first@example.com", "Java", 4);
+        subscribe("failing@example.com", "Java", 3);
+        subscribe("twice@example.com", "Java", 1);
+        subscribe("twice@example.com", "java", 2);
+        subscribe("last@example.com", "Java", 2);
+        doAnswer(invocation -> {
+            SimpleMailMessage mail = invocation.getArgument(0);
+            if (mail.getTo()[0].equals("failing@example.com")) {
+                throw new MailSendException("mailbox unavailable");
+            }
+            return null;
+        }).when(mailSender).send(any(SimpleMailMessage.class));
 
         publish(EXAMPLE.payloadBytes());
 
-        Message deadLetter = rabbitTemplate.receive(DEAD_LETTER_QUEUE, 20_000);
+        // One email to each of the three others and three attempts at the failing one.
+        // Wait out the whole window, so an email too many would show as well
+        verify(mailSender, after(8000).times(6)).send(any(SimpleMailMessage.class));
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.captor();
+        verify(mailSender, times(6)).send(sent.capture());
+        assertThat(sent.getAllValues())
+                .extracting(mail -> mail.getTo()[0])
+                .containsExactlyInAnyOrder("first@example.com", "twice@example.com", "last@example.com",
+                        "failing@example.com", "failing@example.com", "failing@example.com");
+
+        Message deadLetter = rabbitTemplate.receive(NOTIFICATION_DEAD_LETTER_QUEUE, 20_000);
         assertThat(deadLetter).isNotNull();
-        assertThat(JsonMapper.builder().build().readTree(deadLetter.getBody())).isEqualTo(EXAMPLE.payload());
+        JsonNode notification = JSON.readTree(deadLetter.getBody());
+        assertThat(notification.get("recipient").asString()).isEqualTo("failing@example.com");
+        assertThat(notification.get("event")).isEqualTo(EXAMPLE.payload());
         assertThat(deadLetter.getMessageProperties().<Object>getHeader("x-exception-stacktrace").toString())
-                .contains("mail server down");
+                .contains("mailbox unavailable");
+        assertThat(rabbitTemplate.receive(NOTIFICATION_DEAD_LETTER_QUEUE, 1000)).isNull();
+        assertThat(rabbitTemplate.receive(EVENT_DEAD_LETTER_QUEUE)).isNull();
+    }
+
+    @Test
+    void anEventWhoseSubscriptionsCannotBeReadIsRetriedAndLandsInTheDeadLetterQueue() {
+        doThrow(new DataAccessResourceFailureException("database down"))
+                .when(subscriptions).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
+
+        publish(EXAMPLE.payloadBytes());
+
+        Message deadLetter = rabbitTemplate.receive(EVENT_DEAD_LETTER_QUEUE, 20_000);
+        assertThat(deadLetter).isNotNull();
+        assertThat(JSON.readTree(deadLetter.getBody())).isEqualTo(EXAMPLE.payload());
+        verify(subscriptions, times(3)).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
+        verifyNoInteractions(mailSender);
     }
 
     @Test
@@ -125,7 +172,7 @@ class SkillCreatedEventConsumerIT {
 
         publish(unreadable);
 
-        Message deadLetter = rabbitTemplate.receive(DEAD_LETTER_QUEUE, 20_000);
+        Message deadLetter = rabbitTemplate.receive(EVENT_DEAD_LETTER_QUEUE, 20_000);
         assertThat(deadLetter).isNotNull();
         assertThat(deadLetter.getBody()).isEqualTo(unreadable);
         verifyNoInteractions(mailSender);

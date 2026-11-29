@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.application.service;
 
-import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationQueuePort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,7 +26,7 @@ class ProcessSkillEventServiceTest {
     private SubscriptionRepository repository;
 
     @Mock
-    private NotificationPort notificationPort;
+    private NotificationQueuePort notificationQueue;
 
     @InjectMocks
     private ProcessSkillEventService service;
@@ -34,15 +35,27 @@ class ProcessSkillEventServiceTest {
             new SkillCreatedEvent("Python", 3, "John", "Doe", "john@example.com");
 
     @Test
-    void processEvent_sendsNotificationToEachMatchingSubscriber() {
+    void processEvent_queuesANotificationForEachMatchingSubscriber() {
         Subscription first = new Subscription(UUID.randomUUID(), "user-1", "a@example.com", "Python", 2, Instant.now());
         Subscription second = new Subscription(UUID.randomUUID(), "user-2", "b@example.com", "Python", 3, Instant.now());
         when(repository.findBySkillAndRatingLessThanEqual("Python", 3)).thenReturn(List.of(first, second));
 
         service.processEvent(EVENT);
 
-        verify(notificationPort).sendNotification("a@example.com", EVENT);
-        verify(notificationPort).sendNotification("b@example.com", EVENT);
+        verify(notificationQueue).queueNotification("a@example.com", EVENT);
+        verify(notificationQueue).queueNotification("b@example.com", EVENT);
+    }
+
+    @Test
+    void processEvent_queuesOneNotificationPerAddress() {
+        Subscription basic = new Subscription(UUID.randomUUID(), "user-1", "a@example.com", "Python", 1, Instant.now());
+        Subscription solid = new Subscription(UUID.randomUUID(), "user-1", "a@example.com", "Python", 3, Instant.now());
+        when(repository.findBySkillAndRatingLessThanEqual("Python", 3)).thenReturn(List.of(basic, solid));
+
+        service.processEvent(EVENT);
+
+        verify(notificationQueue).queueNotification("a@example.com", EVENT);
+        verifyNoMoreInteractions(notificationQueue);
     }
 
     @Test
@@ -51,6 +64,6 @@ class ProcessSkillEventServiceTest {
 
         service.processEvent(EVENT);
 
-        verifyNoInteractions(notificationPort);
+        verifyNoInteractions(notificationQueue);
     }
 }
