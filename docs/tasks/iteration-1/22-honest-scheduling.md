@@ -1,6 +1,6 @@
 # Task 22: The cluster schedules against the memory it has
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
@@ -40,10 +40,10 @@ at random, which can be Keycloak or PostgreSQL as easily as a test pod.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh` caps
+- [x] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh` caps
       the node's memory and sets kubelet eviction thresholds, and that the
       Testkube workflows use the low-priority class.
-- [ ] On a cluster set up from the branch, `kubectl describe node` shows
+- [x] On a cluster set up from the branch, `kubectl describe node` shows
       the capped capacity, `make cluster-verify` passes, and requested
       memory is within 25% of used memory (`kubectl top`), recorded in the
       PR.

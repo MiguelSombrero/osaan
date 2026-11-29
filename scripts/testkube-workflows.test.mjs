@@ -77,8 +77,8 @@ test('the e2e workflow runs every browser project in the Playwright config', () 
   assert.doesNotMatch(run, /--project|--grep|--shard/);
 });
 
-// Under memory pressure a test pod waits, or is evicted, before the platform or
-// an application: every other pod has the default priority, 0, or higher.
+// Under memory pressure a test pod is the first to wait, and among pods over
+// their requests the first to be evicted: every other pod has priority 0 or more.
 function testPriorityClass() {
   const declared = readdirSync(MANIFESTS)
     .map((file) => file.replace(/\.yaml$/, ''))
