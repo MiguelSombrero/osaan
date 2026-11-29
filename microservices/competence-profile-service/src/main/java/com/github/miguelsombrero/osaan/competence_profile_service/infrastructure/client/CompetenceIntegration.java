@@ -73,11 +73,18 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
     }
 
     @Override
-    public Skill findSkillById(UUID skillId) {
-        return client.get()
-                .uri(skillCatalogServiceUrl + "/v1/skills/{skillId}", skillId)
-                .retrieve()
-                .body(Skill.class);
+    public Optional<Skill> findSkillById(UUID skillId) {
+        try {
+            Skill skill = client.get()
+                    .uri(skillCatalogServiceUrl + "/v1/skills/{skillId}", skillId)
+                    .retrieve()
+                    .body(Skill.class);
+
+            // Not ofNullable: an empty answer is a failure, not a skill that is gone
+            return Optional.of(skill);
+        } catch (HttpClientErrorException.NotFound e) {
+            return Optional.empty();
+        }
     }
 
     @Override

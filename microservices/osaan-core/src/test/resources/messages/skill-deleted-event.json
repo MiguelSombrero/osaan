@@ -1,0 +1,9 @@
+{
+  "headers": {
+    "contentType": "application/json",
+    "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+  },
+  "payload": {
+    "skillId": "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5"
+  }
+}

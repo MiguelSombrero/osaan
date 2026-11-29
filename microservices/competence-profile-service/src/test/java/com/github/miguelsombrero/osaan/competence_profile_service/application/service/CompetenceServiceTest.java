@@ -10,6 +10,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +63,7 @@ class CompetenceServiceTest {
         skill = new Skill(SKILL_ID, "Python");
 
         lenient().when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(employee));
-        lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(skill);
+        lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(Optional.of(skill));
         lenient().doNothing().when(producer).publishSkillCreatedEvent(any(SkillCreatedEvent.class));
     }
 
@@ -201,6 +202,39 @@ class CompetenceServiceTest {
 
         assertThat(profile.employee()).isEqualTo(employee);
         assertThat(profile.competences()).containsExactly(new CompetenceDetail(competenceId, "Python", 4));
+    }
+
+    @Test
+    void removeCompetencesOfSkill_deletesBySkill() {
+        service.removeCompetencesOfSkill(SKILL_ID);
+
+        verify(repository).deleteBySkillId(SKILL_ID);
+    }
+
+    @Test
+    void getProfile_leavesOutACompetenceWhoseSkillIsGone() {
+        UUID competenceId = UUID.randomUUID();
+        UUID deletedSkillId = UUID.randomUUID();
+        when(integration.findSkillById(deletedSkillId)).thenReturn(Optional.empty());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, deletedSkillId, 2),
+                new Competence(competenceId, EMPLOYEE_ID, SKILL_ID, 4)));
+
+        CompetenceProfile profile = service.getProfile(user);
+
+        assertThat(profile.competences()).containsExactly(new CompetenceDetail(competenceId, "Python", 4));
+    }
+
+    @Test
+    void saveCompetences_savesNothing_whenASkillDoesNotExist() {
+        UUID missingSkillId = UUID.randomUUID();
+        when(integration.findSkillById(missingSkillId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.saveCompetences(user,
+                List.of(new Competence(null, null, SKILL_ID, 3), new Competence(null, null, missingSkillId, 3))))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verifyNoInteractions(repository, producer);
     }
 
     @Test

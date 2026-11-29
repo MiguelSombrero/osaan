@@ -8,6 +8,9 @@ image:
 redis:
   enabled: true
 
+rabbitmq:
+  enabled: true
+
 configMap:
   data:
     TRACING_ENDPOINT: http://jaeger.istio-system:9411/api/v2/spans

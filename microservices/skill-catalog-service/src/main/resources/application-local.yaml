@@ -9,3 +9,5 @@ spring:
   data:
     redis:
       host: localhost
+  rabbitmq:
+    host: localhost

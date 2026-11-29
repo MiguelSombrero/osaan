@@ -1,6 +1,6 @@
 # Task 26: A deleted skill does not take the whole profile with it
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
@@ -43,12 +43,12 @@ reproduced.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=competence-profile-service` runs a test
+- [x] `make verify COMPONENTS=competence-profile-service` runs a test
       showing that, when the catalog answers 404 for one competence's
       skill, `GET /v1/competences` returns 200 with the user's other
       competences
-- [ ] `make verify COMPONENTS=skill-catalog-service` runs a test showing
+- [x] `make verify COMPONENTS=skill-catalog-service` runs a test showing
       that deleting a skill publishes a `SkillDeletedEvent`
-- [ ] `make verify COMPONENTS=competence-profile-service` runs an
+- [x] `make verify COMPONENTS=competence-profile-service` runs an
       integration test showing that a `SkillDeletedEvent` received from a
       real RabbitMQ removes every competence of that skill and no other

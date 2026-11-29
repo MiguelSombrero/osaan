@@ -14,7 +14,8 @@ public interface CompetenceDirectoryPort {
 
     Employee createEmployee(AuthenticatedUser user);
 
-    Skill findSkillById(UUID skillId);
+    /** Empty when the catalog has no skill with the ID. Any other failure is thrown. */
+    Optional<Skill> findSkillById(UUID skillId);
 
     Skill findSkillByName(String name);
 

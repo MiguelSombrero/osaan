@@ -119,6 +119,20 @@ class CompetenceRepositoryIT {
     }
 
     @Test
+    void deleteBySkillId_removesThatSkillOnly() {
+        UUID skillId = UUID.randomUUID();
+        UUID employeeId = UUID.randomUUID();
+        repository.save(new Competence(null, employeeId, skillId, 2));
+        repository.save(new Competence(null, UUID.randomUUID(), skillId, 4));
+        Competence other = repository.save(new Competence(null, employeeId, UUID.randomUUID(), 5));
+
+        repository.deleteBySkillId(skillId);
+
+        assertThat(repository.findBySkillId(skillId)).isEmpty();
+        assertThat(repository.findByEmployeeId(employeeId)).containsExactly(other);
+    }
+
+    @Test
     void delete_removesTheCompetence() {
         Competence saved = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
 
