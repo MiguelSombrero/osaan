@@ -16,4 +16,4 @@ configMap:
     API_URL: http://osaan-admin-backend-svc
 resources:
   requests:
-    memory: "24Mi"
+    memory: "16Mi"

@@ -34,4 +34,4 @@ configMap:
     COMPETENCE_MATCHING_API_URL: http://competence-matching-svc:80
 resources:
   requests:
-    memory: "128Mi"
+    memory: "80Mi"

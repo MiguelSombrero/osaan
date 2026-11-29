@@ -3,21 +3,21 @@
 testkube-api:
   resources:
     requests:
-      memory: 144Mi
+      memory: 112Mi
   minio:
     resources:
       requests:
-        memory: 160Mi
+        memory: 112Mi
 mongodb:
   resources:
     requests:
-      memory: 192Mi
+      memory: 176Mi
 nats:
   container:
     merge:
       resources:
         requests:
-          memory: 24Mi
+          memory: 16Mi
   reloader:
     merge:
       resources:

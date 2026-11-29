@@ -51,7 +51,7 @@ spec:
         # 2 GiB and 128 MiB. setup-cluster.sh installs with the same values.
         resources:
           requests:
-            memory: 224Mi
+            memory: 160Mi
         global:
           proxy:
             resources:

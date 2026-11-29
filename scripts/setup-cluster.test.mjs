@@ -142,7 +142,10 @@ function memoryProblems(script) {
   );
   const hard = kubelet['eviction-hard'] ?? [];
   const available = hard.map((t) => t.match(/^memory\.available<(.+)$/)?.[1]).find(Boolean);
-  if (!(mib(available) >= 500)) problems.push('the kubelet does not evict on low memory');
+  // k3d 5.9.0 writes the node's fake meminfo in units of 1000 bytes, so the
+  // kubelet counts 2.4% more than the container may use. The threshold has to
+  // cover that and still leave 1 GiB before the kernel would kill something.
+  if (!(mib(available) - cap * 0.024 >= 1024)) problems.push('the kubelet does not evict well before the memory limit');
   // Setting eviction-hard replaces the list, so k3s's disk thresholds must be repeated.
   for (const signal of ['imagefs.available', 'nodefs.available']) {
     if (!hard.some((t) => t.startsWith(`${signal}<`))) problems.push(`${signal} is no longer a threshold`);
@@ -157,14 +160,15 @@ function memoryProblems(script) {
 test('a node that is uncapped, never evicts or reserves nothing is a problem', () => {
   const create = (flags) => `k3d cluster create osaan \\\n  ${flags.join(' \\\n  ')}\n`;
   const cap = '--servers-memory 16g';
-  const hard = "--k3s-arg '--kubelet-arg=eviction-hard=memory.available<1Gi,imagefs.available<5%,nodefs.available<5%@server:*'";
+  const hard = "--k3s-arg '--kubelet-arg=eviction-hard=memory.available<1536Mi,imagefs.available<5%,nodefs.available<5%@server:*'";
   const reserved = "--k3s-arg '--kubelet-arg=system-reserved=memory=2Gi@server:*'";
   assert.deepEqual(memoryProblems(create([cap, hard, reserved])), []);
   for (const [flags, problem] of [
     [[hard, reserved], /not capped/],
     [['--servers-memory 20g', hard, reserved], /not capped/],
     [[cap, reserved], /does not evict/],
-    [[cap, hard.replace('memory.available<1Gi,', ''), reserved], /does not evict/],
+    [[cap, hard.replace('memory.available<1536Mi,', ''), reserved], /does not evict/],
+    [[cap, hard.replace('<1536Mi', '<1Gi'), reserved], /does not evict/],
     [[cap, hard.replace(',nodefs.available<5%', ''), reserved], /nodefs\.available is no longer/],
     [[cap, hard], /reserved for k3s/],
   ]) {

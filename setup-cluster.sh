@@ -51,11 +51,13 @@ check_prereqs
 
 # --- 3. Tarkista onko klusteri jo olemassa ---
 # Memory, on Docker Desktop's 20 GB (see the README):
-# - the node reports 16.5 GiB, leaving about 3 GiB for image builds and
-#   Testcontainers, which run beside the cluster;
-# - the kubelet keeps 2 GiB for k3s and containerd, which no pod requests, and
-#   evicts pods when less than 1 GiB is left. Setting eviction-hard replaces
-#   k3s's own list, so its two disk thresholds are repeated.
+# - the node container is limited to 16.5 GiB, leaving about 3 GiB for image
+#   builds and Testcontainers, which run beside the cluster;
+# - the kubelet reports 2.4% more than that limit (k3d 5.9.0 writes the fake
+#   /proc/meminfo in units of 1000), so it evicts pods when less than 1.5 GiB
+#   is left, which is about 1.1 GiB below the real limit;
+# - it keeps 2 GiB for k3s and containerd, which no pod requests. Setting
+#   eviction-hard replaces k3s's own list, so its disk thresholds are repeated.
 # An existing cluster keeps its settings: delete it first to change them.
 if ! k3d cluster list | grep -q "${CLUSTER_NAME}"; then
   echo "==> Cluster '${CLUSTER_NAME}' not found. Creating it..."
@@ -65,7 +67,7 @@ if ! k3d cluster list | grep -q "${CLUSTER_NAME}"; then
     -p '9080:80@loadbalancer' \
     -p '443:443@loadbalancer' \
     --servers-memory 16896m \
-    --k3s-arg '--kubelet-arg=eviction-hard=memory.available<1Gi,imagefs.available<5%,nodefs.available<5%@server:*' \
+    --k3s-arg '--kubelet-arg=eviction-hard=memory.available<1536Mi,imagefs.available<5%,nodefs.available<5%@server:*' \
     --k3s-arg '--kubelet-arg=system-reserved=memory=2Gi@server:*' \
     --volume "${K3D_STORAGE_DIR}:/var/lib/rancher/k3s/storage@all" \
     --k3s-arg '--disable=traefik@server:*'
@@ -138,7 +140,7 @@ helm upgrade --install istio-base istio/base \
 helm upgrade --install istiod istio/istiod \
   --version "${ISTIO_VERSION}" \
   -n istio-system \
-  --set resources.requests.memory=224Mi \
+  --set resources.requests.memory=160Mi \
   --set global.proxy.resources.requests.memory=64Mi
 
 helm upgrade --install istio-ingressgateway istio/gateway \
@@ -159,9 +161,9 @@ kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 echo ""
 echo "==> Installing cert-manager ${CERT_MANAGER_VERSION}..."
 kubectl apply -f "https://github.com/cert-manager/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml"
-request_memory cert-manager deployment/cert-manager cert-manager-controller 48Mi
+request_memory cert-manager deployment/cert-manager cert-manager-controller 40Mi
 request_memory cert-manager deployment/cert-manager-cainjector cert-manager-cainjector 96Mi
-request_memory cert-manager deployment/cert-manager-webhook cert-manager-webhook 48Mi
+request_memory cert-manager deployment/cert-manager-webhook cert-manager-webhook 32Mi
 wait_for_deployments "cert-manager"
 
 # --- Installing Keycloak ---
@@ -170,7 +172,7 @@ echo "=== Installing Keycloak ${KEYCLOAK_VERSION}..."
 kubectl apply -f "https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/${KEYCLOAK_VERSION}/kubernetes/keycloaks.k8s.keycloak.org-v1.yml"
 kubectl apply -f "https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/${KEYCLOAK_VERSION}/kubernetes/keycloakrealmimports.k8s.keycloak.org-v1.yml"
 kubectl -n keycloak apply -f "https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/${KEYCLOAK_VERSION}/kubernetes/kubernetes.yml"
-request_memory keycloak deployment/keycloak-operator keycloak-operator 256Mi
+request_memory keycloak deployment/keycloak-operator keycloak-operator 224Mi
 wait_for_deployments "keycloak"
 
 # --- Installing Postgres Operator ---
@@ -190,7 +192,7 @@ wait_for_deployments "postgres-operator"
 echo ""
 echo "=== Installing RabbitMQ Cluster Operator ${RABBITMQ_OPERATOR_VERSION}..."
 kubectl apply -f "https://github.com/rabbitmq/cluster-operator/releases/download/${RABBITMQ_OPERATOR_VERSION}/cluster-operator.yml"
-request_memory rabbitmq-system deployment/rabbitmq-cluster-operator operator 64Mi
+request_memory rabbitmq-system deployment/rabbitmq-cluster-operator operator 48Mi
 wait_for_deployments "rabbitmq-system"
 
 # --- Installing ArgoCD ---
@@ -221,9 +223,9 @@ kubectl -n argocd patch secret argocd-secret \
   -p "{\"stringData\":{\"admin.password\":\"${ARGOCD_ADMIN_PASSWORD_BCRYPT}\",\"admin.passwordMtime\":\"${ARGOCD_ADMIN_PASSWORD_MTIME}\"}}"
 
 request_memory argocd statefulset/argocd-application-controller argocd-application-controller 832Mi
-request_memory argocd deployment/argocd-repo-server argocd-repo-server 80Mi
+request_memory argocd deployment/argocd-repo-server argocd-repo-server 64Mi
 request_memory argocd deployment/argocd-server argocd-server 48Mi
-request_memory argocd deployment/argocd-applicationset-controller argocd-applicationset-controller 64Mi
+request_memory argocd deployment/argocd-applicationset-controller argocd-applicationset-controller 48Mi
 request_memory argocd deployment/argocd-dex-server dex 48Mi
 request_memory argocd deployment/argocd-notifications-controller argocd-notifications-controller 48Mi
 request_memory argocd deployment/argocd-redis redis 16Mi
@@ -236,7 +238,7 @@ wait_for_deployments "argocd"
 echo ""
 echo "=== Installing ArgoCD Image Updater..."
 kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/${ARGOCD_IMAGE_UPDATER_VERSION}/config/install.yaml"
-request_memory argocd deployment/argocd-image-updater-controller argocd-image-updater-controller 64Mi
+request_memory argocd deployment/argocd-image-updater-controller argocd-image-updater-controller 48Mi
 wait_for_deployments "argocd"
 
 # Create Docker Hub credentials for Image Updater registry polling.
@@ -286,9 +288,9 @@ helm upgrade --install external-secrets \
    --version "${EXTERNAL_SECRETS_CHART_VERSION}" \
     -n external-secrets \
     --create-namespace \
-    --set resources.requests.memory=64Mi \
-    --set certController.resources.requests.memory=96Mi \
-    --set webhook.resources.requests.memory=64Mi
+    --set resources.requests.memory=48Mi \
+    --set certController.resources.requests.memory=80Mi \
+    --set webhook.resources.requests.memory=48Mi
 wait_for_deployments "external-secrets"
 
 # --- Creating Keycloak truststore Secret for osaan-dev ---

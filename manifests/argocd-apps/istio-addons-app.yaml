@@ -34,7 +34,7 @@ spec:
           retention: 1d
           resources:
             requests:
-              memory: 304Mi
+              memory: 192Mi
           service:
             type: ClusterIP
         scrapeConfigs:
@@ -86,7 +86,7 @@ spec:
         adminPassword: admin
         resources:
           requests:
-            memory: 144Mi
+            memory: 128Mi
         datasources:
           datasources.yaml:
             apiVersion: 1
@@ -129,7 +129,7 @@ spec:
             - --set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=10000
           resources:
             requests:
-              memory: 96Mi
+              memory: 64Mi
             limits:
               memory: 512Mi
   destination:

@@ -20,7 +20,7 @@ spec:
     - name: instance1
       resources:
         requests:
-          memory: 160Mi
+          memory: 128Mi
       dataVolumeClaimSpec:
         accessModes:
         - "ReadWriteOnce"
