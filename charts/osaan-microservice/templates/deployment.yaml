@@ -3,13 +3,6 @@ kind: Deployment
 metadata:
   name: {{ include "osaan-microservice.name" . }}-dep
   namespace: {{ .Values.namespace }}
-  {{- if .Values.prometheus.enabled }}
-  annotations:
-    prometheus.io/scrape: "true"
-    prometheus.io/port: {{ .Values.prometheus.port | quote }}
-    prometheus.io/scheme: {{ .Values.prometheus.scheme }}
-    prometheus.io/path: {{ .Values.prometheus.path | quote }}
-  {{- end }}
 spec:
   replicas: {{ .Values.replicas }}
   {{- if eq (int .Values.replicas) 1 }}
@@ -24,6 +17,13 @@ spec:
     metadata:
       labels:
         app: {{ include "osaan-microservice.name" . }}
+      {{- if .Values.prometheus.enabled }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.prometheus.port | quote }}
+        prometheus.io/scheme: {{ .Values.prometheus.scheme | quote }}
+        prometheus.io/path: {{ .Values.prometheus.path | quote }}
+      {{- end }}
     spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
