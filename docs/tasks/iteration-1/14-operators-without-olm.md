@@ -1,6 +1,6 @@
 # Task 14: Operators install without OLM
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
@@ -48,9 +48,9 @@ operator (119 Mi) and the OLM operator (80 Mi). It also makes
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh` pins
+- [x] `make verify COMPONENTS=scripts` tests that `setup-cluster.sh` pins
       both operators' versions and no longer installs OLM or requires
       `operator-sdk`.
-- [ ] On a cluster set up from the branch, `kubectl get pods -A` shows no
+- [x] On a cluster set up from the branch, `kubectl get pods -A` shows no
       `olm` namespace pods, `make cluster-status` shows every app Synced
       and Healthy, and `make cluster-verify` passes.
