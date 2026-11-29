@@ -150,6 +150,13 @@ database, HTTP and messaging adapters. A conventional layered design with
 the business logic calling framework and persistence types directly was
 rejected because those dependencies make rules harder to test in isolation.
 
+**One shape of configuration for every service.** `osaan-core` ships the
+settings the services share, each service imports them, and environment
+variables set what differs between environments, with defaults that suit
+k3d. One `local` profile covers IDE runs against Compose. Env files and a
+copy of the shared settings in each service were rejected: the first adds a
+second way to set a value, and the copies drift apart.
+
 **A backend for each frontend.** The admin UI uses an Express proxy, and
 the user UI uses Next.js route handlers. Both handle user sessions and
 present APIs shaped for their own UI. Direct browser calls to every service

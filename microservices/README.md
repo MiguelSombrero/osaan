@@ -8,21 +8,41 @@ See the [architecture](../docs/architecture.md) for service responsibilities.
 Use Java 25. From the repository root, run `make up` to start the
 [shared infrastructure](../README.md#local-infrastructure). Then package
 and run a service from `microservices/`. Substitute the service name as
-needed. In an IDE, set `spring.profiles.active=local`.
+needed. The `local` profile needs the Compose database's password in
+`POSTGRES_PASSWORD`; no committed configuration file holds it. In an IDE,
+set `spring.profiles.active=local` and that environment variable.
 
 ```bash
 cd microservices
 ./mvnw -pl employee-service -am clean package -DskipTests
-java -jar employee-service/target/employee-service-*.jar --spring.profiles.active=local
+POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-*.jar --spring.profiles.active=local
 ```
 
-| Service | Local port | Swagger UI |
-|---|---:|---|
-| employee-service | 8091 | [Swagger](http://localhost:8091/swagger-ui/index.html) |
-| skill-catalog-service | 8092 | [Swagger](http://localhost:8092/swagger-ui/index.html) |
-| competence-profile-service | 8093 | [Swagger](http://localhost:8093/swagger-ui/index.html) |
-| competence-matching-service | 8094 | [Swagger](http://localhost:8094/swagger-ui/index.html) |
-| osaan-core | — | Shared library |
+| Service | Local port | Management port | Swagger UI |
+|---|---:|---:|---|
+| employee-service | 8091 | 4004 | [Swagger](http://localhost:8091/swagger-ui/index.html) |
+| skill-catalog-service | 8092 | 4002 | [Swagger](http://localhost:8092/swagger-ui/index.html) |
+| competence-profile-service | 8093 | 4001 | [Swagger](http://localhost:8093/swagger-ui/index.html) |
+| competence-matching-service | 8094 | 4003 | [Swagger](http://localhost:8094/swagger-ui/index.html) |
+| osaan-core | — | — | Shared library |
+
+Health is on the management port, for example
+`curl http://localhost:4004/actuator/health` for employee-service.
+
+## Configuration
+
+| File | Holds |
+|---|---|
+| [`osaan-defaults.yaml`](osaan-core/src/main/resources/osaan-defaults.yaml) in `osaan-core` | What every service shares, and what every service needs for a local run |
+| `<service>/src/main/resources/application.yaml` | The service's own properties |
+| `<service>/src/main/resources/application-local.yaml` | The service's own local ports and hosts |
+
+Every property has one name in every environment. Defaults suit k3d, where
+the chart sets environment variables from its ConfigMap and Secrets. A
+service overrides a shared value in the second document of its
+`application.yaml`, below the import. Each service's
+`ServiceConfigurationTest` loads the configuration as k3d and as a local run
+do, and fails on a repeated setting.
 
 The `local` profile disables authentication. Use the
 [k3d stack](../README.md#kubernetes) to exercise sign-in and user-specific
