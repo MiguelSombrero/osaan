@@ -1,6 +1,6 @@
 # AdminSkillsApi
 
-All URIs are relative to *http://localhost:8092*
+All URIs are relative to *http://localhost*
 
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
@@ -8,7 +8,7 @@ All URIs are relative to *http://localhost:8092*
 |[**deleteSkill**](#deleteskill) | **DELETE** /v1/admin/skills/{skillId} | Delete skill|
 
 # **createSkill**
-> Skill createSkill(skill)
+> SkillDto createSkill(skillDto)
 
 Creates new skill and returns created skill with generated ID.
 
@@ -18,16 +18,16 @@ Creates new skill and returns created skill with generated ID.
 import {
     AdminSkillsApi,
     Configuration,
-    Skill
+    SkillDto
 } from './api';
 
 const configuration = new Configuration();
 const apiInstance = new AdminSkillsApi(configuration);
 
-let skill: Skill; //
+let skillDto: SkillDto; //
 
 const { status, data } = await apiInstance.createSkill(
-    skill
+    skillDto
 );
 ```
 
@@ -35,12 +35,12 @@ const { status, data } = await apiInstance.createSkill(
 
 |Name | Type | Description  | Notes|
 |------------- | ------------- | ------------- | -------------|
-| **skill** | **Skill**|  | |
+| **skillDto** | **SkillDto**|  | |
 
 
 ### Return type
 
-**Skill**
+**SkillDto**
 
 ### Authorization
 
@@ -55,17 +55,17 @@ const { status, data } = await apiInstance.createSkill(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**201** | Created |  -  |
 |**400** | Bad Request |  -  |
 |**401** | Unauthorized |  -  |
 |**403** | Forbidden |  -  |
 |**404** | Not Found |  -  |
 |**500** | Internal Server Error |  -  |
-|**201** | Created |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **deleteSkill**
-> Skill deleteSkill()
+> SkillDto deleteSkill()
 
 Delete skill by ID
 
@@ -96,7 +96,7 @@ const { status, data } = await apiInstance.deleteSkill(
 
 ### Return type
 
-**Skill**
+**SkillDto**
 
 ### Authorization
 
@@ -111,12 +111,12 @@ const { status, data } = await apiInstance.deleteSkill(
 ### HTTP response details
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
+|**204** | No Content |  -  |
 |**400** | Bad Request |  -  |
 |**401** | Unauthorized |  -  |
 |**403** | Forbidden |  -  |
 |**404** | Not Found |  -  |
 |**500** | Internal Server Error |  -  |
-|**204** | No Content |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

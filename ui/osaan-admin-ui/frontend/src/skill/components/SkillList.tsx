@@ -1,4 +1,3 @@
-import type { Skill } from '@/api/generated/api';
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
   Box,
@@ -32,7 +31,7 @@ export const SkillList: React.FC = () => {
 
   const { data, isLoading, remove, error } = useSkills(sort, debouncedSearchTerm, page, size);
 
-  const skills: Skill[] = data?.skills ?? [];
+  const skills = data?.skills ?? [];
 
   if (isLoading) return <Loading />;
 

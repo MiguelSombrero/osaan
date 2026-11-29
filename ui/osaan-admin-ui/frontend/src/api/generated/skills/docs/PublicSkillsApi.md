@@ -1,6 +1,6 @@
 # PublicSkillsApi
 
-All URIs are relative to *http://localhost:8092*
+All URIs are relative to *http://localhost*
 
 |Method | HTTP request | Description|
 |------------- | ------------- | -------------|
@@ -8,7 +8,7 @@ All URIs are relative to *http://localhost:8092*
 |[**getSkills**](#getskills) | **GET** /v1/skills | Get skills|
 
 # **getSkill**
-> Skill getSkill()
+> SkillDto getSkill()
 
 Get skill by ID
 
@@ -39,7 +39,7 @@ const { status, data } = await apiInstance.getSkill(
 
 ### Return type
 
-**Skill**
+**SkillDto**
 
 ### Authorization
 

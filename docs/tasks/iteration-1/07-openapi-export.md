@@ -1,6 +1,6 @@
 # Task 07: Services export their OpenAPI spec
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-6
 

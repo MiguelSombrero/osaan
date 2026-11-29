@@ -1,0 +1,627 @@
+{
+  "components" : {
+    "schemas" : {
+      "AuthenticatedUser" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "keycloakId" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Competence" : {
+        "properties" : {
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "skillId" ],
+        "type" : "object"
+      },
+      "CompetenceDetail" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CompetenceProfile" : {
+        "properties" : {
+          "competences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CompetenceDetail"
+            },
+            "type" : "array"
+          },
+          "employee" : {
+            "$ref" : "#/components/schemas/Employee"
+          }
+        },
+        "type" : "object"
+      },
+      "Employee" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "keycloakId" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EmployeeSearchResult" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "matchedSkills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MatchedSkill"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MatchedSkill" : {
+        "properties" : {
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateRatingRequest" : {
+        "properties" : {
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearer" : {
+        "bearerFormat" : "JWT",
+        "flows" : {
+          "authorizationCode" : {
+            "authorizationUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/auth",
+            "scopes" : { },
+            "tokenUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/token"
+          }
+        },
+        "scheme" : "bearer",
+        "type" : "oauth2"
+      }
+    }
+  },
+  "info" : {
+    "contact" : {
+      "name" : "Miguel Sombrero"
+    },
+    "description" : "API for managing competences",
+    "license" : {
+      "name" : "MIT",
+      "url" : "https://raw.githubusercontent.com/MiguelSombrero/osaan/refs/heads/main/LICENSE"
+    },
+    "title" : "Competence Service API",
+    "version" : "1.0.0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/v1/competences" : {
+      "get" : {
+        "description" : "Returns the authenticated user's competence profile",
+        "operationId" : "getProfile",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "user",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompetenceProfile"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get Competence Profile",
+        "tags" : [ "Competences" ]
+      },
+      "post" : {
+        "description" : "Creates new competences for the authenticated user",
+        "operationId" : "createCompetences",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "user",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/Competence"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Competence"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Create Competences",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/search" : {
+      "get" : {
+        "description" : "Searches for employees having competences by skill and rating",
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "skillName",
+          "required" : false,
+          "schema" : {
+            "description" : "Skill name to search for (case-insensitive, partial match).",
+            "example" : "java",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rating",
+          "required" : false,
+          "schema" : {
+            "description" : "Minimum rating to filter competences (inclusive).",
+            "example" : 3,
+            "type" : "number"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Search Competences",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/{id}" : {
+      "delete" : {
+        "description" : "Deletes a competence from the authenticated user's profile",
+        "operationId" : "deleteCompetence",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "user",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "500" : {
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete Competence",
+        "tags" : [ "Competences" ]
+      },
+      "patch" : {
+        "description" : "Updates the rating of a competence in the authenticated user's profile",
+        "operationId" : "updateCompetenceRating",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "user",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRatingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Competence"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Update Competence Rating",
+        "tags" : [ "Competences" ]
+      }
+    }
+  },
+  "tags" : [ {
+    "description" : "REST API for operations on competences",
+    "name" : "Competences"
+  } ]
+}

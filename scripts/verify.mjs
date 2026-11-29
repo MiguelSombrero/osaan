@@ -78,7 +78,7 @@ export const COMPONENTS = [
   {
     name: 'admin-frontend',
     dir: 'ui/osaan-admin-ui/frontend',
-    paths: ['ui/osaan-admin-ui/frontend/', 'ui/osaan-admin-ui/backend/src/openapi/', 'ui/osaan-admin-ui/package.json'],
+    paths: ['ui/osaan-admin-ui/frontend/', 'microservices/skill-catalog-service/openapi/', 'ui/osaan-admin-ui/package.json'],
     steps: [
       npmCi,
       { kind: 'generated-unchanged', generate: run('npm', 'run', 'generate:client'), path: 'src/api/generated' },

@@ -83,9 +83,9 @@ in `src/test/mocks/`. The Express backend has its own `npm test` and
 ## Generate API clients
 
 Run `npm run generate:client` from `ui/osaan-admin-ui/frontend` after
-updating the [public](backend/src/openapi/skills-api.yaml) or
-[admin](backend/src/openapi/admin-skills-api.yaml) OpenAPI spec. Commit the
-regenerated clients. The specs are the source for API documentation.
+regenerating the [public](../../microservices/skill-catalog-service/openapi/public.json)
+or [admin](../../microservices/skill-catalog-service/openapi/admin.json) OpenAPI spec
+from skill-catalog-service. Commit the regenerated clients with the specs.
 
 ## Publish multi-architecture images manually
 

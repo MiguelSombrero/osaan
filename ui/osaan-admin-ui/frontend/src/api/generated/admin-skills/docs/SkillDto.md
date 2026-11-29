@@ -1,4 +1,4 @@
-# Skill
+# SkillDto
 
 
 ## Properties
@@ -11,9 +11,9 @@ Name | Type | Description | Notes
 ## Example
 
 ```typescript
-import { Skill } from './api';
+import { SkillDto } from './api';
 
-const instance: Skill = {
+const instance: SkillDto = {
     id,
     name,
 };

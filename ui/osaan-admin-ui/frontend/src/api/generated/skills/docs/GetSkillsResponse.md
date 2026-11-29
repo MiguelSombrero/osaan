@@ -6,13 +6,13 @@ Paginated response containing skills and pagination metadata
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**skills** | [**Array&lt;Skill&gt;**](Skill.md) |  | [optional] [default to undefined]
-**page** | **number** | Current page number (zero-based) | [optional] [default to undefined]
-**size** | **number** | Number of items per page | [optional] [default to undefined]
-**totalElements** | **number** | Total number of items | [optional] [default to undefined]
-**totalPages** | **number** | Total number of pages | [optional] [default to undefined]
 **first** | **boolean** | Whether this is the first page | [optional] [default to undefined]
 **last** | **boolean** | Whether this is the last page | [optional] [default to undefined]
+**page** | **number** | Current page number (zero-based) | [optional] [default to undefined]
+**size** | **number** | Number of items per page | [optional] [default to undefined]
+**skills** | [**Array&lt;SkillDto&gt;**](SkillDto.md) |  | [optional] [default to undefined]
+**totalElements** | **number** | Total number of items | [optional] [default to undefined]
+**totalPages** | **number** | Total number of pages | [optional] [default to undefined]
 
 ## Example
 
@@ -20,13 +20,13 @@ Name | Type | Description | Notes
 import { GetSkillsResponse } from './api';
 
 const instance: GetSkillsResponse = {
-    skills,
-    page,
-    size,
-    totalElements,
-    totalPages,
     first,
     last,
+    page,
+    size,
+    skills,
+    totalElements,
+    totalPages,
 };
 ```
 

@@ -114,6 +114,21 @@ Skill-catalog-service is the reference suite.
 From the repository root, `make build-services` packages all five Maven
 modules without tests.
 
+### Export OpenAPI specs
+
+Each service's `OpenApiExportIT` compares its grouped `/v3/api-docs` responses
+with the JSON files under that service's `openapi/` directory. The exports use
+sorted JSON keys and omit the address springdoc infers from the request.
+With Docker running, regenerate all exports from `microservices/`.
+
+```bash
+./mvnw verify -Dit.test=OpenApiExportIT -Dfailsafe.failIfNoSpecifiedTests=false -Dopenapi.rewrite=true
+```
+
+Commit the changed specs. If a springdoc group was removed or renamed, remove
+its old JSON file. When the skill catalog specs change, also regenerate the
+[admin frontend clients](../ui/osaan-admin-ui/README.md#generate-api-clients).
+
 ### Publish a multi-architecture image manually
 
 All four services share [`Dockerfile`](Dockerfile), which splits an already

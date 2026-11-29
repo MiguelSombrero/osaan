@@ -16,11 +16,14 @@ test('a change in osaan-core selects osaan-core and every service that depends o
   );
 });
 
-test('a change to the OpenAPI specs selects both admin UI packages', () => {
-  assert.deepEqual(
-    selectComponents(['ui/osaan-admin-ui/backend/src/openapi/skills-api.yaml']).sort(),
-    ['admin-backend', 'admin-frontend'],
-  );
+test('a change to a skill catalog OpenAPI spec selects the service and admin frontend', () => {
+  for (const group of ['public', 'admin']) {
+    assert.deepEqual(
+      selectComponents([`microservices/skill-catalog-service/openapi/${group}.json`]),
+      ['skill-catalog-service', 'admin-frontend'],
+    );
+  }
+  assert.deepEqual(selectComponents(['microservices/employee-service/openapi/public.json']), ['employee-service']);
 });
 
 test('a change to the gate itself selects every component', () => {

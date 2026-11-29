@@ -6,6 +6,6 @@ common.ts
 configuration.ts
 docs/GetSkillsResponse.md
 docs/PublicSkillsApi.md
-docs/Skill.md
+docs/SkillDto.md
 git_push.sh
 index.ts
