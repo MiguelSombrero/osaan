@@ -21,10 +21,11 @@ ports:
 
 resources:
   requests:
-    memory: "256Mi"
+    memory: "288Mi"
     cpu: "100m"
   limits:
-    memory: "512Mi"
+    # The JVM's heap is a share of this: see microservices/Dockerfile.
+    memory: "400Mi"
     cpu: "500m"
 
 probes:

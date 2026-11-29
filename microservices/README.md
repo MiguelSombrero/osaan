@@ -48,6 +48,15 @@ The `local` profile disables authentication. Use the
 [k3d stack](../README.md#kubernetes) to exercise sign-in and user-specific
 flows. Known local gaps are tracked in [iteration 1 task 09](../docs/tasks/iteration-1/09-local-auth-disabled.md).
 
+## JVM settings
+
+The service images start the JVM with settings for a small container, listed
+with their reasons in the [`Dockerfile`](Dockerfile); `java -jar` and IDE
+runs keep the JVM's defaults. The heap is a share of the container's memory
+limit, which the chart's [`values.yaml`](../charts/osaan-microservice/values.yaml)
+sets. The Tomcat thread pool is in `osaan-defaults.yaml`, so it applies
+everywhere. `scripts/service-jvm.test.mjs` checks the flags and the memory.
+
 ## Test and build
 
 Run these from `microservices/`. The wrapper pins Maven and `-am` builds

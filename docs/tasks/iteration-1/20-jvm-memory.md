@@ -1,6 +1,6 @@
 # Task 20: The services run with JVM settings sized for their containers
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
