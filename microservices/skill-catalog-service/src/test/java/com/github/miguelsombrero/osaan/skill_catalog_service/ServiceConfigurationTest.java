@@ -2,6 +2,8 @@ package com.github.miguelsombrero.osaan.skill_catalog_service;
 
 import com.github.miguelsombrero.osaan.core.config.ServiceConfiguration;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.tomcat.autoconfigure.TomcatServerProperties;
 import org.springframework.core.env.Environment;
 
 import java.util.Map;
@@ -75,6 +77,16 @@ class ServiceConfigurationTest {
 
         assertThat(environment.getProperty("api.license.url"))
                 .isEqualTo("https://raw.githubusercontent.com/MiguelSombrero/osaan/refs/heads/main/LICENSE");
+    }
+
+    @Test
+    void requestThreadPoolFitsASmallContainer() {
+        TomcatServerProperties.Threads threads = Binder.get(ServiceConfiguration.load(Map.of()))
+                .bindOrCreate("server.tomcat", TomcatServerProperties.class)
+                .getThreads();
+
+        assertThat(threads.getMax()).isEqualTo(25);
+        assertThat(threads.getMinSpare()).isEqualTo(4);
     }
 
     @Test

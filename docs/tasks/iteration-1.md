@@ -50,12 +50,13 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [17](iteration-1/17-keycloak-dev-size.md) | Keycloak is sized for one dev instance | refined |
 | [18](iteration-1/18-sidecar-scope.md) | Istio sidecars hold only the config they use | refined |
 | [19](iteration-1/19-dev-rollouts.md) | A dev rollout replaces pods instead of doubling them | refined |
-| [20](iteration-1/20-jvm-memory.md) | The services run with JVM settings sized for their containers | refined |
+| [20](iteration-1/20-jvm-memory.md) | The services run with JVM settings sized for their containers | done |
 | [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | refined |
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
 | [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
 | [25](iteration-1/25-app-metrics-not-scraped.md) | Prometheus scrapes the apps' own metrics | needs-refinement |
+| [26](iteration-1/26-deleted-skill-profile.md) | A deleted skill does not take the whole profile with it | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.
