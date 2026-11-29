@@ -71,6 +71,12 @@ test('a shared chart change selects the service probe tests', () => {
   }
 });
 
+test('a change to the UI chart selects its rollout tests', () => {
+  for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'charts/osaan-ui/values/osaan-ui.yaml']) {
+    assert.deepEqual(selectComponents([file]), ['scripts'], file);
+  }
+});
+
 test('a service values change also verifies the service, whose configuration test reads them', () => {
   for (const name of SERVICES) {
     assert.deepEqual(selectComponents([`charts/osaan-microservice/values/${name}.yaml`]), ['scripts', name]);
@@ -104,7 +110,7 @@ test('a digest pin in any chart selects the check that none is left', () => {
 });
 
 test('a file no component owns selects nothing', () => {
-  assert.deepEqual(selectComponents(['charts/osaan-ui/values/osaan-ui.yaml']), []);
+  assert.deepEqual(selectComponents(['argocd/app-of-apps.yaml']), []);
 });
 
 test('components come back in the declared order, each once', () => {
