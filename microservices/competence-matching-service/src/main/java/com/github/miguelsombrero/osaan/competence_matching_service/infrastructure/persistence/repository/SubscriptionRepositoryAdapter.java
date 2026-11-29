@@ -35,7 +35,7 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findBySkillAndRatingLessThanEqual(String skill, int rating) {
-        return repository.findBySkillAndRatingLessThanEqual(skill, rating).stream()
+        return repository.findBySkillIgnoreCaseAndRatingLessThanEqual(skill, rating).stream()
                 .map(mapper::entityToDomain)
                 .toList();
     }

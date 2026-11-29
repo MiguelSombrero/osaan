@@ -1,8 +1,9 @@
 # Task 05: competence-profile and competence-matching tests, event flow included
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-4
+- **PR:** [#20](https://github.com/MiguelSombrero/osaan/pull/20)
 
 ## Why
 
@@ -66,9 +67,9 @@ other side reads, or that a failing message reaches the DLQ.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=competence-profile-service,competence-matching-service`
+- [x] `make verify COMPONENTS=competence-profile-service,competence-matching-service`
       runs a test class for each layer in Scope, and they pass
-- [ ] Renaming a field in the shared example message makes the producer
+- [x] Renaming a field in the shared example message makes the producer
       IT fail (shown once locally)
-- [ ] The consumer IT shows a failing message in the dead-letter queue
-- [ ] The REST client test covers the circuit breaker's fallback
+- [x] The consumer IT shows a failing message in the dead-letter queue
+- [x] The REST client test covers the circuit breaker's fallback

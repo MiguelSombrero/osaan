@@ -82,13 +82,8 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
 
     @Override
     public Skill findSkillByName(String name) {
-        String url = UriComponentsBuilder
-                .fromUriString(skillCatalogServiceUrl + "/v1/skills")
-                .queryParam("query", name)
-                .toUriString();
-
         SkillPageResponse response = client.get()
-                .uri(url)
+                .uri(skillCatalogServiceUrl + "/v1/skills?query={query}", name)
                 .retrieve()
                 .body(SkillPageResponse.class);
 

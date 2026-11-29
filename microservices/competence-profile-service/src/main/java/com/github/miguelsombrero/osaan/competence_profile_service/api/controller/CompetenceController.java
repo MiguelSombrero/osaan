@@ -15,6 +15,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -46,7 +50,7 @@ class CompetenceController {
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
             AuthenticatedUser user,
-            @RequestBody List<CompetenceDto> competences) {
+            @RequestBody List<@NotNull @Valid CompetenceDto> competences) {
         List<Competence> toSave = competences.stream().map(mapper::toDomain).toList();
         return service.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
     }
@@ -72,11 +76,11 @@ class CompetenceController {
     public CompetenceDto updateCompetenceRating(
             AuthenticatedUser user,
             @PathVariable UUID id,
-            @RequestBody UpdateRatingRequest request) {
+            @Valid @RequestBody UpdateRatingRequest request) {
         return mapper.toDto(service.updateCompetenceRating(user, id, request.rating()));
     }
 
-    private record UpdateRatingRequest(int rating) {}
+    private record UpdateRatingRequest(@Min(1) @Max(5) int rating) {}
 
     @GetMapping("/search")
     @ApiResponse(responseCode = "200", description = "OK")

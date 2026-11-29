@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface SubscriptionJdbcRepository extends ListCrudRepository<SubscriptionEntity, UUID> {
 
-    List<SubscriptionEntity> findBySkillAndRatingLessThanEqual(String skill, int rating);
+    List<SubscriptionEntity> findBySkillIgnoreCaseAndRatingLessThanEqual(String skill, int rating);
 
     List<SubscriptionEntity> findByUserIdOrderByCreatedAtDesc(String userId);
 

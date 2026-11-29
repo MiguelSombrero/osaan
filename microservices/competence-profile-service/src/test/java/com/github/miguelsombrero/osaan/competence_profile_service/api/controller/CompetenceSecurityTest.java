@@ -1,0 +1,113 @@
+package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
+
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringJUnitWebConfig(CompetenceMvcTestConfiguration.class)
+class CompetenceSecurityTest {
+
+    private static final String COMPETENCES = "/v1/competences";
+    private static final String ONE = COMPETENCES + "/6fd12577-a52a-47e2-8459-15c1f1216532";
+    private static final String BEARER = "Bearer competence-token";
+
+    @MockitoBean
+    private ManageCompetencesPort service;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp(@Autowired WebApplicationContext context) {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
+    void competencesAllowUserAndInheritedRoles(String role) throws Exception {
+        authenticateWithRole(role);
+
+        mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "GET " + COMPETENCES,
+            "GET " + COMPETENCES + "/search",
+            "POST " + COMPETENCES,
+            "PATCH " + ONE,
+            "DELETE " + ONE
+    })
+    void competencesRejectAuthenticatedCallerWithoutUserRole(String endpoint) throws Exception {
+        authenticateWithRole("OTHER");
+        String[] parts = endpoint.split(" ");
+
+        mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "GET " + COMPETENCES,
+            "GET " + COMPETENCES + "/search",
+            "POST " + COMPETENCES,
+            "PATCH " + ONE,
+            "DELETE " + ONE
+    })
+    void competencesRequireAuthentication(String endpoint) throws Exception {
+        String[] parts = endpoint.split(" ");
+
+        mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(service);
+    }
+
+    // No handler is registered for these here, so 404 means security let the request through
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"})
+    void actuatorAndApiDocsNeedNoAuthentication(String path) throws Exception {
+        mockMvc.perform(get(path)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void otherPathsRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
+    }
+
+    private void authenticateWithRole(String role) {
+        Jwt jwt = Jwt.withTokenValue("competence-token")
+                .header("alg", "RS256")
+                .subject("competence-subject")
+                .claim("realm_access", Map.of("roles", List.of(role)))
+                .build();
+        when(jwtDecoder.decode(jwt.getTokenValue())).thenReturn(jwt);
+    }
+}

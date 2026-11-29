@@ -35,7 +35,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [02](iteration-1/02-spring-upgrade.md) | Spring Boot 4.2, Spring Cloud 2026.0 and the Java dependencies | done |
 | [03](iteration-1/03-container-images.md) | Smaller, non-root service images | done |
 | [04](iteration-1/04-employee-service-tests.md) | employee-service tests to the skill-catalog-service pattern | done |
-| [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | refined |
+| [05](iteration-1/05-competence-services-tests.md) | competence-profile and competence-matching tests, event flow included | done |
 | [06](iteration-1/06-service-configuration.md) | One way to configure each service | refined |
 | [07](iteration-1/07-openapi-export.md) | Services export their OpenAPI spec | refined |
 | [08](iteration-1/08-competence-profile-hexagonal.md) | competence-profile-service to the hexagonal layout | done |
@@ -54,6 +54,7 @@ level, and the k3d cluster has room for two tasks in progress at once.
 | [21](iteration-1/21-one-k3d-node.md) | The k3d cluster runs on one node | refined |
 | [22](iteration-1/22-honest-scheduling.md) | The cluster schedules against the memory it has | refined |
 | [23](iteration-1/23-no-pgbackrest.md) | PostgreSQL runs without pgBackRest in dev | refined |
+| [24](iteration-1/24-notification-partial-failure.md) | One failing email does not repeat or block the others | needs-refinement |
 
 The iteration starts once [iteration 0](iteration-0.md) tasks 05 and 06
 are merged. 01 goes first: every later task builds and tests through it.

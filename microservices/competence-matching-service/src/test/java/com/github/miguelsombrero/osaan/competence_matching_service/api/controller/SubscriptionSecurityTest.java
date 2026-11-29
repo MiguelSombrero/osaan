@@ -1,0 +1,101 @@
+package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
+
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringJUnitWebConfig(SubscriptionMvcTestConfiguration.class)
+class SubscriptionSecurityTest {
+
+    private static final String SUBSCRIPTIONS = "/v1/subscriptions";
+    private static final String ONE = SUBSCRIPTIONS + "/c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String BEARER = "Bearer subscription-token";
+
+    @MockitoBean
+    private ManageSubscriptionsPort manageSubscriptionsPort;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp(@Autowired WebApplicationContext context) {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
+    void subscriptionsAllowUserAndInheritedRoles(String role) throws Exception {
+        authenticateWithRole(role);
+
+        mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET " + SUBSCRIPTIONS, "POST " + SUBSCRIPTIONS, "DELETE " + ONE})
+    void subscriptionsRejectAuthenticatedCallerWithoutUserRole(String endpoint) throws Exception {
+        authenticateWithRole("OTHER");
+        String[] parts = endpoint.split(" ");
+
+        mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]).header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET " + SUBSCRIPTIONS, "POST " + SUBSCRIPTIONS, "DELETE " + ONE})
+    void subscriptionsRequireAuthentication(String endpoint) throws Exception {
+        String[] parts = endpoint.split(" ");
+
+        mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    // No handler is registered for these here, so 404 means security let the request through
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"})
+    void actuatorAndApiDocsNeedNoAuthentication(String path) throws Exception {
+        mockMvc.perform(get(path)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void otherPathsRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
+    }
+
+    private void authenticateWithRole(String role) {
+        Jwt jwt = Jwt.withTokenValue("subscription-token")
+                .header("alg", "RS256")
+                .subject("subscription-subject")
+                .claim("realm_access", Map.of("roles", List.of(role)))
+                .build();
+        when(jwtDecoder.decode(jwt.getTokenValue())).thenReturn(jwt);
+    }
+}

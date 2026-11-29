@@ -42,10 +42,14 @@ Run these from `microservices/`. The wrapper pins Maven and `-am` builds
 ```
 
 `./mvnw test` runs unit and Spring context tests. Maven Failsafe also runs
-`*IT.java` in every module during `./mvnw verify`. Context and
-repository tests that start PostgreSQL with Testcontainers need a running
-Docker daemon. Further integration test work is tracked in
-[iteration 1](../docs/tasks/iteration-1.md).
+`*IT.java` in every module during `./mvnw verify`. Integration tests that
+start PostgreSQL or RabbitMQ with Testcontainers need a running Docker
+daemon.
+
+The `SkillCreatedEvent` producer and consumer agree through one
+[example message](osaan-core/src/test/resources/messages/skill-created-event.json).
+Change it together with the event: `SkillCreatedEventProducerIT` and
+`SkillCreatedEventConsumerIT` fail until both services match it.
 
 Skill-catalog-service is the reference suite.
 
@@ -56,6 +60,8 @@ Skill-catalog-service is the reference suite.
 | Controller | Spring MVC Test, Mockito | `SkillControllerTest`, `AdminSkillControllerTest` |
 | Security | Spring Security Test | `SecurityConfigTest` |
 | Repository | Testcontainers, `@ServiceConnection` | `CachingSkillRepositoryIntegrationIT` |
+| REST client | Stub HTTP server | `CompetenceIntegrationIT` |
+| Event flow | RabbitMQ in Testcontainers | `SkillCreatedEventProducerIT`, `SkillCreatedEventConsumerIT` |
 
 From the repository root, `make build-services` packages all five Maven
 modules without tests.
