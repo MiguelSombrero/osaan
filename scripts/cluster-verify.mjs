@@ -64,7 +64,6 @@ function appsFor(file) {
   const chart = file.match(/^charts\/([^/]+)\/(.*)$/);
   if (!chart) return owners;
   const [, name, rest] = chart;
-  if (rest.startsWith('.argocd-source-')) return []; // Image Updater's digest pins for dev
   const values = rest.match(/^values\/(.+)\.yaml$/);
   return APPS.filter((a) => a.chart === name && (!values || values[1] === a.name));
 }
@@ -160,6 +159,8 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
         if (!passed) throw new Error(`workflow ${copy.name} failed`);
       }
     }
+    // A passing test says nothing about the branch if ArgoCD synced meanwhile.
+    if (paused) await step('check that auto-sync stayed off', () => ops.checkStillPaused([ROOT_APP, ...apps]));
     result.ok = true;
   } catch (err) {
     result.error = err;
@@ -515,6 +516,15 @@ function clusterOps({ runId }) {
       const ignore = [...(saved ?? []), { name, jsonPointers: ['/spec/syncPolicy'] }];
       patch('applicationset', owner.name, { spec: { ignoreApplicationDifferences: ignore } });
       return async () => patch('applicationset', owner.name, { spec: { ignoreApplicationDifferences: saved } });
+    },
+
+    // Image Updater replaces an Application's spec with the copy it read at the
+    // start of its cycle, so one spanning the pause turns auto-sync back on.
+    async checkStillPaused(names) {
+      const on = names.filter((name) => isAutoSyncOn(getJson('application', name)));
+      if (on.length > 0) {
+        throw new Error(`auto-sync of ${on.join(', ')} was turned back on during the run, so ArgoCD may have replaced the local images; run it again`);
+      }
     },
 
     async deploy(name, image) {

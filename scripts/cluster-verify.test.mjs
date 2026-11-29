@@ -67,10 +67,6 @@ test("a change to a chart's templates or defaults selects every app on that char
   assert.deepEqual(selectApps(['charts/osaan-ui/values.yaml']).apps, UIS);
 });
 
-test("Image Updater's digest pins select nothing: they are what dev already runs", () => {
-  assert.deepEqual(selectApps(['charts/osaan-ui/.argocd-source-osaan-ui.yaml']), { apps: [], tests: false });
-});
-
 test('a change to the e2e tests or the two workflows runs the tests without deploying anything', () => {
   for (const file of ['e2e/tests/smoke/smoke.spec.ts', 'manifests/testkube/osaan-ui-e2e.yaml']) {
     assert.deepEqual(selectApps([file]), { apps: [], tests: true }, file);
@@ -163,6 +159,11 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
       return { name: `${name}-local`, remove: async () => (calls.push(`delete-workflow ${name}-local`), copies.delete(`${name}-local`)) };
     },
     runWorkflow: async (name) => (call('run-workflow', name), name !== workflowFails),
+    checkStillPaused: async (names) => {
+      call('check-still-paused', names.join(','));
+      const on = names.filter((n) => autoSync.get(n));
+      if (on.length > 0) throw new Error(`auto-sync of ${on.join(', ')} was turned back on during the run`);
+    },
     waitForSync: async (apps) => call('wait-for-sync', apps.join(',')),
   };
   return { ops, calls, autoSync, ignored, copies, triggers };
@@ -197,6 +198,7 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',
     'run-workflow osaan-ui-e2e-local',
+    `check-still-paused ${ROOT_APP},employee-service,osaan-ui`,
     'delete-workflow osaan-ui-e2e-local',
     'delete-workflow cluster-smoke-local',
     'enable-auto-sync osaan-ui',
@@ -368,6 +370,21 @@ for (const failOn of ['deploy', 'rollout', 'create-workflow', 'disable-auto-sync
     assert.equal(calls.at(-1), 'resume-triggers');
   });
 }
+
+// Image Updater writes an Application's whole spec from a copy it read earlier,
+// so a write that spans the pause turns auto-sync back on and ArgoCD puts dev's
+// images back under the tests.
+test('auto-sync turned back on during the tests fails the run', async () => {
+  let cluster;
+  cluster = fakeOps({
+    onCall: (name, arg) => name === 'run-workflow' && arg === 'osaan-ui-e2e-local' && cluster.autoSync.set('osaan-ui', true),
+  });
+  const result = await runClusterVerify({ apps: ['osaan-ui'], tests: true }, cluster.ops, quiet);
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /auto-sync of osaan-ui was turned back on/);
+  assert.ok([...cluster.autoSync.values()].every(Boolean));
+  assert.equal(cluster.triggers.paused, false);
+});
 
 test('a failing smoke workflow fails the run, skips e2e, and restores auto-sync', async () => {
   const { ops, calls, autoSync, triggers } = fakeOps({ workflowFails: 'cluster-smoke-local' });

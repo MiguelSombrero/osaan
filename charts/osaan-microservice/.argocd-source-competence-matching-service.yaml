@@ -1,8 +1,0 @@
-helm:
-  parameters:
-  - name: image.repository
-    value: miguelsombrero/osaan-competence-matching-service
-    forcestring: true
-  - name: image.tag
-    value: latest@sha256:332085f6364f4dadcd422168fd33892d33a418eab52cc871d369531f5c7ade28
-    forcestring: true

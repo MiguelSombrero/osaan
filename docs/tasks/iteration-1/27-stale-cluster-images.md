@@ -1,6 +1,6 @@
 # Task 27: k3d runs the images dev publishes
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** none
 
