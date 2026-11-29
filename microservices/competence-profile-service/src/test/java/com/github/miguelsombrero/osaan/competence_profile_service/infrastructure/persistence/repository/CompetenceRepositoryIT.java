@@ -7,8 +7,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +28,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CompetenceRepositoryIT {
 
     @Autowired
+    private ApplicationContext applicationContext;
+
+    @Autowired
     private CompetenceRepository repository;
+
+    // This test imports no RabbitMQ configuration, so its context has no RabbitMQ.
+    @Test
+    void context_hasNoContainerTheTestDidNotImport() {
+        assertThat(applicationContext.getBeanNamesForType(RabbitMQContainer.class)).isEmpty();
+    }
 
     @Test
     void findByEmployeeIdAndSkillId_returnsEmpty_whenNoMatchingCompetenceExists() {

@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -22,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(TestcontainersConfiguration.class)
 class SubscriptionRepositoryIT {
 
+    @Autowired
+    private ApplicationContext applicationContext;
+
     private static final Instant CREATED_AT = Instant.parse("2026-06-19T10:00:00Z");
 
     @Autowired
@@ -29,6 +34,12 @@ class SubscriptionRepositoryIT {
 
     @MockitoBean
     private JavaMailSender mailSender;
+
+    // This test imports no RabbitMQ configuration, so its context has no RabbitMQ.
+    @Test
+    void context_hasNoContainerTheTestDidNotImport() {
+        assertThat(applicationContext.getBeanNamesForType(RabbitMQContainer.class)).isEmpty();
+    }
 
     @Test
     void save_generatesAnIdAndKeepsTheFields() {
