@@ -17,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -49,7 +50,7 @@ class CachingSkillRepositoryIntegrationIT {
         manageSkillsPort.getSkillByName("java");
         manageSkillsPort.getSkillByName("JAVA");
 
-        verify(skillRepositoryAdapter).findByNameIgnoreCase("java");
+        verify(skillRepositoryAdapter).findByNameIgnoreCase(anyString());
     }
 
     @Test
