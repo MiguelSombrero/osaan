@@ -1,14 +1,15 @@
 # Task 16: Jaeger keeps a bounded number of traces
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [1](../iteration-1.md)
 - **Covers:** DW-7
 - **PR:** link, added when the PR opens
 
 ## Why
 
-Jaeger runs all-in-one with a built-in in-memory limit of 100,000 traces,
-while istiod samples 100% of requests. It used 360 Mi after a day.
+Jaeger's built-in all-in-one configuration keeps up to 100,000 traces in
+memory, while istiod samples 100% of requests. Jaeger used 360 Mi after a day
+with that cap.
 
 ## Scope
 
@@ -29,8 +30,8 @@ while istiod samples 100% of requests. It used 360 Mi after a day.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` tests that the Jaeger application's
+- [x] `make verify COMPONENTS=scripts` tests that the Jaeger application's
       values set the trace cap and a memory limit.
-- [ ] With ArgoCD pointed at the branch, Jaeger shows traces from an e2e
+- [x] With ArgoCD pointed at the branch, Jaeger shows traces from an e2e
       run, and its memory after two `make cluster-verify` runs is recorded
       in the PR and below the limit.
