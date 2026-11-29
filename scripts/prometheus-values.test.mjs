@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// What iteration 1 task 15 chose: Prometheus keeps a day of what Kiali, Grafana
-// and the apps' own metrics endpoints use.
+// What iteration 1 task 15 chose: Prometheus keeps a day of what Kiali and
+// Grafana read, and of the annotated pods' metrics.
 const RETENTION = '1d';
 // Chart jobs nothing reads: the Kubernetes API server, etcd and kubelet
 // histograms, the cluster state and node exporters, and Prometheus itself.
@@ -65,7 +65,7 @@ test('Prometheus leaves out the scrape jobs and exporters nothing reads', () => 
   assert.equal(values.extraScrapeConfigs, undefined);
 });
 
-test('Prometheus still scrapes the annotated pods: Istio, Envoy and the apps', () => {
+test('Prometheus still scrapes the annotated pods: Istio and the sidecars', () => {
   assert.notEqual(prometheusValues().scrapeConfigs?.['kubernetes-pods']?.enabled, false);
 });
 
