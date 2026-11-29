@@ -1,7 +1,9 @@
 import { getServerSession } from 'next-auth';
+import { getToken } from 'next-auth/jwt';
 import { authOptions } from './auth';
 import { isKeycloakEnabled, config } from './config';
 import { cookies } from 'next/headers';
+import type { NextRequest } from 'next/server';
 
 export async function getSession() {
   if (!isKeycloakEnabled) {
@@ -16,23 +18,13 @@ export async function getAccessToken(): Promise<string | null> {
     return null;
   }
 
-  const cookieStore = await cookies();
-  const sessionToken =
-    cookieStore.get('next-auth.session-token')?.value ||
-    cookieStore.get('__Secure-next-auth.session-token')?.value;
+  // Keycloak's tokens can make the session cookie so large that NextAuth splits
+  // it; getToken joins the chunks.
+  const token = await getToken({
+    req: { cookies: await cookies(), headers: {} } as unknown as NextRequest,
+    secret: config.nextAuth.secret,
+    decode: authOptions.jwt?.decode,
+  });
 
-  if (!sessionToken) {
-    return null;
-  }
-
-  if (authOptions.jwt?.decode) {
-    const token = await authOptions.jwt.decode({
-      token: sessionToken,
-      secret: config.nextAuth.secret,
-    });
-
-    return (token?.accessToken as string) || null;
-  }
-
-  return null;
+  return (token?.accessToken as string) || null;
 }
