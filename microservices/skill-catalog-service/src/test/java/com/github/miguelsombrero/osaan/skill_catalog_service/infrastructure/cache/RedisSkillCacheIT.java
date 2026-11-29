@@ -14,10 +14,12 @@ import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.containers.GenericContainer;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -99,6 +101,34 @@ class RedisSkillCacheIT {
         String key = ID_KEY_PREFIX + JAVA.id();
         assertThat(redis.opsForValue().get(key)).isEqualTo(json(JAVA));
         assertThat(redis.getExpire(key, TimeUnit.SECONDS)).isBetween(3500L, 3600L);
+    }
+
+    @Test
+    void aLookupIsStoredBeforeItReturns() {
+        pauseWrites();
+
+        manageSkillsPort.getSkill(JAVA.id());
+
+        assertThat(redis.opsForValue().get(ID_KEY_PREFIX + JAVA.id())).isEqualTo(json(JAVA));
+    }
+
+    @Test
+    void aDeletedSkillIsEvictedBeforeTheDeleteReturns() {
+        Skill created = manageSkillsPort.createSkill("deleted from the cache");
+        pauseWrites();
+
+        manageSkillsPort.deleteSkill(created.id());
+
+        assertThat(redis.hasKey(ID_KEY_PREFIX + created.id())).isFalse();
+        assertThat(redis.hasKey("skills::skill-catalog:skill:name:" + created.name())).isFalse();
+    }
+
+    /** Holds Valkey's writes for a second, reads still answer: a write nobody waited for is not there yet. */
+    private void pauseWrites() {
+        redis.execute((RedisCallback<Object>) connection -> connection.execute("CLIENT",
+                "PAUSE".getBytes(StandardCharsets.UTF_8),
+                "1000".getBytes(StandardCharsets.UTF_8),
+                "WRITE".getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String json(Skill skill) {
