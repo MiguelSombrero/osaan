@@ -1,0 +1,95 @@
+// setup-cluster.sh installs PGO and the RabbitMQ cluster operator from their own
+// published chart and manifest, at pinned versions, without Operator Lifecycle
+// Manager.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const SCRIPT = readFileSync(new URL('../setup-cluster.sh', import.meta.url), 'utf8');
+
+const OPERATORS = [
+  {
+    pin: 'PGO_VERSION',
+    version: /\d+\.\d+\.\d+/,
+    releases: 'https://github.com/CrunchyData/postgres-operator/releases',
+    install:
+      /^helm upgrade --install pgo oci:\/\/registry\.developers\.crunchydata\.com\/crunchydata\/pgo .*--version "\$\{PGO_VERSION\}"/m,
+  },
+  {
+    pin: 'RABBITMQ_OPERATOR_VERSION',
+    version: /v\d+\.\d+\.\d+/,
+    releases: 'https://github.com/rabbitmq/cluster-operator/releases',
+    install:
+      /^kubectl apply .*"https:\/\/github\.com\/rabbitmq\/cluster-operator\/releases\/download\/\$\{RABBITMQ_OPERATOR_VERSION\}\/cluster-operator\.yml"/m,
+  },
+];
+
+const RETIRED = {
+  'operator-sdk': /operator-sdk/i,
+  OLM: /\bolm\b|operator-lifecycle-manager/i,
+  'operatorhub.io': /operatorhub\.io/i,
+};
+
+// What the shell runs: no comment lines, continued lines joined.
+const commands = (script) =>
+  script
+    .replace(/\\\r?\n\s*/g, ' ')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => !line.startsWith('#'))
+    .join('\n');
+
+// The lines between the VERSION PINS header and the rule that closes the block.
+const pinBlock = (script) => script.split(/^# =+$/m)[2] ?? '';
+
+function operatorProblems(script) {
+  const problems = [];
+  const run = commands(script);
+  for (const { pin, version, releases, install } of OPERATORS) {
+    const line = new RegExp(`^${pin}="${version.source}"\\s+# ${releases}$`, 'm');
+    if (!line.test(pinBlock(script))) problems.push(`${pin} is not pinned in VERSION PINS with ${releases}`);
+    if (!install.test(run)) problems.push(`nothing installs the operator at ${pin}`);
+  }
+  for (const [name, gone] of Object.entries(RETIRED)) {
+    if (gone.test(run)) problems.push(`the script still uses ${name}`);
+  }
+  return problems;
+}
+
+const GOOD = `#!/usr/bin/env bash
+# ============================================================
+# VERSION PINS
+# ============================================================
+PGO_VERSION="1.2.3"   # https://github.com/CrunchyData/postgres-operator/releases
+RABBITMQ_OPERATOR_VERSION="v4.5.6"   # https://github.com/rabbitmq/cluster-operator/releases
+# ============================================================
+# --- operators, formerly installed with operator-sdk and OLM ---
+helm upgrade --install pgo oci://registry.developers.crunchydata.com/crunchydata/pgo \\
+  --version "\${PGO_VERSION}" -n postgres-operator
+kubectl apply --server-side -f "https://github.com/rabbitmq/cluster-operator/releases/download/\${RABBITMQ_OPERATOR_VERSION}/cluster-operator.yml"
+`;
+
+test('pinned operators installed from their own publications pass', () => {
+  assert.deepEqual(operatorProblems(GOOD), []);
+});
+
+test('a version written at the install instead of in VERSION PINS is a problem', () => {
+  const inline = GOOD.replace('--version "${PGO_VERSION}"', '--version 1.2.3');
+  assert.deepEqual(operatorProblems(inline), ['nothing installs the operator at PGO_VERSION']);
+  const unpinned = GOOD.replace(/^RABBITMQ_OPERATOR_VERSION=.*\n/m, '');
+  assert.match(operatorProblems(unpinned)[0], /RABBITMQ_OPERATOR_VERSION is not pinned/);
+});
+
+test('OLM and operator-sdk are problems', () => {
+  for (const line of [
+    'operator-sdk olm install',
+    'for cmd in kubectl operator-sdk; do :; done',
+    'kubectl apply -f https://operatorhub.io/install/postgresql.yaml',
+  ]) {
+    assert.notDeepEqual(operatorProblems(`${GOOD}${line}\n`), [], line);
+  }
+});
+
+test('setup-cluster.sh installs both operators at pinned versions without OLM or operator-sdk', () => {
+  assert.deepEqual(operatorProblems(SCRIPT), []);
+});

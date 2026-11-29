@@ -101,8 +101,9 @@ Java services and UI frontends run their tests before publication. Images
 target amd64 and arm64 and carry `latest` and commit SHA tags. Publication
 uses `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
-The [bootstrap script](../setup-cluster.sh) sets up OLM, namespaces and
-secrets, bootstraps Istio with Helm, installs the platform operators,
+The [bootstrap script](../setup-cluster.sh) sets up namespaces and
+secrets, bootstraps Istio with Helm, installs the platform operators from
+their own manifests and charts,
 ArgoCD, Image Updater, External Secrets and Testkube, and applies the
 [root ArgoCD application](../argocd/app-of-apps.yaml). Setup commands and
 credentials are in the [root README](../README.md#kubernetes).

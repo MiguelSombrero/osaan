@@ -37,8 +37,8 @@ PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 
 ## Kubernetes
 
-The full stack runs in k3d. Install Docker, k3d, kubectl, operator-sdk, Helm,
-SOPS, and keytool. Install the Testkube CLI to run the test workflows.
+The full stack runs in k3d. Install Docker, k3d, kubectl, Helm, SOPS, and
+keytool. Install the Testkube CLI to run the test workflows.
 Configure SOPS with the age private key for the dev secrets. If you use a
 separate key file, point `SOPS_AGE_KEY_FILE` at it.
 
