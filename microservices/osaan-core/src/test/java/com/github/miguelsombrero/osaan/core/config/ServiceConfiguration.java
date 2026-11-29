@@ -113,11 +113,11 @@ public final class ServiceConfiguration {
                 repeated.add("application.yaml repeats the shared " + key);
             }
         });
-        for (Map.Entry<String, Object> local : serviceLocal.entrySet()) {
-            if (sharedLocal.containsKey(local.getKey())) {
-                repeated.add("application-local.yaml repeats the shared local " + local.getKey());
+        serviceLocal.forEach((key, value) -> {
+            if (sharedLocal.containsKey(key) && Objects.equals(sharedLocal.get(key).toString(), value.toString())) {
+                repeated.add("application-local.yaml repeats the shared local " + key);
             }
-        }
+        });
         Map<String, Object> allLocal = new LinkedHashMap<>(sharedLocal);
         allLocal.putAll(serviceLocal);
         allLocal.forEach((key, value) -> {
