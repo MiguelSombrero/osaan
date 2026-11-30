@@ -38,6 +38,12 @@ and the change follows from that comparison.
    ambient mode instead of sidecars once on 1.32: osaan-dev would need a
    waypoint to keep its L7 telemetry, tracing and DestinationRules. If
    ambient is chosen, remove iteration 1 task 18's `Sidecar` resource.
+   Also make the mesh survive a day-old cluster: when iteration 2 closed,
+   every sidecar's 24-hour workload certificate had expired without
+   renewal, probably while the Mac slept, and the gateway answered 503
+   until the pods were recreated (see [common failures](../common-failures.md)).
+   Decide between a longer certificate lifetime for the local cluster and
+   a check in `make cluster-status` that names the pods to recreate.
 6. **PostgreSQL operator.** CrunchyData PGO, or CloudNativePG — decided
    at refinement.
 7. **Keycloak 26.6 → 26.8**, realm import reviewed (operator
