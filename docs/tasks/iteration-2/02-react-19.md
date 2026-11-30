@@ -1,6 +1,6 @@
 # Task 02: React 19 in the admin frontend
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-2
 
@@ -39,12 +39,12 @@ longer publishes. `react-i18next` 18 needs `i18next` 27; the frontend has
 
 ## Acceptance criteria
 
-- [ ] `npm ls react react-dom react-router i18next react-i18next` in
+- [x] `npm ls react react-dom react-router i18next react-i18next` in
       `ui/osaan-admin-ui/frontend` shows React 19.3 or later, React Router
       8, i18next 27 and react-i18next 18, and `react-router-dom` is gone
-- [ ] `make verify COMPONENTS=admin-frontend` passes, running every test
+- [x] `make verify COMPONENTS=admin-frontend` passes, running every test
       that passed before the upgrade
-- [ ] `npm test -- --run` prints no React deprecation or `act` warning
-- [ ] The app signs in and lists, creates and deletes a skill in
+- [x] `npm test -- --run` prints no React deprecation or `act` warning
+- [x] The app signs in and lists, creates and deletes a skill in
       `make cluster-verify COMPONENTS=osaan-admin-ui`, through the
       [task 06](06-admin-e2e.md) workflow
