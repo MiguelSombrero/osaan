@@ -1,40 +1,44 @@
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+// Imported before the app (see index.js), so instrumentation patches every
+// module the app imports after it.
+import { register } from 'node:module';
+import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
+import { CompositePropagator, W3CTraceContextPropagator } from '@opentelemetry/core';
 import { ZipkinExporter } from '@opentelemetry/exporter-zipkin';
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
-import { Resource } from '@opentelemetry/resources';
-import { registerInstrumentations } from '@opentelemetry/instrumentation';
-import autoInstrumentations from '@opentelemetry/auto-instrumentations-node';
-const { getNodeAutoInstrumentations } = autoInstrumentations;
 import { B3Propagator } from '@opentelemetry/propagator-b3';
-import { trace } from '@opentelemetry/api';
+import { NodeSDK } from '@opentelemetry/sdk-node';
+
+// The app is ES modules: without this loader hook no import is patched,
+// and the backend sends no trace context downstream
+register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
 
 const serviceName = 'osaan-admin-backend';
 
-const resource = Resource.default().merge(
-  new Resource({
-    'service.name': serviceName,
+// Probes and Prometheus scrapes are not traced
+const UNTRACED_PATHS = /^\/(health|metrics)(\?|$)/;
+
+const zipkinEndpoint = process.env.TRACING_ENDPOINT || 'http://zipkin-server:9411/api/v2/spans';
+
+export const sdk = new NodeSDK({
+  serviceName,
+  traceExporter: new ZipkinExporter({ url: zipkinEndpoint }),
+  // W3C trace context for the services (Micrometer Tracing's default), and
+  // B3 for the Istio sidecars, which trace with Zipkin
+  textMapPropagator: new CompositePropagator({
+    propagators: [new W3CTraceContextPropagator(), new B3Propagator()],
   }),
-);
-
-const zipkinEndpoint =
-  process.env.TRACING_ENDPOINT || 'http://zipkin-server:9411/api/v2/spans';
-
-const exporter = new ZipkinExporter({ url: zipkinEndpoint });
-
-const provider = new NodeTracerProvider({
-  resource,
-  spanProcessors: [new BatchSpanProcessor(exporter)],
+  // Traces only: metrics are prom-client's /metrics, and logs go to stdout.
+  // Left out, NodeSDK would export both over OTLP to localhost:4318.
+  metricReaders: [],
+  logRecordProcessors: [],
+  instrumentations: [
+    getNodeAutoInstrumentations({
+      '@opentelemetry/instrumentation-http': {
+        ignoreIncomingRequestHook: req => UNTRACED_PATHS.test(req.url ?? ''),
+      },
+    }),
+  ],
 });
 
-provider.register({
-  propagator: new B3Propagator(), // to match Spring Brave (B3 headers)
-});
-
-registerInstrumentations({
-  tracerProvider: provider,
-  instrumentations: [getNodeAutoInstrumentations()],
-});
-
-export const tracer = trace.getTracer(serviceName);
+sdk.start();
 
 console.log('Tracing initialized for', serviceName, '->', zipkinEndpoint);

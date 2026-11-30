@@ -89,3 +89,29 @@ test('GET /api/user reports that auth is disabled', async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { authenticated: false, user: null, authDisabled: true });
 });
+
+test('GET /metrics serves Prometheus text with the default process metrics', async () => {
+  const res = await fetch(`${app.url}/metrics`);
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /^text\/plain;.*version=0\.0\.4/);
+  const body = await res.text();
+  assert.match(body, /^# HELP process_cpu_user_seconds_total /m);
+  assert.match(body, /^nodejs_heap_size_used_bytes \d+/m);
+});
+
+test('a malformed JSON body answers 400 problem+json without the parser’s message', async () => {
+  const res = await fetch(`${app.url}/api/v1/admin/skills`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"name": ',
+  });
+
+  assert.equal(res.status, 400);
+  assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
+  const problem = await res.json();
+  assert.equal(problem.status, 400);
+  assert.equal(problem.detail, 'An unexpected error occurred');
+  assert.equal(problem.instance, '/api/v1/admin/skills');
+  assert.equal(upstream.requests.length, 0);
+});

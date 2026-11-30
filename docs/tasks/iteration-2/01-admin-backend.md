@@ -1,6 +1,6 @@
 # Task 01: The admin backend is fully tested and on current libraries
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-1, DW-2, DW-5
 
@@ -84,16 +84,16 @@ headers only, while the services' Micrometer tracing defaults to W3C.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=admin-backend` runs a test for each item in
+- [x] `make verify COMPONENTS=admin-backend` runs a test for each item in
       the Scope's test list, and they pass
-- [ ] Removing `authMiddleware` from the `/api` routes makes a test fail
-- [ ] A signed-out `GET /api/v1/skills` answers 401 problem+json in a test
+- [x] Removing `authMiddleware` from the `/api` routes makes a test fail
+- [x] A signed-out `GET /api/v1/skills` answers 401 problem+json in a test
       (today it answers 302)
-- [ ] `npm ls` in `ui/osaan-admin-ui/backend` shows `@opentelemetry/sdk-node`
+- [x] `npm ls` in `ui/osaan-admin-ui/backend` shows `@opentelemetry/sdk-node`
       0.301 or later, `express-openid-connect` 3, `redis` 6 and
       `connect-redis` 11
-- [ ] A test fails if the backend sends no trace context header the
+- [x] A test fails if the backend sends no trace context header the
       skill catalog reads
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-backend` passes, and
+- [x] `make cluster-verify COMPONENTS=osaan-admin-backend` passes, and
       Jaeger then holds one trace with spans from both `osaan-admin-backend`
       and `skill-catalog-service` for a signed-in `GET /api/v1/skills`
