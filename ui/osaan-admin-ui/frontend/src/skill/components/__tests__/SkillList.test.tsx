@@ -6,6 +6,8 @@ import { SkillList } from '../SkillList';
 import { server } from '@/test/mocks/server';
 import { setMockSkills, skillsErrorHandler, deleteSkillErrorHandler } from '@/test/mocks/handlers';
 import { mockSkills } from '@/test/mocks/data';
+import { problemResponse } from '@/test/mocks/problem';
+import { http, HttpResponse } from 'msw/http';
 import type { SkillDto } from '@/api/generated/skills';
 
 describe('SkillList', () => {
@@ -319,6 +321,50 @@ describe('SkillList', () => {
       await waitFor(() => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       });
+    });
+  });
+  describe('alert texts', () => {
+    it('asks a signed-out user to sign in when the backend answers 401', async () => {
+      server.use(http.get('*/v1/skills', () => problemResponse(401, 'unauthorized')));
+
+      renderWithProviders(<SkillList />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Kirjaudu sisään jatkaaksesi.');
+    });
+
+    it('says the resource was not found on a 404 problem', async () => {
+      server.use(http.get('*/v1/skills', () => problemResponse(404, 'not-found')));
+
+      renderWithProviders(<SkillList />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Pyydettyä resurssia ei löytynyt.'
+      );
+    });
+
+    it('shows the generic text for a 4xx problem without a known type', async () => {
+      server.use(http.get('*/v1/skills', () => problemResponse(400)));
+
+      renderWithProviders(<SkillList />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Odottamaton virhe. Yritä uudelleen.'
+      );
+    });
+
+    it('shows the server error text when a delete fails with a non-JSON 500', async () => {
+      setMockSkills([{ id: '1', name: 'React' }]);
+      renderWithProviders(<SkillList />);
+      const deleteButton = await screen.findByRole('button', { name: 'Poista' });
+
+      server.use(
+        http.delete('*/v1/admin/skills/:id', () => new HttpResponse('boom', { status: 500 }))
+      );
+      await userEvent.click(deleteButton);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Palvelinvirhe. Yritä myöhemmin uudelleen.'
+      );
     });
   });
 });

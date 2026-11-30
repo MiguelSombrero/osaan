@@ -5,6 +5,8 @@ import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import SkillForm from '../SkillForm';
 import { server } from '@/test/mocks/server';
 import { setMockSkills, createSkillErrorHandler } from '@/test/mocks/handlers';
+import { problemResponse } from '@/test/mocks/problem';
+import { http, HttpResponse } from 'msw/http';
 
 describe('SkillForm', () => {
   beforeEach(() => {
@@ -350,6 +352,43 @@ describe('SkillForm', () => {
           expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         });
       }
+    });
+  });
+  describe('alert texts', () => {
+    async function submit(name: string) {
+      const user = userEvent.setup();
+      renderWithProviders(<SkillForm />);
+      await user.type(screen.getByLabelText('Osaamisen nimi'), name);
+      await user.click(screen.getByRole('button', { name: /lisää/i }));
+      return screen.findByRole('alert');
+    }
+
+    it('asks the user to check the input on a validation problem', async () => {
+      server.use(http.post('*/v1/admin/skills', () => problemResponse(400, 'validation-error')));
+
+      expect(await submit('Kotlin')).toHaveTextContent(
+        'Tarkista syöttämäsi tiedot ja yritä uudelleen.'
+      );
+    });
+
+    it('asks a signed-out user to sign in when the backend answers 401', async () => {
+      server.use(http.post('*/v1/admin/skills', () => problemResponse(401, 'unauthorized')));
+
+      expect(await submit('Kotlin')).toHaveTextContent('Kirjaudu sisään jatkaaksesi.');
+    });
+
+    it('says the service is unavailable on a 503 problem', async () => {
+      server.use(http.post('*/v1/admin/skills', () => problemResponse(503, 'service-unavailable')));
+
+      expect(await submit('Kotlin')).toHaveTextContent(
+        'Palvelu ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen.'
+      );
+    });
+
+    it('says the server cannot be reached on a network error', async () => {
+      server.use(http.post('*/v1/admin/skills', () => HttpResponse.error()));
+
+      expect(await submit('Kotlin')).toHaveTextContent('Yhteyttä palvelimeen ei saatu.');
     });
   });
 });
