@@ -29,7 +29,10 @@ refined.
    "add some library for generating API related models").
 7. **osaan-ui's image runs as non-root,** with the `securityContext` the
    shared `osaan-ui` chart takes since iteration 2 task 7 (decided at
-   iteration 2 refinement).
+   iteration 2 refinement). The three UI image folders also get a
+   `.dockerignore` (found in iteration 2 task 7): each Dockerfile runs
+   `npm ci` and then `COPY . .`, so an image built from a checkout, as
+   `make cluster-verify` builds it, takes the host's `node_modules`.
 8. **Valid OpenAPI specs from the services,** before task 6 (found in
    iteration 2 task 5): skill-catalog-service's specs fail Orval's
    validation (an OAuth2 security scheme with `scheme` and
