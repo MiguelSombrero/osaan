@@ -2,7 +2,7 @@
 // KEYCLOAK_ENABLED=true. A stand-in plays Keycloak.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { cookieJar, fakeKeycloak, signIn } from './fake-keycloak.js';
+import { ACCESS_TOKEN_LIFETIME, cookieJar, fakeKeycloak, signIn } from './fake-keycloak.js';
 import { fakeUpstream, loadApp } from './helpers.js';
 
 let provider;
@@ -31,7 +31,6 @@ after(async () => {
 beforeEach(() => {
   upstream.requests.length = 0;
   upstream.reply = { status: 200, body: { content: [] } };
-  provider.accessTokenLifetime = 300;
   provider.refreshSucceeds = true;
   provider.grants.length = 0;
   provider.issuedAccessTokens.length = 0;
@@ -78,10 +77,15 @@ test('signed in, GET /api/v1/skills reaches the skill catalog with the user’s 
   );
 });
 
-test('an expired access token is refreshed before the call', async () => {
-  provider.accessTokenLifetime = -10;
+// Moves this process's clock past the access token's expiry, for the backend
+// and the stand-in Keycloak alike
+function expireAccessToken(t) {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + (ACCESS_TOKEN_LIFETIME + 60) * 1000 });
+}
+
+test('an expired access token is refreshed before the call', async t => {
   const cookies = await signIn(app.url, provider);
-  provider.accessTokenLifetime = 300;
+  expireAccessToken(t);
 
   const res = await cookies.fetch(`${app.url}/api/v1/skills`);
 
@@ -91,9 +95,9 @@ test('an expired access token is refreshed before the call', async () => {
   assert.equal(upstream.requests[0].headers.authorization, `Bearer ${refreshed}`);
 });
 
-test('a failed refresh answers 401 problem+json and reaches no service', async () => {
-  provider.accessTokenLifetime = -10;
+test('a failed refresh answers 401 problem+json and reaches no service', async t => {
   const cookies = await signIn(app.url, provider);
+  expireAccessToken(t);
   provider.refreshSucceeds = false;
 
   const res = await cookies.fetch(`${app.url}/api/v1/skills`);

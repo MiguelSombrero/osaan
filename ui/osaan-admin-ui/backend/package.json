@@ -25,7 +25,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
-    "express-openid-connect": "^2.19.2",
+    "express-openid-connect": "^3.4.0",
     "express-session": "^1.18.2",
     "morgan": "^1.10.1",
     "prom-client": "^15.1.2",

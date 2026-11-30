@@ -5,13 +5,14 @@ import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { createServer } from 'node:http';
 import { listen } from './helpers.js';
 
+// Seconds an issued token lives, as in Keycloak's default realm settings
+export const ACCESS_TOKEN_LIFETIME = 300;
+
 export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
   const provider = {
     nonce: undefined,
-    // Seconds the next issued access token lives; negative means already expired
-    accessTokenLifetime: 300,
     // When false, a refresh_token grant answers 400 invalid_grant
     refreshSucceeds: true,
     // Every token request's grant_type, in order
@@ -26,23 +27,18 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
       iss: provider.issuer,
       sub: 'a1b2c3d4-0001-4000-a000-000000000001',
       iat: now,
-      exp: now + 300,
+      exp: now + ACCESS_TOKEN_LIFETIME,
       ...claims,
     })}`;
     return `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), privateKey).toString('base64url')}`;
   };
 
   const tokens = grant => {
-    const now = Math.floor(Date.now() / 1000);
-    const accessToken = jwt({
-      jti: randomUUID(),
-      exp: now + provider.accessTokenLifetime,
-      realm_access: { roles: ['ADMIN'] },
-    });
+    const accessToken = jwt({ jti: randomUUID(), realm_access: { roles: ['ADMIN'] } });
     provider.issuedAccessTokens.push(accessToken);
     return {
       token_type: 'Bearer',
-      expires_in: provider.accessTokenLifetime,
+      expires_in: ACCESS_TOKEN_LIFETIME,
       access_token: accessToken,
       refresh_token: 'a-refresh-token',
       id_token: jwt({
