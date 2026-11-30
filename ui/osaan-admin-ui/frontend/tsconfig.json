@@ -7,7 +7,7 @@
     "types": ["vitest/globals"],
     "target": "ESNext",
     "useDefineForClassFields": true,
-    "lib": ["DOM", "ESNext"],
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "jsx": "react-jsx",
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -17,6 +17,6 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "public/locales/**/*.json"],
+  "include": ["src", "public/locales/**/*.json", "orval.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -13,30 +13,33 @@ import {
   Typography,
 } from '@mui/material';
 import TablePagination from '@mui/material/TablePagination';
-import { useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
-import { useSkills } from '../hooks/useSkills';
+import { useDeleteSkill } from '@/api/generated/admin-skills/admin-skills';
+import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
-import { ApiError } from '@/api/errors';
 import { Loading } from '@/components/Loading';
 
 export const SkillList: React.FC = () => {
   const { t } = useTranslation();
-  const { order, toggleSort, searchTerm, debouncedSearchTerm, page, size, updatePage, updateSize } =
+  const { order, toggleSort, searchTerm, page, size, updatePage, updateSize, params } =
     useSkillSearchParams();
 
-  // Memoize sort array to prevent new reference on every render (prevents duplicate API calls)
-  const sort = useMemo(() => [`name,${order}`], [order]);
-
-  const { data, isLoading, remove, error } = useSkills(sort, debouncedSearchTerm, page, size);
+  const { data, isLoading, error } = useGetSkills(params);
+  const queryClient = useQueryClient();
+  const remove = useDeleteSkill({
+    mutation: {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetSkillsQueryKey() }),
+    },
+  });
 
   const skills = data?.skills ?? [];
 
   if (isLoading) return <Loading />;
 
   if (error) {
-    return <ApiErrorAlert error={error as ApiError} />;
+    return <ApiErrorAlert error={error} />;
   }
 
   if (skills.length === 0 && !searchTerm) return <div>{t('noSkills')}</div>;
@@ -44,9 +47,7 @@ export const SkillList: React.FC = () => {
   return (
     <>
       {/* Display delete error if deletion fails */}
-      {remove.error && (
-        <ApiErrorAlert error={remove.error as ApiError} onClose={() => remove.reset()} />
-      )}
+      {remove.error && <ApiErrorAlert error={remove.error} onClose={() => remove.reset()} />}
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
         <Table>
           <TableHead>
@@ -86,7 +87,7 @@ export const SkillList: React.FC = () => {
                 </TableCell>
                 <TableCell align="right">
                   <IconButton
-                    onClick={() => remove.mutate(s.id!)}
+                    onClick={() => remove.mutate({ skillId: s.id! })}
                     color="default"
                     size="small"
                     aria-label={t('delete')}

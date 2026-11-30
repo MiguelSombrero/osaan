@@ -30,3 +30,10 @@ refined.
 7. **osaan-ui's image runs as non-root,** with the `securityContext` the
    shared `osaan-ui` chart takes since iteration 2 task 7 (decided at
    iteration 2 refinement).
+8. **Valid OpenAPI specs from the services,** before task 6 (found in
+   iteration 2 task 5): skill-catalog-service's specs fail Orval's
+   validation (an OAuth2 security scheme with `scheme` and
+   `bearerFormat`), declare every response as `*/*`, and give error
+   responses the success schema instead of ProblemDetail. The admin UI's
+   `orval.config.ts` turns validation off and its `customFetch` parses by
+   `Content-Type` until this is fixed.

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { Providers } from '@/test/utils/renderWithProviders';
-import { useSkillSearchParams } from '../useSkillSearchParams';
+import { skillsParams, useSkillSearchParams } from '../useSkillSearchParams';
 
 describe('useSkillSearchParams', () => {
   beforeEach(() => {
@@ -126,5 +126,31 @@ describe('useSkillSearchParams', () => {
       expect(result.current.size).toBe(initialValues.size);
       expect(result.current.order).toBe(initialValues.order);
     });
+  });
+});
+
+describe('skillsParams', () => {
+  it('leaves out every value equal to the backend default', () => {
+    expect(skillsParams('', 0, 20, 'asc')).toEqual({});
+    expect(skillsParams('   ', 0, 20, 'asc')).toEqual({});
+  });
+
+  it('sends each value that differs from the default', () => {
+    expect(skillsParams('java', 2, 50, 'desc')).toEqual({
+      query: 'java',
+      page: 2,
+      size: 50,
+      sort: ['name,desc'],
+    });
+  });
+
+  it('is part of the hook result, built from the debounced search term', () => {
+    const { result } = renderHook(() => useSkillSearchParams(), {
+      wrapper: ({ children }) => (
+        <Providers initialRoute="/?search=react&page=1&order=desc">{children}</Providers>
+      ),
+    });
+
+    expect(result.current.params).toEqual({ query: 'react', page: 1, sort: ['name,desc'] });
   });
 });

@@ -62,7 +62,7 @@ For ADMIN role: manage skills and employees.
 
 - React + TypeScript SPA (Vite) + Node/Express backend proxy
 - MUI + Emotion for components; TanStack Query for server state; URL search params and component state for UI state
-- OpenAPI-generated HTTP clients — never hand-edit, regenerate with `npm run generate:client`
+- Orval generates types, the fetch client, TanStack Query hooks and MSW handlers from skill-catalog-service's OpenAPI specs — committed, never hand-edited, regenerated with `npm run generate:client`
 - i18next for all UI text; MSW for mock API in development
 
 ---
@@ -173,6 +173,16 @@ the user UI uses Next.js route handlers. Both handle user sessions and
 present APIs shaped for their own UI. Direct browser calls to every service
 were rejected because they would expose each service to the browser and
 spread token handling and CORS configuration across the stack.
+
+**Frontend API code is generated from the services' OpenAPI specs.** Orval
+generates the types, a `fetch` client, TanStack Query hooks and MSW handlers
+with Faker data from the specs the services commit, and the output is
+committed and checked for drift. One hand-written mutator per UI sets the
+base path and turns ProblemDetail responses into errors. The admin UI moved
+first; osaan-ui follows in [iteration 3](tasks/iteration-3.md).
+openapi-generator's `typescript-axios` clients were rejected: they needed a
+Java tool at build time, and the wrappers, hooks and mock handlers around
+them were written by hand and drifted from the spec.
 
 **RabbitMQ for domain events.** Spring Cloud Stream publishes events such
 as skill creation so interested services can react independently of the

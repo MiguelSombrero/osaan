@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { renderWithProviders, screen, userEvent } from '@/test/utils/renderWithProviders';
-import { setMockAuthState } from '@/test/mocks/handlers';
+import { authHandler } from '@/test/mocks/handlers';
+import { server } from '@/test/mocks/server';
 import { mockAdminUser } from '@/test/mocks/data';
 import App from '../App';
 
 describe('App routing', () => {
   it('redirects / to the skills page', async () => {
-    setMockAuthState(mockAdminUser);
+    server.use(authHandler(mockAdminUser));
 
     renderWithProviders(<App />, { initialRoute: '/' });
 
@@ -15,7 +16,7 @@ describe('App routing', () => {
   });
 
   it('navigates to the employees page from the left navigation', async () => {
-    setMockAuthState(mockAdminUser);
+    server.use(authHandler(mockAdminUser));
     const user = userEvent.setup();
 
     renderWithProviders(<App />, { initialRoute: '/skills' });

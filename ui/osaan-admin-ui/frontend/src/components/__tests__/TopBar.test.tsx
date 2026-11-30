@@ -3,13 +3,14 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import TopBar from '../TopBar';
-import { setMockAuthState } from '@/test/mocks/handlers';
+import { authHandler } from '@/test/mocks/handlers';
+import { server } from '@/test/mocks/server';
 import { mockAdminUser, mockUnauthenticated, mockAuthDisabled } from '@/test/mocks/data';
 
 describe('TopBar', () => {
   describe('authentication states', () => {
     it('shows logout button when user is authenticated', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 
@@ -20,7 +21,7 @@ describe('TopBar', () => {
     });
 
     it('shows login button when user is not authenticated', async () => {
-      setMockAuthState(mockUnauthenticated);
+      server.use(authHandler(mockUnauthenticated));
 
       renderWithProviders(<TopBar />);
 
@@ -31,7 +32,7 @@ describe('TopBar', () => {
     });
 
     it('hides auth buttons when auth is disabled', async () => {
-      setMockAuthState(mockAuthDisabled);
+      server.use(authHandler(mockAuthDisabled));
 
       renderWithProviders(<TopBar />);
 
@@ -45,7 +46,7 @@ describe('TopBar', () => {
 
   describe('login action', () => {
     it('redirects to login endpoint when login button is clicked', async () => {
-      setMockAuthState(mockUnauthenticated);
+      server.use(authHandler(mockUnauthenticated));
 
       renderWithProviders(<TopBar />);
 
@@ -58,7 +59,7 @@ describe('TopBar', () => {
 
   describe('logout action', () => {
     it('redirects to logout endpoint when logout button is clicked', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 
@@ -71,7 +72,7 @@ describe('TopBar', () => {
 
   describe('language switching', () => {
     it('shows language menu button', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 
@@ -81,7 +82,7 @@ describe('TopBar', () => {
     });
 
     it('opens language menu when clicked', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 
@@ -94,7 +95,7 @@ describe('TopBar', () => {
     });
 
     it('changes language to English when selected', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 
@@ -114,7 +115,7 @@ describe('TopBar', () => {
     });
 
     it('language change persists across re-renders', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       const { rerender } = renderWithProviders(<TopBar />);
 
@@ -137,7 +138,7 @@ describe('TopBar', () => {
 
   describe('branding', () => {
     it('displays app title', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(<TopBar />);
 

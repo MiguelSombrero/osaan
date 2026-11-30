@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import type { GetSkillsParams } from '@/api/generated/skills/skills.schemas';
 import { Order } from '@/types';
 
 const DEBOUNCE_MS = 500;
@@ -24,8 +25,10 @@ export const useSkillSearchParams = () => {
   const orderParam = searchParams.get('order') as Order | null;
 
   // Parse with defaults
-  const page = pageParam !== null ? Number(pageParam) : DEFAULT_PAGE;
-  const size = sizeParam !== null ? Number(sizeParam) : DEFAULT_SIZE;
+  const parsedPage = pageParam !== null ? Number(pageParam) : DEFAULT_PAGE;
+  const parsedSize = sizeParam !== null ? Number(sizeParam) : DEFAULT_SIZE;
+  const page = !Number.isNaN(parsedPage) ? parsedPage : DEFAULT_PAGE;
+  const size = !Number.isNaN(parsedSize) ? parsedSize : DEFAULT_SIZE;
   const order = orderParam ?? DEFAULT_ORDER;
 
   // Local state only for debouncing search term
@@ -114,14 +117,21 @@ export const useSkillSearchParams = () => {
     });
   };
 
+  const params = useMemo(
+    () => skillsParams(debouncedSearchTerm, page, size, order),
+    [debouncedSearchTerm, page, size, order]
+  );
+
   return {
+    // Query parameters of GET /v1/skills, also the skills query key
+    params,
     // Search
     searchTerm: searchParam,
     debouncedSearchTerm,
     updateSearch,
     // Pagination
-    page: !Number.isNaN(page) ? page : DEFAULT_PAGE,
-    size: !Number.isNaN(size) ? size : DEFAULT_SIZE,
+    page,
+    size,
     updatePage,
     updateSize,
     // Sort
@@ -129,3 +139,21 @@ export const useSkillSearchParams = () => {
     toggleSort,
   };
 };
+
+/**
+ * GET /v1/skills parameters for the list state. A parameter equal to the backend's
+ * default is left out, so requests stay short and equal states share a query key.
+ */
+export function skillsParams(
+  query: string,
+  page: number,
+  size: number,
+  order: Order
+): GetSkillsParams {
+  return {
+    ...(query.trim() !== '' && { query }),
+    ...(page !== DEFAULT_PAGE && { page }),
+    ...(size !== DEFAULT_SIZE && { size }),
+    ...(order !== DEFAULT_ORDER && { sort: [`name,${order}`] }),
+  };
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw/http';
 import { server } from '@/test/mocks/server';
 import fiTranslations from '../../public/locales/fi.json';
 import enTranslations from '../../public/locales/en.json';

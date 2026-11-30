@@ -95,12 +95,22 @@ Keycloak, skill-catalog-service and Jaeger's Zipkin endpoint. The session
 test starts the Valkey image from `docker-compose.yaml` with Testcontainers,
 which is why Docker must be running.
 
-## Generate API clients
+## Generate API code
 
-Run `npm run generate:client` from `ui/osaan-admin-ui/frontend` after
-regenerating the [public](../../microservices/skill-catalog-service/openapi/public.json)
-or [admin](../../microservices/skill-catalog-service/openapi/admin.json) OpenAPI spec
-from skill-catalog-service. Commit the regenerated clients with the specs.
+[Orval](https://orval.dev) generates `frontend/src/api/generated/` from
+skill-catalog-service's [public](../../microservices/skill-catalog-service/openapi/public.json)
+and [admin](../../microservices/skill-catalog-service/openapi/admin.json) OpenAPI specs:
+the types, `fetch` functions, TanStack Query hooks, and MSW handlers with Faker data
+that the tests and `npm run dev:mock` use. After regenerating a spec, run this from
+`ui/osaan-admin-ui/frontend` and commit the result with the spec:
+
+```bash
+npm run generate:client
+```
+
+The configuration is `frontend/orval.config.ts`. Every generated call goes through
+`frontend/src/api/fetcher.ts`, which prefixes `/api` and turns a non-2xx response into
+an `ApiError`. `make verify` regenerates and fails when the committed code differs.
 
 ## Publish multi-architecture images manually
 
