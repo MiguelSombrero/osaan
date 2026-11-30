@@ -12,6 +12,6 @@
     "lint:all": "npm --prefix backend run lint && npm --prefix frontend run lint"
   },
   "devDependencies": {
-    "concurrently": "^9.2.5"
+    "concurrently": "^10.0.7"
   }
 }
