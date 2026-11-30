@@ -1,6 +1,6 @@
 # Task 05: The admin UI generates its API code with Orval
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-3
 

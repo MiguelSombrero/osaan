@@ -6,7 +6,7 @@ export const server = setupServer(...handlers);
 
 // Reset mocks before each test
 export function setupMswServer() {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => {
     server.resetHandlers();
     resetMocks();

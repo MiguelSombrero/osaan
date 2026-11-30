@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw/http';
 import type { AuthState } from '@/hooks/useAuth';
 import type { SkillDto } from '@/api/generated/skills';
 import { mockAdminUser, mockSkills, createMockSkillsResponse } from './data';
