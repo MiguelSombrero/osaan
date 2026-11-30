@@ -1,11 +1,17 @@
 import { auth } from 'express-openid-connect';
-import pkg from 'express-openid-connect';
 import { appConfig, isKeycloakEnabled } from '../config/env.js';
+import { UnauthorizedError } from '../utils/errors.js';
 import { createSession } from './session.js';
 
-const { requiresAuth } = pkg;
+// A signed-out API call answers 401 problem+json, not a redirect to Keycloak:
+// the SPA cannot follow a cross-origin redirect from an XHR, and signs in
+// through /api/login itself
+function requireSignIn(req, _res, next) {
+  if (req.oidc?.isAuthenticated()) return next();
+  next(new UnauthorizedError('Sign in to use the API', req.originalUrl));
+}
 
-export const authMiddleware = isKeycloakEnabled ? requiresAuth() : (_req, _res, next) => next();
+export const authMiddleware = isKeycloakEnabled ? requireSignIn : (_req, _res, next) => next();
 
 export function setupAuth(app) {
   if (!isKeycloakEnabled) {
