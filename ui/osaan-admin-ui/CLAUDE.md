@@ -10,6 +10,7 @@ cd ui/osaan-admin-ui/frontend && npm run dev:mock        # frontend on MSW mocks
 cd ui/osaan-admin-ui && npm run dev                      # frontend + Express backend
 cd ui/osaan-admin-ui/frontend && npm run generate:client # regenerate OpenAPI clients
 cd ui/osaan-admin-ui/frontend && npm test
+cd ui/osaan-admin-ui/frontend && npm run type-check      # tsc --noEmit; Vite builds without type-checking
 cd ui/osaan-admin-ui/frontend && npm run lint            # zero-warning policy
 cd ui/osaan-admin-ui/frontend && npm run format
 cd ui/osaan-admin-ui/backend && npm test                 # needs Docker (Valkey via Testcontainers)
@@ -20,7 +21,7 @@ cd ui/osaan-admin-ui/backend && npm run lint
 
 - Route-level screens in `src/pages/`; domain areas under `src/<domain>/`; shared UI in `src/components/`
 - OpenAPI-generated HTTP clients in `src/api/generated/` are committed: after a spec change run `npm run generate:client` and commit the result; never hand-edit them (`make verify` fails on any drift)
-- TanStack Query for server state; Zustand for UI state
+- TanStack Query for server state; UI state lives in the URL (React Router search params, see `useSkillSearchParams`) and component state
 - MUI + Emotion for components; theme in `src/theme.ts`
 - i18next for all UI text (`src/i18n.ts`)
 - MSW mocks the API in development (`npm run dev:mock`)

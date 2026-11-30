@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { COMPONENTS, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
 
 const ALL = COMPONENTS.map((c) => c.name);
@@ -151,4 +151,18 @@ test('npm ci runs in CI, with no node_modules, or when the lockfile is newer tha
 
 test('a change to the Compose realm verifies the components whose tests read it', () => {
   assert.deepEqual(selectComponents(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
+});
+
+test('every TypeScript npm component that builds also type-checks, since a Vite build does not', () => {
+  const isBuild = (s) => s.cmd === 'npm' && s.args.join(' ') === 'run build';
+  for (const component of COMPONENTS) {
+    const dir = new URL(`../${component.dir}/`, import.meta.url);
+    if (!existsSync(new URL('tsconfig.json', dir)) || !component.steps.some(isBuild)) continue;
+    const scripts = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8')).scripts ?? {};
+    assert.equal(scripts['type-check'], 'tsc --noEmit', component.name);
+    assert.ok(
+      component.steps.some((s) => s.cmd === 'npm' && s.args.join(' ') === 'run type-check'),
+      `${component.name} runs npm run type-check`,
+    );
+  }
 });

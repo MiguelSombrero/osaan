@@ -10,6 +10,10 @@ image:
 replicas: 1
 port: 3000
 
+# Pod and container securityContext, rendered as given; empty renders none.
+podSecurityContext: {}
+securityContext: {}
+
 resources:
   requests:
     memory: "256Mi"

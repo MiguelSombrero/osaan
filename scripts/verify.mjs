@@ -84,6 +84,7 @@ export const COMPONENTS = [
     steps: [
       npmCi,
       { kind: 'generated-unchanged', generate: run('npm', 'run', 'generate:client'), path: 'src/api/generated' },
+      run('npm', 'run', 'type-check'),
       run('npm', 'run', 'lint'),
       vitest,
       run('npm', 'run', 'build'),

@@ -69,6 +69,7 @@ From the repository root:
 cd ui/osaan-admin-ui/frontend
 npm test -- --run       # run once
 npm test -- --watch     # watch mode (also npm run test:watch)
+npm run type-check
 npm run lint
 npm run format
 npm run build
