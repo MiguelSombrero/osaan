@@ -32,8 +32,8 @@
     "redis": "^6.4.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "globals": "^14.0.0",
     "nodemon": "^3.1.14",
