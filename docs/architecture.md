@@ -61,7 +61,7 @@ competence-profile-service is still converging on this layout. See
 For ADMIN role: manage skills and employees.
 
 - React + TypeScript SPA (Vite) + Node/Express backend proxy
-- MUI + Emotion for components; TanStack Query for server state; Zustand for UI state
+- MUI + Emotion for components; TanStack Query for server state; URL search params and component state for UI state
 - OpenAPI-generated HTTP clients — never hand-edit, regenerate with `npm run generate:client`
 - i18next for all UI text; MSW for mock API in development
 
