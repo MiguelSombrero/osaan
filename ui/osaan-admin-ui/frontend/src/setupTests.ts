@@ -1,3 +1,5 @@
+// Test setup runs in Node: it handles process-level unhandled rejections below.
+/// <reference types="node" />
 import '@testing-library/jest-dom';
 import { setupMswServer } from './test/mocks/server';
 

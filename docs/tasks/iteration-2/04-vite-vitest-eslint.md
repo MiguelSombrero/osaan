@@ -1,6 +1,6 @@
 # Task 04: Vite 8, Vitest 5 and ESLint 10 in the admin UI
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-2
 
