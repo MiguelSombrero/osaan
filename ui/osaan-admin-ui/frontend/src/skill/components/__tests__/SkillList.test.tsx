@@ -164,6 +164,61 @@ describe('SkillList', () => {
     });
   });
 
+  describe('paging', () => {
+    // 25 skills, Skill 01 .. Skill 25, so name order is numeric order
+    const manySkills: SkillDto[] = Array.from({ length: 25 }, (_, i) => {
+      const n = String(i + 1).padStart(2, '0');
+      return { id: n, name: `Skill ${n}` };
+    });
+
+    it('shows the first page and the range of rows displayed', async () => {
+      setMockSkills(manySkills);
+
+      renderWithProviders(<SkillList />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Skill 01')).toBeInTheDocument();
+      });
+
+      expect(screen.getByText('Skill 20')).toBeInTheDocument();
+      expect(screen.queryByText('Skill 21')).not.toBeInTheDocument();
+      expect(screen.getByText('1–20 of 25')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Go to previous page' })).toBeDisabled();
+    });
+
+    it('moves to the next page', async () => {
+      setMockSkills(manySkills);
+
+      renderWithProviders(<SkillList />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Go to next page' }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Skill 21')).toBeInTheDocument();
+      });
+
+      expect(screen.queryByText('Skill 01')).not.toBeInTheDocument();
+      expect(screen.getByText('21–25 of 25')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
+    });
+
+    it('changes the number of rows per page', async () => {
+      setMockSkills(manySkills);
+
+      renderWithProviders(<SkillList />);
+
+      await userEvent.click(await screen.findByRole('combobox'));
+      await userEvent.click(screen.getByRole('option', { name: '10' }));
+
+      await waitFor(() => {
+        expect(screen.getByText('1–10 of 25')).toBeInTheDocument();
+      });
+
+      expect(screen.getByText('Skill 10')).toBeInTheDocument();
+      expect(screen.queryByText('Skill 11')).not.toBeInTheDocument();
+    });
+  });
+
   describe('delete functionality', () => {
     it('has a delete button for each skill', async () => {
       setMockSkills([

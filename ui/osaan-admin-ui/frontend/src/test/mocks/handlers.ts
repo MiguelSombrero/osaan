@@ -50,7 +50,11 @@ export const handlers = [
       });
     }
 
-    return HttpResponse.json(createMockSkillsResponse(filteredSkills));
+    // Page and size, defaulting like skill-catalog-service when the client omits them
+    const page = Number(url.searchParams.get('page') ?? 0);
+    const size = Number(url.searchParams.get('size') ?? 20);
+
+    return HttpResponse.json(createMockSkillsResponse(filteredSkills, page, size));
   }),
 
   // Create skill
