@@ -1,6 +1,6 @@
 # Task 04: Vite 8, Vitest 5 and ESLint 10 in the admin UI
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-2
 
@@ -48,11 +48,11 @@ unused, and do not support ESLint 10 either.
 
 ## Acceptance criteria
 
-- [ ] `npm ls vite vitest eslint` in `ui/osaan-admin-ui/frontend` shows
+- [x] `npm ls vite vitest eslint` in `ui/osaan-admin-ui/frontend` shows
       Vite 8, Vitest 5 and ESLint 10, and `npm ls eslint` in the backend
       shows 10
-- [ ] `make verify COMPONENTS=admin-frontend,admin-backend` passes, running
+- [x] `make verify COMPONENTS=admin-frontend,admin-backend` passes, running
       every test that passed before the upgrade
-- [ ] A component that calls a hook conditionally fails `npm run lint`
-- [ ] `npm run dev:mock` serves the app on localhost:5173 and the skill
+- [x] A component that calls a hook conditionally fails `npm run lint`
+- [x] `npm run dev:mock` serves the app on localhost:5173 and the skill
       list renders
