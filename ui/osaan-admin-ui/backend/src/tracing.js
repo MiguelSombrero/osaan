@@ -7,7 +7,7 @@ import { CompositePropagator, W3CTraceContextPropagator } from '@opentelemetry/c
 import { ZipkinExporter } from '@opentelemetry/exporter-zipkin';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { B3Propagator } from '@opentelemetry/propagator-b3';
-import { Resource } from '@opentelemetry/resources';
+import { defaultResource, resourceFromAttributes } from '@opentelemetry/resources';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
 
@@ -22,7 +22,7 @@ const serviceName = 'osaan-admin-backend';
 // Probes and Prometheus scrapes are not traced
 const UNTRACED_PATHS = /^\/(health|metrics)(\?|$)/;
 
-const resource = Resource.default().merge(new Resource({ 'service.name': serviceName }));
+const resource = defaultResource().merge(resourceFromAttributes({ 'service.name': serviceName }));
 
 const zipkinEndpoint = process.env.TRACING_ENDPOINT || 'http://zipkin-server:9411/api/v2/spans';
 
