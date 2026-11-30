@@ -73,7 +73,13 @@ export const SkillList: React.FC = () => {
                         display: 'inline-block',
                       }}
                     />
-                    <Typography variant="body1" fontWeight={500} color="text.primary">
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontWeight: 500,
+                        color: 'text.primary',
+                      }}
+                    >
                       {s.name}
                     </Typography>
                   </Box>

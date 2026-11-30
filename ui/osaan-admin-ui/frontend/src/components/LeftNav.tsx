@@ -87,7 +87,10 @@ export default function LeftNav() {
               >
                 <SchoolIcon />
               </ListItemIcon>
-              <ListItemText primary={t('skills')} slotProps={{ primary: { fontWeight: 500 } }} />
+              <ListItemText
+                primary={t('skills')}
+                slotProps={{ primary: { sx: { fontWeight: 500 } } }}
+              />
             </ListItemButton>
           </ListItem>
         </RequireAdmin>
@@ -103,7 +106,10 @@ export default function LeftNav() {
               >
                 <PeopleIcon />
               </ListItemIcon>
-              <ListItemText primary={t('employees')} slotProps={{ primary: { fontWeight: 500 } }} />
+              <ListItemText
+                primary={t('employees')}
+                slotProps={{ primary: { sx: { fontWeight: 500 } } }}
+              />
             </ListItemButton>
           </ListItem>
         </RequireAuth>

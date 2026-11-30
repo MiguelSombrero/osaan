@@ -45,6 +45,20 @@ export const mockSkills: SkillDto[] = [
   { id: '6', name: 'PostgreSQL' },
 ];
 
-export function createMockSkillsResponse(skills: SkillDto[] = mockSkills): GetSkillsResponse {
-  return { skills };
+/** One page of `skills`, with the paging metadata skill-catalog-service sends. */
+export function createMockSkillsResponse(
+  skills: SkillDto[] = mockSkills,
+  page = 0,
+  size = 20
+): GetSkillsResponse {
+  const totalPages = Math.ceil(skills.length / size);
+  return {
+    skills: skills.slice(page * size, (page + 1) * size),
+    page,
+    size,
+    totalElements: skills.length,
+    totalPages,
+    first: page === 0,
+    last: page >= totalPages - 1,
+  };
 }

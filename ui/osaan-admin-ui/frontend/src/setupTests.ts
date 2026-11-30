@@ -4,6 +4,24 @@ import { setupMswServer } from './test/mocks/server';
 // Setup MSW server lifecycle (beforeAll, afterEach, afterAll)
 setupMswServer();
 
+// Fail any test in which MUI warns: its deprecation and misuse warnings all start
+// with "MUI:" and go to console.error or console.warn. They still print as usual.
+const muiWarnings: string[] = [];
+const originalConsole = { error: console.error, warn: console.warn };
+for (const level of ['error', 'warn'] as const) {
+  console[level] = (...args: unknown[]) => {
+    const message = args.map(String).join(' ');
+    if (message.includes('MUI:')) muiWarnings.push(message);
+    originalConsole[level](...args);
+  };
+}
+afterEach(() => {
+  const warnings = muiWarnings.splice(0);
+  if (warnings.length > 0) {
+    throw new Error(`MUI warned during this test:\n${warnings.join('\n')}`);
+  }
+});
+
 // Mock window.location for login/logout tests
 // Store original location to restore parts of it
 const originalLocation = window.location;
