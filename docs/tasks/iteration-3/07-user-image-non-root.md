@@ -1,6 +1,6 @@
 # Task 07: Enforce non-root execution for the User UI
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-5
 

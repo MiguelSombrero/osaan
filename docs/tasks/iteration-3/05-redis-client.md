@@ -1,6 +1,6 @@
 # Task 05: One Valkey client in the User UI
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-3
 

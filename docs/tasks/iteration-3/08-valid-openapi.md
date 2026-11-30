@@ -1,6 +1,6 @@
 # Task 08: Valid OpenAPI exports from every service
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-4
 

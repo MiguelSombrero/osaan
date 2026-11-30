@@ -1,6 +1,6 @@
 # Task 01: User UI end-to-end coverage in k3d
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-1
 
@@ -45,6 +45,8 @@ already runs the three browser projects with one worker.
 - [ ] `make cluster-verify COMPONENTS=osaan-ui` runs the new Playwright
       assertions in all three browsers against the branch's workflows,
       including the manager search
+- [ ] `npx playwright test --workers=1` from `e2e/` runs the same
+      User UI scenarios against the running k3d stack
 - [ ] Running the workflow twice leaves the seeded profiles and any
       pre-existing subscriptions intact, with the test writes cleaned up
 - [ ] A broken profile write or subscription write fails its browser

@@ -29,14 +29,14 @@ its main user flows covered end to end.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-3/01-user-e2e.md) | User UI end-to-end coverage in k3d | needs-refinement |
-| [02](iteration-3/02-next-16.md) | Next.js 16 in the User UI | needs-refinement |
-| [03](iteration-3/03-authentication.md) | Maintained Keycloak authentication in the User UI | needs-refinement |
-| [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | needs-refinement |
-| [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | needs-refinement |
-| [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | needs-refinement |
-| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution for the User UI | needs-refinement |
-| [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | needs-refinement |
+| [01](iteration-3/01-user-e2e.md) | User UI end-to-end coverage in k3d | refined |
+| [02](iteration-3/02-next-16.md) | Next.js 16 in the User UI | refined |
+| [03](iteration-3/03-authentication.md) | Maintained Keycloak authentication in the User UI | refined |
+| [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | refined |
+| [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | refined |
+| [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
+| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution for the User UI | refined |
+| [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | refined |
 
 Task 01 establishes the cluster baseline. Tasks 02 and 05 precede task 03,
 task 02 precedes task 04, and task 08 precedes task 06. Deployable changes
