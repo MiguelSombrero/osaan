@@ -1,6 +1,6 @@
 # Task 02: React 19 in the admin frontend
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-2
 
@@ -45,6 +45,6 @@ longer publishes. `react-i18next` 18 needs `i18next` 27; the frontend has
 - [x] `make verify COMPONENTS=admin-frontend` passes, running every test
       that passed before the upgrade
 - [x] `npm test -- --run` prints no React deprecation or `act` warning
-- [ ] The app signs in and lists, creates and deletes a skill in
+- [x] The app signs in and lists, creates and deletes a skill in
       `make cluster-verify COMPONENTS=osaan-admin-ui`, through the
       [task 06](06-admin-e2e.md) workflow
