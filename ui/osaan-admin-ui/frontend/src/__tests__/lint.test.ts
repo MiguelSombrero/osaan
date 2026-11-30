@@ -1,11 +1,18 @@
 /// <reference types="node" />
 import { describe, it, expect } from 'vitest';
 import { ESLint } from 'eslint';
+import path from 'node:path';
+
+// The frontend root, wherever Vitest is started from: ESLint finds eslint.config.js
+// by walking up from the linted file, so the fixture path must sit under src/ here.
+const frontendRoot = path.resolve(import.meta.dirname, '../..');
 
 // Lints source text with the project's own eslint.config.js, as `npm run lint` does.
-const lint = async (code: string, filePath = 'src/LintFixture.tsx') => {
-  const eslint = new ESLint({ cwd: process.cwd() });
-  const [result] = await eslint.lintText(code, { filePath });
+const lint = async (code: string) => {
+  const eslint = new ESLint({ cwd: frontendRoot });
+  const [result] = await eslint.lintText(code, {
+    filePath: path.join(frontendRoot, 'src/LintFixture.tsx'),
+  });
   return result.messages.map(({ ruleId, severity }) => ({ ruleId, severity }));
 };
 
