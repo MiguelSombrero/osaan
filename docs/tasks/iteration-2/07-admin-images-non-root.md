@@ -3,6 +3,7 @@
 - **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-6
+- **PR:** [#47](https://github.com/MiguelSombrero/osaan/pull/47)
 
 ## Why
 
