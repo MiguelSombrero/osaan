@@ -1,4 +1,4 @@
-import { alpha, createTheme } from '@mui/material/styles'
+import { alpha, createTheme } from '@mui/material/styles';
 
 // "Education & Wisdom" Palette
 // Primary: Deep Indigo/Navy - represents wisdom, authority, depth
@@ -25,7 +25,7 @@ const palette = {
     primary: '#1c2434', // Dark blue-grey, softer than pure black
     secondary: '#637381',
   },
-}
+};
 
 export const theme = createTheme({
   palette,
@@ -89,12 +89,18 @@ export const theme = createTheme({
           fontWeight: 600,
           borderRadius: 8,
           padding: '8px 24px',
-        },
-        containedPrimary: {
-          boxShadow: '0 4px 6px rgba(40, 53, 147, 0.2)',
-          '&:hover': {
-            boxShadow: '0 6px 10px rgba(40, 53, 147, 0.3)',
-          },
+          // MUI 9 removed the containedPrimary class; a variant matches the same buttons
+          variants: [
+            {
+              props: { variant: 'contained', color: 'primary' },
+              style: {
+                boxShadow: '0 4px 6px rgba(40, 53, 147, 0.2)',
+                '&:hover': {
+                  boxShadow: '0 6px 10px rgba(40, 53, 147, 0.3)',
+                },
+              },
+            },
+          ],
         },
       },
     },
@@ -118,4 +124,4 @@ export const theme = createTheme({
       },
     },
   },
-})
+});

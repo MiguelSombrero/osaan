@@ -12,24 +12,31 @@ export default function SkillsPage() {
         <Typography variant="h3" component="h1" gutterBottom>
           {t('skills')}
         </Typography>
-        <Typography variant="subtitle1" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto' }}>
+        <Typography
+          variant="subtitle1"
+          sx={{
+            color: 'text.secondary',
+            maxWidth: 600,
+            mx: 'auto',
+          }}
+        >
           {/* Placeholder for description if needed, keeps layout balanced */}
         </Typography>
       </Box>
 
       <Stack spacing={4}>
-        <Paper 
-          elevation={0} 
-          sx={{ 
-            p: 4, 
-            border: '1px solid', 
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            border: '1px solid',
             borderColor: 'divider',
-            backgroundColor: 'background.paper' 
+            backgroundColor: 'background.paper',
           }}
         >
           <SkillForm />
         </Paper>
-        
+
         <Box>
           <SkillList />
         </Box>

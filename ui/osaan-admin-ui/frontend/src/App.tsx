@@ -15,7 +15,11 @@ export default function App() {
       <CssBaseline />
       <ErrorBoundary>
         <TopBar />
-        <Box display="flex">
+        <Box
+          sx={{
+            display: 'flex',
+          }}
+        >
           <LeftNav />
           <Box component="main" sx={{ flex: 1, p: 3 }}>
             <Routes>
