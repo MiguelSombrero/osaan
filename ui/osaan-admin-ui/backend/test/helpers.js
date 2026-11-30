@@ -37,13 +37,17 @@ export async function fakeUpstream() {
   return upstream;
 }
 
-// Imports the Express app with auth and Redis off and TARGET_API set, the way
-// the backend runs in development. env.js reads the environment on import.
-export async function loadApp(targetApi) {
-  process.env.NODE_ENV = 'test';
-  process.env.KEYCLOAK_ENABLED = 'false';
-  process.env.REDIS_ENABLED = 'false';
-  process.env.TARGET_API = targetApi;
+// Imports the Express app with TARGET_API set and, unless `env` says
+// otherwise, auth and Redis off: the way the backend runs in development.
+// env.js reads the environment once, on import, so one app per test file.
+export async function loadApp(targetApi, env = {}) {
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    KEYCLOAK_ENABLED: 'false',
+    REDIS_ENABLED: 'false',
+    TARGET_API: targetApi,
+    ...env,
+  });
   const { app } = await import('../src/server.js');
   const server = createServer(app);
   const url = await listen(server);

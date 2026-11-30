@@ -3,13 +3,13 @@
 // Keycloak, so the redirects are followed without one.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { generateKeyPairSync, sign } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { cookieJar, fakeKeycloak } from './fake-keycloak.js';
 import { listen } from './helpers.js';
 
 const BACKEND_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -121,74 +121,4 @@ async function freePort() {
   const url = await listen(server);
   await new Promise(resolve => server.close(resolve));
   return Number(new URL(url).port);
-}
-
-// The parts of Keycloak a sign-in uses: discovery, keys and the token endpoint
-async function fakeKeycloak() {
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
-  const provider = { nonce: undefined };
-
-  const jwt = claims => {
-    const now = Math.floor(Date.now() / 1000);
-    const encode = part => Buffer.from(JSON.stringify(part)).toString('base64url');
-    const unsigned = `${encode({ alg: 'RS256', kid: 'test-key' })}.${encode({
-      iss: provider.issuer,
-      sub: 'a1b2c3d4-0001-4000-a000-000000000001',
-      iat: now,
-      exp: now + 300,
-      ...claims,
-    })}`;
-    return `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), privateKey).toString('base64url')}`;
-  };
-
-  const answers = {
-    '/.well-known/openid-configuration': () => ({
-      issuer: provider.issuer,
-      authorization_endpoint: `${provider.issuer}/auth`,
-      token_endpoint: `${provider.issuer}/token`,
-      end_session_endpoint: `${provider.issuer}/logout`,
-      jwks_uri: `${provider.issuer}/certs`,
-      response_types_supported: ['code'],
-      subject_types_supported: ['public'],
-      id_token_signing_alg_values_supported: ['RS256'],
-    }),
-    '/certs': () => ({ keys: [jwk] }),
-    '/token': () => ({
-      token_type: 'Bearer',
-      expires_in: 300,
-      access_token: jwt({ realm_access: { roles: ['ADMIN'] } }),
-      refresh_token: 'a-refresh-token',
-      id_token: jwt({ aud: 'osaan-admin-ui', nonce: provider.nonce, preferred_username: 'anna' }),
-    }),
-  };
-
-  const server = createServer((req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname.replace('/realms/osaan', '');
-    const answer = answers[path];
-    res.writeHead(answer ? 200 : 404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(answer ? answer() : {}));
-  });
-  provider.issuer = `${await listen(server)}/realms/osaan`;
-  provider.close = () => new Promise(resolve => server.close(resolve));
-  return provider;
-}
-
-// Keeps cookies between requests, as a browser does, and does not follow redirects
-function cookieJar() {
-  const jar = new Map();
-  return {
-    async fetch(url) {
-      const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
-      const res = await fetch(url, { redirect: 'manual', headers: cookie ? { cookie } : {} });
-      for (const header of res.headers.getSetCookie()) {
-        const [pair] = header.split(';');
-        const name = pair.slice(0, pair.indexOf('='));
-        const value = pair.slice(pair.indexOf('=') + 1);
-        if (value) jar.set(name, value);
-        else jar.delete(name);
-      }
-      return res;
-    },
-  };
 }

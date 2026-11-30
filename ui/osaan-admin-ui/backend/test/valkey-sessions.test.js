@@ -1,0 +1,82 @@
+// The backend with sign-in on and Redis on, as in k3d: sessions are kept in a
+// real Valkey, on the image Compose runs. Needs Docker.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { after, before, test } from 'node:test';
+import { createClient } from 'redis';
+import { GenericContainer, Wait } from 'testcontainers';
+import { fakeKeycloak, signIn } from './fake-keycloak.js';
+import { fakeUpstream, loadApp } from './helpers.js';
+
+const compose = readFileSync(new URL('../../../../docker-compose.yaml', import.meta.url), 'utf8');
+const VALKEY_IMAGE = compose.match(/image:\s*(valkey\/valkey:\S+)/)[1];
+
+let valkey;
+let inspector;
+let provider;
+let upstream;
+let app;
+
+before(
+  async () => {
+    valkey = await new GenericContainer(VALKEY_IMAGE)
+      .withExposedPorts(6379)
+      .withWaitStrategy(Wait.forLogMessage('Ready to accept connections'))
+      .start();
+    provider = await fakeKeycloak();
+    upstream = await fakeUpstream();
+    app = await loadApp(upstream.url, {
+      KEYCLOAK_ENABLED: 'true',
+      KEYCLOAK_ISSUER_BASE_URL: provider.issuer,
+      KEYCLOAK_CLIENT_ID: 'osaan-admin-ui',
+      KEYCLOAK_CLIENT_SECRET: 'stand-in-secret',
+      REDIS_ENABLED: 'true',
+      REDIS_HOST: valkey.getHost(),
+      REDIS_PORT: String(valkey.getMappedPort(6379)),
+    });
+    const { redis } = await import('../src/config/redis.js');
+    if (!redis.isReady) await once(redis, 'ready');
+
+    inspector = createClient({
+      socket: { host: valkey.getHost(), port: valkey.getMappedPort(6379) },
+    });
+    await inspector.connect();
+  },
+  { timeout: 120_000 }
+);
+
+after(async () => {
+  const { redis } = await import('../src/config/redis.js');
+  await redis?.close?.();
+  await inspector?.close?.();
+  await app?.close();
+  await upstream?.close();
+  await provider?.close();
+  await valkey?.stop();
+});
+
+test(`the session is written to Valkey (${VALKEY_IMAGE}) and read back on the next request`, async () => {
+  const cookies = await signIn(app.url, provider);
+
+  const keys = await inspector.keys('osaan*');
+  assert.equal(keys.length, 1, `session keys: ${keys}`);
+  const stored = await inspector.get(keys[0]);
+  assert.match(stored, new RegExp(provider.issuedAccessTokens[0]));
+
+  const user = await (await cookies.fetch(`${app.url}/api/user`)).json();
+  assert.equal(user.authenticated, true);
+  assert.equal(user.user.username, 'anna');
+
+  const res = await cookies.fetch(`${app.url}/api/v1/skills`);
+  assert.equal(res.status, 200);
+  assert.equal(
+    upstream.requests.at(-1).headers.authorization,
+    `Bearer ${provider.issuedAccessTokens[0]}`
+  );
+
+  // The cookie only names the session: without the Valkey entry it signs no one in
+  await inspector.del(keys[0]);
+  const signedOut = await (await cookies.fetch(`${app.url}/api/user`)).json();
+  assert.equal(signedOut.authenticated, false);
+});
