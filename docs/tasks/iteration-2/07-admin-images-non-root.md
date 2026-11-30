@@ -1,6 +1,6 @@
 # Task 07: Admin UI images run as non-root
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-6
 
