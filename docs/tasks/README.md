@@ -23,7 +23,7 @@ upgraded in the same task, so nothing is changed twice.
 | 4 | [Platform](iteration-4.md) | k3d platform and GitOps restructured to current practice and current versions | ⬜ Todo |
 | 5 | [Toolchain](iteration-5.md) | Node 26, TypeScript 7 and pinned CI everywhere, with automation that keeps it current | ⬜ Todo |
 
-Iterations 0–2 have task files. Iterations 3–5 list one-line tasks;
+Iterations 0–3 have task files. Iterations 4–5 list one-line tasks;
 their task files are written when each is refined, because earlier
 iterations will change what they need. Status: ⬜ Todo → 🔄 In progress → ✅ Done.
 
