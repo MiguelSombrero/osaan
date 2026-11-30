@@ -1,8 +1,9 @@
 # Task 07: Admin UI images run as non-root
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-6
+- **PR:** [#47](https://github.com/MiguelSombrero/osaan/pull/47)
 
 ## Why
 
@@ -40,12 +41,12 @@ service images non-root. Both UIs share the `charts/osaan-ui` chart.
 
 ## Acceptance criteria
 
-- [ ] `docker run --rm --entrypoint id` on each locally built admin image
+- [x] `docker run --rm --entrypoint id` on each locally built admin image
       prints a non-zero uid
-- [ ] A `node --test` test in `scripts/` renders the `osaan-ui` chart with
+- [x] A `node --test` test in `scripts/` renders the `osaan-ui` chart with
       each admin app's values and fails unless the pod runs as non-root
       with all capabilities dropped
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
       passes, the `cluster-smoke` and admin e2e workflows included
-- [ ] No Dockerfile under `ui/osaan-admin-ui/` uses an unpinned base image
+- [x] No Dockerfile under `ui/osaan-admin-ui/` uses an unpinned base image
       tag

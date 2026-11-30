@@ -35,7 +35,7 @@ e2e test proves the admin UI works in k3d.
 | [04](iteration-2/04-vite-vitest-eslint.md) | Vite 8, Vitest 5 and ESLint 10 in the admin UI | refined |
 | [05](iteration-2/05-orval.md) | The admin UI generates its API code with Orval | refined |
 | [06](iteration-2/06-admin-e2e.md) | Admin UI e2e in k3d | done |
-| [07](iteration-2/07-admin-images-non-root.md) | Admin UI images run as non-root | refined |
+| [07](iteration-2/07-admin-images-non-root.md) | Admin UI images run as non-root | done |
 
 The iteration starts once [iteration 1](iteration-1.md) task 22 is merged.
 06 goes first: the frontend tasks are verified against its e2e workflow.
