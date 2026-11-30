@@ -1,6 +1,6 @@
 # Task 05: The admin UI generates its API code with Orval
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [2](../iteration-2.md)
 - **Covers:** DW-3
 
@@ -58,15 +58,15 @@ The registry has Orval 8.50 and MSW 3.0.8; the frontend has MSW 2.12.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=admin-frontend` passes, regenerating with
+- [x] `make verify COMPONENTS=admin-frontend` passes, regenerating with
       Orval and finding no drift
-- [ ] Adding a field to `SkillDto` in skill-catalog-service and regenerating
+- [x] Adding a field to `SkillDto` in skill-catalog-service and regenerating
       its spec makes `make verify COMPONENTS=admin-frontend` fail until the
       admin UI is regenerated
-- [ ] `src/api/skillsApi.ts`, `src/api/adminSkillsApi.ts`,
+- [x] `src/api/skillsApi.ts`, `src/api/adminSkillsApi.ts`,
       `src/skill/hooks/useSkills.ts` and `openapitools.json` are gone, and
       `npm ls @openapitools/openapi-generator-cli axios` finds nothing
-- [ ] Every test that passed before passes on the generated code, including
+- [x] Every test that passed before passes on the generated code, including
       the error-state tests of `SkillForm` and `SkillList`
-- [ ] The [task 06](06-admin-e2e.md) workflow passes in
+- [x] The [task 06](06-admin-e2e.md) workflow passes in
       `make cluster-verify COMPONENTS=osaan-admin-ui`
