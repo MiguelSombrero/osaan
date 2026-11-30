@@ -53,8 +53,12 @@ test(
     assert.ok(client, 'no client span is the parent the skill catalog was sent');
     assert.match(server.name, /^GET/);
 
-    const probes = spans.filter(span =>
-      Object.values(span.tags ?? {}).some(value => /^\/(health|metrics)\b/.test(value))
+    // The test's own fetch() calls are traced too, in this process: leave them out
+    const ownCalls = span => span.kind === 'CLIENT' && span.tags['url.full']?.startsWith(app.url);
+    const probes = spans.filter(
+      span =>
+        !ownCalls(span) &&
+        Object.values(span.tags ?? {}).some(value => /^\/(health|metrics)\b/.test(value))
     );
     assert.deepEqual(probes, [], '/health and /metrics made spans');
   }
