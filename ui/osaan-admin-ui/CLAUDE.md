@@ -12,6 +12,8 @@ cd ui/osaan-admin-ui/frontend && npm run generate:client # regenerate OpenAPI cl
 cd ui/osaan-admin-ui/frontend && npm test
 cd ui/osaan-admin-ui/frontend && npm run lint            # zero-warning policy
 cd ui/osaan-admin-ui/frontend && npm run format
+cd ui/osaan-admin-ui/backend && npm test                 # needs Docker (Valkey via Testcontainers)
+cd ui/osaan-admin-ui/backend && npm run lint
 ```
 
 ## Structure
@@ -32,3 +34,14 @@ Vitest + Testing Library. Follow `src/skill/components/__tests__/` and
 - Control API responses with the `setMock*()` helpers and `server.use()` overrides from `src/test/mocks/`
 - Test rendering, user interactions, error states, loading states and role-based visibility
 - Use `@testing-library/user-event`, not `fireEvent`
+
+## Testing (`backend/`)
+
+`node:test`, one file per configuration: `src/config/env.js` reads the
+environment once, on import, and each test file runs in its own process.
+
+- `loadApp(targetApi, env)` from `test/helpers.js` imports the app with sign-in and Redis off unless `env` turns them on; `fakeUpstream()` stands in for skill-catalog-service and records what it is sent
+- `fakeKeycloak()` and `signIn()` from `test/fake-keycloak.js` stand in for Keycloak and sign a cookie jar in through `/api/login` and `/callback`
+- `valkey-sessions.test.js` starts the Valkey image Compose runs with Testcontainers, so `npm test` needs Docker
+- Expire a token with `t.mock.timers.enable({ apis: ['Date'], ... })`, never a negative `expires_in`: openid-client rejects it
+- Signed out, every `/api/*` route but `/api/login`, `/api/logout` and `/api/user` answers 401 problem+json with type `https://problems.osaan.fi/unauthorized`; keep it that way

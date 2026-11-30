@@ -77,8 +77,22 @@ npm run preview
 
 Tests live in `__tests__/` beside the code. Use Vitest and Testing Library
 with `renderWithProviders()` from `src/test/utils/` and the MSW handlers
-in `src/test/mocks/`. The Express backend has its own `npm test` and
-`npm run lint`, run from `ui/osaan-admin-ui/backend`.
+in `src/test/mocks/`.
+
+## Test the backend
+
+From the repository root, with Docker running:
+
+```bash
+cd ui/osaan-admin-ui/backend
+npm test
+npm run lint
+```
+
+The tests run the Express app with sign-in on and off against stand-ins for
+Keycloak, skill-catalog-service and Jaeger's Zipkin endpoint. The session
+test starts the Valkey image from `docker-compose.yaml` with Testcontainers,
+which is why Docker must be running.
 
 ## Generate API clients
 
