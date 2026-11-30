@@ -6,6 +6,7 @@ export interface ProblemDetail {
   instance?: string;
 }
 
+/** Every failed API call rejects with this; ApiErrorAlert turns it into a localized alert. */
 export class ApiError extends Error {
   public readonly problem: ProblemDetail;
   public readonly status: number;
@@ -17,60 +18,35 @@ export class ApiError extends Error {
     this.status = problem.status;
   }
 
-  get isNotFound(): boolean {
-    return this.status === 404;
-  }
-
-  get isUnauthorized(): boolean {
-    return this.status === 401;
-  }
-
-  get isValidationError(): boolean {
-    return this.status === 400;
-  }
-
   get isServerError(): boolean {
     return this.status >= 500;
   }
 }
 
-export function parseApiError(error: unknown): ApiError {
-  // Axios error with response
-  if (isAxiosError(error) && error.response) {
-    const data = error.response.data;
+function isProblemDetail(body: unknown): body is ProblemDetail {
+  return typeof body === 'object' && body !== null && 'title' in body && 'status' in body;
+}
 
-    if (data && typeof data === 'object' && 'title' in data && 'status' in data) {
-      return new ApiError(data as ProblemDetail);
-    }
-
-    return new ApiError({
-      title: 'Request Failed',
-      status: error.response.status,
-      detail: typeof data === 'string' ? data : JSON.stringify(data),
-    });
-  }
-
-  // Network error
-  if (isAxiosError(error) && !error.response) {
-    return new ApiError({
-      title: 'Network Error',
-      status: 0,
-      detail: 'Unable to connect to the server. Please check your internet connection.',
-    });
-  }
-
+/** The error of a response that is not 2xx: its ProblemDetail, or one made from the status. */
+export function responseError(status: number, body: unknown): ApiError {
+  if (isProblemDetail(body)) return new ApiError(body);
   return new ApiError({
-    title: 'Unexpected Error',
-    status: 500,
-    detail: error instanceof Error ? error.message : 'An unexpected error occurred',
+    title: 'Request Failed',
+    status,
+    detail: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
 
-function isAxiosError(error: unknown): error is import('axios').AxiosError {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'isAxiosError' in error &&
-    (error as { isAxiosError: boolean }).isAxiosError === true
-  );
+export function networkError(): ApiError {
+  return new ApiError({
+    title: 'Network Error',
+    status: 0,
+    detail: 'Unable to connect to the server. Please check your internet connection.',
+  });
+}
+
+/** Retry a failed query up to three times, but never on a 4xx: the same request fails again. */
+export function retryUnlessClientError(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  return failureCount < 3;
 }

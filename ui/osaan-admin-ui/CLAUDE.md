@@ -8,7 +8,7 @@ Loaded when you work under `ui/osaan-admin-ui/`. A React + TypeScript SPA
 ```bash
 cd ui/osaan-admin-ui/frontend && npm run dev:mock        # frontend on MSW mocks, http://localhost:5173
 cd ui/osaan-admin-ui && npm run dev                      # frontend + Express backend
-cd ui/osaan-admin-ui/frontend && npm run generate:client # regenerate OpenAPI clients
+cd ui/osaan-admin-ui/frontend && npm run generate:client # regenerate src/api/generated/ with Orval
 cd ui/osaan-admin-ui/frontend && npm test
 cd ui/osaan-admin-ui/frontend && npm run type-check      # tsc --noEmit; Vite builds without type-checking
 cd ui/osaan-admin-ui/frontend && npm run lint            # zero-warning policy
@@ -20,11 +20,13 @@ cd ui/osaan-admin-ui/backend && npm run lint
 ## Structure
 
 - Route-level screens in `src/pages/`; domain areas under `src/<domain>/`; shared UI in `src/components/`
-- OpenAPI-generated HTTP clients in `src/api/generated/` are committed: after a spec change run `npm run generate:client` and commit the result; never hand-edit them (`make verify` fails on any drift)
+- Orval (`orval.config.ts`) generates `src/api/generated/` from skill-catalog-service's specs: types, `fetch` functions, TanStack Query hooks (`useGetSkills`, `useCreateSkill`, `useDeleteSkill`) and MSW handlers. It is committed: after a spec change run `npm run generate:client` and commit the result; never hand-edit it (`make verify` fails on any drift)
+- Every generated call goes through `src/api/fetcher.ts` (`customFetch`): it prefixes `/api` and rejects a non-2xx response with an `ApiError` (`src/api/errors.ts`), which `ApiErrorAlert` shows. No axios
+- After a create or delete, invalidate `getGetSkillsQueryKey()`: it prefixes every skills list query
 - TanStack Query for server state; UI state lives in the URL (React Router search params, see `useSkillSearchParams`) and component state
 - MUI + Emotion for components; theme in `src/theme.ts`
 - i18next for all UI text (`src/i18n.ts`)
-- MSW mocks the API in development (`npm run dev:mock`)
+- MSW mocks the API in development (`npm run dev:mock`) with the generated handlers' random Faker data
 
 ## Testing (`frontend/`)
 
@@ -32,7 +34,7 @@ Vitest + Testing Library. Follow `src/skill/components/__tests__/` and
 `src/skill/hooks/__tests__/`.
 
 - Render components with `renderWithProviders()` from `src/test/utils/renderWithProviders.tsx`
-- Control API responses with the `setMock*()` helpers and `server.use()` overrides from `src/test/mocks/`
+- By default the generated MSW handlers answer with random Faker data. A test sets the data it needs with `server.use()` and a generated handler's override: `skillsBackedBy(skills)` from `src/test/mocks/data.ts` for a working list, `get<Operation>MockHandler<status>(problemBody(status, type))` for a declared error, `problemResponse()` only for a status the spec does not declare, and `authHandler(state)` for `/api/user`
 - Test rendering, user interactions, error states, loading states and role-based visibility
 - Use `@testing-library/user-event`, not `fireEvent`
 

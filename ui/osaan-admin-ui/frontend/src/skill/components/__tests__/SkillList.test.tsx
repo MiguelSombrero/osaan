@@ -4,21 +4,25 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import { SkillList } from '../SkillList';
 import { server } from '@/test/mocks/server';
-import { setMockSkills, skillsErrorHandler, deleteSkillErrorHandler } from '@/test/mocks/handlers';
-import { mockSkills } from '@/test/mocks/data';
-import { problemResponse } from '@/test/mocks/problem';
+import { mockSkills, skillsBackedBy } from '@/test/mocks/data';
+import { problemBody, problemResponse } from '@/test/mocks/problem';
+import {
+  getGetSkillsMockHandler400,
+  getGetSkillsMockHandler404,
+} from '@/api/generated/skills/skills.msw';
+import { getDeleteSkillMockHandler500 } from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
-import type { SkillDto } from '@/api/generated/skills';
+import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 
 describe('SkillList', () => {
   beforeEach(() => {
     // Reset mock skills before each test
-    setMockSkills(mockSkills);
+    server.use(...skillsBackedBy(mockSkills));
   });
 
   describe('rendering skills', () => {
     it('displays all skills from the API', async () => {
-      setMockSkills(mockSkills);
+      server.use(...skillsBackedBy(mockSkills));
 
       renderWithProviders(<SkillList />);
 
@@ -32,7 +36,7 @@ describe('SkillList', () => {
     });
 
     it('displays skills in a table with name and delete columns', async () => {
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 
       renderWithProviders(<SkillList />);
 
@@ -48,7 +52,7 @@ describe('SkillList', () => {
     });
 
     it('shows empty state when no skills exist', async () => {
-      setMockSkills([]);
+      server.use(...skillsBackedBy([]));
 
       renderWithProviders(<SkillList />);
 
@@ -73,7 +77,7 @@ describe('SkillList', () => {
         { id: '2', name: 'Apple' },
         { id: '3', name: 'Mango' },
       ];
-      setMockSkills(skills);
+      server.use(...skillsBackedBy(skills));
 
       renderWithProviders(<SkillList />, { initialRoute: '/skills?order=asc' });
 
@@ -111,7 +115,7 @@ describe('SkillList', () => {
     });
 
     it('shows sort direction indicator', async () => {
-      setMockSkills(mockSkills);
+      server.use(...skillsBackedBy(mockSkills));
 
       renderWithProviders(<SkillList />, { initialRoute: '/skills?order=asc' });
 
@@ -127,7 +131,7 @@ describe('SkillList', () => {
 
   describe('filtering/search', () => {
     it('shows "no results" message when search has no matches', async () => {
-      setMockSkills(mockSkills);
+      server.use(...skillsBackedBy(mockSkills));
 
       // Simulate a search that will return no results
       // Need to wait for debounce (500ms) to take effect
@@ -148,7 +152,7 @@ describe('SkillList', () => {
         { id: '2', name: 'JavaScript' },
         { id: '3', name: 'Python' },
       ];
-      setMockSkills(skills);
+      server.use(...skillsBackedBy(skills));
 
       renderWithProviders(<SkillList />, { initialRoute: '/skills?search=script&order=asc' });
 
@@ -174,7 +178,7 @@ describe('SkillList', () => {
     });
 
     it('shows the first page and the range of rows displayed', async () => {
-      setMockSkills(manySkills);
+      server.use(...skillsBackedBy(manySkills));
 
       renderWithProviders(<SkillList />);
 
@@ -189,7 +193,7 @@ describe('SkillList', () => {
     });
 
     it('moves to the next page', async () => {
-      setMockSkills(manySkills);
+      server.use(...skillsBackedBy(manySkills));
 
       renderWithProviders(<SkillList />);
 
@@ -205,7 +209,7 @@ describe('SkillList', () => {
     });
 
     it('changes the number of rows per page', async () => {
-      setMockSkills(manySkills);
+      server.use(...skillsBackedBy(manySkills));
 
       renderWithProviders(<SkillList />);
 
@@ -223,10 +227,12 @@ describe('SkillList', () => {
 
   describe('delete functionality', () => {
     it('has a delete button for each skill', async () => {
-      setMockSkills([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
-      ]);
+      server.use(
+        ...skillsBackedBy([
+          { id: '1', name: 'React' },
+          { id: '2', name: 'Vue' },
+        ])
+      );
 
       renderWithProviders(<SkillList />);
 
@@ -239,10 +245,12 @@ describe('SkillList', () => {
     });
 
     it('removes skill from list after successful delete', async () => {
-      setMockSkills([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
-      ]);
+      server.use(
+        ...skillsBackedBy([
+          { id: '1', name: 'React' },
+          { id: '2', name: 'Vue' },
+        ])
+      );
 
       renderWithProviders(<SkillList />);
 
@@ -266,7 +274,7 @@ describe('SkillList', () => {
   describe('error handling', () => {
     it('displays error alert when API returns an error', async () => {
       // Use 400 error (client error) to avoid retry logic
-      server.use(skillsErrorHandler(400, 'Bad Request'));
+      server.use(getGetSkillsMockHandler400(problemBody(400)));
 
       renderWithProviders(<SkillList />);
 
@@ -279,7 +287,7 @@ describe('SkillList', () => {
     });
 
     it('displays delete error when deletion fails', async () => {
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 
       renderWithProviders(<SkillList />);
 
@@ -287,7 +295,7 @@ describe('SkillList', () => {
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
       });
 
-      server.use(deleteSkillErrorHandler(500, 'Cannot delete skill'));
+      server.use(getDeleteSkillMockHandler500(problemBody(500)));
 
       const deleteButton = screen.getByRole('button', { name: 'Poista' });
       await userEvent.click(deleteButton);
@@ -298,7 +306,7 @@ describe('SkillList', () => {
     });
 
     it('allows dismissing delete error', async () => {
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 
       renderWithProviders(<SkillList />);
 
@@ -306,7 +314,7 @@ describe('SkillList', () => {
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
       });
 
-      server.use(deleteSkillErrorHandler(500, 'Cannot delete skill'));
+      server.use(getDeleteSkillMockHandler500(problemBody(500)));
 
       const deleteButton = screen.getByRole('button', { name: 'Poista' });
       await userEvent.click(deleteButton);
@@ -324,6 +332,7 @@ describe('SkillList', () => {
     });
   });
   describe('alert texts', () => {
+    // The spec declares no 401 for GET /v1/skills, so no generated handler answers it
     it('asks a signed-out user to sign in when the backend answers 401', async () => {
       server.use(http.get('*/v1/skills', () => problemResponse(401, 'unauthorized')));
 
@@ -333,7 +342,7 @@ describe('SkillList', () => {
     });
 
     it('says the resource was not found on a 404 problem', async () => {
-      server.use(http.get('*/v1/skills', () => problemResponse(404, 'not-found')));
+      server.use(getGetSkillsMockHandler404(problemBody(404, 'not-found')));
 
       renderWithProviders(<SkillList />);
 
@@ -343,7 +352,7 @@ describe('SkillList', () => {
     });
 
     it('shows the generic text for a 4xx problem without a known type', async () => {
-      server.use(http.get('*/v1/skills', () => problemResponse(400)));
+      server.use(getGetSkillsMockHandler400(problemBody(400)));
 
       renderWithProviders(<SkillList />);
 
@@ -353,7 +362,7 @@ describe('SkillList', () => {
     });
 
     it('shows the server error text when a delete fails with a non-JSON 500', async () => {
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
       renderWithProviders(<SkillList />);
       const deleteButton = await screen.findByRole('button', { name: 'Poista' });
 

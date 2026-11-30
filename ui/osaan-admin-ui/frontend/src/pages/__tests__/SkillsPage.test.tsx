@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { renderWithProviders, screen, userEvent, within } from '@/test/utils/renderWithProviders';
-import { setMockSkills } from '@/test/mocks/handlers';
+import { server } from '@/test/mocks/server';
+import { skillsBackedBy } from '@/test/mocks/data';
 import SkillsPage from '../SkillsPage';
 
 describe('SkillsPage', () => {
   it('lists a created skill: creating refetches the skill list', async () => {
-    setMockSkills([{ id: '1', name: 'Java' }]);
+    server.use(...skillsBackedBy([{ id: '1', name: 'Java' }]));
     const user = userEvent.setup();
 
     renderWithProviders(<SkillsPage />);

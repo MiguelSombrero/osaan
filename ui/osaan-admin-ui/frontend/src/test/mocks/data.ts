@@ -1,5 +1,10 @@
 import type { AuthState } from '@/hooks/useAuth';
-import type { GetSkillsResponse, SkillDto } from '@/api/generated/skills';
+import {
+  getCreateSkillMockHandler,
+  getDeleteSkillMockHandler,
+} from '@/api/generated/admin-skills/admin-skills.msw';
+import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
+import type { GetSkillsResponse, SkillDto } from '@/api/generated/skills/skills.schemas';
 
 export const mockAdminUser: AuthState = {
   authenticated: true,
@@ -35,7 +40,6 @@ export const mockAuthDisabled: AuthState = {
   authDisabled: true,
 };
 
-// Mock skills data
 export const mockSkills: SkillDto[] = [
   { id: '1', name: 'TypeScript' },
   { id: '2', name: 'React' },
@@ -45,18 +49,46 @@ export const mockSkills: SkillDto[] = [
   { id: '6', name: 'PostgreSQL' },
 ];
 
-/** One page of `skills`, with the paging metadata skill-catalog-service sends. */
-export function createMockSkillsResponse(
-  skills: SkillDto[] = mockSkills,
-  page = 0,
-  size = 20
-): GetSkillsResponse {
-  const totalPages = Math.ceil(skills.length / size);
+/**
+ * The generated skill handlers, overridden to work on one list like skill-catalog-service:
+ * GET filters, sorts and pages it, POST adds to it and DELETE removes from it.
+ * Use with server.use(...skillsBackedBy(skills)).
+ */
+export function skillsBackedBy(skills: SkillDto[]) {
+  const list = [...skills];
+  return [
+    getGetSkillsMockHandler(({ request }) => skillsPage(list, new URL(request.url))),
+    getCreateSkillMockHandler(async ({ request }) => {
+      const skill: SkillDto = { ...(await request.json()), id: crypto.randomUUID() };
+      list.push(skill);
+      return skill;
+    }),
+    getDeleteSkillMockHandler(({ params }) => {
+      const index = list.findIndex(s => s.id === params.skillId);
+      return list.splice(index, 1)[0];
+    }),
+  ];
+}
+
+/** The page of `skills` that GET /v1/skills answers to `url`, with its paging metadata. */
+function skillsPage(skills: SkillDto[], url: URL): GetSkillsResponse {
+  const query = url.searchParams.get('query')?.toLowerCase();
+  const [field, direction] = (url.searchParams.get('sort') ?? 'name,asc').split(',');
+  // Page and size default like skill-catalog-service when the client omits them
+  const page = Number(url.searchParams.get('page') ?? 0);
+  const size = Number(url.searchParams.get('size') ?? 20);
+
+  const matching = skills.filter(skill => !query || skill.name.toLowerCase().includes(query));
+  if (field === 'name') {
+    matching.sort((a, b) => a.name.localeCompare(b.name) * (direction === 'desc' ? -1 : 1));
+  }
+
+  const totalPages = Math.ceil(matching.length / size);
   return {
-    skills: skills.slice(page * size, (page + 1) * size),
+    skills: matching.slice(page * size, (page + 1) * size),
     page,
     size,
-    totalElements: skills.length,
+    totalElements: matching.length,
     totalPages,
     first: page === 0,
     last: page >= totalPages - 1,

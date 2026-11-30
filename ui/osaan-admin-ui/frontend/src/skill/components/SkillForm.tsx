@@ -1,12 +1,13 @@
 import AddIcon from '@mui/icons-material/Add';
 import { Box, Button, TextField } from '@mui/material';
-import { useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
-import { useSkills } from '../hooks/useSkills';
+import { useCreateSkill } from '@/api/generated/admin-skills/admin-skills';
+import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
-import { ApiError } from '@/api/errors';
 
 type FormData = { name: string };
 
@@ -16,12 +17,16 @@ const SKILL_NAME_MAX_LENGTH = 50;
 
 export default function SkillForm() {
   const { t } = useTranslation();
-  const { searchTerm, debouncedSearchTerm, updateSearch, order, page, size } =
-    useSkillSearchParams();
+  const { searchTerm, updateSearch, params } = useSkillSearchParams();
 
-  // Memoize sort array and use same query params as SkillList to share cache
-  const sort = useMemo(() => [`name,${order}`], [order]);
-  const { create, data } = useSkills(sort, debouncedSearchTerm, page, size);
+  // The same parameters as SkillList, so both share one cached query
+  const { data } = useGetSkills(params);
+  const queryClient = useQueryClient();
+  const create = useCreateSkill({
+    mutation: {
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetSkillsQueryKey() }),
+    },
+  });
 
   const {
     control,
@@ -42,7 +47,7 @@ export default function SkillForm() {
   const onSubmit = async (formData: FormData) => {
     const trimmedName = formData.name.trim();
     if (trimmedName) {
-      await create.mutateAsync(trimmedName);
+      await create.mutateAsync({ data: { name: trimmedName } });
       reset();
       updateSearch('');
     }
@@ -54,9 +59,7 @@ export default function SkillForm() {
 
   return (
     <>
-      {create.error && (
-        <ApiErrorAlert error={create.error as ApiError} onClose={() => create.reset()} />
-      )}
+      {create.error && <ApiErrorAlert error={create.error} onClose={() => create.reset()} />}
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}

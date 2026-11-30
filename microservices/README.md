@@ -127,7 +127,7 @@ With Docker running, regenerate all exports from `microservices/`.
 
 Commit the changed specs. If a springdoc group was removed or renamed, remove
 its old JSON file. When the skill catalog specs change, also regenerate the
-[admin frontend clients](../ui/osaan-admin-ui/README.md#generate-api-clients).
+[admin frontend API code](../ui/osaan-admin-ui/README.md#generate-api-code).
 
 ### Publish a multi-architecture image manually
 

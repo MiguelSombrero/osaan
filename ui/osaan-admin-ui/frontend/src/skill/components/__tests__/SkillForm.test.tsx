@@ -4,13 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import SkillForm from '../SkillForm';
 import { server } from '@/test/mocks/server';
-import { setMockSkills, createSkillErrorHandler } from '@/test/mocks/handlers';
-import { problemResponse } from '@/test/mocks/problem';
+import { skillsBackedBy } from '@/test/mocks/data';
+import { problemBody, problemResponse } from '@/test/mocks/problem';
+import {
+  getCreateSkillMockHandler400,
+  getCreateSkillMockHandler401,
+  getCreateSkillMockHandler500,
+} from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
 
 describe('SkillForm', () => {
   beforeEach(() => {
-    setMockSkills([]);
+    server.use(...skillsBackedBy([]));
   });
 
   describe('rendering', () => {
@@ -152,7 +157,7 @@ describe('SkillForm', () => {
 
     it('trims whitespace from skill name before submission', async () => {
       const user = userEvent.setup();
-      setMockSkills([]);
+      server.use(...skillsBackedBy([]));
       renderWithProviders(<SkillForm />);
 
       const input = screen.getByLabelText('Osaamisen nimi');
@@ -242,7 +247,7 @@ describe('SkillForm', () => {
   describe('duplicate prevention', () => {
     it('disables add button when exact match exists (case-insensitive)', async () => {
       const user = userEvent.setup();
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 
       renderWithProviders(<SkillForm />);
 
@@ -267,7 +272,7 @@ describe('SkillForm', () => {
 
     it('enables add button when no exact match exists', async () => {
       const user = userEvent.setup();
-      setMockSkills([{ id: '1', name: 'React' }]);
+      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 
       renderWithProviders(<SkillForm />);
 
@@ -311,7 +316,7 @@ describe('SkillForm', () => {
   describe('error handling', () => {
     it('displays error alert when skill creation fails', async () => {
       const user = userEvent.setup();
-      server.use(createSkillErrorHandler(400, 'Skill already exists'));
+      server.use(getCreateSkillMockHandler400(problemBody(400)));
 
       renderWithProviders(<SkillForm />);
 
@@ -328,7 +333,7 @@ describe('SkillForm', () => {
 
     it('allows dismissing error alert', async () => {
       const user = userEvent.setup();
-      server.use(createSkillErrorHandler(500, 'Server error'));
+      server.use(getCreateSkillMockHandler500(problemBody(500)));
 
       renderWithProviders(<SkillForm />);
 
@@ -364,7 +369,7 @@ describe('SkillForm', () => {
     }
 
     it('asks the user to check the input on a validation problem', async () => {
-      server.use(http.post('*/v1/admin/skills', () => problemResponse(400, 'validation-error')));
+      server.use(getCreateSkillMockHandler400(problemBody(400, 'validation-error')));
 
       expect(await submit('Kotlin')).toHaveTextContent(
         'Tarkista syöttämäsi tiedot ja yritä uudelleen.'
@@ -372,11 +377,12 @@ describe('SkillForm', () => {
     });
 
     it('asks a signed-out user to sign in when the backend answers 401', async () => {
-      server.use(http.post('*/v1/admin/skills', () => problemResponse(401, 'unauthorized')));
+      server.use(getCreateSkillMockHandler401(problemBody(401, 'unauthorized')));
 
       expect(await submit('Kotlin')).toHaveTextContent('Kirjaudu sisään jatkaaksesi.');
     });
 
+    // No generated handler answers 503 or a network error: the spec declares neither
     it('says the service is unavailable on a 503 problem', async () => {
       server.use(http.post('*/v1/admin/skills', () => problemResponse(503, 'service-unavailable')));
 

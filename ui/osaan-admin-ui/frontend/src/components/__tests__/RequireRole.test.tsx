@@ -4,7 +4,8 @@ import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import { RequireRole } from '../RequireRole';
 import { RequireAdmin } from '../RequireAdmin';
 import { RequireAuth } from '../RequireAuth';
-import { setMockAuthState } from '@/test/mocks/handlers';
+import { authHandler } from '@/test/mocks/handlers';
+import { server } from '@/test/mocks/server';
 import {
   mockAdminUser,
   mockRegularUser,
@@ -15,7 +16,7 @@ import {
 describe('RequireRole', () => {
   describe('when user is authenticated with required role', () => {
     it('renders children', async () => {
-      setMockAuthState(mockAdminUser);
+      server.use(authHandler(mockAdminUser));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -29,7 +30,7 @@ describe('RequireRole', () => {
 
   describe('when user is authenticated without required role', () => {
     it('renders nothing', async () => {
-      setMockAuthState(mockRegularUser);
+      server.use(authHandler(mockRegularUser));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -48,7 +49,7 @@ describe('RequireRole', () => {
 
   describe('when user is unauthenticated', () => {
     it('redirects to login', async () => {
-      setMockAuthState(mockUnauthenticated);
+      server.use(authHandler(mockUnauthenticated));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -62,7 +63,7 @@ describe('RequireRole', () => {
     });
 
     it('does not render children', async () => {
-      setMockAuthState(mockUnauthenticated);
+      server.use(authHandler(mockUnauthenticated));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -80,7 +81,7 @@ describe('RequireRole', () => {
 
   describe('when auth is disabled (local dev mode)', () => {
     it('renders children regardless of role', async () => {
-      setMockAuthState(mockAuthDisabled);
+      server.use(authHandler(mockAuthDisabled));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -92,7 +93,7 @@ describe('RequireRole', () => {
     });
 
     it('does not redirect to login', async () => {
-      setMockAuthState(mockAuthDisabled);
+      server.use(authHandler(mockAuthDisabled));
 
       renderWithProviders(
         <RequireRole role="ADMIN">
@@ -110,7 +111,7 @@ describe('RequireRole', () => {
 
   describe('when no role is required (just authentication)', () => {
     it('renders for any authenticated user', async () => {
-      setMockAuthState(mockRegularUser);
+      server.use(authHandler(mockRegularUser));
 
       renderWithProviders(
         <RequireRole>
@@ -125,7 +126,7 @@ describe('RequireRole', () => {
 
 describe('RequireAdmin', () => {
   it('renders children for admin users', async () => {
-    setMockAuthState(mockAdminUser);
+    server.use(authHandler(mockAdminUser));
 
     renderWithProviders(
       <RequireAdmin>
@@ -137,7 +138,7 @@ describe('RequireAdmin', () => {
   });
 
   it('does not render for non-admin users', async () => {
-    setMockAuthState(mockRegularUser);
+    server.use(authHandler(mockRegularUser));
 
     renderWithProviders(
       <RequireAdmin>
@@ -155,7 +156,7 @@ describe('RequireAdmin', () => {
 
 describe('RequireAuth', () => {
   it('renders children for any authenticated user', async () => {
-    setMockAuthState(mockRegularUser);
+    server.use(authHandler(mockRegularUser));
 
     renderWithProviders(
       <RequireAuth>
@@ -167,7 +168,7 @@ describe('RequireAuth', () => {
   });
 
   it('redirects unauthenticated users to login', async () => {
-    setMockAuthState(mockUnauthenticated);
+    server.use(authHandler(mockUnauthenticated));
 
     renderWithProviders(
       <RequireAuth>

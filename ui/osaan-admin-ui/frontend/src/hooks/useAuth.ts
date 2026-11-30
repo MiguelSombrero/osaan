@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import { customFetch } from '@/api/fetcher';
 
 const AUTH_QUERY_KEY = ['auth', 'me'] as const;
-const AUTH_ENDPOINT = '/api/user';
 const LOGIN_ENDPOINT = '/api/login';
 const LOGOUT_ENDPOINT = '/api/logout';
 
@@ -32,12 +31,8 @@ export function logout() {
 export function useAuth() {
   return useQuery<AuthState>({
     queryKey: AUTH_QUERY_KEY,
-    queryFn: async () => {
-      const response = await axios.get<AuthState>(AUTH_ENDPOINT, {
-        withCredentials: true,
-      });
-      return response.data;
-    },
+    // The admin backend's own endpoint, not in skill-catalog-service's specs
+    queryFn: ({ signal }) => customFetch<AuthState>('/user', { signal }),
     staleTime: 30_000,
   });
 }
