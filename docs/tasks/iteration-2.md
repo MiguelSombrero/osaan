@@ -29,7 +29,7 @@ e2e test proves the admin UI works in k3d.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-2/01-admin-backend.md) | The admin backend is fully tested and on current libraries | in-progress |
+| [01](iteration-2/01-admin-backend.md) | The admin backend is fully tested and on current libraries | done |
 | [02](iteration-2/02-react-19.md) | React 19 in the admin frontend | refined |
 | [03](iteration-2/03-mui-9.md) | MUI 9 in the admin frontend | refined |
 | [04](iteration-2/04-vite-vitest-eslint.md) | Vite 8, Vitest 5 and ESLint 10 in the admin UI | refined |
