@@ -1,6 +1,6 @@
 // Test setup runs in Node: it handles process-level unhandled rejections below.
 /// <reference types="node" />
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { setupMswServer } from './test/mocks/server';
 
 // Setup MSW server lifecycle (beforeAll, afterEach, afterAll)
