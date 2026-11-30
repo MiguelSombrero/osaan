@@ -44,3 +44,37 @@ and 01, so the generated code meets the toolchain and the 401 it ships
 with. 01 and 07 touch no frontend dependencies and may run beside 02–04;
 every task takes its turn on the shared k3d cluster for `make
 cluster-verify`.
+
+## Closing notes
+
+The `Done when` criteria were run on `dev` on 2026-11-30, after task 05,
+and passed. DW-1 to DW-3 ran in `make verify COMPONENTS=admin-backend,admin-frontend`.
+DW-6 was checked on the pods ArgoCD deployed from `dev`. DW-4 and DW-5 ran
+in `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend` and
+Jaeger. Its first two runs failed because the mesh's workload certificates
+had expired, a cluster problem rather than an iteration 2 change; the third
+run passed once the mesh pods were recreated. Task 03 found that MUI has
+no version 8, so it upgraded from 7 straight to 9.
+
+These findings are covered by later iterations:
+
+- skill-catalog-service's OpenAPI specs fail Orval's validation, so the
+  admin UI generates with validation off ([iteration 3](iteration-3.md)
+  item 8, the PO's decision at task 05).
+- The UI image folders have no `.dockerignore`, so a locally built image
+  takes the host's `node_modules` ([iteration 3](iteration-3.md) item 7).
+- Mesh certificates expire on a day-old local cluster
+  ([iteration 4](iteration-4.md) item 5).
+- Node 26 has been the active LTS since 2026-10-28, while the admin images
+  are pinned to Node 24 ([iteration 5](iteration-5.md) item 1).
+
+The following were dropped:
+
+- `eslint-plugin-react`'s rules, `jsx-key` among them, left with the plugin.
+  The PO decided at refinement to drop it, not replace it.
+- MSW's service worker does not register in the desktop app's browser
+  pane. `npm run dev:mock` works in a real browser, and the pane's limit
+  is in [common failures](../common-failures.md).
+- The admin UI's table paging labels ("Rows per page") are in English in
+  the Finnish UI, as they were before iteration 2. It is a translation
+  gap, not something the upgrades changed.

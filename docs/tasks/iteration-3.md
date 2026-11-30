@@ -22,8 +22,9 @@ its main user flows covered end to end.
   `make verify` fails when their committed generated code drifts.
 - **DW-5:** A runtime check finds a non-root UID in the osaan-ui image
   and the chart test enforces non-root execution, disallows privilege
-  escalation and drops all capabilities. The cluster workflow passes with
-  those settings.
+  escalation and drops all capabilities. A build-context check verifies
+  that all three UI images exclude host `node_modules`. The cluster
+  workflows pass for all three UI images.
 
 ## Tasks
 
@@ -35,7 +36,7 @@ its main user flows covered end to end.
 | [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | refined |
 | [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | refined |
 | [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
-| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution for the User UI | refined |
+| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | refined |
 | [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | refined |
 
 Task 01 establishes the cluster baseline. Tasks 02 and 05 precede task 03,
