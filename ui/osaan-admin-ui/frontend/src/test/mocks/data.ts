@@ -65,7 +65,9 @@ export function skillsBackedBy(skills: SkillDto[]) {
     }),
     getDeleteSkillMockHandler(({ params }) => {
       const index = list.findIndex(s => s.id === params.skillId);
-      return list.splice(index, 1)[0];
+      if (index >= 0) list.splice(index, 1);
+      // The handler answers 204, so MSW sends no body
+      return { id: params.skillId, name: '' };
     }),
   ];
 }

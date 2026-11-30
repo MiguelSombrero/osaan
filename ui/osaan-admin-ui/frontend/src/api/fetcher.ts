@@ -27,8 +27,13 @@ async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
   // skill-catalog-service's spec declares */* responses; the bodies are JSON or problem+json.
-  if (response.headers.get('Content-Type')?.includes('json')) return JSON.parse(text);
-  return text;
+  if (!response.headers.get('Content-Type')?.includes('json')) return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    // e.g. a proxy's HTML error page sent as JSON: keep the text, so an error stays an ApiError
+    return text;
+  }
 }
 
 /**
