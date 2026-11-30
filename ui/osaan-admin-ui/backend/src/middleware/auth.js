@@ -20,7 +20,7 @@ export function setupAuth(app) {
   }
 
   const { keycloak, baseUrl } = appConfig;
-  const { sessionMiddleware, store, secret, cookie } = createSession();
+  const { store, secret, cookie } = createSession();
 
   const config = {
     authRequired: false,
@@ -44,7 +44,6 @@ export function setupAuth(app) {
   };
 
   app.set('trust proxy', 1);
-  if (sessionMiddleware) app.use(sessionMiddleware);
   app.use(auth(config));
 
   console.log('[Auth] Keycloak enabled');
