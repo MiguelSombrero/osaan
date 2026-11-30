@@ -1,9 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { COMPONENTS, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
 
 const ALL = COMPONENTS.map((c) => c.name);
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
+
+test('the e2e check lists the tests of every Playwright config, and a config change checks the workflows', () => {
+  const configs = readdirSync(new URL('../e2e', import.meta.url)).filter((f) => /^playwright.*config\.ts$/.test(f));
+  const lists = COMPONENTS.find((c) => c.name === 'e2e').steps.filter((s) => s.args?.includes('--list'));
+  const listed = lists.map((s) => (s.args.includes('--config') ? s.args[s.args.indexOf('--config') + 1] : 'playwright.config.ts'));
+  assert.deepEqual(listed.sort(), configs.sort());
+  for (const config of configs) assert.deepEqual(selectComponents([`e2e/${config}`]), ['scripts', 'e2e'], config);
+});
 
 test('a change inside one service selects only that service', () => {
   assert.deepEqual(selectComponents(['microservices/employee-service/src/main/java/A.java']), ['employee-service']);

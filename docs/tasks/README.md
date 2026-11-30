@@ -18,7 +18,7 @@ upgraded in the same task, so nothing is changed twice.
 |---|---|---|---|
 | 0 | [Baseline and harness](iteration-0.md) | The stack runs from scratch, and every change can be verified locally, in CI and in k3d | ✅ Done |
 | 1 | [Backend](iteration-1.md) | Microservices on current Spring, one Maven build, every service tested like skill-catalog-service | ✅ Done |
-| 2 | [Admin UI](iteration-2.md) | Admin UI and its backend on current React/MUI/Vite, the backend tested for the first time | ⬜ Todo |
+| 2 | [Admin UI](iteration-2.md) | Admin UI and its backend on current React/MUI/Vite, the backend tested for the first time | 🔄 In progress |
 | 3 | [User UI](iteration-3.md) | osaan-ui on current Next.js, Tailwind and auth, with e2e coverage of its main flows | ⬜ Todo |
 | 4 | [Platform](iteration-4.md) | k3d platform and GitOps restructured to current practice and current versions | ⬜ Todo |
 | 5 | [Toolchain](iteration-5.md) | Node 26, TypeScript 7 and pinned CI everywhere, with automation that keeps it current | ⬜ Todo |

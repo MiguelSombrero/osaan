@@ -2,11 +2,12 @@
 // Verifies the working tree in k3d-osaan-dev before it merges: builds the
 // changed apps' images locally, imports them into k3d, pauses ArgoCD auto-sync
 // for those apps only, deploys the branch's chart and values with the local
-// images, waits for the rollout, runs the cluster-smoke and osaan-ui-e2e
-// Testkube workflows with the working tree's e2e/ tests, and restores
-// auto-sync, also when a step fails or the run is interrupted. ArgoCD then
-// returns the apps to what dev declares. The TestTriggers that would run dev's
-// workflows on every image change are disabled until dev's images are back.
+// images, waits for the rollout, runs the cluster-smoke, osaan-ui-e2e and
+// osaan-admin-ui-e2e Testkube workflows with the working tree's e2e/ tests, and
+// restores auto-sync, also when a step fails or the run is interrupted. ArgoCD
+// then returns the apps to what dev declares. The TestTriggers that would run
+// dev's workflows on every image change are disabled until dev's images are
+// back.
 //
 // Usage:
 //   node scripts/cluster-verify.mjs                      what differs from origin/dev
@@ -34,7 +35,7 @@ const REPO_MOUNT = '/data/repo';
 const MANAGED_BY = { 'app.kubernetes.io/managed-by': 'cluster-verify' };
 
 export const ROOT_APP = 'osaan-apps';
-export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e'];
+export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e', 'osaan-admin-ui-e2e'];
 const TRIGGERS = 'testtriggers.tests.testkube.io';
 
 const SERVICE_DOCKERFILE = 'microservices/Dockerfile';

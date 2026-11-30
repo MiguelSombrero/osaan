@@ -14,8 +14,9 @@ dotenv.config({ path: envPath });
  */
 export default defineConfig({
   testDir: "./tests",
-  /* Smoke tests have their own config and workflow (playwright.smoke.config.ts). */
-  testIgnore: "smoke/**",
+  /* Smoke and admin UI tests have their own configs and workflows
+     (playwright.smoke.config.ts, playwright.admin.config.ts). */
+  testIgnore: ["smoke/**", "admin/**"],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
