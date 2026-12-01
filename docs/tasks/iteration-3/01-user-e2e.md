@@ -42,12 +42,16 @@ already runs the three browser projects with one worker.
 
 ## Acceptance criteria
 
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` runs the new Playwright
+- [x] `make cluster-verify COMPONENTS=osaan-ui` runs the new Playwright
       assertions in all three browsers against the branch's workflows,
       including the manager search
 - [ ] `npx playwright test --workers=1` from `e2e/` runs the same
       User UI scenarios against the running k3d stack
-- [ ] Running the workflow twice leaves the seeded profiles and any
+- [x] Running the workflow twice leaves the seeded profiles and any
       pre-existing subscriptions intact, with the test writes cleaned up
-- [ ] A broken profile write or subscription write fails its browser
+- [x] A broken profile write or subscription write fails its browser
       scenario before merge
+
+The second criterion is open: from the Mac the command passes in Chromium
+and WebKit, but the bundled Firefox does not start on macOS 27
+([common failures](../../common-failures.md)).
