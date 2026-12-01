@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -22,6 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -73,7 +80,12 @@ class CompetenceSecurityTest {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(matchesExport("openapi/competence-profile.json", template(parts[1])));
 
         verifyNoInteractions(service);
     }
@@ -90,7 +102,12 @@ class CompetenceSecurityTest {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(matchesExport("openapi/competence-profile.json", template(parts[1])));
 
         verifyNoInteractions(service);
     }
@@ -100,7 +117,12 @@ class CompetenceSecurityTest {
         when(jwtDecoder.decode("competence-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(COMPETENCES).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("invalid_token")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES));
 
         verifyNoInteractions(service);
     }
@@ -129,6 +151,10 @@ class CompetenceSecurityTest {
     @Test
     void otherPathsRequireAuthentication() throws Exception {
         mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
+    }
+
+    private static String template(String path) {
+        return path.equals(ONE) ? COMPETENCES + "/{id}" : path;
     }
 
     private void authenticateWithRole(String role) {

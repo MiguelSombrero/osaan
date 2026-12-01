@@ -17,8 +17,6 @@ import org.springframework.context.annotation.Configuration;
 @SecurityScheme(
         name = "bearer",
         type = SecuritySchemeType.OAUTH2,
-        bearerFormat = "JWT",
-        scheme = "bearer",
         flows = @OAuthFlows(
                 authorizationCode = @OAuthFlow(
                         authorizationUrl = "${api.security.oauth2.authorization-url}",

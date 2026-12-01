@@ -6,10 +6,7 @@ import { SkillList } from '../SkillList';
 import { server } from '@/test/mocks/server';
 import { mockSkills, skillsBackedBy } from '@/test/mocks/data';
 import { problemBody, problemResponse } from '@/test/mocks/problem';
-import {
-  getGetSkillsMockHandler400,
-  getGetSkillsMockHandler404,
-} from '@/api/generated/skills/skills.msw';
+import { getGetSkillsMockHandler403 } from '@/api/generated/skills/skills.msw';
 import { getDeleteSkillMockHandler500 } from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
 import type { SkillDto } from '@/api/generated/skills/skills.schemas';
@@ -273,8 +270,8 @@ describe('SkillList', () => {
 
   describe('error handling', () => {
     it('displays error alert when API returns an error', async () => {
-      // Use 400 error (client error) to avoid retry logic
-      server.use(getGetSkillsMockHandler400(problemBody(400)));
+      // A client error, so that the query is not retried
+      server.use(getGetSkillsMockHandler403(problemBody(403)));
 
       renderWithProviders(<SkillList />);
 
@@ -342,7 +339,7 @@ describe('SkillList', () => {
     });
 
     it('says the resource was not found on a 404 problem', async () => {
-      server.use(getGetSkillsMockHandler404(problemBody(404, 'not-found')));
+      server.use(http.get('*/v1/skills', () => problemResponse(404, 'not-found')));
 
       renderWithProviders(<SkillList />);
 
@@ -352,7 +349,7 @@ describe('SkillList', () => {
     });
 
     it('shows the generic text for a 4xx problem without a known type', async () => {
-      server.use(getGetSkillsMockHandler400(problemBody(400)));
+      server.use(getGetSkillsMockHandler403(problemBody(403)));
 
       renderWithProviders(<SkillList />);
 

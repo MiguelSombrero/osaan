@@ -18,7 +18,7 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { GetSkillsParams, GetSkillsResponse, SkillDto } from './skills.schemas';
+import type { GetSkillsParams, GetSkillsResponse, ProblemDetail, SkillDto } from './skills.schemas';
 
 import { customFetch } from '../../fetcher';
 import type { ErrorType } from '../../fetcher';
@@ -83,7 +83,7 @@ export const getGetSkillsQueryKey = (params?: GetSkillsParams) => {
 
 export const getGetSkillsQueryOptions = <
   TData = Awaited<ReturnType<typeof getSkills>>,
-  TError = ErrorType<GetSkillsResponse>,
+  TError = ErrorType<ProblemDetail>,
 >(
   params?: GetSkillsParams,
   options?: {
@@ -106,7 +106,7 @@ export const getGetSkillsQueryOptions = <
 };
 
 export type GetSkillsQueryResult = NonNullable<Awaited<ReturnType<typeof getSkills>>>;
-export type GetSkillsQueryError = ErrorType<GetSkillsResponse>;
+export type GetSkillsQueryError = ErrorType<ProblemDetail>;
 
 /**
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
@@ -114,7 +114,7 @@ export type GetSkillsQueryError = ErrorType<GetSkillsResponse>;
  */
 export function useGetSkills<
   TData = Awaited<ReturnType<typeof getSkills>>,
-  TError = ErrorType<GetSkillsResponse>,
+  TError = ErrorType<ProblemDetail>,
 >(
   params: undefined | GetSkillsParams,
   options: {
@@ -137,7 +137,7 @@ export function useGetSkills<
  */
 export function useGetSkills<
   TData = Awaited<ReturnType<typeof getSkills>>,
-  TError = ErrorType<GetSkillsResponse>,
+  TError = ErrorType<ProblemDetail>,
 >(
   params?: GetSkillsParams,
   options?: {
@@ -160,7 +160,7 @@ export function useGetSkills<
  */
 export function useGetSkills<
   TData = Awaited<ReturnType<typeof getSkills>>,
-  TError = ErrorType<GetSkillsResponse>,
+  TError = ErrorType<ProblemDetail>,
 >(
   params?: GetSkillsParams,
   options?: {
@@ -175,7 +175,7 @@ export function useGetSkills<
  */
 export function useGetSkills<
   TData = Awaited<ReturnType<typeof getSkills>>,
-  TError = ErrorType<GetSkillsResponse>,
+  TError = ErrorType<ProblemDetail>,
 >(
   params?: GetSkillsParams,
   options?: {
@@ -217,7 +217,7 @@ export const getGetSkillQueryKey = (skillId: string) => {
 
 export const getGetSkillQueryOptions = <
   TData = Awaited<ReturnType<typeof getSkill>>,
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
 >(
   skillId: string,
   options?: {
@@ -243,7 +243,7 @@ export const getGetSkillQueryOptions = <
 };
 
 export type GetSkillQueryResult = NonNullable<Awaited<ReturnType<typeof getSkill>>>;
-export type GetSkillQueryError = ErrorType<SkillDto>;
+export type GetSkillQueryError = ErrorType<ProblemDetail>;
 
 /**
  * Get skill by ID
@@ -251,7 +251,7 @@ export type GetSkillQueryError = ErrorType<SkillDto>;
  */
 export function useGetSkill<
   TData = Awaited<ReturnType<typeof getSkill>>,
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
 >(
   skillId: string,
   options: {
@@ -274,7 +274,7 @@ export function useGetSkill<
  */
 export function useGetSkill<
   TData = Awaited<ReturnType<typeof getSkill>>,
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
 >(
   skillId: string,
   options?: {
@@ -297,7 +297,7 @@ export function useGetSkill<
  */
 export function useGetSkill<
   TData = Awaited<ReturnType<typeof getSkill>>,
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
 >(
   skillId: string,
   options?: {
@@ -312,7 +312,7 @@ export function useGetSkill<
  */
 export function useGetSkill<
   TData = Awaited<ReturnType<typeof getSkill>>,
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
 >(
   skillId: string,
   options?: {

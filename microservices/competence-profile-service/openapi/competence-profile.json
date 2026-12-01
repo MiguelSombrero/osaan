@@ -1,23 +1,6 @@
 {
   "components" : {
     "schemas" : {
-      "AuthenticatedUser" : {
-        "properties" : {
-          "email" : {
-            "type" : "string"
-          },
-          "firstName" : {
-            "type" : "string"
-          },
-          "keycloakId" : {
-            "type" : "string"
-          },
-          "lastName" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "Competence" : {
         "properties" : {
           "employeeId" : {
@@ -133,6 +116,35 @@
         },
         "type" : "object"
       },
+      "ProblemDetail" : {
+        "description" : "An error, as RFC 9457 problem details",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "title" ],
+        "type" : "object"
+      },
       "UpdateRatingRequest" : {
         "properties" : {
           "rating" : {
@@ -147,7 +159,6 @@
     },
     "securitySchemes" : {
       "bearer" : {
-        "bearerFormat" : "JWT",
         "flows" : {
           "authorizationCode" : {
             "authorizationUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/auth",
@@ -155,7 +166,6 @@
             "tokenUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/token"
           }
         },
-        "scheme" : "bearer",
         "type" : "oauth2"
       }
     }
@@ -178,18 +188,10 @@
       "get" : {
         "description" : "Returns the authenticated user's competence profile",
         "operationId" : "getProfile",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CompetenceProfile"
                 }
@@ -199,9 +201,9 @@
           },
           "400" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CompetenceProfile"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -209,9 +211,9 @@
           },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CompetenceProfile"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -219,29 +221,19 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CompetenceProfile"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
             "description" : "Forbidden"
           },
-          "404" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/CompetenceProfile"
-                }
-              }
-            },
-            "description" : "Not Found"
-          },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CompetenceProfile"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -257,14 +249,6 @@
       "post" : {
         "description" : "Creates new competences for the authenticated user",
         "operationId" : "createCompetences",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -281,7 +265,7 @@
         "responses" : {
           "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/Competence"
@@ -294,12 +278,9 @@
           },
           "400" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Competence"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -307,12 +288,9 @@
           },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Competence"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -320,12 +298,9 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Competence"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -333,12 +308,9 @@
           },
           "404" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Competence"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -346,12 +318,9 @@
           },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Competence"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -391,7 +360,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/EmployeeSearchResult"
@@ -404,12 +373,9 @@
           },
           "400" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -417,12 +383,9 @@
           },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -430,38 +393,19 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
             "description" : "Forbidden"
           },
-          "404" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "Not Found"
-          },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -480,13 +424,6 @@
         "description" : "Deletes a competence from the authenticated user's profile",
         "operationId" : "deleteCompetence",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -500,18 +437,53 @@
             "description" : "No Content"
           },
           "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Bad Request"
           },
           "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Unauthorized"
           },
           "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Forbidden"
           },
           "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Not Found"
           },
           "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Internal Server Error"
           }
         },
@@ -525,13 +497,6 @@
         "description" : "Updates the rating of a competence in the authenticated user's profile",
         "operationId" : "updateCompetenceRating",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -553,7 +518,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Competence"
                 }
@@ -563,9 +528,9 @@
           },
           "400" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -573,9 +538,9 @@
           },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -583,9 +548,9 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -593,9 +558,9 @@
           },
           "404" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -603,9 +568,9 @@
           },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },

@@ -3,6 +3,13 @@ import { http, HttpResponse } from 'msw/http';
 import { server } from '@/test/mocks/server';
 import { customFetch } from '../fetcher';
 import { ApiError } from '../errors';
+import { createSkill, deleteSkill } from '../generated/admin-skills/admin-skills';
+import {
+  getCreateSkillMockHandler401,
+  getCreateSkillMockHandler403,
+  getDeleteSkillMockHandler,
+} from '../generated/admin-skills/admin-skills.msw';
+import { problemBody } from '@/test/mocks/problem';
 
 const failure = (path: string) =>
   customFetch(path).then(
@@ -62,11 +69,51 @@ describe('customFetch', () => {
     expect((error as ApiError).status).toBe(502);
   });
 
+  it('rejects with an ApiError when an error body is not JSON at all', async () => {
+    server.use(
+      http.get(
+        '*/api/v1/thing',
+        () =>
+          new HttpResponse('<html>Bad Gateway</html>', {
+            status: 502,
+            headers: { 'Content-Type': 'text/html' },
+          })
+      )
+    );
+
+    const error = await failure('/v1/thing');
+    expect((error as ApiError).status).toBe(502);
+    expect((error as ApiError).problem.detail).toBe('<html>Bad Gateway</html>');
+  });
+
   it('rejects with status 0 when the server cannot be reached', async () => {
     server.use(http.get('*/api/v1/thing', () => HttpResponse.error()));
 
     const error = await failure('/v1/thing');
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(0);
+  });
+});
+
+// The generated functions against the generated handlers, which follow the spec's statuses,
+// media types and bodies
+describe('the generated client', () => {
+  it('resolves a bodyless delete to undefined', async () => {
+    server.use(getDeleteSkillMockHandler());
+
+    await expect(deleteSkill('1')).resolves.toBeUndefined();
+  });
+
+  it.each([
+    [401, getCreateSkillMockHandler401],
+    [403, getCreateSkillMockHandler403],
+  ])('rejects a %i with its ProblemDetail', async (status, handler) => {
+    const problem = problemBody(status);
+    server.use(handler(problem));
+
+    const error = await createSkill({ name: 'java' }).catch((rejected: unknown) => rejected);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).problem).toEqual(problem);
   });
 });

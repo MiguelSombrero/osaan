@@ -32,6 +32,18 @@ export interface GetSkillsResponse {
   totalPages?: number;
 }
 
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export type GetSkillsParams = {
   /** Filter skills by name (case-insensitive, partial match). */
   query?: string;

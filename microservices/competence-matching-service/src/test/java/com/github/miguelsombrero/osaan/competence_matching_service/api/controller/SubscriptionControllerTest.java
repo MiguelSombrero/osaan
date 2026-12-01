@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -38,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringJUnitWebConfig(SubscriptionMvcTestConfiguration.class)
 class SubscriptionControllerTest {
 
+    private static final String EXPORT = "openapi/subscriptions.json";
     private static final String SUBSCRIPTIONS = "/v1/subscriptions";
     private static final String USER_ID = "11111111-2222-3333-4444-555555555555";
     private static final String EMAIL = "anna.korhonen@example.com";
@@ -72,6 +74,7 @@ class SubscriptionControllerTest {
 
         mockMvc.perform(get(SUBSCRIPTIONS))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS))
                 .andExpect(jsonPath("$[0].id").value(SUB_ID.toString()))
                 .andExpect(jsonPath("$[0].userId").value(USER_ID))
                 .andExpect(jsonPath("$[0].email").value(EMAIL))
@@ -85,6 +88,7 @@ class SubscriptionControllerTest {
 
         mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS))
                 .andExpect(header().string(HttpHeaders.LOCATION, SUBSCRIPTIONS + "/" + SUB_ID))
                 .andExpect(jsonPath("$.id").value(SUB_ID.toString()))
                 .andExpect(jsonPath("$.skill").value("python"));
@@ -102,7 +106,8 @@ class SubscriptionControllerTest {
     })
     void createSubscription_invalidBody_returns400BeforeCallingService(String body) throws Exception {
         mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
 
         verifyNoInteractions(manageSubscriptionsPort);
     }
@@ -110,7 +115,8 @@ class SubscriptionControllerTest {
     @Test
     void deleteSubscription_existingForUser_returns204() throws Exception {
         mockMvc.perform(delete(SUBSCRIPTIONS + "/{id}", SUB_ID))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS + "/{id}"));
 
         verify(manageSubscriptionsPort).deleteSubscription(USER_ID, SUB_ID);
     }
@@ -122,14 +128,25 @@ class SubscriptionControllerTest {
 
         mockMvc.perform(delete(SUBSCRIPTIONS + "/{id}", SUB_ID))
                 .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS + "/{id}"))
                 .andExpect(jsonPath("$.detail").value("Subscription not found"));
     }
 
     @Test
     void deleteSubscription_invalidUuid_returns400() throws Exception {
         mockMvc.perform(delete(SUBSCRIPTIONS + "/not-a-uuid"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS + "/{id}"));
 
         verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    @Test
+    void getSubscriptions_unexpectedFailure_returns500ProblemDetail() throws Exception {
+        when(manageSubscriptionsPort.getSubscriptions(USER_ID)).thenThrow(new IllegalStateException("boom"));
+
+        mockMvc.perform(get(SUBSCRIPTIONS))
+                .andExpect(status().isInternalServerError())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
     }
 }

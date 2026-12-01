@@ -23,23 +23,22 @@ export async function customFetch<T>(path: string, init?: RequestInit): Promise<
   return body as T;
 }
 
+// The specs declare every body as JSON or problem+json, and a 204 as empty.
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
-  // skill-catalog-service's spec declares */* responses; the bodies are JSON or problem+json.
-  if (!response.headers.get('Content-Type')?.includes('json')) return text;
   try {
     return JSON.parse(text);
   } catch {
-    // e.g. a proxy's HTML error page sent as JSON: keep the text, so an error stays an ApiError
+    // e.g. a proxy's HTML error page: keep the text, so an error stays an ApiError
     return text;
   }
 }
 
 /**
- * The error type of every generated hook. Orval passes the spec's error schema, which
- * this ignores: the specs declare errors with the success schema, and customFetch
- * rejects with an ApiError whatever the body.
+ * The error type of every generated hook. Orval passes the spec's error schema
+ * (ProblemDetail), which this replaces: customFetch rejects with an ApiError, whose
+ * `problem` is that ProblemDetail.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Orval's mutator contract
 export type ErrorType<_Error> = ApiError;

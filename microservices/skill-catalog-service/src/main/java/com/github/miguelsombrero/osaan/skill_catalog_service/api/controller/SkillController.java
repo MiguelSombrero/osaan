@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
@@ -22,12 +21,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping(value = "/v1/skills")
 @SecurityRequirement(name = "bearer")
-@ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "OK"),
-        @ApiResponse(responseCode = "400", description = "Bad Request"),
-        @ApiResponse(responseCode = "404", description = "Not Found"),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error")
-})
 @Tag(name = "PublicSkills", description = "REST API for public operations on skills")
 class SkillController {
 
@@ -40,6 +33,7 @@ class SkillController {
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "OK")
     @Operation(summary = "Get skills", description = "Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.")
     public GetSkillsResponse getSkills(
             @Parameter(in = ParameterIn.QUERY,
@@ -65,6 +59,9 @@ class SkillController {
     }
 
     @Operation(summary = "Get skill", description = "Get skill by ID")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @GetMapping("/{skillId}")
     public SkillDto getSkill(
             @Parameter(in = ParameterIn.PATH, required = true, schema = @Schema(type = "string", example = "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8"))

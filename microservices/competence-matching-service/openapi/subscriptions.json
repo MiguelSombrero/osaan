@@ -22,6 +22,35 @@
         "required" : [ "skill" ],
         "type" : "object"
       },
+      "ProblemDetail" : {
+        "description" : "An error, as RFC 9457 problem details",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "title" ],
+        "type" : "object"
+      },
       "SubscriptionDto" : {
         "description" : "Subscription to a skill and rating threshold for matching notifications",
         "properties" : {
@@ -62,7 +91,6 @@
     },
     "securitySchemes" : {
       "bearer" : {
-        "bearerFormat" : "JWT",
         "flows" : {
           "authorizationCode" : {
             "authorizationUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/auth",
@@ -70,7 +98,6 @@
             "tokenUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/token"
           }
         },
-        "scheme" : "bearer",
         "type" : "oauth2"
       }
     }
@@ -96,7 +123,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/SubscriptionDto"
@@ -107,27 +134,11 @@
             },
             "description" : "OK"
           },
-          "400" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/SubscriptionDto"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "Bad Request"
-          },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/SubscriptionDto"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -135,38 +146,19 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/SubscriptionDto"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
             "description" : "Forbidden"
           },
-          "404" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/SubscriptionDto"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "Not Found"
-          },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/SubscriptionDto"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -195,7 +187,7 @@
         "responses" : {
           "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SubscriptionDto"
                 }
@@ -205,9 +197,9 @@
           },
           "400" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -215,9 +207,9 @@
           },
           "401" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -225,29 +217,19 @@
           },
           "403" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
             "description" : "Forbidden"
           },
-          "404" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionDto"
-                }
-              }
-            },
-            "description" : "Not Found"
-          },
           "500" : {
             "content" : {
-              "*/*" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SubscriptionDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             },
@@ -280,18 +262,53 @@
             "description" : "No Content"
           },
           "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Bad Request"
           },
           "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Unauthorized"
           },
           "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Forbidden"
           },
           "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Not Found"
           },
           "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
             "description" : "Internal Server Error"
           }
         },
