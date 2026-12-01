@@ -1,6 +1,6 @@
 # Task 01: User UI end-to-end coverage in k3d
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-1
 

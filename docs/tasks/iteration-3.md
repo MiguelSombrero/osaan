@@ -30,7 +30,7 @@ its main user flows covered end to end.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-3/01-user-e2e.md) | User UI end-to-end coverage in k3d | refined |
+| [01](iteration-3/01-user-e2e.md) | User UI end-to-end coverage in k3d | in-progress |
 | [02](iteration-3/02-next-16.md) | Next.js 16 in the User UI | refined |
 | [03](iteration-3/03-authentication.md) | Maintained Keycloak authentication in the User UI | refined |
 | [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | refined |

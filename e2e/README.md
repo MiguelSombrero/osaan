@@ -11,12 +11,19 @@ them after a killed run.
 | TestWorkflow | Coverage | Deployment update triggers |
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
-| `osaan-ui-e2e` | Keycloak sign-in and the skill list in Chromium, Firefox and WebKit | `osaan-dev` |
+| `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
 | `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page | the two admin UI deployments in `osaan-dev` |
 
-The admin tests have their own config, `playwright.admin.config.ts`, and
-write to the shared dev database. Their skills are named `e2e-admin-…`, and
-each run removes any that an earlier, failed run left behind.
+Both UI suites write to the shared dev database, and each run removes what an
+earlier, interrupted run of it left behind:
+
+- The user UI tests give `petri` a competence in a skill no seeded profile
+  has (`matlab`, `ruby` or `scala`, one per browser), so do not give `petri`
+  those by hand. Their subscriptions are `mikko`'s and watch skills named
+  `e2e-ui-<browser>-…`. They check that `petri`'s other competences and
+  `mikko`'s other subscriptions are as they were.
+- The admin tests have their own config, `playwright.admin.config.ts`. Their
+  skills are named `e2e-admin-…`.
 
 ## Run in Testkube
 
@@ -35,6 +42,22 @@ need no browser. The workflows run one Playwright worker; Testkube sets
 `CI`, and `--workers` in the manifest says it too. Smoke uses about 220 MiB.
 `osaan-ui-e2e` uses about 1.2 GiB, more on a node's first run, and is limited
 to 2 GiB; `osaan-admin-ui-e2e` uses about 560 MiB and is limited to 1 GiB.
+
+## Run user UI tests from the host
+
+From the repository root, with the cluster running and the `*.local` hosts in
+`/etc/hosts`:
+
+```bash
+cd e2e
+npm ci
+npx playwright install
+npx playwright test --workers=1
+```
+
+`--workers=1` runs them one at a time, as Testkube does. Add
+`--project=chromium` (or `firefox`, `webkit`) to run one browser. On macOS 27 the bundled Firefox does not start
+([common failures](../docs/common-failures.md)); Testkube runs it.
 
 ## Run admin UI tests from the host
 
