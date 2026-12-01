@@ -1,6 +1,6 @@
 # Task 01: User UI end-to-end coverage in k3d
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-1
 
@@ -45,13 +45,18 @@ already runs the three browser projects with one worker.
 - [x] `make cluster-verify COMPONENTS=osaan-ui` runs the new Playwright
       assertions in all three browsers against the branch's workflows,
       including the manager search
-- [ ] `npx playwright test --workers=1` from `e2e/` runs the same
-      User UI scenarios against the running k3d stack
+- [x] `npx playwright test --workers=1` from `e2e/` runs the same
+      User UI scenarios against the running k3d stack. **Chromium and
+      WebKit only on the host**; Firefox was verified in Testkube, accepted
+      by the PO (see below)
 - [x] Running the workflow twice leaves the seeded profiles and any
       pre-existing subscriptions intact, with the test writes cleaned up
 - [x] A broken profile write or subscription write fails its browser
       scenario before merge
 
-The second criterion is open: from the Mac the command passes in Chromium
-and WebKit, but the bundled Firefox does not start on macOS 27
-([common failures](../../common-failures.md)).
+The second criterion was not run in all three browsers from the host. The
+host run covered Chromium and WebKit; the bundled Firefox does not start on
+macOS 27 ([common failures](../../common-failures.md)). Firefox was verified
+in Testkube. The PO accepted this on 2026-12-01, answering "Yes, accept it"
+to "Accept that Firefox is covered only in Testkube for task 01's host-run
+criterion?".
