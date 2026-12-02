@@ -46,13 +46,46 @@ spec:
             - secretRef:
                 name: {{ .Values.appSecret.secretName }}
             {{- end }}
-          {{- if .Values.redis.enabled }}
+          {{- if or .Values.redis.enabled .Values.postgres.enabled .Values.betterAuth.secretKey }}
           env:
+            {{- if .Values.redis.enabled }}
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.redis.secretName }}
                   key: redis-password
+            {{- end }}
+            {{- if .Values.postgres.enabled }}
+            # The same variables, from the same operator-generated secret, as the microservices
+            - name: POSTGRESQL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.secretName }}
+                  key: host
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.secretName }}
+                  key: dbname
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.secretName }}
+                  key: user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.secretName }}
+                  key: password
+            {{- end }}
+            {{- if .Values.betterAuth.secretKey }}
+            # Better Auth's secret, from the key of the app secret that holds it
+            - name: BETTER_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.appSecret.secretName }}
+                  key: {{ .Values.betterAuth.secretKey }}
+            {{- end }}
           {{- end }}
           readinessProbe:
             httpGet:

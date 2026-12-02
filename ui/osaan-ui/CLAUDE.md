@@ -9,14 +9,24 @@ cd ui/osaan-ui
 npm run dev          # http://localhost:3000
 npm run type-check
 npm run lint          # ESLint CLI, flat config in eslint.config.mjs
-npm test             # Vitest (needs Docker: Valkey via Testcontainers)
+npm test             # Vitest (needs Docker: Valkey and PostgreSQL via Testcontainers)
 npm run build
 ```
 
 ## Structure
 
 - Routes under `src/app/` (`page.tsx`, `layout.tsx`, nested); API route handlers under `src/app/api/` proxy to the microservices
-- Auth: NextAuth 4 with Keycloak — `src/lib/auth.ts`, `src/proxy.ts` (the route guard, Next 16's renamed `middleware`), `src/types/next-auth.d.ts`
+- Auth: Better Auth with Keycloak (Generic OAuth), in `src/lib/auth/`:
+  `options.ts` (the settings), `index.ts` (`getAuth()`: the instance, made on
+  first use, never on import), `schema.ts` (creates and migrates the `auth`
+  PostgreSQL schema), `secondary-storage.ts` (sessions in Valkey through
+  `redis.ts`), `tokens.ts` (`getAccessToken(headers)`: the Keycloak token for
+  a service call, renewed when it has run out), `errors.ts` and
+  `api-errors.ts` (401 and retryable 503 for the route handlers),
+  `client.ts` (browser side). `src/app/api/auth/[...all]/route.ts` serves it,
+  `src/proxy.ts` is the route guard (Next 16's renamed `middleware`),
+  `src/instrumentation.ts` provisions the schema at startup. Keycloak tokens
+  never leave the server
 - Shared components in `src/components/`; hooks in `src/hooks/`
 - TanStack Query wired in `src/providers/query-provider.tsx`
 - Tailwind CSS for styling; i18next for text
@@ -39,18 +49,27 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
 - **Zod schemas** — plain unit tests per schema, in `src/lib/validation/__tests__/`
 - Mock HTTP with MSW handlers in `src/test/mocks/handlers.ts`; add a handler for each new endpoint
 - **Valkey** — `src/lib/__tests__/redis-*.test.ts` run `src/lib/redis.ts` and the
-  NextAuth `jwt` callbacks in `auth.ts` against the Compose image
+  session store in `secondary-storage.ts` against the Compose image
   (`startValkey()` in `src/test/valkey.ts`; it closes MSW, which would answer
   Testcontainers' Docker calls with an error). `getRedisClient()` returns null
   after at most a couple of seconds when Valkey is away; callers fall back and
   never wait on it
-- **Skip:** Server Components, NextAuth internals
+- **Sign-in, sessions and tokens** — `src/lib/__tests__/auth-*.test.ts` and
+  `src/__tests__/proxy-session.test.ts` run Better Auth for real against
+  PostgreSQL and Valkey containers (`startAuthStack()` in
+  `src/test/auth-harness.ts`) and a fake Keycloak (`src/test/fake-keycloak.ts`:
+  discovery, signed ID tokens, token, user info, end-session; `refreshMode`
+  makes the refresh grant fail as Keycloak would). `signIn()` in the harness
+  plays the browser's part. `auth-schema.test.ts` provisions a fresh database
+  and one that already holds other schemas' data
+- **Skip:** Server Components, Better Auth internals
 
 **The route guard** (`src/proxy.ts`) reads `KEYCLOAK_ENABLED` when its module
 loads. `src/__tests__/proxy.test.ts` uses `@vitest-environment node`, sets the
 environment with `vi.stubEnv`, and imports a fresh copy per test
-(`vi.resetModules()`); signed-in requests carry a cookie made with
-`encode()` from `next-auth/jwt`.
+(`vi.resetModules()`); it covers signed-out requests and sign-in off. Requests
+with a real session are in `proxy-session.test.ts`, which signs in through the
+harness.
 
 **API route handlers** (`src/app/api/**/route.ts`) own request validation, so
 their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:

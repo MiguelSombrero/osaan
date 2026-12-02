@@ -4,22 +4,15 @@
 import { createServer, Server, Socket } from 'node:net';
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { decode } from 'next-auth/jwt';
 import { GenericContainer, Wait } from 'testcontainers';
 import { loadWithRedis, startValkey, VALKEY_IMAGE } from '@/test/valkey';
 
-const SECRET = 'a-test-secret-of-sufficient-length';
-const tokens = { sub: 'liisa', accessToken: 'access-token', refreshToken: 'refresh-token', roles: ['USER'] };
 // A request that waits longer than this on Valkey is hung, not slow
 const BOUND_MS = 5000;
 
-let sessionCookie: string;
 let valkey: Awaited<ReturnType<typeof startValkey>>;
 let redis: Awaited<ReturnType<typeof loadWithRedis>>['redis'];
-let auth: Awaited<ReturnType<typeof loadWithRedis>>['auth'];
-
-const encode = () => auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
-const decodeSession = (token: string) => auth.authOptions.jwt!.decode!({ token, secret: SECRET });
+let storage: Awaited<ReturnType<typeof loadWithRedis>>['storage'];
 
 /** Settles with how the call ended, or 'hung' when it outlasts the bound */
 async function settle<T>(call: T | PromiseLike<T>): Promise<{ value?: T; hung: boolean; ms: number }> {
@@ -49,7 +42,7 @@ afterAll(() => {
 describe(`Valkey stopped and started again (${VALKEY_IMAGE})`, () => {
   beforeAll(async () => {
     valkey = await startValkey();
-    ({ redis, auth } = await loadWithRedis({
+    ({ redis, storage } = await loadWithRedis({
       REDIS_ENABLED: 'true',
       REDIS_HOST: valkey.host,
       REDIS_PORT: String(valkey.port),
@@ -62,41 +55,29 @@ describe(`Valkey stopped and started again (${VALKEY_IMAGE})`, () => {
   }, 60_000);
 
   it('stores the session while Valkey is up', async () => {
-    sessionCookie = await encode();
-    expect(await decode({ token: sessionCookie, secret: SECRET })).toHaveProperty('sessionKey');
+    await storage.set('token', 'session', 3600);
+    expect(await storage.get('token')).toBe('session');
   });
 
-  it('answers within a bound while Valkey is stopped, keeping the tokens in the cookie', async () => {
+  it('answers within a bound while Valkey is stopped: no session, no wait', async () => {
     await valkey.container.stop({ timeout: 1, remove: false });
 
-    const encoded = await settle(encode());
-    expect(encoded.hung).toBe(false);
-    expect(encoded.ms).toBeLessThan(3000);
-    expect(await decode({ token: encoded.value!, secret: SECRET })).toMatchObject({
-      accessToken: 'access-token',
-    });
+    const read = await settle(storage.get('token'));
+    expect(read.hung).toBe(false);
+    expect(read.ms).toBeLessThan(3000);
+    expect(read.value ?? null).toBeNull();
 
-    const stale = await settle(decodeSession(sessionCookie));
-    expect(stale.hung).toBe(false);
-    expect(stale.ms).toBeLessThan(3000);
+    // A session that could not be stored must not be handed out
+    const write = await settle(storage.set('token-2', 'session', 3600));
+    expect(write.hung).toBe(false);
+    expect(write.ms).toBeLessThan(3000);
+    await expect(storage.set('token-2', 'session', 3600)).rejects.toThrow();
 
-    // NextAuth encodes what it decoded on every session request. The cookie
-    // must still name the session, or the tokens in Valkey are lost for good.
-    const refreshed = await auth.authOptions.jwt!.encode!({
-      token: stale.value!,
-      secret: SECRET,
-    });
-    expect(await decode({ token: refreshed, secret: SECRET })).toMatchObject({
-      sessionKey: 'auth:session:liisa',
-    });
-
-    const signedOut = await settle(
-      auth.authOptions.events!.signOut!({ token: tokens, session: {} as never })
-    );
-    expect(signedOut.hung).toBe(false);
+    const removed = await settle(storage.delete('token'));
+    expect(removed.hung).toBe(false);
   }, 30_000);
 
-  it('stores sessions in Valkey again once it is back', async () => {
+  it('serves the sessions again once Valkey is back', async () => {
     await valkey.container.restart({ timeout: 1 });
     const inspector = createClient({ socket: { host: valkey.host, port: valkey.port } });
     await inspector.connect();
@@ -104,8 +85,8 @@ describe(`Valkey stopped and started again (${VALKEY_IMAGE})`, () => {
     try {
       await vi.waitFor(
         async () => {
-          await settle(encode());
-          expect(await inspector.exists('auth:session:liisa')).toBe(1);
+          await settle(storage.set('token-3', 'session', 3600));
+          expect(await inspector.get('auth:token-3')).toBe('session');
         },
         { timeout: 20_000, interval: 500 }
       );
@@ -124,7 +105,7 @@ describe('Valkey not running when the client is first asked for', () => {
     const reserved = await startValkey();
     port = reserved.port;
     await reserved.container.stop({ timeout: 1 });
-    ({ redis, auth } = await loadWithRedis({
+    ({ redis, storage } = await loadWithRedis({
       REDIS_ENABLED: 'true',
       REDIS_HOST: reserved.host,
       REDIS_PORT: String(port),
@@ -171,7 +152,7 @@ describe('Valkey that accepts the connection and never answers', () => {
   beforeAll(async () => {
     silent = createServer((socket) => sockets.push(socket)).listen(0, '127.0.0.1');
     await new Promise((resolve) => silent.once('listening', resolve));
-    ({ redis, auth } = await loadWithRedis({
+    ({ redis, storage } = await loadWithRedis({
       REDIS_ENABLED: 'true',
       REDIS_HOST: '127.0.0.1',
       REDIS_PORT: String((silent.address() as { port: number }).port),
@@ -184,15 +165,13 @@ describe('Valkey that accepts the connection and never answers', () => {
     silent.close();
   });
 
-  it('gives no client within a bound and the session falls back to the cookie', async () => {
+  it('gives no client within a bound and reads no session', async () => {
     const client = await settle(redis.getRedisClient());
     expect(client.hung).toBe(false);
     expect(client.value ?? null).toBeNull();
 
-    const encoded = await settle(encode());
-    expect(encoded.hung).toBe(false);
-    expect(await decode({ token: encoded.value!, secret: SECRET })).toMatchObject({
-      accessToken: 'access-token',
-    });
+    const read = await settle(storage.get('token'));
+    expect(read.hung).toBe(false);
+    expect(read.value ?? null).toBeNull();
   }, 30_000);
 });

@@ -1,9 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { encode } from 'next-auth/jwt';
-
-const SECRET = 'test-secret-for-proxy-tests';
 
 type Handler = (request: NextRequest) => Promise<Response>;
 
@@ -14,16 +11,8 @@ type Handler = (request: NextRequest) => Promise<Response>;
 async function loadProxy(keycloakEnabled: boolean): Promise<Handler> {
   vi.resetModules();
   vi.stubEnv('KEYCLOAK_ENABLED', String(keycloakEnabled));
-  vi.stubEnv('NEXTAUTH_SECRET', SECRET);
   const routeGuard = await import('../proxy');
   return routeGuard.proxy as Handler;
-}
-
-async function signedInRequest(path: string): Promise<NextRequest> {
-  const token = await encode({ token: { sub: 'u1' }, secret: SECRET });
-  return new NextRequest(`http://localhost:3000${path}`, {
-    headers: { cookie: `next-auth.session-token=${token}` },
-  });
 }
 
 function signedOutRequest(path: string): NextRequest {
@@ -51,8 +40,15 @@ describe('route guard with Keycloak enabled', () => {
     expect(response.status).toBe(307);
     const location = new URL(response.headers.get('location')!);
     expect(location.origin).toBe('http://localhost:3000');
-    expect(location.pathname).toBe('/api/auth/signin');
+    expect(location.pathname).toBe('/auth/signin');
     expect(location.searchParams.get('callbackUrl')).toBe('/competences');
+  });
+
+  it('keeps the query of the page asked for in the callback URL', async () => {
+    const response = await guard(signedOutRequest('/manager?skill=Java'));
+
+    const location = new URL(response.headers.get('location')!);
+    expect(location.searchParams.get('callbackUrl')).toBe('/manager?skill=Java');
   });
 
   it('keeps the callback URL for a nested protected page', async () => {
@@ -73,35 +69,14 @@ describe('route guard with Keycloak enabled', () => {
     });
   });
 
-  it('lets a signed-in page request through', async () => {
-    const response = await guard(await signedInRequest('/competences'));
-
-    expect(passesThrough(response)).toBe(true);
-  });
-
-  it('lets a signed-in API request through', async () => {
-    const response = await guard(await signedInRequest('/api/subscriptions'));
-
-    expect(passesThrough(response)).toBe(true);
-  });
-
-  it('rejects a session cookie signed with another secret', async () => {
-    const token = await encode({ token: { sub: 'u1' }, secret: 'another-secret' });
-    const request = new NextRequest('http://localhost:3000/api/subscriptions', {
-      headers: { cookie: `next-auth.session-token=${token}` },
-    });
-
-    const response = await guard(request);
-
-    expect(response.status).toBe(401);
-  });
-
   it.each([
     '/',
     '/api/health',
     '/api/auth/signin',
     '/api/auth/session',
     '/api/auth/callback/keycloak',
+    '/api/auth/sign-in/social',
+    '/api/auth/get-session',
     '/auth/signin',
     '/auth/error',
   ])('lets a signed-out request to the public route %s through', async (path) => {

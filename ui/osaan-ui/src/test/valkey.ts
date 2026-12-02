@@ -41,6 +41,6 @@ export async function loadWithRedis(env: Record<string, string>) {
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   return {
     redis: await import('@/lib/redis'),
-    auth: await import('@/lib/auth'),
+    storage: (await import('@/lib/auth/secondary-storage')).valkeySecondaryStorage,
   };
 }

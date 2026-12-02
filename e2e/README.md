@@ -11,7 +11,7 @@ them after a killed run.
 | TestWorkflow | Coverage | Deployment update triggers |
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
-| `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
+| `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
 | `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page | the two admin UI deployments in `osaan-dev` |
 
 Both UI suites write to the shared dev database, and each run removes what an

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { createCompetencesBodySchema } from '@/lib/validation/schemas/competence.schema';
 
@@ -16,6 +17,8 @@ export async function GET(
 
     return NextResponse.json(data);
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error fetching competence profile:', error);
     const message =
       error instanceof Error ? error.message : 'Internal server error';
@@ -52,6 +55,8 @@ export async function POST(
 
     return NextResponse.json(data, { status: 201 });
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error creating competences:', error);
     const message =
       error instanceof Error ? error.message : 'Internal server error';

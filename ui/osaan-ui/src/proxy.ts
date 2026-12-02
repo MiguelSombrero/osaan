@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getToken } from 'next-auth/jwt';
-import { isKeycloakEnabled, config as appConfig } from './lib/config';
+import { getSessionCookie } from 'better-auth/cookies';
+import { isKeycloakEnabled } from './lib/config';
 
 const publicRoutes = [
   '/',
@@ -21,8 +21,28 @@ function isPublicRoute(pathname: string): boolean {
   });
 }
 
+// NextAuth's cookies. A browser that signed in before the move to Better Auth
+// still holds them; they name nothing now, and the redirect to sign-in removes them.
+const LEGACY_COOKIE = /^(__Secure-|__Host-)?next-auth\./;
+
+function withoutLegacyCookies(request: NextRequest, response: NextResponse): NextResponse {
+  for (const { name } of request.cookies.getAll()) {
+    if (LEGACY_COOKIE.test(name)) response.cookies.delete(name);
+  }
+  return response;
+}
+
+async function hasSession(request: NextRequest): Promise<boolean> {
+  // No session cookie, whatever else the request carries, is signed out: this
+  // is also the answer for the NextAuth cookie a browser may still hold
+  if (!getSessionCookie(request)) return false;
+  const { getAuth } = await import('./lib/auth');
+  const auth = await getAuth();
+  return (await auth.api.getSession({ headers: request.headers })) !== null;
+}
+
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (!isKeycloakEnabled) {
     return NextResponse.next();
@@ -32,12 +52,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = await getToken({
-    req: request,
-    secret: appConfig.nextAuth.secret,
-  });
+  let signedIn: boolean;
+  try {
+    signedIn = await hasSession(request);
+  } catch (error) {
+    // The session could not be checked (PostgreSQL or Valkey is not answering):
+    // say so, rather than send a signed-in user to sign in again
+    console.error('[Auth] Failed to check the session:', error);
+    return NextResponse.json(
+      { error: 'ServiceUnavailable', message: 'Authentication is temporarily unavailable, try again' },
+      { status: 503, headers: { 'Retry-After': '5' } }
+    );
+  }
 
-  if (!token) {
+  if (!signedIn) {
     if (pathname.startsWith('/api/')) {
       // For API routes, return 401
       return NextResponse.json(
@@ -47,9 +75,9 @@ export async function proxy(request: NextRequest) {
     }
 
     // For page routes, redirect to signin
-    const signInUrl = new URL('/api/auth/signin', request.url);
-    signInUrl.searchParams.set('callbackUrl', pathname);
-    return NextResponse.redirect(signInUrl);
+    const signInUrl = new URL('/auth/signin', request.url);
+    signInUrl.searchParams.set('callbackUrl', pathname + search);
+    return withoutLegacyCookies(request, NextResponse.redirect(signInUrl));
   }
 
   return NextResponse.next();

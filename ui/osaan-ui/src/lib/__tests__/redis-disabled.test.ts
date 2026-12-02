@@ -1,12 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decode } from 'next-auth/jwt';
 import { loadWithRedis } from '@/test/valkey';
 
-const SECRET = 'a-test-secret-of-sufficient-length';
-const tokens = { sub: 'liisa', accessToken: 'access', refreshToken: 'refresh', roles: ['USER'] };
-
-// The local run, with REDIS_ENABLED off: nothing connects and sign-in still works
+// The local run, with REDIS_ENABLED off: nothing connects, and the sessions
+// are kept in PostgreSQL by Better Auth instead
 describe('with Redis disabled', () => {
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -23,23 +20,16 @@ describe('with Redis disabled', () => {
     expect(await redis.getRedisClient()).toBeNull();
   });
 
-  it('keeps the tokens in the session cookie and reads them back', async () => {
-    const { auth } = await loadWithRedis({ REDIS_ENABLED: 'false', REDIS_PORT: '1' });
+  it('reads no session and removes none without a client', async () => {
+    const { storage } = await loadWithRedis({ REDIS_ENABLED: 'false', REDIS_PORT: '1' });
 
-    const cookie = await auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
-    const inCookie = await decode({ token: cookie, secret: SECRET });
-    expect(inCookie).toMatchObject({ accessToken: 'access', refreshToken: 'refresh' });
-    expect(inCookie).not.toHaveProperty('sessionKey');
-
-    const decoded = await auth.authOptions.jwt!.decode!({ token: cookie, secret: SECRET });
-    expect(decoded).toMatchObject({ sub: 'liisa', accessToken: 'access', roles: ['USER'] });
+    expect(await storage.get('session-token')).toBeNull();
+    await expect(storage.delete('session-token')).resolves.toBeUndefined();
   });
 
-  it('signs out without a Redis client', async () => {
-    const { auth } = await loadWithRedis({ REDIS_ENABLED: 'false', REDIS_PORT: '1' });
+  it('refuses to store a session it cannot keep', async () => {
+    const { storage } = await loadWithRedis({ REDIS_ENABLED: 'false', REDIS_PORT: '1' });
 
-    await expect(
-      auth.authOptions.events!.signOut!({ token: tokens, session: {} as never })
-    ).resolves.toBeUndefined();
+    await expect(storage.set('session-token', '{}', 60)).rejects.toThrow('Valkey is not available');
   });
 });
