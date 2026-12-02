@@ -1,6 +1,6 @@
 # Task 04: Tailwind CSS 4 in the User UI
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-2
 
