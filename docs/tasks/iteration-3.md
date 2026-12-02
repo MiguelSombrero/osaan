@@ -37,7 +37,7 @@ its main user flows covered end to end.
 | [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | refined |
 | [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
 | [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | refined |
-| [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | in-progress |
+| [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | done |
 
 Task 01 establishes the cluster baseline. Tasks 02 and 05 precede task 03,
 task 02 precedes task 04, and task 08 precedes task 06. Deployable changes

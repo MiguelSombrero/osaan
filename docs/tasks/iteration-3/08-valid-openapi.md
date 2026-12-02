@@ -1,6 +1,6 @@
 # Task 08: Valid OpenAPI exports from every service
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-4
 
@@ -54,5 +54,5 @@ ambiguous content types. User UI generation depends on accurate inputs.
       and 403 bodies and media types and applicable bearer challenges
 - [x] `make verify COMPONENTS=admin-frontend` generates with validation
       enabled and checks for drift and error handling
-- [ ] Cluster verification for the four services and the admin frontend
+- [x] Cluster verification for the four services and the admin frontend
       passes the smoke, User UI and admin UI workflows on the task branch
