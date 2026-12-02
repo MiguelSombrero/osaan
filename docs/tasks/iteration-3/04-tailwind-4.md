@@ -37,9 +37,9 @@ minimum supported browser versions.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=osaan-ui` builds the standalone app with the
+- [x] `make verify COMPONENTS=osaan-ui` builds the standalone app with the
       Tailwind 4 PostCSS plugin and no Tailwind 3 dependency
-- [ ] A Playwright regression run before and after the upgrade checks
+- [x] A Playwright regression run before and after the upgrade checks
       a computed custom theme style and visible keyboard focus
 - [ ] `make cluster-verify COMPONENTS=osaan-ui` passes in all three
       browser projects. Compare the affected screens at desktop and narrow
