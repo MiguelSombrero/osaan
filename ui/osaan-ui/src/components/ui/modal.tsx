@@ -42,7 +42,7 @@ function Modal({ open, onClose, title, description, children, footer, className 
       ref={dialogRef}
       className={cn(
         'rounded-lg border border-stone-200 bg-white shadow-[0_4px_24px_rgba(26,23,20,0.12)]',
-        'p-0 w-full max-w-md backdrop:bg-stone-950/30 backdrop:backdrop-blur-sm',
+        'p-0 w-full max-w-md backdrop:bg-stone-950/30 backdrop:backdrop-blur-xs',
         'open:animate-in',
         className
       )}

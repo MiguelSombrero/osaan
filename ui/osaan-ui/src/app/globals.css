@@ -1,6 +1,48 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Scan src/ only; Tailwind 4 would otherwise scan the whole project. */
+@import "tailwindcss" source("../");
+
+@theme {
+  --color-stone-50: #faf9f7;
+  --color-stone-100: #f5f3f0;
+  --color-stone-200: #ebe8e4;
+  --color-stone-300: #ccc7c0;
+  --color-stone-400: #a89f97;
+  --color-stone-600: #6b6560;
+  --color-stone-800: #2e2926;
+  --color-stone-950: #1a1714;
+
+  --color-saffron-50: #fef9f1;
+  --color-saffron-100: #fdf3e3;
+  --color-saffron-200: #fae7c8;
+  --color-saffron-500: #d98e2a;
+  --color-saffron-600: #c47a1e;
+  --color-saffron-700: #a36318;
+
+  --color-success: #2d6a4f;
+  --color-success-light: #d1fae5;
+  --color-error: #9b2335;
+  --color-error-light: #fee2e2;
+}
+
+/* Tailwind 3's line heights were fixed lengths; 4's are ratios, which a child
+   with another font size inherits as a different length. Keep the lengths. */
+@theme {
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
+
+/* The font variables are set by next/font on <html> (layout.tsx). */
+@theme inline {
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), monospace;
+}
 
 :root {
   /* Page */
@@ -28,10 +70,6 @@
   --rating-3: #d98e2a;
   --rating-4: #b36b10;
   --rating-5: #2d6a4f;
-
-  /* Semantic */
-  --color-success: #2d6a4f;
-  --color-error: #9b2335;
 
   /* Spacing */
   --page-x: clamp(1rem, 4vw, 3rem);
@@ -61,6 +99,22 @@
   h2 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
   h3 { font-size: 1.125rem; font-weight: 500; line-height: 1.4; }
 
+  /* Tailwind 3 behaviour that 4's preflight dropped. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  dialog {
+    margin: auto;
+  }
+
+  /* Set unconditionally: transition-colors in Tailwind 4 includes
+     outline-color, which would fade the ring in from currentColor. */
+  * {
+    outline-color: var(--accent);
+  }
+
   /* Focus ring */
   *:focus-visible {
     outline: 2px solid var(--accent);
@@ -69,46 +123,36 @@
   }
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+/* Smooth max-height transition for skill card rating reveal */
+@utility expandable {
+  overflow: hidden;
+  transition: max-height 0.2s ease, opacity 0.2s ease;
+}
 
-  .font-display {
-    font-family: var(--font-fraunces, Georgia, serif);
-  }
+@utility expandable-closed {
+  max-height: 0;
+  opacity: 0;
+}
 
-  /* Smooth max-height transition for skill card rating reveal */
-  .expandable {
-    overflow: hidden;
-    transition: max-height 0.2s ease, opacity 0.2s ease;
-  }
+@utility expandable-open {
+  max-height: 120px;
+  opacity: 1;
+}
 
-  .expandable-closed {
-    max-height: 0;
-    opacity: 0;
-  }
+@utility team-panel {
+  animation: teamPanelIn 0.3s ease both;
+}
 
-  .expandable-open {
-    max-height: 120px;
-    opacity: 1;
-  }
+@utility team-skill-card {
+  animation: teamCardIn 0.22s ease both;
+}
 
-  .team-panel {
-    animation: teamPanelIn 0.3s ease both;
-  }
+@utility pulse-dot {
+  animation: pulseDot 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
 
-  .team-skill-card {
-    animation: teamCardIn 0.22s ease both;
-  }
-
-  .pulse-dot {
-    animation: pulseDot 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  .watch-slip {
-    animation: watchSlipIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
+@utility watch-slip {
+  animation: watchSlipIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @keyframes teamPanelIn {

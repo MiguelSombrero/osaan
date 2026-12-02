@@ -19,7 +19,13 @@ npm run build
 - Auth: NextAuth 4 with Keycloak — `src/lib/auth.ts`, `src/proxy.ts` (the route guard, Next 16's renamed `middleware`), `src/types/next-auth.d.ts`
 - Shared components in `src/components/`; hooks in `src/hooks/`
 - TanStack Query wired in `src/providers/query-provider.tsx`
-- Tailwind CSS for styling; i18next for text
+- Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
+  the theme (`@theme` colours, font families, line heights) and the custom
+  utilities (`@utility`) live in `src/app/globals.css`, which scans only `src/`
+  (`source("../")`). The PostCSS plugin is `@tailwindcss/postcss`. The base
+  layer there restores v3 defaults 4 dropped (pointer cursor on buttons, auto
+  margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
+  with `tailwind-merge` 3
 - Server Components by default; mark client components with `'use client'`
 - Validation: Zod schemas in `src/lib/validation/schemas/` (one file per
   domain type), used by both API route handlers and forms (`react-hook-form`
@@ -44,6 +50,9 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
   Testcontainers' Docker calls with an error). `getRedisClient()` returns null
   after at most a couple of seconds when Valkey is away; callers fall back and
   never wait on it
+- **Styling** — `e2e/tests/osaan-ui-styles.spec.ts` checks computed theme
+  colours, fonts, the `sm` breakpoint and the keyboard focus outline in a real
+  browser; Vitest cannot, as jsdom does not load the CSS
 - **Skip:** Server Components, NextAuth internals
 
 **The route guard** (`src/proxy.ts`) reads `KEYCLOAK_ENABLED` when its module

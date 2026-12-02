@@ -98,7 +98,7 @@ export function SkillCombobox({
             'w-full bg-transparent pl-7 pr-2 py-2',
             'font-display text-2xl sm:text-3xl text-stone-950 placeholder:text-stone-300',
             'border-0 border-b border-stone-300 focus:border-saffron-600',
-            'outline-none transition-colors duration-150',
+            'outline-hidden transition-colors duration-150',
             'tracking-tight'
           )}
         />

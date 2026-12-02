@@ -38,10 +38,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               'transition-colors duration-150',
               error
                 ? 'border-error focus:border-error focus:ring-1 focus:ring-error'
-                : 'border-stone-300 focus:border-saffron-600 focus:ring-1 focus:ring-saffron-600',
+                : 'border-stone-300 focus:border-saffron-600 focus:ring-1 focus:ring-saffron-600/50',
               leftIcon && 'pl-9',
               rightIcon && 'pr-9',
-              'outline-none',
+              'outline-hidden',
               className
             )}
             {...props}

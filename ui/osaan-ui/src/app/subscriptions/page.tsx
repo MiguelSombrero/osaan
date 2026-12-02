@@ -63,7 +63,7 @@ export default function SubscriptionsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-12 gap-y-6 items-end">
           <div>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-stone-950 leading-[1.02] tracking-tight text-balance">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-stone-950 leading-[1.02] sm:leading-none tracking-tight text-balance">
               {t('subscriptionsTitle', { defaultValue: 'Watch the wires.' })}
               <span className="block font-display italic text-stone-500 font-normal mt-1.5 sm:mt-2">
                 {t('subscriptionsTitleItalic', {
