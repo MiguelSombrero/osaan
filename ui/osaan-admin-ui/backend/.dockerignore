@@ -1,0 +1,3 @@
+# Host dependencies must not overwrite the ones the image installs for its
+# own platform.
+node_modules

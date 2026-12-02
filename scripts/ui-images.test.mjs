@@ -1,6 +1,7 @@
-// The admin UI images start from pinned base images and run as a numeric
-// non-root user, and the osaan-ui chart runs their pods as that user with
-// no privilege escalation and every capability dropped.
+// The UI images run as a numeric non-root user, and the osaan-ui chart runs
+// their pods as that user with no privilege escalation and every capability
+// dropped. The admin UI images also start from pinned base images, and every
+// UI image's build context keeps host node_modules out of the image.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -12,6 +13,8 @@ const ADMIN_APPS = [
   { app: 'osaan-admin-backend', dockerfile: 'ui/osaan-admin-ui/backend/Dockerfile' },
   { app: 'osaan-admin-ui', dockerfile: 'ui/osaan-admin-ui/frontend/Dockerfile' },
 ];
+const USER_APP = { app: 'osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile' };
+const UI_APPS = [USER_APP, ...ADMIN_APPS];
 
 // The stages of a Dockerfile: each FROM with the instructions that follow it.
 function stages(dockerfile) {
@@ -63,11 +66,41 @@ test('only a numeric non-root USER in the final stage counts', () => {
   }
 });
 
+// Whether a .dockerignore keeps the context's top-level node_modules out of
+// the build: the last pattern that matches it decides, as Docker does.
+function ignoresNodeModules(dockerignore) {
+  let ignored = false;
+  for (const line of dockerignore.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))) {
+    const negated = line.startsWith('!');
+    const pattern = (negated ? line.slice(1) : line).replace(/^\/+|\/+$/g, '');
+    if (['node_modules', '**/node_modules', '*', '**'].includes(pattern)) ignored = !negated;
+  }
+  return ignored;
+}
+
+test('a .dockerignore excludes node_modules only when its last matching rule says so', () => {
+  for (const file of ['node_modules', '/node_modules/', '**/node_modules', '.git\nnode_modules\n.next', '*\n!src', '# c\nnode_modules\n!src']) {
+    assert.ok(ignoresNodeModules(file), file);
+  }
+  for (const file of ['', '# node_modules', '.next', 'node_modules\n!node_modules', 'src/node_modules', 'node_modules_old']) {
+    assert.ok(!ignoresNodeModules(file), file);
+  }
+});
+
+for (const { app, dockerfile } of UI_APPS) {
+  test(`${app}: the build context excludes host node_modules`, () => {
+    const dir = dockerfile.replace(/Dockerfile$/, '');
+    assert.ok(ignoresNodeModules(read(`${dir}.dockerignore`)), `${dir}.dockerignore must exclude node_modules`);
+  });
+}
+
 for (const { app, dockerfile } of ADMIN_APPS) {
   test(`${app}: the image starts from pinned base images`, () => {
     assert.deepEqual(unpinnedBases(read(dockerfile)), []);
   });
+}
 
+for (const { app, dockerfile } of UI_APPS) {
   test(`${app}: the pod runs as the image's non-root user with all capabilities dropped`, () => {
     const user = imageUser(read(dockerfile));
     assert.ok(user, `${dockerfile} must end with a numeric non-root USER`);
