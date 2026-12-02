@@ -21,7 +21,7 @@ function isPublicRoute(pathname: string): boolean {
   });
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (!isKeycloakEnabled) {
@@ -56,7 +56,7 @@ export async function middleware(request: NextRequest) {
 }
 
 /**
- * Configure which routes should run the middleware
+ * Configure which routes should run the proxy
  */
 export const config = {
   matcher: [

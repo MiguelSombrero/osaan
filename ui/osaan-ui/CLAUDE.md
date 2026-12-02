@@ -1,6 +1,6 @@
 # User UI (osaan-ui) — agent conventions
 
-Loaded when you work under `ui/osaan-ui/`. Next.js 15 App Router, React 19.
+Loaded when you work under `ui/osaan-ui/`. Next.js 16 App Router, React 19.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Loaded when you work under `ui/osaan-ui/`. Next.js 15 App Router, React 19.
 cd ui/osaan-ui
 npm run dev          # http://localhost:3000
 npm run type-check
-npm run lint
+npm run lint          # ESLint CLI, flat config in eslint.config.mjs
 npm test             # Vitest (needs Docker: Valkey via Testcontainers)
 npm run build
 ```
@@ -16,7 +16,7 @@ npm run build
 ## Structure
 
 - Routes under `src/app/` (`page.tsx`, `layout.tsx`, nested); API route handlers under `src/app/api/` proxy to the microservices
-- Auth: NextAuth 4 with Keycloak — `src/lib/auth.ts`, `src/middleware.ts`, `src/types/next-auth.d.ts`
+- Auth: NextAuth 4 with Keycloak — `src/lib/auth.ts`, `src/proxy.ts` (the route guard, Next 16's renamed `middleware`), `src/types/next-auth.d.ts`
 - Shared components in `src/components/`; hooks in `src/hooks/`
 - TanStack Query wired in `src/providers/query-provider.tsx`
 - Tailwind CSS for styling; i18next for text
@@ -45,6 +45,12 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
   after at most a couple of seconds when Valkey is away; callers fall back and
   never wait on it
 - **Skip:** Server Components, NextAuth internals
+
+**The route guard** (`src/proxy.ts`) reads `KEYCLOAK_ENABLED` when its module
+loads. `src/__tests__/proxy.test.ts` uses `@vitest-environment node`, sets the
+environment with `vi.stubEnv`, and imports a fresh copy per test
+(`vi.resetModules()`); signed-in requests carry a cookie made with
+`encode()` from `next-auth/jwt`.
 
 **API route handlers** (`src/app/api/**/route.ts`) own request validation, so
 their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:

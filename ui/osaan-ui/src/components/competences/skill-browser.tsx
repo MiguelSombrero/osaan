@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSkills } from '@/hooks/use-skills';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
@@ -18,9 +18,13 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
 
-  useEffect(() => {
+  // A new search starts on the first page. Adjusting state while rendering,
+  // rather than in an effect, avoids one request for the old page.
+  const [previousQuery, setPreviousQuery] = useState(searchQuery);
+  if (previousQuery !== searchQuery) {
+    setPreviousQuery(searchQuery);
     setPage(0);
-  }, [searchQuery]);
+  }
 
   const { data, isLoading, error, refetch } = useSkills({
     query: searchQuery || undefined,

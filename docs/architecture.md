@@ -71,7 +71,7 @@ For ADMIN role: manage skills and employees.
 
 For USER and MANAGER roles: browse skills and manage competence profiles.
 
-- Next.js 15 App Router with React 19
+- Next.js 16 App Router with React 19
 - Server Components by default; Client Components marked with `'use client'`
 - Next.js API routes proxy requests to backend microservices (avoids CORS, centralises auth)
 - NextAuth 4 + Keycloak for OAuth2 authentication
