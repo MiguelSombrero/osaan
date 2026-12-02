@@ -34,7 +34,22 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- For the shared OpenAPI customizer. Optional: every service declares
+             springdoc itself. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <optional>true</optional>
+        </dependency>
 
+        <!-- Validates the committed exports. It only works here: it needs
+             swagger-core 2, so in this module the customizer compiles against
+             swagger-models 2, while every service runs springdoc's 3. -->
+        <dependency>
+            <groupId>io.swagger.parser.v3</groupId>
+            <artifactId>swagger-parser</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

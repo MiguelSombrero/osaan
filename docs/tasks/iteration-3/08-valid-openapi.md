@@ -1,6 +1,6 @@
 # Task 08: Valid OpenAPI exports from every service
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-4
 
@@ -46,13 +46,13 @@ ambiguous content types. User UI generation depends on accurate inputs.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
+- [x] `make verify COMPONENTS=employee-service,skill-catalog-service,competence-profile-service,competence-matching-service`
       validates all five committed documents, checks export drift and tests
       representative response statuses, media types and body schemas
-- [ ] The service tests catch a mislabeled JSON success or ProblemDetail
+- [x] The service tests catch a mislabeled JSON success or ProblemDetail
       and any declared body on a 204. The security tests check both 401
       and 403 bodies and media types and applicable bearer challenges
-- [ ] `make verify COMPONENTS=admin-frontend` generates with validation
+- [x] `make verify COMPONENTS=admin-frontend` generates with validation
       enabled and checks for drift and error handling
-- [ ] Cluster verification for the four services and the admin frontend
+- [x] Cluster verification for the four services and the admin frontend
       passes the smoke, User UI and admin UI workflows on the task branch

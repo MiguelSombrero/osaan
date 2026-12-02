@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringJUnitWebConfig(CompetenceMvcTestConfiguration.class)
 class CompetenceControllerTest {
 
+    private static final String EXPORT = "openapi/competence-profile.json";
     private static final String COMPETENCES = "/v1/competences";
     private static final UUID EMPLOYEE_ID = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID SKILL_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
@@ -94,6 +96,7 @@ class CompetenceControllerTest {
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
                 .andExpect(status().isCreated())
+                .andExpect(matchesExport(EXPORT, COMPETENCES))
                 .andExpect(jsonPath("$[0].id").value(COMPETENCE_ID.toString()))
                 .andExpect(jsonPath("$[0].employeeId").value(EMPLOYEE_ID.toString()))
                 .andExpect(jsonPath("$[0].skillId").value(SKILL_ID.toString()))
@@ -123,7 +126,8 @@ class CompetenceControllerTest {
     })
     void createCompetences_invalidBody_returns400BeforeCallingService(String body) throws Exception {
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES));
 
         verifyNoInteractions(service);
     }
@@ -134,7 +138,8 @@ class CompetenceControllerTest {
                 HttpStatus.NOT_FOUND, "Not Found", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, COMPETENCES));
     }
 
     @Test
@@ -145,6 +150,7 @@ class CompetenceControllerTest {
 
         mockMvc.perform(get(COMPETENCES))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES))
                 .andExpect(jsonPath("$.employee.id").value(EMPLOYEE_ID.toString()))
                 .andExpect(jsonPath("$.competences[0].id").value(COMPETENCE_ID.toString()))
                 .andExpect(jsonPath("$.competences[0].skillName").value("Java"))
@@ -154,7 +160,8 @@ class CompetenceControllerTest {
     @Test
     void deleteCompetence_ownCompetence_returns204() throws Exception {
         mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
         verify(service).deleteCompetence(USER, COMPETENCE_ID);
     }
@@ -166,13 +173,15 @@ class CompetenceControllerTest {
                 .when(service).deleteCompetence(USER, COMPETENCE_ID);
 
         mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
-                .andExpect(status().is(statusCode));
+                .andExpect(status().is(statusCode))
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
     }
 
     @Test
     void deleteCompetence_invalidId_returns400() throws Exception {
         mockMvc.perform(delete(COMPETENCES + "/not-a-uuid"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
         verifyNoInteractions(service);
     }
@@ -185,6 +194,7 @@ class CompetenceControllerTest {
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"))
                 .andExpect(jsonPath("$.id").value(COMPETENCE_ID.toString()))
                 .andExpect(jsonPath("$.rating").value(5));
     }
@@ -194,7 +204,8 @@ class CompetenceControllerTest {
     void updateCompetenceRating_invalidBody_returns400BeforeCallingService(String body) throws Exception {
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
         verifyNoInteractions(service);
     }
@@ -207,7 +218,8 @@ class CompetenceControllerTest {
 
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
-                .andExpect(status().is(statusCode));
+                .andExpect(status().is(statusCode))
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
     }
 
     @Test
@@ -216,6 +228,7 @@ class CompetenceControllerTest {
 
         mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "3"))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"))
                 .andExpect(jsonPath("$[0].firstName").value("John"))
                 .andExpect(jsonPath("$[0].lastName").value("Doe"))
                 .andExpect(jsonPath("$[0].email").value("john@example.com"))
@@ -244,8 +257,18 @@ class CompetenceControllerTest {
     @Test
     void search_nonNumericRating_returns400() throws Exception {
         mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "high"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void getProfile_unexpectedFailure_returns500ProblemDetail() throws Exception {
+        when(service.getProfile(USER)).thenThrow(new IllegalStateException("boom"));
+
+        mockMvc.perform(get(COMPETENCES))
+                .andExpect(status().isInternalServerError())
+                .andExpect(matchesExport(EXPORT, COMPETENCES));
     }
 }

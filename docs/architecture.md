@@ -184,6 +184,13 @@ openapi-generator's `typescript-axios` clients were rejected: they needed a
 Java tool at build time, and the wrappers, hooks and mock handlers around
 them were written by hand and drifted from the spec.
 
+**The exported spec is a tested contract.** Every service answers every
+error, a rejected token included, with `application/problem+json`.
+`osaan-core` documents that once for all services, and tests compare the
+exports with fixed rules and with real responses. Annotating each error on
+each controller was rejected: that is how the exports came to describe errors
+with the success schema.
+
 **RabbitMQ for domain events.** Spring Cloud Stream publishes events such
 as skill creation so interested services can react independently of the
 request that changed the data. Synchronous REST callbacks were rejected for

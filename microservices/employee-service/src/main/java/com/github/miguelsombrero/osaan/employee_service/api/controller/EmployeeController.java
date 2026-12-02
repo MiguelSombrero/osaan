@@ -6,7 +6,7 @@ import com.github.miguelsombrero.osaan.employee_service.api.mapper.ApiDomainEmpl
 import com.github.miguelsombrero.osaan.employee_service.application.port.ManageEmployeesPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +23,7 @@ import java.util.UUID;
 @Slf4j
 @RestController
 @RequestMapping("/v1/employees")
+@SecurityRequirement(name = "bearer")
 @Tag(name = "Employee", description = "REST API for operations on employees")
 class EmployeeController {
 
@@ -37,11 +38,8 @@ class EmployeeController {
     @Operation(
             summary = "Create Employee",
             description = "Creates new employee and returns created employee with generated ID.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Created"),
-            @ApiResponse(responseCode = "400", description = "Bad Request"),
-            @ApiResponse(responseCode = "500", description = "Internal Server Error")
-    })
+    @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
     @PostMapping
     public ResponseEntity<EmployeeDto> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
         EmployeeDto savedEmployee = apiMapper.domainToApi(
@@ -60,11 +58,8 @@ class EmployeeController {
     @Operation(
             summary = "Get Employees",
             description = "Get employees by their IDs.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "OK"),
-            @ApiResponse(responseCode = "400", description = "Bad Request"),
-            @ApiResponse(responseCode = "500", description = "Internal Server Error")
-    })
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
     @GetMapping
     public List<EmployeeDto> getEmployees(@RequestParam List<UUID> employeeIds) {
         return manageEmployeesPort.getEmployees(employeeIds).stream()
@@ -75,11 +70,8 @@ class EmployeeController {
     @Operation(
             summary = "Get Employee",
             description = "Get employee by Keycloak ID")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "OK"),
-            @ApiResponse(responseCode = "404", description = "Not Found"),
-            @ApiResponse(responseCode = "500", description = "Internal Server Error")
-    })
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @GetMapping("/{keycloakId}")
     public EmployeeDto getEmployee(@PathVariable String keycloakId) {
         return apiMapper.domainToApi(manageEmployeesPort.getEmployeeByKeycloakId(keycloakId));

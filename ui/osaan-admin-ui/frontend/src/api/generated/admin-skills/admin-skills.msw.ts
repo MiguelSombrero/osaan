@@ -10,7 +10,7 @@ import { faker } from '@faker-js/faker';
 import { HttpResponse, http } from 'msw';
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'msw';
 
-import type { SkillDto } from './admin-skills.schemas';
+import type { ProblemDetail, SkillDto } from './admin-skills.schemas';
 
 export const getCreateSkillResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
@@ -29,98 +29,98 @@ export const getCreateSkillResponseMock201 = (
 });
 
 export const getCreateSkillResponseMock400 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getCreateSkillResponseMock401 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getCreateSkillResponseMock403 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  ...overrideResponse,
-});
-
-export const getCreateSkillResponseMock404 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getCreateSkillResponseMock500 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  ...overrideResponse,
-});
-
-export const getDeleteSkillResponseMock = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  ...overrideResponse,
-});
-
-export const getDeleteSkillResponseMock204 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getDeleteSkillResponseMock400 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getDeleteSkillResponseMock401 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getDeleteSkillResponseMock403 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  ...overrideResponse,
-});
-
-export const getDeleteSkillResponseMock404 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
 export const getDeleteSkillResponseMock500 = (
-  overrideResponse: Partial<Extract<SkillDto, object>> = {}
-): SkillDto => ({
-  id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
@@ -174,10 +174,10 @@ export const getCreateSkillMockHandler201 = (
 
 export const getCreateSkillMockHandler400 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SkillDto>(
@@ -189,7 +189,7 @@ export const getCreateSkillMockHandler400 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCreateSkillResponseMock400(),
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -198,10 +198,10 @@ export const getCreateSkillMockHandler400 = (
 
 export const getCreateSkillMockHandler401 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SkillDto>(
@@ -213,7 +213,7 @@ export const getCreateSkillMockHandler401 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCreateSkillResponseMock401(),
-        { status: 401 }
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -222,10 +222,10 @@ export const getCreateSkillMockHandler401 = (
 
 export const getCreateSkillMockHandler403 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SkillDto>(
@@ -237,31 +237,7 @@ export const getCreateSkillMockHandler403 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCreateSkillResponseMock403(),
-        { status: 403 }
-      );
-    },
-    options
-  );
-};
-
-export const getCreateSkillMockHandler404 = (
-  overrideResponse?:
-    | SkillDto
-    | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
-      ) => Promise<SkillDto> | SkillDto),
-  options?: RequestHandlerOptions
-) => {
-  return http.post<PathParams, SkillDto>(
-    '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getCreateSkillResponseMock404(),
-        { status: 404 }
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -270,10 +246,10 @@ export const getCreateSkillMockHandler404 = (
 
 export const getCreateSkillMockHandler500 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.post<PathParams, SkillDto>(
@@ -285,7 +261,7 @@ export const getCreateSkillMockHandler500 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getCreateSkillResponseMock500(),
-        { status: 500 }
+        { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -294,23 +270,18 @@ export const getCreateSkillMockHandler500 = (
 
 export const getDeleteSkillMockHandler = (
   overrideResponse?:
-    | SkillDto
-    | ((
-        info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+    | void
+    | ((info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]) => Promise<void> | void),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
     '*/v1/admin/skills/:skillId',
     async (info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getDeleteSkillResponseMock(),
-        { status: 204 }
-      );
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
     },
     options
   );
@@ -318,23 +289,18 @@ export const getDeleteSkillMockHandler = (
 
 export const getDeleteSkillMockHandler204 = (
   overrideResponse?:
-    | SkillDto
-    | ((
-        info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+    | void
+    | ((info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]) => Promise<void> | void),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
     '*/v1/admin/skills/:skillId',
     async (info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getDeleteSkillResponseMock204(),
-        { status: 204 }
-      );
+      if (typeof overrideResponse === 'function') {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
     },
     options
   );
@@ -342,10 +308,10 @@ export const getDeleteSkillMockHandler204 = (
 
 export const getDeleteSkillMockHandler400 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
@@ -357,7 +323,7 @@ export const getDeleteSkillMockHandler400 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getDeleteSkillResponseMock400(),
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -366,10 +332,10 @@ export const getDeleteSkillMockHandler400 = (
 
 export const getDeleteSkillMockHandler401 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
@@ -381,7 +347,7 @@ export const getDeleteSkillMockHandler401 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getDeleteSkillResponseMock401(),
-        { status: 401 }
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -390,10 +356,10 @@ export const getDeleteSkillMockHandler401 = (
 
 export const getDeleteSkillMockHandler403 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
@@ -405,31 +371,7 @@ export const getDeleteSkillMockHandler403 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getDeleteSkillResponseMock403(),
-        { status: 403 }
-      );
-    },
-    options
-  );
-};
-
-export const getDeleteSkillMockHandler404 = (
-  overrideResponse?:
-    | SkillDto
-    | ((
-        info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
-  options?: RequestHandlerOptions
-) => {
-  return http.delete<{ skillId: string }>(
-    '*/v1/admin/skills/:skillId',
-    async (info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getDeleteSkillResponseMock404(),
-        { status: 404 }
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
@@ -438,10 +380,10 @@ export const getDeleteSkillMockHandler404 = (
 
 export const getDeleteSkillMockHandler500 = (
   overrideResponse?:
-    | SkillDto
+    | ProblemDetail
     | ((
         info: Parameters<HttpResponseResolver<{ skillId: string }>>[0]
-      ) => Promise<SkillDto> | SkillDto),
+      ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
   return http.delete<{ skillId: string }>(
@@ -453,7 +395,7 @@ export const getDeleteSkillMockHandler500 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getDeleteSkillResponseMock500(),
-        { status: 500 }
+        { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options

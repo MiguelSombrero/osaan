@@ -119,10 +119,17 @@ modules without tests.
 Each service's `OpenApiExportIT` compares its grouped `/v3/api-docs` responses
 with the JSON files under that service's `openapi/` directory. The exports use
 sorted JSON keys and omit the address springdoc infers from the request.
-With Docker running, regenerate all exports from `microservices/`.
+The same test holds them to the rules in `osaan-core`'s `OpenApiContractRules`:
+every operation needs a token, successes are `application/json`, a 204 has no
+body and errors are `ProblemDetail`. `osaan-core`'s `OpenApiDocumentsTest`
+validates the committed files with swagger-parser, and controller and security
+tests compare real responses with them (`ExportedContract.matchesExport`).
+
+With Docker running, regenerate all exports from `microservices/`. The command
+skips the unit tests, some of which read the exports being rewritten.
 
 ```bash
-./mvnw verify -Dit.test=OpenApiExportIT -Dfailsafe.failIfNoSpecifiedTests=false -Dopenapi.rewrite=true
+./mvnw verify -Dopenapi.rewrite=true -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=OpenApiExportIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
 Commit the changed specs. If a springdoc group was removed or renamed, remove

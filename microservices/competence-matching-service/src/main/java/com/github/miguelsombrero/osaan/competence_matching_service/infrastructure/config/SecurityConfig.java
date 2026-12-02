@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import com.github.miguelsombrero.osaan.core.security.LocalUserFilter;
+import com.github.miguelsombrero.osaan.core.security.ProblemDetailSecurityHandler;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,6 +46,7 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnProperty(name = "app.auth.disabled", havingValue = "false", matchIfMissing = true)
     public SecurityFilterChain productionSecurityFilterChain(HttpSecurity http) throws Exception {
+        ProblemDetailSecurityHandler problems = new ProblemDetailSecurityHandler();
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -56,7 +58,13 @@ public class SecurityConfig {
                         .requestMatchers("/v1/subscriptions/**").hasRole("USER")
                         .anyRequest().authenticated()
                 )
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems))
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
 
         return http.build();
     }

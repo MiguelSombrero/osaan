@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,13 +32,6 @@ import java.util.UUID;
 @RequestMapping(value = "/v1/subscriptions")
 @SecurityRequirement(name = "bearer")
 @Tag(name = "Subscriptions", description = "REST API for skill subscriptions used in competence matching")
-@ApiResponses(value = {
-        @ApiResponse(responseCode = "400", description = "Bad Request"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized"),
-        @ApiResponse(responseCode = "403", description = "Forbidden"),
-        @ApiResponse(responseCode = "404", description = "Not Found"),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error")
-})
 @RequiredArgsConstructor
 public class SubscriptionController {
 
@@ -58,6 +50,7 @@ public class SubscriptionController {
 
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Create subscription",
             description = "Registers interest in a skill at a minimum rating. " +
                     "Owner and recipient email are derived from the authenticated user.")
@@ -78,6 +71,8 @@ public class SubscriptionController {
 
     @DeleteMapping("/{id}")
     @ApiResponse(responseCode = "204", description = "No Content")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @Operation(summary = "Delete subscription",
             description = "Deletes the authenticated user's subscription by ID.")
     public ResponseEntity<Void> deleteSubscription(

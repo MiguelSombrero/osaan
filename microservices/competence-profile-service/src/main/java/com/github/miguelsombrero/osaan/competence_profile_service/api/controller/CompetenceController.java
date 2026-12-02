@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,13 +30,6 @@ import java.util.UUID;
 @RequestMapping(value = "/v1/competences")
 @SecurityRequirement(name = "bearer")
 @Tag(name = "Competences", description = "REST API for operations on competences")
-@ApiResponses(value = {
-        @ApiResponse(responseCode = "400", description = "Bad Request"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized"),
-        @ApiResponse(responseCode = "403", description = "Forbidden"),
-        @ApiResponse(responseCode = "404", description = "Not Found"),
-        @ApiResponse(responseCode = "500", description = "Internal Server Error")
-})
 @RequiredArgsConstructor
 class CompetenceController {
 
@@ -47,9 +39,11 @@ class CompetenceController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
-            AuthenticatedUser user,
+            @Parameter(hidden = true) AuthenticatedUser user,
             @RequestBody List<@NotNull @Valid CompetenceDto> competences) {
         List<Competence> toSave = competences.stream().map(mapper::toDomain).toList();
         return service.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
@@ -57,24 +51,29 @@ class CompetenceController {
 
     @GetMapping
     @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
-    public CompetenceProfile getProfile(AuthenticatedUser user) {
+    public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
         return service.getProfile(user);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "204", description = "No Content")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @Operation(summary = "Delete Competence", description = "Deletes a competence from the authenticated user's profile")
-    public void deleteCompetence(AuthenticatedUser user, @PathVariable UUID id) {
+    public void deleteCompetence(@Parameter(hidden = true) AuthenticatedUser user, @PathVariable UUID id) {
         service.deleteCompetence(user, id);
     }
 
     @PatchMapping("/{id}")
     @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
     @Operation(summary = "Update Competence Rating", description = "Updates the rating of a competence in the authenticated user's profile")
     public CompetenceDto updateCompetenceRating(
-            AuthenticatedUser user,
+            @Parameter(hidden = true) AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody UpdateRatingRequest request) {
         return mapper.toDto(service.updateCompetenceRating(user, id, request.rating()));
@@ -84,6 +83,7 @@ class CompetenceController {
 
     @GetMapping("/search")
     @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Search Competences", description = "Searches for employees having competences by skill and rating")
     public List<EmployeeSearchResult> search(
             @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "java",

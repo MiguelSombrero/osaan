@@ -13,7 +13,7 @@ import type {
   UseMutationResult,
 } from '@tanstack/react-query';
 
-import type { SkillDto } from './admin-skills.schemas';
+import type { ProblemDetail, SkillDto } from './admin-skills.schemas';
 
 import { customFetch } from '../../fetcher';
 import type { ErrorType, BodyType } from '../../fetcher';
@@ -78,7 +78,7 @@ export const createSkill = async (
 export const getCreateSkillMutationKey = () => ['createSkill'] as const;
 
 export const getCreateSkillMutationOptions = <
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -115,14 +115,14 @@ export const getCreateSkillMutationOptions = <
 
 export type CreateSkillMutationResult = NonNullable<Awaited<ReturnType<typeof createSkill>>>;
 export type CreateSkillMutationBody = BodyType<SkillDto>;
-export type CreateSkillMutationError = ErrorType<SkillDto>;
+export type CreateSkillMutationError = ErrorType<ProblemDetail>;
 export type CreateSkillMutationVariables = { data: BodyType<SkillDto> };
 
 /**
  * Creates new skill and returns created skill with generated ID.
  * @summary Create Skill
  */
-export const useCreateSkill = <TError = ErrorType<SkillDto>, TContext = unknown>(
+export const useCreateSkill = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof createSkill>>,
@@ -153,8 +153,8 @@ export const getDeleteSkillUrl = (skillId: string) => {
 export const deleteSkill = async (
   skillId: string,
   options?: Parameters<typeof customFetch>[1]
-): Promise<SkillDto> => {
-  return customFetch<SkillDto>(getDeleteSkillUrl(skillId), {
+): Promise<void> => {
+  return customFetch<void>(getDeleteSkillUrl(skillId), {
     ...options,
     method: 'DELETE',
   });
@@ -163,7 +163,7 @@ export const deleteSkill = async (
 export const getDeleteSkillMutationKey = () => ['deleteSkill'] as const;
 
 export const getDeleteSkillMutationOptions = <
-  TError = ErrorType<SkillDto>,
+  TError = ErrorType<ProblemDetail>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -200,14 +200,14 @@ export const getDeleteSkillMutationOptions = <
 
 export type DeleteSkillMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSkill>>>;
 
-export type DeleteSkillMutationError = ErrorType<SkillDto>;
+export type DeleteSkillMutationError = ErrorType<ProblemDetail>;
 export type DeleteSkillMutationVariables = { skillId: string };
 
 /**
  * Delete skill by ID
  * @summary Delete skill
  */
-export const useDeleteSkill = <TError = ErrorType<SkillDto>, TContext = unknown>(
+export const useDeleteSkill = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof deleteSkill>>,

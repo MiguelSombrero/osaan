@@ -35,6 +35,7 @@ above is fine. Re-laying out a whole service is a separate task.
 - Do **not** use `var`; use explicit types
 - Business logic in the domain layer, not in controllers or infrastructure adapters
 - One class per file
+- A controller declares only its success status and the 400 and 404 it can answer; `osaan-core`'s `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` body of every error
 
 ## Testing
 
@@ -49,7 +50,8 @@ Follow `skill-catalog-service`, the most fully tested service.
 
 **Test:** business logic in entities and services; every controller endpoint,
 happy path plus 400/404/403; custom repository queries; security and role
-requirements on endpoints.
+requirements on endpoints. Hold a new response to the committed export with
+`ExportedContract.matchesExport`.
 
 **Skip:** generated Spring Data CRUD methods, context-load tests, trivial
 getters, setters and mappers.

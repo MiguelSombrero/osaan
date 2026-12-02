@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +22,12 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -77,7 +84,12 @@ class SkillSecurityTest {
         authenticateWithRole(role);
 
         mockMvc.perform(delete(ADMIN_SKILL).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(matchesExport("openapi/admin.json", "/v1/admin/skills/{skillId}"));
 
         verifyNoInteractions(manageSkillsPort);
     }
@@ -87,7 +99,12 @@ class SkillSecurityTest {
         authenticateWithRole("OTHER");
 
         mockMvc.perform(get(SKILLS).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(matchesExport("openapi/public.json", SKILLS));
 
         verifyNoInteractions(manageSkillsPort);
     }
@@ -98,7 +115,11 @@ class SkillSecurityTest {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
+                .andExpect(jsonPath("$.status").value(401));
 
         verifyNoInteractions(manageSkillsPort);
     }
@@ -108,7 +129,12 @@ class SkillSecurityTest {
         when(jwtDecoder.decode("skill-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(SKILLS).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("invalid_token")))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(matchesExport("openapi/public.json", SKILLS));
 
         verifyNoInteractions(manageSkillsPort);
     }

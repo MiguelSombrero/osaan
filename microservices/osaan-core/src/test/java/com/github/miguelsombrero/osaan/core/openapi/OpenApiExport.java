@@ -19,8 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 public final class OpenApiExport {
 
     private static final Path EXPORT_DIRECTORY = Path.of("openapi");
-    private static final String REGENERATE = "From microservices/, run ./mvnw verify "
-            + "-Dit.test=OpenApiExportIT -Dfailsafe.failIfNoSpecifiedTests=false -Dopenapi.rewrite=true";
+    // No unit tests: some hold responses against the exports being rewritten
+    private static final String REGENERATE = "From microservices/, run ./mvnw verify -Dopenapi.rewrite=true "
+            + "-Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false "
+            + "-Dit.test=OpenApiExportIT -Dfailsafe.failIfNoSpecifiedTests=false";
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(JsonNodeFeature.WRITE_PROPERTIES_SORTED)
             .build();
@@ -44,6 +46,7 @@ public final class OpenApiExport {
             assertThat(document.path("paths").size()).as("documented paths for %s", group).isPositive();
             // Springdoc supplies the address of the random-port HTTP server here.
             document.remove("servers");
+            assertThat(OpenApiContractRules.violations(document)).as("contract of %s", group).isEmpty();
             String spec = SPEC_WRITER.writeValueAsString(document) + "\n";
 
             Path file = EXPORT_DIRECTORY.resolve(group + ".json");

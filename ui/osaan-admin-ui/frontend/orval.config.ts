@@ -28,9 +28,7 @@ function output(name: string): OutputOptions {
   };
 }
 
-// The specs declare an OAuth2 security scheme with `scheme` and `bearerFormat`, which
-// OpenAPI allows only for type http, so Orval's validation rejects them.
-const input = (spec: string) => ({ target: `${SPECS}/${spec}`, unsafeDisableValidation: true });
+const input = (spec: string) => ({ target: `${SPECS}/${spec}` });
 
 export default defineConfig({
   skills: { input: input('public.json'), output: output('skills') },
