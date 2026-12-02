@@ -25,34 +25,38 @@ export const authOptions: NextAuthOptions = {
   jwt: {
     maxAge: 24 * 60 * 60, // 1 day
     encode: async ({ token, secret }) => {
+      const jwt = await import('next-auth/jwt');
       if (isRedisEnabled && token?.sub) {
-        const redis = await getRedisClient();
-        if (redis) {
-          // Use consistent key format without timestamp
-          const sessionKey = `auth:session:${token.sub}`;
-          await redis.setEx(
-            sessionKey,
-            24 * 60 * 60,
-            JSON.stringify({
-              accessToken: token.accessToken,
-              refreshToken: token.refreshToken,
-              idToken: token.idToken,
-              expiresAt: token.expiresAt,
+        try {
+          const redis = await getRedisClient();
+          if (redis) {
+            // Use consistent key format without timestamp
+            const sessionKey = `auth:session:${token.sub}`;
+            await redis.setEx(
+              sessionKey,
+              24 * 60 * 60,
+              JSON.stringify({
+                accessToken: token.accessToken,
+                refreshToken: token.refreshToken,
+                idToken: token.idToken,
+                expiresAt: token.expiresAt,
+                roles: token.roles,
+              })
+            );
+            const sessionOnlyToken = {
+              sub: token.sub,
+              sessionKey,
               roles: token.roles,
-            })
-          );
-          const sessionOnlyToken = {
-            sub: token.sub,
-            sessionKey,
-            roles: token.roles,
-            exp: token.exp,
-            iat: token.iat,
-          };
-          const jwt = await import('next-auth/jwt');
-          return jwt.encode({ token: sessionOnlyToken, secret });
+              exp: token.exp,
+              iat: token.iat,
+            };
+            return jwt.encode({ token: sessionOnlyToken, secret });
+          }
+        } catch (error) {
+          // Valkey is away: keep the tokens in the cookie rather than fail the request
+          console.error('[Auth] Failed to store the session in Redis:', error);
         }
       }
-      const jwt = await import('next-auth/jwt');
       return jwt.encode({ token, secret });
     },
     decode: async ({ token, secret }) => {
@@ -64,16 +68,21 @@ export const authOptions: NextAuthOptions = {
         decoded?.sessionKey &&
         typeof decoded.sessionKey === 'string'
       ) {
-        const redis = await getRedisClient();
-        if (redis) {
-          const sessionData = await redis.get(decoded.sessionKey);
-          if (sessionData) {
-            const tokens = JSON.parse(sessionData);
-            return {
-              ...decoded,
-              ...tokens,
-            };
+        try {
+          const redis = await getRedisClient();
+          if (redis) {
+            const sessionData = await redis.get(decoded.sessionKey);
+            if (sessionData) {
+              const tokens = JSON.parse(sessionData);
+              return {
+                ...decoded,
+                ...tokens,
+              };
+            }
           }
+        } catch (error) {
+          // Valkey is away: the session reads as having no tokens, not as an error
+          console.error('[Auth] Failed to read the session from Redis:', error);
         }
       }
       return decoded;
