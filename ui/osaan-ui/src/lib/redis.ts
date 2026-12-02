@@ -44,3 +44,10 @@ export async function getRedisClient(): Promise<RedisClientType | null> {
     return null;
   }
 }
+
+/** Closes the connection, for a clean shutdown and for tests */
+export async function closeRedisClient(): Promise<void> {
+  const client = redis;
+  redis = null;
+  if (client?.isOpen) await client.quit();
+}
