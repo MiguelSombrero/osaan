@@ -30,21 +30,23 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# The account the pod's securityContext names (charts/osaan-ui/values/osaan-ui.yaml):
+# 1001:1001, with the group made explicit rather than left to adduser.
 RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+RUN adduser --system --uid 1001 --ingroup nodejs nextjs
 
-# Copy built assets from builder
+# Root owns the application files, so the process cannot change them.
 COPY --from=builder /app/public ./public
 
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
+# The one place the app writes at runtime: Next.js's prerender and image caches.
+RUN mkdir -p .next/cache && chown 1001:1001 .next/cache
 
 # Automatically leverage output traces to reduce image size
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 
-USER nextjs
+# Numeric, so Kubernetes can tell it is not root.
+USER 1001:1001
 
 EXPOSE 3000
 
