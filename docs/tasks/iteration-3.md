@@ -36,7 +36,7 @@ its main user flows covered end to end.
 | [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | refined |
 | [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | refined |
 | [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
-| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | in-progress |
+| [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | done |
 | [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | done |
 
 Task 01 establishes the cluster baseline. Tasks 02 and 05 precede task 03,

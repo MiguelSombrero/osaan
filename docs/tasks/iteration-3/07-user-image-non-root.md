@@ -1,8 +1,9 @@
 # Task 07: Enforce non-root execution and protect UI image build contexts
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-5
+- **PR:** [#57](https://github.com/MiguelSombrero/osaan/pull/57)
 
 ## Why
 
@@ -52,6 +53,6 @@ host dependencies can overwrite files installed in the image.
       contexts for exclusion of host `node_modules`
 - [x] `docker run --rm --entrypoint id <locally-built-image>` reports the
       same non-root UID and GID as the chart
-- [ ] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-ui,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-ui,osaan-admin-backend`
       passes with all three images built from the branch and the User UI
       running as non-root
