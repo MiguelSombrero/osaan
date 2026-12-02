@@ -49,5 +49,5 @@ export async function getRedisClient(): Promise<RedisClientType | null> {
 export async function closeRedisClient(): Promise<void> {
   const client = redis;
   redis = null;
-  if (client?.isOpen) await client.quit();
+  if (client?.isOpen) await client.close();
 }
