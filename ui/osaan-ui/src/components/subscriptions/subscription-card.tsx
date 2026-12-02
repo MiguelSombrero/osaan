@@ -46,7 +46,7 @@ export function SubscriptionCard({
       className={cn(
         'group relative bg-white rounded-md border border-stone-200',
         'transition-all duration-200 ease-out',
-        'hover:border-saffron-200 hover:-translate-y-0.5',
+        'hover:border-saffron-200',
         'watch-slip'
       )}
       style={{

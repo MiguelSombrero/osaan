@@ -20,7 +20,7 @@ export default function Home() {
         <section className="py-20 sm:py-28">
           <Container>
             <div className="max-w-2xl">
-              <h1 className="font-display text-5xl sm:text-6xl font-semibold text-stone-950 leading-[1.1] tracking-tight" suppressHydrationWarning>
+              <h1 className="font-display text-5xl sm:text-6xl font-semibold text-stone-950 leading-[1.1] sm:leading-none tracking-tight" suppressHydrationWarning>
                 {t('heroTitleLine1')}<br />{t('heroTitleLine2')}
               </h1>
               <p className="mt-6 text-lg text-stone-600 font-sans leading-relaxed max-w-xl" suppressHydrationWarning>
