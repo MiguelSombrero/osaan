@@ -15,8 +15,8 @@ async function loadProxy(keycloakEnabled: boolean): Promise<Handler> {
   vi.resetModules();
   vi.stubEnv('KEYCLOAK_ENABLED', String(keycloakEnabled));
   vi.stubEnv('NEXTAUTH_SECRET', SECRET);
-  const routeGuard = await import('../middleware');
-  return routeGuard.middleware as Handler;
+  const routeGuard = await import('../proxy');
+  return routeGuard.proxy as Handler;
 }
 
 async function signedInRequest(path: string): Promise<NextRequest> {

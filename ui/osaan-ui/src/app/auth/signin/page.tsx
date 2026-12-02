@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Suspense } from 'react';
 
-// This page is only reached when the middleware redirects an unauthenticated
+// This page is only reached when the proxy redirects an unauthenticated
 // user from a protected route. It auto-triggers Keycloak sign-in immediately
 // with no visible UI, so there is no intermediary page.
 function AutoSignIn() {
