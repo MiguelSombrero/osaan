@@ -33,7 +33,7 @@ its main user flows covered end to end.
 | [01](iteration-3/01-user-e2e.md) | User UI end-to-end coverage in k3d | done |
 | [02](iteration-3/02-next-16.md) | Next.js 16 in the User UI | done |
 | [03](iteration-3/03-authentication.md) | Maintained Keycloak authentication in the User UI | refined |
-| [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | in-progress |
+| [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | done |
 | [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | done |
 | [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
 | [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | done |

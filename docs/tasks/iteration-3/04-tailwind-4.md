@@ -1,6 +1,6 @@
 # Task 04: Tailwind CSS 4 in the User UI
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-2
 
@@ -41,6 +41,6 @@ minimum supported browser versions.
       Tailwind 4 PostCSS plugin and no Tailwind 3 dependency
 - [x] A Playwright regression run before and after the upgrade checks
       a computed custom theme style and visible keyboard focus
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes in all three
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes in all three
       browser projects. Compare the affected screens at desktop and narrow
       widths on the task branch
