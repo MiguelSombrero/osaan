@@ -60,6 +60,10 @@ Vitest and Testing Library tests live in `src/**/__tests__/`. Use
 for custom hooks. Render client components with `renderWithProviders()`
 from `src/test/` and mock HTTP with `src/test/mocks/handlers.ts`.
 
+The `redis-*.test.ts` files in `src/lib/__tests__/` start the Valkey image
+from `docker-compose.yaml` with Testcontainers, so `npm test` needs Docker
+running.
+
 ## Build and run a Docker image
 
 From `ui/osaan-ui`, build the image and set the service URLs to addresses

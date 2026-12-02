@@ -1,6 +1,6 @@
 # Task 05: One Valkey client in the User UI
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-3
 
@@ -37,10 +37,10 @@ client. The admin backend already uses the same Valkey deployment from
 
 ## Acceptance criteria
 
-- [ ] `npm ls --depth=0 redis @upstash/redis iovalkey` in `ui/osaan-ui`
+- [x] `npm ls --depth=0 redis @upstash/redis iovalkey` in `ui/osaan-ui`
       lists only `redis` 6
-- [ ] `make verify COMPONENTS=osaan-ui` tests session round-trip, expiry,
+- [x] `make verify COMPONENTS=osaan-ui` tests session round-trip, expiry,
       deletion and the Redis-disabled mode. The Valkey behavior tests pass
       before the upgrade and after each major version change
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes with the existing
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes with the existing
       Keycloak and Valkey configuration

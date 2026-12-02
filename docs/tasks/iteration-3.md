@@ -34,7 +34,7 @@ its main user flows covered end to end.
 | [02](iteration-3/02-next-16.md) | Next.js 16 in the User UI | refined |
 | [03](iteration-3/03-authentication.md) | Maintained Keycloak authentication in the User UI | refined |
 | [04](iteration-3/04-tailwind-4.md) | Tailwind CSS 4 in the User UI | refined |
-| [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | refined |
+| [05](iteration-3/05-redis-client.md) | One Valkey client in the User UI | done |
 | [06](iteration-3/06-orval.md) | The User UI generates its API code with Orval | refined |
 | [07](iteration-3/07-user-image-non-root.md) | Enforce non-root execution and protect UI image build contexts | refined |
 | [08](iteration-3/08-valid-openapi.md) | Valid OpenAPI exports from every service | done |

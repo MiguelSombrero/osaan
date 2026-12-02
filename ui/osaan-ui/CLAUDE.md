@@ -9,7 +9,7 @@ cd ui/osaan-ui
 npm run dev          # http://localhost:3000
 npm run type-check
 npm run lint
-npm test             # Vitest
+npm test             # Vitest (needs Docker: Valkey via Testcontainers)
 npm run build
 ```
 
@@ -38,6 +38,12 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
 - **Pure utility functions** — plain unit tests
 - **Zod schemas** — plain unit tests per schema, in `src/lib/validation/__tests__/`
 - Mock HTTP with MSW handlers in `src/test/mocks/handlers.ts`; add a handler for each new endpoint
+- **Valkey** — `src/lib/__tests__/redis-*.test.ts` run `src/lib/redis.ts` and the
+  NextAuth `jwt` callbacks in `auth.ts` against the Compose image
+  (`startValkey()` in `src/test/valkey.ts`; it closes MSW, which would answer
+  Testcontainers' Docker calls with an error). `getRedisClient()` returns null
+  after at most a couple of seconds when Valkey is away; callers fall back and
+  never wait on it
 - **Skip:** Server Components, NextAuth internals
 
 **API route handlers** (`src/app/api/**/route.ts`) own request validation, so
