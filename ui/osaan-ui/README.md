@@ -92,7 +92,9 @@ npm start
 Vitest and Testing Library tests live in `src/**/__tests__/`. Use
 `renderHook` with a real `QueryClient` and retries and cache time disabled
 for custom hooks. Render client components with `renderWithProviders()`
-from `src/test/` and mock HTTP with `src/test/mocks/handlers.ts`.
+from `src/test/`. MSW answers every API route with the generated handlers
+(`src/test/mocks/server.ts`); a test that asserts on data or a failure
+puts its own answer in front with `server.use(getXMockHandler(data))`.
 
 The `redis-*.test.ts`, `auth-*.test.ts` and `proxy-session.test.ts` files
 start the Valkey and PostgreSQL images from `docker-compose.yaml` with

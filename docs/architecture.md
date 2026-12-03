@@ -179,7 +179,12 @@ generates the types, a `fetch` client, TanStack Query hooks and MSW handlers
 with Faker data from the specs the services commit, and the output is
 committed and checked for drift. One hand-written mutator per UI sets the
 base path and turns ProblemDetail responses into errors. The admin UI moved
-first; osaan-ui follows in [iteration 3](tasks/iteration-3.md).
+first; osaan-ui followed in [iteration 3](tasks/iteration-3.md). osaan-ui's
+browser calls its Next.js routes, whose paths and errors differ from the
+services', so an explicit mapping (`orval/mapping.ts`) turns each consumed
+service operation into the route that serves it, and Orval generates from
+that. Moving the Next.js routes to the service paths was rejected: the
+browser contract would then follow the services' versioning.
 openapi-generator's `typescript-axios` clients were rejected: they needed a
 Java tool at build time, and the wrappers, hooks and mock handlers around
 them were written by hand and drifted from the spec.

@@ -58,15 +58,15 @@ and implements `POST /v1/employees`.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=osaan-ui` generates from validated specs
+- [x] `make verify COMPONENTS=osaan-ui` generates from validated specs
       and finds no drift. Changing a consumed spec without regenerating
       fails the gate, and the changed-file selector includes the User UI
-- [ ] The User UI tests use generated contracts and mocks and still
+- [x] The User UI tests use generated contracts and mocks and still
       exercise localized validation, invalid inputs being rejected before
       forwarding, and cache invalidation on writes. A generated hook and
       its MSW handler use the same existing Next.js API URL
 - [ ] `make cluster-verify COMPONENTS=osaan-ui` passes, including skill
       search, profile writes, manager search and subscription writes
-- [ ] The generated browser client has no employee-create operation,
+- [x] The generated browser client has no employee-create operation,
       `POST /api/employees` is absent, and `GET /api/employees/search`
       still works
