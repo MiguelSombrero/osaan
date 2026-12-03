@@ -17,6 +17,7 @@ PGO_VERSION="5.8.9"             # https://github.com/CrunchyData/postgres-operat
 RABBITMQ_OPERATOR_VERSION="v2.23.3"     # https://github.com/rabbitmq/cluster-operator/releases
 ARGOCD_VERSION="v3.3.8"         # https://github.com/argoproj/argo-cd/releases
 ARGOCD_IMAGE_UPDATER_VERSION="v1.2.0"   # https://github.com/argoproj-labs/argocd-image-updater/releases
+KSOPS_VERSION="v4.5.1"          # https://github.com/viaduct-ai/kustomize-sops/releases
 EXTERNAL_SECRETS_CHART_VERSION="2.4.0"   # https://github.com/external-secrets/external-secrets/releases
 TESTKUBE_VERSION="2.9.5"                # https://github.com/kubeshop/testkube/releases
 # minio/minio is gone from Docker Hub; pgsty/minio is a drop-in fork. Revisit with the Testkube upgrade (iteration 4).
@@ -37,7 +38,7 @@ fi
 # --- 2. Tarkista että kaikki tarvittavat työkalut on asennettu ---
 check_prereqs() {
   local missing=()
-  for cmd in kubectl helm sops keytool docker; do
+  for cmd in kubectl helm keytool docker; do
     command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
   done
   if [[ ${#missing[@]} -gt 0 ]]; then
@@ -118,11 +119,20 @@ echo ""
 echo "==> Installing Namespaces..."
 kubectl apply -f environments/osaan-dev/bootstrap/namespaces.yaml
 
-# --- Installing Secrets ---
+# --- The age key ArgoCD decrypts the secrets in git with ---
+# A bootstrap input: it never goes to git. ArgoCD's repo-server mounts it (see
+# the KSOPS patch below) and applies environments/osaan-dev/secrets with it.
 echo ""
-echo "==> Installing Secrets..."
-# TODO: add SOPS plugin for ArgoCD to automate decrypting secrets
-sops --decrypt environments/osaan-dev/secrets.enc.yaml | kubectl apply -f -
+echo "==> Putting the age key in the argocd namespace..."
+AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-${HOME}/.config/sops/age/keys.txt}"
+if [[ ! -f "${AGE_KEY_FILE}" ]]; then
+  echo "❌ The age private key is not at ${AGE_KEY_FILE}."
+  echo "   Put it there, or point SOPS_AGE_KEY_FILE at it (see the README)."
+  exit 1
+fi
+kubectl -n argocd create secret generic sops-age \
+  --from-file=keys.txt="${AGE_KEY_FILE}" \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 # --- Installing Istio via Helm ---
 echo ""
@@ -200,27 +210,52 @@ echo ""
 echo "=== Installing ArgoCD ${ARGOCD_VERSION}..."
 kubectl apply -n argocd --server-side -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 
-#echo "==> Configuring ArgoCD server to run in insecure mode (behind TLS ingress)..."
+echo "==> Configuring ArgoCD: server insecure (behind TLS ingress), kustomize plugins on for KSOPS..."
 kubectl -n argocd patch configmap argocd-cmd-params-cm \
   --type merge \
   -p '{"data":{"server.insecure":"true"}}'
-
-echo "⏳ Waiting for ArgoCD secrets to be created..."
-until kubectl -n argocd get secret argocd-secret >/dev/null 2>&1; do
-  sleep 2
-done
-until kubectl -n argocd get secret argocd-initial-admin-secret >/dev/null 2>&1; do
-  sleep 2
-done
-
-ARGOCD_ADMIN_PASSWORD="$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"
-ARGOCD_ADMIN_PASSWORD_BCRYPT="$(docker run --rm httpd:2.4-alpine htpasswd -Bbn admin "${ARGOCD_ADMIN_PASSWORD}" | cut -d ':' -f 2)"
-ARGOCD_ADMIN_PASSWORD_BCRYPT="${ARGOCD_ADMIN_PASSWORD_BCRYPT/\$2y\$/\$2a\$}"
-ARGOCD_ADMIN_PASSWORD_MTIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-
-kubectl -n argocd patch secret argocd-secret \
+kubectl -n argocd patch configmap argocd-cm \
   --type merge \
-  -p "{\"stringData\":{\"admin.password\":\"${ARGOCD_ADMIN_PASSWORD_BCRYPT}\",\"admin.passwordMtime\":\"${ARGOCD_ADMIN_PASSWORD_MTIME}\"}}"
+  -p '{"data":{"kustomize.buildOptions":"--enable-alpha-plugins --enable-exec"}}'
+
+# KSOPS lets the repo-server decrypt SOPS-encrypted manifests: an init container
+# copies its binary and its kustomize into the pod, and the age key is mounted.
+# The admin password is not set here: ArgoCD applies its bcrypt hash from
+# environments/osaan-dev/secrets.
+echo "==> Installing KSOPS ${KSOPS_VERSION} in the ArgoCD repo-server..."
+kubectl -n argocd patch deployment argocd-repo-server --patch-file /dev/stdin <<EOF
+spec:
+  template:
+    spec:
+      volumes:
+        - name: ksops-tools
+          emptyDir: {}
+        - name: sops-age
+          secret:
+            secretName: sops-age
+      initContainers:
+        - name: install-ksops
+          image: viaductoss/ksops:${KSOPS_VERSION}
+          command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/ksops-tools"]
+          volumeMounts:
+            - name: ksops-tools
+              mountPath: /ksops-tools
+      containers:
+        - name: argocd-repo-server
+          env:
+            - name: SOPS_AGE_KEY_FILE
+              value: /sops-age/keys.txt
+          volumeMounts:
+            - name: ksops-tools
+              mountPath: /usr/local/bin/kustomize
+              subPath: kustomize
+            - name: ksops-tools
+              mountPath: /usr/local/bin/ksops
+              subPath: ksops
+            - name: sops-age
+              mountPath: /sops-age
+              readOnly: true
+EOF
 
 request_memory argocd statefulset/argocd-application-controller argocd-application-controller 832Mi
 request_memory argocd deployment/argocd-repo-server argocd-repo-server 64Mi
