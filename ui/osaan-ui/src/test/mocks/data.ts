@@ -1,10 +1,11 @@
-import type { CompetenceProfileData } from '@/types/competence';
-import type { GetSkillsResponse } from '@/types/skill';
-import type { EmployeeSearchResult } from '@/types/manager';
+import type { CompetenceProfile, EmployeeSearchResult } from '@/api/generated/competences/competences.schemas';
+import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
-export const MOCK_EMPLOYEE_ID = 'aaaaaaaa-0000-0000-0000-000000000001';
+// Explicit answers for tests that assert on what they render, shaped by the generated types.
 
-export const mockCompetenceProfile: CompetenceProfileData = {
+export const MOCK_EMPLOYEE_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+export const mockCompetenceProfile = {
   employee: {
     id: MOCK_EMPLOYEE_ID,
     firstName: 'Matti',
@@ -12,40 +13,33 @@ export const mockCompetenceProfile: CompetenceProfileData = {
     email: 'matti@example.com',
   },
   competences: [
-    { id: 'c1', skillName: 'Java', rating: 4 },
-    { id: 'c2', skillName: 'TypeScript', rating: 3 },
+    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', skillName: 'Java', rating: 4 },
+    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'TypeScript', rating: 3 },
   ],
-};
+} satisfies CompetenceProfile;
 
-export const mockEmployeeSearchResults: EmployeeSearchResult[] = [
+export const mockEmployeeSearchResults = [
   {
-    id: 'eeeeeeee-0000-0000-0000-000000000001',
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1',
     firstName: 'Jane',
     lastName: 'Smith',
     email: 'jane@example.com',
     matchedSkills: [],
   },
   {
-    id: 'eeeeeeee-0000-0000-0000-000000000002',
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
     firstName: 'Bob',
     lastName: 'Jones',
     email: 'bob@example.com',
     matchedSkills: [],
   },
-];
+] satisfies EmployeeSearchResult[];
 
-export const mockSkillsResponse: GetSkillsResponse = {
-  skills: [
-    { id: 's1', name: 'Java' },
-    { id: 's2', name: 'TypeScript' },
-    { id: 's3', name: 'React' },
-    { id: 's4', name: 'Spring Boot' },
-    { id: 's5', name: 'Kubernetes' },
-  ],
-  page: 0,
-  size: 12,
-  totalElements: 5,
-  totalPages: 1,
-  first: true,
-  last: true,
-};
+export const mockSubscription = {
+  id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+  userId: 'user-1',
+  email: 'anna@example.com',
+  skill: 'python',
+  rating: 3,
+  createdAt: '2026-06-19T10:00:00Z',
+} satisfies SubscriptionDto;

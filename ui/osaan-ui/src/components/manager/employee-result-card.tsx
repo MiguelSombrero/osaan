@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui';
-import type { EmployeeSearchResult } from '@/types/manager';
+import type { EmployeeSearchResult } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 interface EmployeeResultCardProps {

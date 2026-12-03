@@ -1,7 +1,7 @@
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import { SkillBrowser } from '../skill-browser';
 import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -11,19 +11,19 @@ const requested = vi.fn<(page: string | null, query: string | null) => void>();
 
 function respondWithPages(totalPages: number) {
   server.use(
-    http.get('*/api/skills', ({ request }) => {
+    getGetSkillsMockHandler(({ request }) => {
       const url = new URL(request.url);
       const page = Number(url.searchParams.get('page') ?? 0);
       requested(url.searchParams.get('page'), url.searchParams.get('query'));
-      return HttpResponse.json({
-        skills: [{ id: `s${page}`, name: `Skill on page ${page}` }],
+      return {
+        skills: [{ id: `00000000-0000-4000-8000-00000000000${page}`, name: `Skill on page ${page}` }],
         page,
         size: 12,
         totalElements: totalPages,
         totalPages,
         first: page === 0,
         last: page === totalPages - 1,
-      });
+      };
     })
   );
 }

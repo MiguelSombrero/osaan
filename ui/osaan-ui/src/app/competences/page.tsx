@@ -13,7 +13,8 @@ import {
 import { useAppSession } from '@/hooks/use-app-session';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
-import { useSkills } from '@/hooks/use-skills';
+import { useGetSkills } from '@/api/generated/skills/skills';
+import { isSkill } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 // Force dynamic rendering - disable static generation
@@ -38,8 +39,8 @@ export default function CompetencesPage() {
   const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences(employeeId);
 
   // Fetch skills for the save dialog display
-  const { data: skillsData } = useSkills({ size: 100 });
-  const allLoadedSkills = skillsData?.skills ?? [];
+  const { data: skillsData } = useGetSkills({ size: 100 });
+  const allLoadedSkills = (skillsData?.skills ?? []).filter(isSkill);
 
   const handleRatingUpdated = (skillName: string, rating: Rating) => {
     setRatingUpdatedNotice({ skillName, rating });

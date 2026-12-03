@@ -36,13 +36,10 @@ describe('GET /api/employees/search', () => {
     const response = await GET(getRequest('?skillName=Rust&minRating=3'));
 
     expect(response.status).toBe(200);
+    // The browser's minRating is the service's rating
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
-      expect.stringContaining('skillName=Rust')
-    );
-    expect(fetchWithAuth).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.stringContaining('rating=3')
+      '/v1/competences/search?skillName=Rust&rating=3'
     );
   });
 });

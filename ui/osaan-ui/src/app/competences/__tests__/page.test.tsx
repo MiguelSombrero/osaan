@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getGetProfileMockHandler } from '@/api/generated/competences/competences.msw';
 import CompetencesPage from '@/app/competences/page';
 import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -29,9 +29,9 @@ describe('CompetencesPage', () => {
   beforeEach(() => {
     requested.mockReset();
     server.use(
-      http.get('*/api/competences/:employeeId', () => {
+      getGetProfileMockHandler(() => {
         requested();
-        return HttpResponse.json(mockCompetenceProfile);
+        return mockCompetenceProfile;
       })
     );
   });

@@ -2,7 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import type { Skill } from '@/types/skill';
+import type { Skill } from '@/types/api';
 import type { Rating } from '@/types/rating';
 import { RatingControl } from './rating-control';
 

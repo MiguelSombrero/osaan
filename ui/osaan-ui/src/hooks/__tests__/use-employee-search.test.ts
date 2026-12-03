@@ -7,7 +7,10 @@ import { useEmployeeSearch } from '@/hooks/use-employee-search';
 import { createTestQueryClient } from '@/test/renderWithProviders';
 import { mockEmployeeSearchResults } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
-import { http, HttpResponse } from 'msw';
+import {
+  getSearchEmployeesMockHandler,
+  getSearchEmployeesMockHandler500,
+} from '@/api/generated/competences/competences.msw';
 
 function createWrapper() {
   const queryClient = createTestQueryClient();
@@ -26,6 +29,7 @@ describe('useEmployeeSearch', () => {
   });
 
   it('fetches employees when search is called with skillName and minRating', async () => {
+    server.use(getSearchEmployeesMockHandler(mockEmployeeSearchResults));
     const { result } = renderHook(() => useEmployeeSearch(), { wrapper: createWrapper() });
 
     act(() => {
@@ -42,9 +46,9 @@ describe('useEmployeeSearch', () => {
   it('sends skillName as the query parameter', async () => {
     let capturedUrl: string | undefined;
     server.use(
-      http.get('*/api/employees/search', ({ request }) => {
+      getSearchEmployeesMockHandler(({ request }) => {
         capturedUrl = request.url;
-        return HttpResponse.json([]);
+        return [];
       })
     );
 
@@ -63,9 +67,7 @@ describe('useEmployeeSearch', () => {
 
   it('reports error when the search request fails', async () => {
     server.use(
-      http.get('*/api/employees/search', () =>
-        HttpResponse.json({ error: 'Server error' }, { status: 500 })
-      )
+      getSearchEmployeesMockHandler500({ error: 'Failed to search employees' })
     );
 
     const { result } = renderHook(() => useEmployeeSearch(), { wrapper: createWrapper() });

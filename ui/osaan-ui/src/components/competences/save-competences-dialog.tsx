@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { Modal, Button } from '@/components/ui';
 import type { Rating } from '@/types/rating';
-import type { Skill } from '@/types/skill';
+import type { Skill } from '@/types/api';
 
 interface SaveCompetencesDialogProps {
   open: boolean;

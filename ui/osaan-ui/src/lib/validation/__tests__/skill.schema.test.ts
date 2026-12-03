@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  skillSchema,
   skillNameSchema,
-  getSkillsResponseSchema,
-  getSkillsParamsSchema,
+  getSkillsRequestSchema,
   SKILL_NAME_MAX_LENGTH,
 } from '../schemas/skill.schema';
 
@@ -30,39 +28,17 @@ describe('skillNameSchema', () => {
   });
 });
 
-describe('skillSchema', () => {
-  it('accepts a valid skill', () => {
-    expect(skillSchema.safeParse({ id: '1', name: 'Rust' }).success).toBe(true);
-  });
-
-  it('rejects a skill with a blank name', () => {
-    expect(skillSchema.safeParse({ id: '1', name: '' }).success).toBe(false);
-  });
-});
-
-describe('getSkillsResponseSchema', () => {
-  it('accepts a paginated response', () => {
-    const result = getSkillsResponseSchema.safeParse({
-      skills: [{ id: '1', name: 'Rust' }],
-      page: 0,
-      size: 20,
-      totalElements: 1,
-      totalPages: 1,
-      first: true,
-      last: true,
-    });
+describe('getSkillsRequestSchema', () => {
+  it('accepts an empty query string object and adds no defaults to forward', () => {
+    const result = getSkillsRequestSchema.safeParse({});
     expect(result.success).toBe(true);
-  });
-});
-
-describe('getSkillsParamsSchema', () => {
-  it('accepts an empty query string object', () => {
-    const result = getSkillsParamsSchema.safeParse({});
-    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({});
+    }
   });
 
   it('coerces page and size from strings', () => {
-    const result = getSkillsParamsSchema.safeParse({ page: '2', size: '10' });
+    const result = getSkillsRequestSchema.safeParse({ page: '2', size: '10' });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.page).toBe(2);
@@ -71,10 +47,30 @@ describe('getSkillsParamsSchema', () => {
   });
 
   it('rejects a negative page', () => {
-    expect(getSkillsParamsSchema.safeParse({ page: '-1' }).success).toBe(false);
+    expect(getSkillsRequestSchema.safeParse({ page: '-1' }).success).toBe(false);
   });
 
   it('rejects a non-numeric size', () => {
-    expect(getSkillsParamsSchema.safeParse({ size: 'abc' }).success).toBe(false);
+    expect(getSkillsRequestSchema.safeParse({ size: 'abc' }).success).toBe(false);
+  });
+
+  it('rejects a size over 100 and below 1', () => {
+    expect(getSkillsRequestSchema.safeParse({ size: '101' }).success).toBe(false);
+    expect(getSkillsRequestSchema.safeParse({ size: '0' }).success).toBe(false);
+  });
+
+  it('trims the query and rejects a blank or too long one', () => {
+    const trimmed = getSkillsRequestSchema.safeParse({ query: '  Rust ' });
+    expect(trimmed.success && trimmed.data.query).toBe('Rust');
+    expect(getSkillsRequestSchema.safeParse({ query: '   ' }).success).toBe(false);
+    expect(
+      getSkillsRequestSchema.safeParse({ query: 'a'.repeat(SKILL_NAME_MAX_LENGTH + 1) }).success
+    ).toBe(false);
+  });
+
+  it('takes the sort criteria as a list and rejects a blank one', () => {
+    const result = getSkillsRequestSchema.safeParse({ sort: ['name,ASC'] });
+    expect(result.success && result.data.sort).toEqual(['name,ASC']);
+    expect(getSkillsRequestSchema.safeParse({ sort: [''] }).success).toBe(false);
   });
 });

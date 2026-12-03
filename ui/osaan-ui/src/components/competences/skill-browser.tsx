@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSkills } from '@/hooks/use-skills';
+import { useGetSkills } from '@/api/generated/skills/skills';
+import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
 import { SkillCard } from './skill-card';
 import type { Rating } from '@/types/rating';
@@ -26,11 +27,12 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
     setPage(0);
   }
 
-  const { data, isLoading, error, refetch } = useSkills({
+  const { data, isLoading, error, refetch } = useGetSkills({
     query: searchQuery || undefined,
     page,
     size: 12,
   });
+  const skills = (data?.skills ?? []).filter(isSkill);
 
   return (
     <div>
@@ -61,7 +63,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
 
         {data && !isLoading && (
           <>
-            {data.skills.length === 0 ? (
+            {skills.length === 0 ? (
               <EmptyState
                 title={t('noSkills')}
                 description={searchQuery ? t('adjustSearch') : undefined}
@@ -75,7 +77,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 p-5">
-                  {data.skills.map((skill) => (
+                  {skills.map((skill) => (
                     <SkillCard
                       key={skill.id}
                       skill={skill}
@@ -86,15 +88,15 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
                     />
                   ))}
                 </div>
-                {data.totalPages > 1 && (
+                {(data.totalPages ?? 0) > 1 && (
                   <Pagination
-                    page={data.page}
-                    totalPages={data.totalPages}
-                    totalElements={data.totalElements}
+                    page={data.page ?? 0}
+                    totalPages={data.totalPages ?? 0}
+                    totalElements={data.totalElements ?? 0}
                     onPrev={() => setPage((p) => p - 1)}
                     onNext={() => setPage((p) => p + 1)}
-                    isFirst={data.first}
-                    isLast={data.last}
+                    isFirst={data.first ?? true}
+                    isLast={data.last ?? true}
                   />
                 )}
               </>

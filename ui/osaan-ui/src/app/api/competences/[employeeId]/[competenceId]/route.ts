@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
-import { updateCompetenceRatingBodySchema } from '@/lib/validation/schemas/competence.schema';
+import { UpdateCompetenceRatingBody } from '@/api/generated/zod/competences';
 
 type Context = { params: Promise<{ employeeId: string; competenceId: string }> };
 
@@ -36,7 +36,7 @@ export async function PATCH(
   context: Context
 ) {
   const rawBody = await request.json().catch(() => null);
-  const parsed = updateCompetenceRatingBodySchema.safeParse(rawBody);
+  const parsed = UpdateCompetenceRatingBody.safeParse(rawBody);
 
   if (!parsed.success) {
     return NextResponse.json(

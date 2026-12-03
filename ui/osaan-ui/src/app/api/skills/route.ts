@@ -3,11 +3,15 @@ import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
-import { getSkillsParamsSchema } from '@/lib/validation/schemas/skill.schema';
+import { getSkillsRequestSchema } from '@/lib/validation/schemas/skill.schema';
 
 export async function GET(request: NextRequest) {
-  const raw = Object.fromEntries(request.nextUrl.searchParams);
-  const parsed = getSkillsParamsSchema.safeParse(raw);
+  const { searchParams } = request.nextUrl;
+  const raw = {
+    ...Object.fromEntries(searchParams),
+    ...(searchParams.has('sort') && { sort: searchParams.getAll('sort') }),
+  };
+  const parsed = getSkillsRequestSchema.safeParse(raw);
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -21,7 +25,7 @@ export async function GET(request: NextRequest) {
     if (parsed.data.query) queryParams.set('query', parsed.data.query);
     if (parsed.data.page !== undefined) queryParams.set('page', String(parsed.data.page));
     if (parsed.data.size !== undefined) queryParams.set('size', String(parsed.data.size));
-    if (parsed.data.sort) queryParams.set('sort', parsed.data.sort);
+    parsed.data.sort?.forEach((sort) => queryParams.append('sort', sort));
 
     const queryString = queryParams.toString();
     const endpoint = `/v1/skills${queryString ? `?${queryString}` : ''}`;

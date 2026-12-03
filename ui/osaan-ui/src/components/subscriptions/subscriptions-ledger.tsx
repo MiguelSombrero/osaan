@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import type { Subscription } from '@/types/subscription';
+import type { Subscription } from '@/types/api';
 import { SubscriptionCard } from './subscription-card';
 
 interface SubscriptionsLedgerProps {

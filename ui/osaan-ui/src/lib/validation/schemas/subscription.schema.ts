@@ -1,22 +1,15 @@
 import { z } from 'zod';
+import { CreateSubscriptionBody } from '@/api/generated/zod/subscriptions';
 import { ratingSchema } from './rating.schema';
 import { skillNameSchema } from './skill.schema';
 
-export const subscriptionDraftSchema = z.object({
+/**
+ * The subscription form and POST /api/subscriptions. The service accepts a missing rating and any
+ * non-empty skill; the form needs both, and the skill is trimmed and at most as long as a skill name.
+ */
+export const subscriptionDraftSchema = CreateSubscriptionBody.extend({
   skill: skillNameSchema,
   rating: ratingSchema,
 });
 
 export type SubscriptionDraftInferred = z.infer<typeof subscriptionDraftSchema>;
-
-// Type inference only — never parsed against microservice responses.
-export const subscriptionSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  email: z.email(),
-  skill: skillNameSchema,
-  rating: ratingSchema,
-  createdAt: z.string(),
-});
-
-export type SubscriptionInferred = z.infer<typeof subscriptionSchema>;

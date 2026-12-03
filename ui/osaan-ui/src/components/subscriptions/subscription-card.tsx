@@ -2,7 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import type { Subscription } from '@/types/subscription';
+import type { Subscription } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 interface SubscriptionCardProps {

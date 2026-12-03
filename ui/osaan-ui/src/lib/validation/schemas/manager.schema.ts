@@ -1,38 +1,18 @@
 import { z } from 'zod';
+import { SearchEmployeesQueryParams } from '@/api/generated/zod/competences';
 import { ratingSchema } from './rating.schema';
 
-export const employeeSearchParamsSchema = z.object({
-  skillName: z.string().min(1),
+const skillName = z.string().min(1);
+
+/** The manager's search form: the typed skill and a rating chosen with the rating input. */
+export const employeeSearchParamsSchema = SearchEmployeesQueryParams.extend({
+  skillName,
   minRating: ratingSchema,
 });
 
 export type EmployeeSearchParamsInferred = z.infer<typeof employeeSearchParamsSchema>;
 
-export const employeeSearchQuerySchema = z.object({
-  skillName: z.string().min(1),
-  minRating: z.coerce.number().int().min(1).max(5),
-});
+/** The same search as GET /api/employees/search receives it: strings from the query string. */
+export const employeeSearchQuerySchema = SearchEmployeesQueryParams.extend({ skillName });
 
 export type EmployeeSearchQuery = z.infer<typeof employeeSearchQuerySchema>;
-
-export const employeeSearchResultSchema = z.object({
-  id: z.string(),
-  firstName: z.string(),
-  lastName: z.string(),
-  email: z.email(),
-  matchedSkills: z.array(
-    z.object({
-      skillId: z.string(),
-      skillName: z.string(),
-      rating: ratingSchema,
-    })
-  ),
-});
-
-export type EmployeeSearchResultInferred = z.infer<typeof employeeSearchResultSchema>;
-
-export const managerSelectionSchema = z.object({
-  employees: z.array(employeeSearchResultSchema),
-});
-
-export type ManagerSelectionInferred = z.infer<typeof managerSelectionSchema>;

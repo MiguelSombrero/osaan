@@ -92,12 +92,32 @@ npm start
 Vitest and Testing Library tests live in `src/**/__tests__/`. Use
 `renderHook` with a real `QueryClient` and retries and cache time disabled
 for custom hooks. Render client components with `renderWithProviders()`
-from `src/test/` and mock HTTP with `src/test/mocks/handlers.ts`.
+from `src/test/`. MSW answers every API route with the generated handlers
+(`src/test/mocks/server.ts`); a test that asserts on data or a failure
+puts its own answer in front with `server.use(getXMockHandler(data))`.
 
 The `redis-*.test.ts`, `auth-*.test.ts` and `proxy-session.test.ts` files
 start the Valkey and PostgreSQL images from `docker-compose.yaml` with
 Testcontainers, and a fake Keycloak (`src/test/fake-keycloak.ts`), so
 `npm test` needs Docker running.
+
+### Regenerate the API code
+
+The browser's API types, `fetch` functions, TanStack Query hooks, MSW
+handlers and Zod schemas in `src/api/generated/` come from the services'
+committed OpenAPI exports (`microservices/*/openapi/`) through
+[Orval](https://orval.dev). [`orval/mapping.ts`](orval/mapping.ts) lists the
+consumed operations and the Next.js route each is served on. After a spec or
+the mapping changes:
+
+```bash
+cd ui/osaan-ui
+npm run generate:client
+```
+
+Commit the result and never edit it by hand: `make verify COMPONENTS=osaan-ui`
+regenerates and fails when the committed code differs. A change to a spec the
+User UI consumes selects it in `make verify-changed`.
 
 ## Build and run a Docker image
 

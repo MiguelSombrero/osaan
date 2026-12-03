@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   employeeSearchParamsSchema,
   employeeSearchQuerySchema,
-  employeeSearchResultSchema,
-  managerSelectionSchema,
 } from '../schemas/manager.schema';
 
 describe('employeeSearchParamsSchema', () => {
@@ -23,6 +21,10 @@ describe('employeeSearchParamsSchema', () => {
     expect(
       employeeSearchParamsSchema.safeParse({ skillName: 'Rust', minRating: 6 }).success
     ).toBe(false);
+  });
+
+  it('rejects a missing minRating', () => {
+    expect(employeeSearchParamsSchema.safeParse({ skillName: 'Rust' }).success).toBe(false);
   });
 });
 
@@ -44,34 +46,8 @@ describe('employeeSearchQuerySchema', () => {
   it('rejects a missing skillName', () => {
     expect(employeeSearchQuerySchema.safeParse({ minRating: '3' }).success).toBe(false);
   });
-});
 
-describe('employeeSearchResultSchema', () => {
-  it('accepts a full search result', () => {
-    const result = employeeSearchResultSchema.safeParse({
-      id: '1',
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
-      matchedSkills: [{ skillId: 's1', skillName: 'Rust', rating: 4 }],
-    });
-    expect(result.success).toBe(true);
-  });
-});
-
-describe('managerSelectionSchema', () => {
-  it('accepts a list of employees', () => {
-    const result = managerSelectionSchema.safeParse({
-      employees: [
-        {
-          id: '1',
-          firstName: 'Ada',
-          lastName: 'Lovelace',
-          email: 'ada@example.com',
-          matchedSkills: [],
-        },
-      ],
-    });
-    expect(result.success).toBe(true);
+  it('rejects an empty skillName', () => {
+    expect(employeeSearchQuerySchema.safeParse({ skillName: '', minRating: '3' }).success).toBe(false);
   });
 });

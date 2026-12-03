@@ -26,13 +26,48 @@ test('a change in osaan-core selects osaan-core and every service that depends o
 });
 
 test('a change to a skill catalog OpenAPI spec selects the service and admin frontend', () => {
-  for (const group of ['public', 'admin']) {
-    assert.deepEqual(
-      selectComponents([`microservices/skill-catalog-service/openapi/${group}.json`]),
-      ['skill-catalog-service', 'admin-frontend'],
-    );
-  }
+  assert.deepEqual(
+    selectComponents(['microservices/skill-catalog-service/openapi/admin.json']),
+    ['skill-catalog-service', 'admin-frontend'],
+  );
+  assert.deepEqual(
+    selectComponents(['microservices/skill-catalog-service/openapi/public.json']),
+    ['skill-catalog-service', 'admin-frontend', 'osaan-ui'],
+  );
   assert.deepEqual(selectComponents(['microservices/employee-service/openapi/public.json']), ['employee-service']);
+});
+
+test('a change to a spec the User UI generates from selects the service and osaan-ui', () => {
+  assert.deepEqual(selectComponents(['microservices/skill-catalog-service/openapi/public.json']).sort(), [
+    'admin-frontend',
+    'osaan-ui',
+    'skill-catalog-service',
+  ]);
+  assert.deepEqual(selectComponents(['microservices/competence-profile-service/openapi/competence-profile.json']), [
+    'competence-profile-service',
+    'osaan-ui',
+  ]);
+  assert.deepEqual(selectComponents(['microservices/competence-matching-service/openapi/subscriptions.json']), [
+    'competence-matching-service',
+    'osaan-ui',
+  ]);
+});
+
+test('a spec the User UI does not consume does not select osaan-ui', () => {
+  for (const file of [
+    'microservices/skill-catalog-service/openapi/admin.json',
+    'microservices/employee-service/openapi/public.json',
+  ]) {
+    assert.ok(!selectComponents([file]).includes('osaan-ui'), file);
+  }
+});
+
+test('osaan-ui checks that its generated code is what the specs give', () => {
+  const steps = COMPONENTS.find((c) => c.name === 'osaan-ui').steps;
+  const drift = steps.find((s) => s.kind === 'generated-unchanged');
+  assert.deepEqual(drift.generate.args, ['run', 'generate:client']);
+  assert.equal(drift.path, 'src/api/generated');
+  assert.ok(steps.indexOf(drift) < steps.findIndex((s) => s.args?.includes('type-check')));
 });
 
 test('a change to the gate itself selects every component', () => {
