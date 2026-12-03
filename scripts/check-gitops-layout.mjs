@@ -13,6 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const YAML = /\.(ya?ml)(\.example)?$/;
 
 const documents = (content) => content.split(/^---[ \t]*$/m);
+const metadataName = (doc) => doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1];
 const field = (doc, name) => doc.match(new RegExp(`^${name}:[ \\t]*["']?([^\\s"'#]+)`, 'm'))?.[1];
 
 // `files` are repository paths, `read` returns a file's text.
@@ -44,10 +45,10 @@ export function findProblems(files, read) {
         problems.push(`${file}: ${kind} is an ArgoCD resource; every one lives under argocd/`);
         continue;
       }
-      if (kind === 'AppProject') declaredProjects.add(field(doc.replace(/^spec:[\s\S]*/m, ''), 'name') ?? doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1]);
+      if (kind === 'AppProject') declaredProjects.add(metadataName(doc));
       if (kind === 'Application' || kind === 'ApplicationSet') {
         const projects = [...doc.matchAll(/^[ \t]+project:[ \t]*["']?([^\s"'#]+)/gm)].map((m) => m[1]);
-        if (projects.length === 0) problems.push(`${file}: ${doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1]} names no project, so it uses default`);
+        if (projects.length === 0) problems.push(`${file}: ${metadataName(doc)} names no project, so it uses default`);
         for (const project of projects) usedProjects.push({ file, project });
       }
     }
