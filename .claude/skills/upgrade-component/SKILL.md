@@ -41,7 +41,10 @@ that skill's gates.
    deployable component also runs `make cluster-verify`. For a Helm chart,
    compare `helm template` output before and after, and explain each
    difference in the commit body.
-8. **Log surprises.** Anything the guide did not warn about, or that cost
-   time, becomes a row in `docs/common-failures.md` now.
+8. **Log surprises.** Anything the guide did not warn about goes in the
+   commit body with the breaking changes. Breakage this upgrade fixes is
+   expected and gets no row in `docs/common-failures.md`. Add a row only
+   for a trap that outlives the upgrade, such as a tool that now behaves
+   differently on the host than in k3d, following that file's rules.
 9. **Commit** "Upgrade <component> <from> → <to>". The body lists the
    breaking changes handled and links the release notes.
