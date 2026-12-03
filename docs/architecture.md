@@ -118,7 +118,8 @@ prune and self-heal. Every platform component is one Application in the
 itself (it adopts the release the script installed), cert-manager, Istio's base
 chart and the CoreDNS override come first (−2); then Istiod, the gateway, the
 secrets, External Secrets and the three operators (−1); followed by the
-platform resources, gateways, Testkube, Valkey and observability (0); and the UI
+ingress gateway (0, once Istiod's webhook can inject it), the platform
+resources, gateways, Testkube, Valkey and observability (0); and the UI
 and microservice ApplicationSets and Testkube workflows (1). The root
 application only waits for a wave when a child Application's health is its
 own, which the ArgoCD Application's values set. The Istiod application's Helm

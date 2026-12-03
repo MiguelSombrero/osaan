@@ -171,11 +171,13 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
 
   for (const name of ['argocd', 'cert-manager', 'istio-base', 'coredns-override']) assert.equal(wave(name), -2, name);
   // The control plane, and the operators that need cert-manager's webhook and CRDs.
-  for (const name of ['istiod', 'istio-ingressgateway', 'external-secrets', 'postgres-operator', 'keycloak-operator', 'rabbitmq-operator', 'secrets']) {
+  for (const name of ['istiod', 'external-secrets', 'postgres-operator', 'keycloak-operator', 'rabbitmq-operator', 'secrets']) {
     assert.equal(wave(name), -1, name);
   }
-  // Everything that declares a custom resource, or runs in the mesh, waits for them.
-  for (const name of ['argocd-platform', 'argocd-gateways', 'testkube', 'valkey']) assert.equal(wave(name), 0, name);
+  // Everything that declares a custom resource, or runs in the mesh, waits for them. The gateway pod
+  // is injected by Istiod's webhook: created beside Istiod, it keeps the placeholder image `auto`.
+  assert.ok(wave('istio-ingressgateway') > wave('istiod'), 'the gateway waits until Istiod can inject it');
+  for (const name of ['istio-ingressgateway', 'argocd-platform', 'argocd-gateways', 'testkube', 'valkey']) assert.equal(wave(name), 0, name);
   assert.ok(wave('argocd-testkube') > wave('testkube'), 'the workflows wait for Testkube and its CRDs');
 });
 
