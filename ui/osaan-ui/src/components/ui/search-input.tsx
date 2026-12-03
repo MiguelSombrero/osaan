@@ -61,7 +61,7 @@ function SearchInput({
         className={cn(
           'w-full h-10 pl-9 pr-9 rounded-md border border-stone-300 bg-white',
           'text-sm font-sans text-stone-950 placeholder:text-stone-400',
-          'outline-none focus:border-saffron-600 focus:ring-1 focus:ring-saffron-600',
+          'outline-hidden focus:border-saffron-600 focus:ring-1 focus:ring-saffron-600/50',
           'transition-colors duration-150',
           '[&::-webkit-search-cancel-button]:hidden'
         )}

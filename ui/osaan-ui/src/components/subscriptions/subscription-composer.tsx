@@ -163,7 +163,7 @@ function ComposerStep({
         {number}
       </span>
       <div>
-        <p className="font-display text-stone-600 italic text-sm sm:text-base leading-snug mb-1.5">
+        <p className="font-display text-stone-600 italic text-sm sm:text-base leading-snug sm:leading-normal mb-1.5">
           {lead}
         </p>
         {children}
