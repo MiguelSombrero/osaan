@@ -133,6 +133,9 @@ else
 fi
 
 # --- Installing ArgoCD ---
+# Empty argocd-secret first: the server exits without it (see the file).
+kubectl apply -f environments/osaan-dev/bootstrap/argocd-secret.yaml
+
 # The chart version and the values come from the argocd Application, so there is
 # one place to change them; once the root application is applied that Application
 # adopts this release.

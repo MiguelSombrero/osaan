@@ -44,8 +44,9 @@ spec:
             # TLS ends at the Istio ingress gateway.
             server.insecure: true
           secret:
-            # environments/osaan-dev/secrets holds argocd-secret, with the admin
-            # password's bcrypt hash.
+            # environments/osaan-dev/secrets fills argocd-secret with the admin
+            # password's bcrypt hash; setup-cluster.sh creates it empty, because
+            # the server does not start without it.
             createSecret: false
           repositories:
             # PGO's chart is published to an OCI registry.

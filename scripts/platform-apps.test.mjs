@@ -246,5 +246,12 @@ test('the bootstrap\'s CoreDNS override and Testkube values moved into ArgoCD\'s
   assert.equal(configMap.metadata.name, 'coredns-custom');
   assert.equal(configMap.metadata.namespace, 'kube-system');
   assert.match(configMap.data['gateway-hosts.override'], /rewrite name exact keycloak\.local istio-ingressgateway/);
-  assert.deepEqual(readdirSync(join(ROOT, ENVIRONMENT, 'bootstrap')), ['namespaces.yaml']);
+  assert.deepEqual(readdirSync(join(ROOT, ENVIRONMENT, 'bootstrap')).sort(), ['argocd-secret.yaml', 'namespaces.yaml']);
+  // ArgoCD v3.3.8's server and Dex exit when argocd-secret is missing, and the chart is told not
+  // to create it (the secrets application fills it), so the bootstrap creates it empty.
+  const [secret] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'bootstrap/argocd-secret.yaml'));
+  assert.equal(secret.kind, 'Secret');
+  assert.equal(secret.metadata.name, 'argocd-secret');
+  assert.equal(secret.metadata.namespace, 'argocd');
+  assert.equal(secret.data ?? secret.stringData, undefined, 'no values: those are in environments/osaan-dev/secrets');
 });

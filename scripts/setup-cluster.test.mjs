@@ -29,7 +29,7 @@ const ALLOWED = [
   /^k3d cluster list\b/,
   /^kubectl (?:-n \S+ )?(?:config|cluster-info|get)\b/,
   // The namespaces that take a bootstrap input: the age key, the pull credentials.
-  /^kubectl apply -f environments\/osaan-dev\/bootstrap\/namespaces\.yaml$/,
+  /^kubectl apply -f environments\/osaan-dev\/bootstrap\/(?:namespaces|argocd-secret)\.yaml$/,
   // The inputs: a Secret from a client-side dry run, applied from the pipe, and
   // the default service account's pull secret.
   /^kubectl (?:-n \S+ )?create secret (?:generic|docker-registry) \S+ .*--dry-run=client -o yaml$/,
@@ -97,6 +97,13 @@ test('setup-cluster.sh installs only ArgoCD and applies the root application', (
   assert.equal(run.match(/\bhelm (?:install|upgrade|repo|template|pull)\b/g)?.length, 1, 'one helm command: the ArgoCD chart');
   assert.match(run, /^kubectl apply -f argocd\/app-of-apps\.yaml$/m);
   assert.doesNotMatch(run, /keytool|httpd|htpasswd|operator-sdk|\bolm\b|operatorhub\.io/i);
+});
+
+test('the empty argocd-secret exists before ArgoCD is installed: the server crashes without it', () => {
+  const run = commands(SCRIPT);
+  const secretAt = run.search(/^kubectl apply -f environments\/osaan-dev\/bootstrap\/argocd-secret\.yaml$/m);
+  const helmAt = run.search(/\bhelm upgrade --install argocd\b/);
+  assert.ok(secretAt >= 0 && secretAt < helmAt);
 });
 
 test('the script no longer needs keytool or the other tools of the platform install', () => {
