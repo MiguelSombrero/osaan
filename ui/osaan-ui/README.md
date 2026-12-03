@@ -74,11 +74,6 @@ users have. No other step is needed.
   server's certificate is not checked yet), and sets `BETTER_AUTH_SECRET` from the `NEXTAUTH_SECRET` key of
   `osaan-ui-secret`, so the SOPS secret is unchanged. The callback and logout
   paths are the ones the realm already allows.
-- **Users**: a browser that signed in with NextAuth holds a cookie that now
-  means nothing. The app treats it as signed out, removes it and sends the
-  user to sign in once. There is no loop and no error. Sessions NextAuth
-  kept in Valkey (`auth:session:<subject>`) are never read again and expire
-  by themselves within a day.
 
 ## Test and build
 

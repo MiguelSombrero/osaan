@@ -21,20 +21,8 @@ function isPublicRoute(pathname: string): boolean {
   });
 }
 
-// NextAuth's cookies. A browser that signed in before the move to Better Auth
-// still holds them; they name nothing now, and the redirect to sign-in removes them.
-const LEGACY_COOKIE = /^(__Secure-|__Host-)?next-auth\./;
-
-function withoutLegacyCookies(request: NextRequest, response: NextResponse): NextResponse {
-  for (const { name } of request.cookies.getAll()) {
-    if (LEGACY_COOKIE.test(name)) response.cookies.delete(name);
-  }
-  return response;
-}
-
 async function hasSession(request: NextRequest): Promise<boolean> {
-  // No session cookie, whatever else the request carries, is signed out: this
-  // is also the answer for the NextAuth cookie a browser may still hold
+  // No session cookie is signed out, without asking Valkey or PostgreSQL
   if (!getSessionCookie(request)) return false;
   const { getAuth } = await import('./lib/auth');
   const auth = await getAuth();
@@ -77,7 +65,7 @@ export async function proxy(request: NextRequest) {
     // For page routes, redirect to signin
     const signInUrl = new URL('/auth/signin', request.url);
     signInUrl.searchParams.set('callbackUrl', pathname + search);
-    return withoutLegacyCookies(request, NextResponse.redirect(signInUrl));
+    return NextResponse.redirect(signInUrl);
   }
 
   return NextResponse.next();
