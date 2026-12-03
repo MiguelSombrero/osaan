@@ -1,6 +1,6 @@
 # Task 04: One secrets mechanism, applied by ArgoCD
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2
 
@@ -53,9 +53,9 @@ reader to run a `seal-secrets.sh` that does not exist.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when a `Secret` with data is
+- [x] `make verify COMPONENTS=scripts` fails when a `Secret` with data is
       committed unencrypted, apart from the template
-- [ ] With ArgoCD pointed at the branch, a changed secret value in git
+- [x] With ArgoCD pointed at the branch, a changed secret value in git
       reaches the cluster without running a script
-- [ ] On a fresh cluster, `make cluster-verify` passes with every
+- [x] On a fresh cluster, `make cluster-verify` passes with every
       application secret decrypted by ArgoCD
