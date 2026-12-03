@@ -62,6 +62,7 @@ export const COMPONENTS = [
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),
+      run('node', 'scripts/check-gitops-layout.mjs'),
     ],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
