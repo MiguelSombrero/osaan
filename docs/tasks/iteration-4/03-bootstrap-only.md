@@ -1,6 +1,6 @@
 # Task 03: One owner per component: the setup script only bootstraps
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2
 

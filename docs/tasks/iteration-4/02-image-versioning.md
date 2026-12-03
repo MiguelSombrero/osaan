@@ -1,6 +1,6 @@
 # Task 02: Immutable image tags that name the commit
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-3
 

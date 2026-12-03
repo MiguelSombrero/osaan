@@ -1,6 +1,6 @@
 # Task 11: A memory budget for the cluster
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-8
 

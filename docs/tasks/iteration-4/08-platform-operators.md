@@ -1,6 +1,6 @@
 # Task 08: ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4
 

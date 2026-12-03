@@ -39,17 +39,17 @@ one version in one Application, verified with `make cluster-verify`.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-4/01-gitops-layout.md) | Charts, environment values and ArgoCD applications in their own places | needs-refinement |
-| [02](iteration-4/02-image-versioning.md) | Immutable image tags that name the commit | needs-refinement |
-| [03](iteration-4/03-bootstrap-only.md) | One owner per component: the setup script only bootstraps | needs-refinement |
-| [04](iteration-4/04-secrets.md) | One secrets mechanism, applied by ArgoCD | needs-refinement |
-| [05](iteration-4/05-istio.md) | Istio 1.32 in ambient mode, and a mesh that survives a day | needs-refinement |
-| [06](iteration-4/06-postgres-operator.md) | CloudNativePG and PostgreSQL 18 | needs-refinement |
-| [07](iteration-4/07-keycloak.md) | Keycloak 26.8, a realm that follows git, and real admin passwords | needs-refinement |
-| [08](iteration-4/08-platform-operators.md) | ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA | needs-refinement |
-| [09](iteration-4/09-testkube.md) | Testkube 2.16, with triggers that fire and failures you can see | needs-refinement |
-| [10](iteration-4/10-observability.md) | Mailpit, current observability charts, an OpenTelemetry Collector and Loki | needs-refinement |
-| [11](iteration-4/11-memory-budget.md) | A memory budget for the cluster | needs-refinement |
+| [01](iteration-4/01-gitops-layout.md) | Charts, environment values and ArgoCD applications in their own places | refined |
+| [02](iteration-4/02-image-versioning.md) | Immutable image tags that name the commit | refined |
+| [03](iteration-4/03-bootstrap-only.md) | One owner per component: the setup script only bootstraps | refined |
+| [04](iteration-4/04-secrets.md) | One secrets mechanism, applied by ArgoCD | refined |
+| [05](iteration-4/05-istio.md) | Istio 1.32 in ambient mode, and a mesh that survives a day | refined |
+| [06](iteration-4/06-postgres-operator.md) | CloudNativePG and PostgreSQL 18 | refined |
+| [07](iteration-4/07-keycloak.md) | Keycloak 26.8, a realm that follows git, and real admin passwords | refined |
+| [08](iteration-4/08-platform-operators.md) | ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA | refined |
+| [09](iteration-4/09-testkube.md) | Testkube 2.16, with triggers that fire and failures you can see | refined |
+| [10](iteration-4/10-observability.md) | Mailpit, current observability charts, an OpenTelemetry Collector and Loki | refined |
+| [11](iteration-4/11-memory-budget.md) | A memory budget for the cluster | refined |
 
 Task 01 comes first. Task 04 lands with or before task 03, and task 02
 needs only task 01. The upgrades (05–10) follow on that base: 06 before

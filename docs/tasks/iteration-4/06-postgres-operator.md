@@ -1,6 +1,6 @@
 # Task 06: CloudNativePG and PostgreSQL 18
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2, DW-4
 

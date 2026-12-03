@@ -1,6 +1,6 @@
 # Task 05: Istio 1.32 in ambient mode, and a mesh that survives a day
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-5
 
