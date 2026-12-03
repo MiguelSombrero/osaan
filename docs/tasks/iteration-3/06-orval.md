@@ -1,6 +1,6 @@
 # Task 06: The User UI generates its API code with Orval
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-4
 
@@ -65,7 +65,7 @@ and implements `POST /v1/employees`.
       exercise localized validation, invalid inputs being rejected before
       forwarding, and cache invalidation on writes. A generated hook and
       its MSW handler use the same existing Next.js API URL
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes, including skill
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes, including skill
       search, profile writes, manager search and subscription writes
 - [x] The generated browser client has no employee-create operation,
       `POST /api/employees` is absent, and `GET /api/employees/search`
