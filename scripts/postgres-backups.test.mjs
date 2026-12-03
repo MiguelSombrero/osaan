@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { readYaml } from './test-support/read-yaml.mjs';
 
 test('the dev PostgresCluster declares no backups', () => {
-  const manifest = fileURLToPath(new URL('../manifests/platform/postgres/postgres.yaml', import.meta.url));
+  const manifest = fileURLToPath(new URL('../environments/osaan-dev/platform/postgres/postgres.yaml', import.meta.url));
   const { kind, metadata, spec } = readYaml(manifest);
   assert.equal(kind, 'PostgresCluster');
   assert.equal(metadata.name, 'osaan-db');

@@ -30,7 +30,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# The account the pod's securityContext names (charts/osaan-ui/values/osaan-ui.yaml):
+# The account the pod's securityContext names (environments/osaan-dev/values/osaan-ui.yaml):
 # 1001:1001, with the group made explicit rather than left to adduser.
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 --ingroup nodejs nextjs

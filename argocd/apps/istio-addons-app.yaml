@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://prometheus-community.github.io/helm-charts
     chart: prometheus
@@ -75,7 +75,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://grafana.github.io/helm-charts
     chart: grafana
@@ -115,7 +115,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://jaegertracing.github.io/helm-charts
     chart: jaeger
@@ -150,7 +150,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://kiali.org/helm-charts
     chart: kiali-server

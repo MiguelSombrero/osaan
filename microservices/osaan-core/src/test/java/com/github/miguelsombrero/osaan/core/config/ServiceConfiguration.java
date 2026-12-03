@@ -31,7 +31,7 @@ import java.util.Objects;
  */
 public final class ServiceConfiguration {
 
-    private static final Path CHART_VALUES = Path.of("..", "..", "charts", "osaan-microservice", "values");
+    private static final Path CHART_VALUES = Path.of("..", "..", "environments", "osaan-dev", "values");
     private static final String PROFILE_KEY = "spring.config.activate.on-profile";
     private static final String IMPORT_KEY = "spring.config.import";
 

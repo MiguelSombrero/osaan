@@ -87,13 +87,13 @@ is: run `make delete-cluster` first to replace it. Add the gateway hosts to
 
 ### Cluster secrets
 
-The [dev secrets](manifests/environments/osaan-dev/secrets.enc.yaml) are
+The [dev secrets](environments/osaan-dev/secrets.enc.yaml) are
 encrypted with SOPS and age. In the environment directory, copy the example
 to the gitignored plaintext template and fill in your values. Set
 `AGE_PUBLIC_KEY` to the age recipient before encrypting.
 
 ```bash
-cd manifests/environments/osaan-dev
+cd environments/osaan-dev
 cp secrets-template.yaml.example secrets-template.yaml
 # Fill in secrets-template.yaml first.
 sops encrypt \
@@ -113,7 +113,7 @@ Docker and Helm available. The Maven Wrapper supplies Maven. The gate runs
 the local checks used in PR CI, including link validation for tracked,
 hand-maintained Markdown. `make verify-changed`
 checks the affected components. `make verify COMPONENTS=scripts` runs the
-repository script, documentation and Helm chart checks.
+repository script, documentation, Helm chart and GitOps layout checks.
 
 Run `make cluster-verify` to test changed application images against k3d.
 It removes superseded verification image tags from the host and checks for

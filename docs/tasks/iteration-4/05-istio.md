@@ -9,7 +9,7 @@
 The mesh runs Istio 1.29.2; 1.32.1 was the latest release at refinement,
 and 1.29 leaves support first. Ingress uses Istio's own
 `networking.istio.io/v1beta1` `Gateway` and `VirtualService` resources in
-eleven files under `manifests/gateway/`, while Istio now documents the
+eleven files under `environments/osaan-dev/gateway/`, while Istio now documents the
 Kubernetes Gateway API as its preferred way to configure traffic. Every
 `osaan-dev` pod carries a sidecar (64 Mi requested each), narrowed by
 [iteration 1 task 18](../iteration-1/18-sidecar-scope.md)'s `Sidecar`

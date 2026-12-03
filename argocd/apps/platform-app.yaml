@@ -6,11 +6,11 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
     targetRevision: dev
-    path: manifests/platform
+    path: environments/osaan-dev/platform
     directory:
       recurse: true
   destination:

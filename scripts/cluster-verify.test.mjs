@@ -56,10 +56,10 @@ test('each UI package selects its own app', () => {
 });
 
 test("an app's values file selects only that app", () => {
-  assert.deepEqual(selectApps(['charts/osaan-microservice/values/skill-catalog-service.yaml']).apps, [
+  assert.deepEqual(selectApps(['environments/osaan-dev/values/skill-catalog-service.yaml']).apps, [
     'skill-catalog-service',
   ]);
-  assert.deepEqual(selectApps(['charts/osaan-ui/values/osaan-admin-backend.yaml']).apps, ['osaan-admin-backend']);
+  assert.deepEqual(selectApps(['environments/osaan-dev/values/osaan-admin-backend.yaml']).apps, ['osaan-admin-backend']);
 });
 
 test("a change to a chart's templates or defaults selects every app on that chart", () => {
@@ -71,15 +71,15 @@ test('a change to the e2e tests or the workflows runs the tests without deployin
   for (const file of [
     'e2e/tests/smoke/smoke.spec.ts',
     'e2e/tests/admin/admin-skills.spec.ts',
-    'manifests/testkube/osaan-ui-e2e.yaml',
-    'manifests/testkube/osaan-admin-ui-e2e.yaml',
+    'environments/osaan-dev/testkube/osaan-ui-e2e.yaml',
+    'environments/osaan-dev/testkube/osaan-admin-ui-e2e.yaml',
   ]) {
     assert.deepEqual(selectApps([file]), { apps: [], tests: true }, file);
   }
 });
 
 test('a change nothing deploys selects nothing', () => {
-  assert.deepEqual(selectApps(['docs/tasks/iteration-0.md', 'scripts/verify.mjs', 'manifests/gateway/osaan-gateway.yaml']), {
+  assert.deepEqual(selectApps(['docs/tasks/iteration-0.md', 'scripts/verify.mjs', 'environments/osaan-dev/gateway/osaan-gateway.yaml']), {
     apps: [],
     tests: false,
   });
@@ -90,7 +90,7 @@ test('apps come back in the declared order, each once', () => {
     'ui/osaan-ui/src/a.ts',
     'microservices/employee-service/pom.xml',
     'ui/osaan-ui/src/b.ts',
-    'charts/osaan-microservice/values/employee-service.yaml',
+    'environments/osaan-dev/values/employee-service.yaml',
   ]);
   assert.deepEqual(apps, ['employee-service', 'osaan-ui']);
 });
@@ -345,7 +345,7 @@ test('a run of the admin apps runs the admin e2e workflow after the user UI one'
   const { ops, calls } = fakeOps();
   const apps = selectApps([
     'ui/osaan-admin-ui/frontend/src/App.tsx',
-    'charts/osaan-ui/values/osaan-admin-backend.yaml',
+    'environments/osaan-dev/values/osaan-admin-backend.yaml',
   ]);
   assert.deepEqual(apps, { apps: ['osaan-admin-ui', 'osaan-admin-backend'], tests: true });
   const result = await runClusterVerify(apps, ops, quiet);

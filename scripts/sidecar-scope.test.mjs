@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const MANIFEST = fileURLToPath(new URL('../manifests/platform/istio/osaan-dev-sidecar.yaml', import.meta.url));
+const MANIFEST = fileURLToPath(new URL('../environments/osaan-dev/platform/istio/osaan-dev-sidecar.yaml', import.meta.url));
 
 test('the osaan-dev Sidecar imports local services and the required cross-namespace hosts', () => {
   // Helm parses the manifest offline without adding a YAML dependency.

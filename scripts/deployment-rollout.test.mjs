@@ -2,19 +2,19 @@
 // second process and sidecar competing for the one node's CPU and memory.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { APPS } from './cluster-verify.mjs';
-import { chartDir, renderDeployment } from './render-chart.mjs';
+import { renderDeployment } from './render-chart.mjs';
 
-const CHARTS = ['osaan-microservice', 'osaan-ui'];
-const apps = CHARTS.flatMap((chart) =>
-  readdirSync(join(chartDir(chart), 'values')).map((file) => ({ chart, app: file.replace(/\.yaml$/, '') })),
-);
+const VALUES = fileURLToPath(new URL('../environments/osaan-dev/values', import.meta.url));
+const apps = APPS.map(({ chart, name }) => ({ chart, app: name }));
 
-test('every deployed app has a values file under test', () => {
-  const names = (list) => list.map(({ chart, app, name }) => `${chart}/${app ?? name}`).sort();
-  assert.deepEqual(names(apps), names(APPS));
+test('every deployed app has a values file under test, and every values file an app', () => {
+  assert.deepEqual(
+    readdirSync(VALUES).map((file) => file.replace(/\.yaml$/, '')).sort(),
+    apps.map(({ app }) => app).sort(),
+  );
 });
 
 for (const { chart, app } of apps) {

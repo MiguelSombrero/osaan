@@ -1,6 +1,6 @@
 # Task 01: Charts, environment values and ArgoCD applications in their own places
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-1
 
@@ -51,10 +51,10 @@ repository URL and `targetRevision: dev` are repeated in each of them.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when an ArgoCD resource sits
+- [x] `make verify COMPONENTS=scripts` fails when an ArgoCD resource sits
       outside `argocd/`, when an Application or ApplicationSet uses the
       `default` project, or when a values file sits under `charts/`
-- [ ] With ArgoCD pointed at the branch, `make cluster-status` reports
+- [x] With ArgoCD pointed at the branch, `make cluster-status` reports
       every application Synced and Healthy
-- [ ] `make cluster-verify COMPONENTS=employee-service,osaan-ui` passes
+- [x] `make cluster-verify COMPONENTS=employee-service,osaan-ui` passes
       from the new paths

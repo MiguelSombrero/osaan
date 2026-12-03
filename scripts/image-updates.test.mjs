@@ -29,7 +29,7 @@ after(() => {
 
 function appSet(file) {
   const input = join(decoder, 'input.yaml');
-  writeFileSync(input, readFileSync(fromRoot(`manifests/argocd-apps/${file}`), 'utf8'));
+  writeFileSync(input, readFileSync(fromRoot(`argocd/apps/${file}`), 'utf8'));
   const json = execFileSync('helm', ['template', 'decoder', decoder, '--set-file', `manifest=${input}`], { encoding: 'utf8' });
   return JSON.parse(json.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
 }

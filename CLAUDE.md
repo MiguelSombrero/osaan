@@ -58,9 +58,9 @@ The product owner (PO) decides; agents write all code and docs and advise.
 | `ui/osaan-admin-ui/` | Admin UI: React SPA (`frontend/`) + Express proxy (`backend/`) |
 | `ui/osaan-ui/` | User UI: Next.js App Router |
 | `e2e/` | Playwright e2e and smoke tests, run in-cluster by Testkube |
-| `charts/` | Helm charts for the microservices and the UIs |
-| `manifests/` | Platform, gateway, Testkube and ArgoCD application manifests |
-| `argocd/` | The app-of-apps root application |
+| `charts/` | Helm charts for the microservices and the UIs: defaults only |
+| `environments/osaan-dev/` | What only `osaan-dev` uses: Helm values per app, platform, gateway and Testkube manifests, bootstrap files, secrets |
+| `argocd/` | Every ArgoCD resource: the root application, `projects/` (AppProjects `platform` and `osaan`) and `apps/` |
 | `setup-cluster.sh` | Creates the k3d cluster and installs the platform |
 | `scripts/` | Repository scripts (Node `.mjs`, tested with `node:test`) |
 | `docs/` | Architecture, common failures, roadmap and task files |

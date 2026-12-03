@@ -26,12 +26,12 @@ const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
 const vitest = run('npx', '--no-install', 'vitest', 'run');
 
-// A service's configuration test loads its chart values, so a change to them
-// verifies the service too.
+// A service's configuration test loads its environment values, so a change to
+// them verifies the service too.
 const mavenModule = (name, ...readByTests) => ({
   name,
   dir: 'microservices',
-  paths: [`microservices/${name}/`, `charts/osaan-microservice/values/${name}.yaml`, ...MAVEN_SHARED_PATHS, ...readByTests],
+  paths: [`microservices/${name}/`, `environments/osaan-dev/values/${name}.yaml`, ...MAVEN_SHARED_PATHS, ...readByTests],
   steps: [run('./mvnw', '-B', '--no-transfer-progress', '-pl', name, '-am', 'clean', 'verify')],
 });
 
@@ -55,13 +55,16 @@ export const COMPONENTS = [
       // What check-compose-versions reads.
       'docker-compose.yaml',
       'setup-cluster.sh',
-      'manifests/',
+      // What the environment and ArgoCD tests read, and the layout check scans.
+      'environments/',
+      'argocd/',
     ],
     steps: [
       run('node', '--test', 'scripts/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),
+      run('node', 'scripts/check-gitops-layout.mjs'),
     ],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.

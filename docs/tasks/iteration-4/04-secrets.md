@@ -8,7 +8,7 @@
 
 Two mechanisms carry secrets, and neither is reconciled from git:
 
-- `setup-cluster.sh` decrypts `manifests/environments/osaan-dev/secrets.enc.yaml`
+- `setup-cluster.sh` decrypts `environments/osaan-dev/secrets.enc.yaml`
   with SOPS and applies it once (`osaan-ui-secret`,
   `osaan-admin-backend-secret`, `redis-secret`,
   `argocd-initial-admin-secret`). A changed value needs the script again;
