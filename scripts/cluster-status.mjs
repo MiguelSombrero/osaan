@@ -14,7 +14,14 @@ export function summarize(list) {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const notReady = rows.filter((r) => r.sync !== 'Synced' || r.health !== 'Healthy').map((r) => r.name);
-  return { rows, notReady, ok: rows.length > 0 && notReady.length === 0 };
+  // ArgoCD reports a manifest it could not build, such as a secret KSOPS cannot
+  // decrypt, as a ComparisonError condition beside an Unknown sync status.
+  const errors = list.items.flatMap((item) =>
+    (item.status?.conditions ?? [])
+      .filter((c) => c.type.endsWith('Error'))
+      .map((c) => ({ name: item.metadata.name, type: c.type, message: c.message })),
+  );
+  return { rows, notReady, errors, ok: rows.length > 0 && notReady.length === 0 };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -29,10 +36,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ['--context', context, 'get', 'applications.argoproj.io', '-A', '-o', 'json'],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
-  const { rows, notReady, ok } = summarize(JSON.parse(json));
+  const { rows, notReady, errors, ok } = summarize(JSON.parse(json));
   const width = Math.max(4, ...rows.map((r) => r.name.length));
   console.log(`${'NAME'.padEnd(width)}  ${'SYNC'.padEnd(10)}  HEALTH`);
   for (const r of rows) console.log(`${r.name.padEnd(width)}  ${r.sync.padEnd(10)}  ${r.health}`);
+  for (const e of errors) console.error(`${e.name}: ${e.type}: ${e.message}`);
   if (rows.length === 0) console.error('No ArgoCD applications found.');
   else if (!ok) console.error(`\nNot Synced and Healthy: ${notReady.join(', ')}`);
   process.exit(ok ? 0 : 1);

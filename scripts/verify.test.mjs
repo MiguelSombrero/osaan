@@ -195,3 +195,11 @@ test('every TypeScript npm component that builds also type-checks, since a Vite 
     );
   }
 });
+
+test('a change to the secrets, or to the rule that encrypts them, selects the secrets check', () => {
+  for (const file of ['environments/osaan-dev/secrets/secrets.enc.yaml', '.sops.yaml']) {
+    assert.deepEqual(selectComponents([file]), ['scripts'], file);
+  }
+  const scripts = COMPONENTS.find((c) => c.name === 'scripts');
+  assert.ok(scripts.steps.some((s) => s.args?.includes('scripts/check-secrets.mjs')));
+});

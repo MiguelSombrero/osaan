@@ -37,13 +37,14 @@ PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 
 ## Kubernetes
 
-The full stack runs in k3d. Install Docker, k3d, kubectl, Helm, SOPS, and
-keytool. Install the Testkube CLI to run the test workflows.
+The full stack runs in k3d. Install Docker, k3d, kubectl, Helm and keytool,
+and SOPS to edit the secrets. Install the Testkube CLI to run the test
+workflows.
 Give Docker Desktop 20 GB of memory (Settings, Resources). The cluster's node
 may use at most 16.5 GiB of it (`kubectl describe node` shows 16.9), which
 leaves about 3 GiB for image builds and Testcontainers.
-Configure SOPS with the age private key for the dev secrets. If you use a
-separate key file, point `SOPS_AGE_KEY_FILE` at it.
+Put the age private key for the dev secrets in `~/.config/sops/age/keys.txt`.
+If you use a separate key file, point `SOPS_AGE_KEY_FILE` at it.
 
 Set Docker Hub credentials for authenticated registry access; without them
 the cluster pulls and polls anonymously, within Docker Hub's rate limits.
@@ -88,24 +89,51 @@ is: run `make delete-cluster` first to replace it. Add the gateway hosts to
 
 ### Cluster secrets
 
-The [dev secrets](environments/osaan-dev/secrets.enc.yaml) are
-encrypted with SOPS and age. In the environment directory, copy the example
-to the gitignored plaintext template and fill in your values. Set
-`AGE_PUBLIC_KEY` to the age recipient before encrypting.
+Every secret the platform and the apps read lives in git as a
+[SOPS-encrypted file](environments/osaan-dev/secrets/) (age), and ArgoCD
+decrypts it: its repo-server runs KSOPS, and the `secrets` application applies
+the result. A changed value in git reaches the cluster on sync, with no script.
+Only the Secret's `data` and `stringData` are encrypted, so a diff still shows
+which secret and key changed.
+
+Two things stay out of git. The age private key goes in
+`~/.config/sops/age/keys.txt` (or wherever `SOPS_AGE_KEY_FILE` points), and
+`setup-cluster.sh` puts it in the `argocd` namespace. The Docker Hub
+credentials above are personal and are only ever environment variables.
+
+Change a secret value (from the repository root; SOPS opens the decrypted file
+in `$EDITOR` and encrypts it again on save):
 
 ```bash
-cd environments/osaan-dev
-cp secrets-template.yaml.example secrets-template.yaml
-# Fill in secrets-template.yaml first.
-sops encrypt \
-  --age "$AGE_PUBLIC_KEY" \
-  --encrypted-regex '^(stringData)$' \
-  secrets-template.yaml > secrets.enc.yaml
-
-# setup-cluster.sh applies these automatically.
-# For manual use, select the k3d-osaan-dev context first.
-sops --decrypt secrets.enc.yaml | kubectl apply -f -
+sops edit environments/osaan-dev/secrets/secrets.enc.yaml
 ```
+
+Add a secret in a new file:
+
+```bash
+cp environments/osaan-dev/secrets/secrets-template.yaml.example \
+   environments/osaan-dev/secrets/secrets-template.yaml
+# Fill in secrets-template.yaml; it is gitignored. Keep only the Secrets you add.
+sops encrypt \
+  --filename-override environments/osaan-dev/secrets/<name>.enc.yaml \
+  environments/osaan-dev/secrets/secrets-template.yaml \
+  > environments/osaan-dev/secrets/<name>.enc.yaml
+rm environments/osaan-dev/secrets/secrets-template.yaml
+```
+
+Then list `./<name>.enc.yaml` under `files:` in
+[ksops-generator.yaml](environments/osaan-dev/secrets/ksops-generator.yaml).
+`make verify` fails on a Secret with data that is committed unencrypted and on
+an encrypted file the generator does not list. The recipient is the age public
+key in [.sops.yaml](.sops.yaml); a new key means `sops updatekeys` on each file.
+
+ArgoCD's admin password is stored as its bcrypt hash, in
+`argocd-secret.enc.yaml`; the template shows how to make the hash.
+
+If ArgoCD cannot decrypt (the age key in the `argocd` namespace is wrong or
+missing), the `secrets` application shows a `ComparisonError` and sync status
+Unknown, the Secrets already in the cluster stay as they were, and
+`make cluster-status` prints the error.
 
 ### Verify
 

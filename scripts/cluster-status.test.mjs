@@ -42,3 +42,23 @@ test('rows are sorted by name', () => {
   const result = summarize({ items: [app('zeta', 'Synced', 'Healthy'), app('alpha', 'Synced', 'Healthy')] });
   assert.deepEqual(result.rows.map((r) => r.name), ['alpha', 'zeta']);
 });
+
+test('an application that could not build its manifests is not ok, and its error is reported', () => {
+  // What ArgoCD records when KSOPS cannot decrypt a secret: the sync status stays Unknown.
+  const broken = app('secrets', 'Unknown', 'Healthy');
+  broken.status.conditions = [
+    { type: 'ComparisonError', message: 'error decrypting file "./secrets.enc.yaml": 0 successful groups required, got 0' },
+  ];
+  const result = summarize({ items: [app('a', 'Synced', 'Healthy'), broken] });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.notReady, ['secrets']);
+  assert.deepEqual(result.errors, [
+    { name: 'secrets', type: 'ComparisonError', message: 'error decrypting file "./secrets.enc.yaml": 0 successful groups required, got 0' },
+  ]);
+});
+
+test('conditions that are not errors are not reported', () => {
+  const warned = app('a', 'Synced', 'Healthy');
+  warned.status.conditions = [{ type: 'SharedResourceWarning', message: 'shared' }];
+  assert.deepEqual(summarize({ items: [warned] }).errors, []);
+});

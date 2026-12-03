@@ -104,10 +104,10 @@ commits each pushed image's tag to `images.yaml` on the `osaan-dev-images`
 branch with `GITHUB_TOKEN`; it is the only job with write access, and a
 `concurrency` group and a retry on a rejected push keep every build's tag.
 
-The [bootstrap script](../setup-cluster.sh) sets up namespaces and
-secrets, bootstraps Istio with Helm, installs the platform operators from
-their own manifests and charts,
-ArgoCD, External Secrets and Testkube, and applies the
+The [bootstrap script](../setup-cluster.sh) sets up namespaces, puts the age
+key in the `argocd` namespace, bootstraps Istio with Helm, installs the
+platform operators from their own manifests and charts, ArgoCD with KSOPS,
+External Secrets and Testkube, and applies the
 [root ArgoCD application](../argocd/app-of-apps.yaml). Setup commands and
 credentials are in the [root README](../README.md#kubernetes).
 
@@ -246,10 +246,16 @@ broken. Values files next to each chart were rejected: a second environment
 would have to edit the chart directories. Keeping `default` was rejected: any
 Application could then deploy anything from any repository to any namespace.
 
-**SOPS and age for secrets.** The dev bootstrap decrypts Kubernetes secrets
-using the environment's age key, and Git records the encrypted manifests.
-Plaintext secrets in Git were rejected because everyone with repository
-access could read them.
+**SOPS and age for secrets, decrypted by ArgoCD.** Git records every secret
+as a SOPS-encrypted manifest (age), and ArgoCD's repo-server decrypts it with
+KSOPS, so a changed value in git reaches the cluster on sync and one mechanism
+serves the platform and the apps. The age key, and the Docker Hub credentials
+that are personal, are the only inputs kept outside git; `setup-cluster.sh`
+provides them. Plaintext secrets in Git were rejected because everyone with
+repository access could read them. Applying the decrypted file once from the
+setup script was rejected: a changed value needed the script again. External
+Secrets with a local OpenBao, and a SOPS operator, were rejected as a second
+system to run for one cluster's few secrets.
 
 **The cluster schedules against the memory it has.** The k3d node is limited
 to 16.5 GiB of Docker's 20, reserves 2 GiB for k3s itself, evicts pods about
