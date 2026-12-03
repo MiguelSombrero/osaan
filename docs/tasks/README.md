@@ -56,7 +56,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
      pointed at the branch.
 7. **Upgrades follow the `upgrade-component` skill:** read the target
    version's release notes and migration guide — never memory — upgrade one
-   major at a time, and log every surprise in `docs/common-failures.md`.
+   major at a time, and record every surprise in the upgrade's commit body.
 8. **Revisit decisions.** Where a past choice (layout, Helm, ArgoCD, tooling)
    has a clearly better current practice, it becomes a task in an iteration.
 9. **No backlog.** A finding becomes a task in the current or next iteration,
@@ -76,7 +76,7 @@ Only these are kept up to date, and only with what really matters:
 | `CLAUDE.md` | Rules and commands an agent needs every session; under 150 lines |
 | [`AGENTS.md`](../../AGENTS.md) | Entry point to the shared instructions and skills for other agent harnesses |
 | `docs/architecture.md` | The system's shape, and a **Key decisions** section — one paragraph per main decision, with the alternative rejected. No ADRs |
-| `docs/common-failures.md` | Failures and gotchas: symptom, cause, fix. One row each, added when it happens |
+| `docs/common-failures.md` | Unexpected failures that can happen again: symptom, cause, fix. One row each, added when it happens; the file says what to leave out |
 | `README.md` files | How to run and test each part |
 | `docs/tasks/` | Iterations and task files, frozen once done |
 

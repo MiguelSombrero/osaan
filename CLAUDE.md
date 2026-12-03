@@ -38,7 +38,8 @@ The product owner (PO) decides; agents write all code and docs and advise.
 - **Docs stay light.** Update only `CLAUDE.md` files and READMEs (when how to
   run or test changes), the Key decisions in `docs/architecture.md` (main
   architectural decisions only, no ADRs), and `docs/common-failures.md`
-  (every unexpected failure, when it happens).
+  (an unexpected failure that can happen again; its rules say what does
+  not belong there, upgrade breakage included).
 - **Versions come from the registry, never memory.** Next.js 16, Spring Boot
   4.x and other recent releases postdate model training: read the docs
   shipped with the package or the official site for the exact version.

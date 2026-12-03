@@ -14,6 +14,9 @@ Planned, one line each. Task files are written when this iteration is
 refined.
 
 1. **Node 24 → 26 (LTS)** in Dockerfiles, CI and a root `.node-version`.
+   Node 26 deprecates `module.register()` (DEP0205), which the admin
+   backend's `tracing.js` uses for the OpenTelemetry ESM hook: switch to
+   `module.registerHooks()` once OpenTelemetry supports it.
 2. **TypeScript 5 → 7** in both UIs and `e2e/` (old TODO), with
    typescript-eslint support checked first.
 3. **Playwright 1.57 → current** and the Testkube runner image to match.
