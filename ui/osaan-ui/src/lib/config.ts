@@ -52,6 +52,8 @@ export const config = {
     database: process.env.POSTGRES_DB || 'postgres',
     user: process.env.POSTGRES_USER || 'postgres',
     password: process.env.POSTGRES_PASSWORD || '',
+    // k3d's PostgreSQL accepts TLS connections only; Compose's has none
+    ssl: bool(process.env.POSTGRES_SSL, false),
     // The schema Better Auth owns, apart from the services' tables
     schema: 'auth',
   },

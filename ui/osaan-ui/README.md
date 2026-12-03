@@ -70,7 +70,8 @@ users have. No other step is needed.
   unused; `DROP SCHEMA auth CASCADE` removes it.
 - **Compose**: set the PostgreSQL variables above. Nothing else changes.
 - **k3d**: the chart sets them from the operator's `osaan-db-pguser-osaan-user`
-  secret, and sets `BETTER_AUTH_SECRET` from the `NEXTAUTH_SECRET` key of
+  secret, and `POSTGRES_SSL=true` because that PostgreSQL accepts TLS only (the
+  server's certificate is not checked yet), and sets `BETTER_AUTH_SECRET` from the `NEXTAUTH_SECRET` key of
   `osaan-ui-secret`, so the SOPS secret is unchanged. The callback and logout
   paths are the ones the realm already allows.
 - **Users**: a browser that signed in with NextAuth holds a cookie that now

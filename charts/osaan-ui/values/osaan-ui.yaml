@@ -39,6 +39,7 @@ configMap:
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui
+    POSTGRES_SSL: "true"
     REDIS_ENABLED: "true"
     REDIS_HOST: valkey.osaan-dev.svc.cluster.local
     REDIS_PORT: "6379"
