@@ -27,20 +27,33 @@ PO asked at iteration 1 refinement.
 ## Scope
 
 - `setup-cluster.sh` creates the k3d cluster on a pinned k3s image,
-  installs ArgoCD, provides the age key and applies the root application.
-  Nothing else.
-- Every other component is installed and reconciled by exactly one ArgoCD
-  Application, ordered with sync waves, with its version and memory
-  requests declared in that Application.
-- Operators are installed the way decided at refinement.
-- Host prerequisites the script no longer needs (`keytool`, the `httpd`
-  image) are dropped from it and from the READMEs.
+  installs ArgoCD with its Helm chart, provides the age key and applies
+  the root application. Nothing else. ArgoCD then manages itself through
+  an Application of its own chart.
+- Every other component moves under exactly one ArgoCD Application in
+  the `platform` project, at the version it runs today, ordered with sync
+  waves, with its version and memory requests declared in that
+  Application: Istio, cert-manager, the Keycloak, PostgreSQL and RabbitMQ
+  operators, External Secrets, Image Updater (until
+  [task 02](02-image-versioning.md) removes it), Testkube and the CoreDNS
+  override.
+- Host prerequisites the script no longer needs (`helm` beyond the
+  bootstrap, `keytool`, the `httpd` image) are dropped from it and from
+  the READMEs.
 
 ## Constraints
 
+- **All components move here (binds tasks 05–10):** every component moves
+  under ArgoCD in this task at its current version, so each upgrade task
+  then changes one version in one Application. The iteration goal is
+  worded to match. Decided by the PO at refinement.
+- **Installer:** each component from its official Helm chart, pinned.
+  The Keycloak and RabbitMQ operators, which publish no official chart,
+  come from their release manifests through a Kustomize remote resource
+  pinned to the release tag. OLM v1 and vendored manifests were rejected.
+  Decided by the PO at refinement.
 - Builds on [task 01](01-gitops-layout.md)'s layout and lands with or
-  after [task 04](04-secrets.md), which decides how the bootstrap gets
-  its secrets.
+  after [task 04](04-secrets.md), which gives the bootstrap its secrets.
 - **Verifying a setup change** follows
   [iteration 1 task 14](../iteration-1/14-operators-without-olm.md): a
   fresh cluster, made only after checking that no other session is using
@@ -48,18 +61,14 @@ PO asked at iteration 1 refinement.
 
 ## Open questions
 
-- Do the components move under ArgoCD here, at their current versions, or
-  does each upgrade task (05–10) move its own component?
-- How are operators installed: an ArgoCD Application per operator from its
-  official Helm chart (manifests where there is none), OLM v1, or the
-  release manifests vendored into git?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=scripts` fails when `setup-cluster.sh`
       installs anything other than the cluster, ArgoCD, the age key and
       the root application, or when two Applications declare the same
-      release or chart
+      chart or release
 - [ ] On a fresh cluster, `make setup-cluster` followed by
       `make cluster-status` reports every application Synced and Healthy
       without another manual step

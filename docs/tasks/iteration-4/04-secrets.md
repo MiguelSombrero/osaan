@@ -19,34 +19,37 @@ Two mechanisms carry secrets, and neither is reconciled from git:
 
 Other secrets come from neither: the script creates the Docker Hub
 credentials from environment variables and the Keycloak truststore with
-`keytool`. Grafana's admin password is `admin` in plain values, and the
-Keycloak client secrets sit in plain text in the realm import. The
-secrets template still tells the reader to run a `seal-secrets.sh` that
-does not exist.
+`keytool`, and hashes the ArgoCD admin password itself. Grafana's admin
+password is `admin` in plain values, and the Keycloak client secrets sit
+in plain text in the realm import. The secrets template still tells the
+reader to run a `seal-secrets.sh` that does not exist.
 
 ## Scope
 
-- One mechanism, declared in git and applied by ArgoCD, for every secret
-  the platform and the apps read. Bootstrap inputs stay outside it: the
-  age key, and the optional Docker Hub credentials, which are personal and
-  never committed.
-- The other mechanism and its component are removed.
-- The database credentials Keycloak needs reach its namespace without a
-  copy between namespaces, or by the chosen mechanism.
-- The secrets template and the README describe how to add or change a
-  secret.
+- ArgoCD's repo-server decrypts the SOPS-encrypted secrets in git with
+  KSOPS, so a changed value in git reaches the cluster on sync. Every
+  secret the platform and the apps read comes this way, the ArgoCD admin
+  password (stored as its bcrypt hash) included.
+- Bootstrap inputs stay outside git: the age key, which the setup script
+  puts in the `argocd` namespace, and the optional Docker Hub pull
+  credentials, which are personal and never committed.
+- External Secrets keeps its one copy until
+  [task 06](06-postgres-operator.md) replaces the operator and removes it.
+- The secrets template and the README say how to add or change a secret.
 
 ## Constraints
 
-- Builds on [task 01](01-gitops-layout.md) and lands with
+- **Mechanism (binds tasks 06, 07, 08 and 10):** SOPS with age, decrypted
+  by ArgoCD through KSOPS. External Secrets with a local OpenBao and a
+  SOPS operator were rejected. Decided by the PO at refinement.
+- Builds on [task 01](01-gitops-layout.md) and lands with or before
   [task 03](03-bootstrap-only.md).
-- Binds the secrets that [task 07](07-keycloak.md) (Keycloak admin and
-  client secrets) and [task 10](10-observability.md) (Grafana admin) move.
+- KSOPS is installed at its current version; its image and the
+  repo-server change are in this task.
 
 ## Open questions
 
-- Which one stays: SOPS decrypted by ArgoCD, External Secrets with a
-  local secret store, or SOPS through an operator?
+**None.**
 
 ## Acceptance criteria
 
@@ -54,5 +57,5 @@ does not exist.
       committed unencrypted, apart from the template
 - [ ] With ArgoCD pointed at the branch, a changed secret value in git
       reaches the cluster without running a script
-- [ ] On a fresh cluster, `make cluster-verify` passes with every secret
-      from the one mechanism
+- [ ] On a fresh cluster, `make cluster-verify` passes with every
+      application secret decrypted by ArgoCD

@@ -1,4 +1,4 @@
-# Task 05: Istio 1.32 and a mesh that survives a day
+# Task 05: Istio 1.32 in ambient mode, and a mesh that survives a day
 
 - **Status:** needs-refinement
 - **Iteration:** [4](../iteration-4.md)
@@ -24,38 +24,48 @@ iteration 3 (see [common failures](../../common-failures.md)).
 
 ## Scope
 
-- Istio 1.29 → 1.32, one minor version at a time, with the
+- Istio 1.29 → 1.32, one minor version at a time on sidecars, with the
   `upgrade-component` skill.
-- Ingress and mesh routing on the API decided at refinement.
-- Sidecar or ambient data plane, as decided at refinement. With ambient,
-  `osaan-dev` gets a waypoint that keeps L7 telemetry, tracing and
-  DestinationRules, and iteration 1 task 18's `Sidecar` resource and its
-  test are removed.
-- A cluster older than a day keeps answering, or tells which pods to
-  recreate, as decided at refinement. The common-failures row goes when
-  its cause does.
+- On 1.32, ingress and in-mesh routing move to the Kubernetes Gateway API
+  (`Gateway`, `HTTPRoute`, `TLSRoute`). Istio provisions the ingress
+  gateway from its `Gateway`, so the `istio/gateway` chart Application
+  goes.
+- On 1.32, the data plane moves to ambient mode: istio-cni and ztunnel,
+  and a waypoint for `osaan-dev` that keeps L7 telemetry, tracing and the
+  DestinationRules. Sidecar injection, iteration 1 task 18's `Sidecar`
+  resource and its test are removed. The route to `keycloak.local` works
+  without DNS capture.
+- Workload certificates live longer in this local cluster (7 days as a
+  starting point, with istiod's maximum raised to match), and
+  `make cluster-status` names every workload whose certificate has
+  expired and how to recreate it. The common-failures row is updated to
+  point at that check.
 
 ## Constraints
 
+- **Gateway API and ambient:** both decided by the PO at refinement.
+  Upgrade first, then change the API and the data plane, so each step is
+  verified on its own.
+- **Day-old cluster:** a longer certificate lifetime and a status check,
+  both. Decided by the PO at refinement.
 - Runs after [task 03](03-bootstrap-only.md), so Istio has one owner
   before it is upgraded.
-- Proxies keep exporting traces as they do now; the move to OTLP is in
-  [task 10](10-observability.md).
+- The proxies keep their current trace export; [task 10](10-observability.md)
+  moves the waypoint's tracing to OTLP.
 
 ## Open questions
 
-- Kubernetes Gateway API or Istio `Gateway` and `VirtualService`?
-- Ambient mode with a waypoint for `osaan-dev`, or sidecars?
-- A longer workload certificate lifetime for the local cluster, a check in
-  `make cluster-status` that names the pods to recreate, or both?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` checks the routing resources for
-      every gateway host and the data-plane mode of `osaan-dev`
+- [ ] `make verify COMPONENTS=scripts` checks a Gateway API route for every
+      gateway host, that `osaan-dev` is in ambient mode with a waypoint,
+      and that no Istio `Gateway`, `VirtualService` or `Sidecar` is left
+- [ ] `make verify COMPONENTS=scripts` tests `cluster-status.mjs`'s
+      expired-certificate report against sample output
 - [ ] `make cluster-verify` passes the smoke and both e2e workflows after
-      each minor version
+      each minor version, and again after the move to ambient
 - [ ] Kiali's graph API shows L7 (HTTP) edges between the `osaan-dev`
-      services after an e2e run
-- [ ] The day-old cluster behaviour decided at refinement is shown on the
-      branch, with a test in `make verify COMPONENTS=scripts`
+      services after an e2e run in ambient mode
+- [ ] `istioctl ztunnel-config certificate` shows the longer lifetime

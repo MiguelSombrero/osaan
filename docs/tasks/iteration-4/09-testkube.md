@@ -23,32 +23,35 @@ triggers during its own runs
 
 - Testkube 2.9 → 2.16 with the `upgrade-component` skill.
 - An image update of a deployment in `osaan-dev`, `keycloak` or
-  `istio-system` runs the workflows its trigger names.
-- A failed workflow is reported, and its Playwright report can be opened,
-  the ways decided at refinement.
+  `istio-system` runs the workflows its trigger names, and the
+  common-failures row goes.
+- `make cluster-status` lists each workflow's latest execution and fails
+  when one failed, naming it and the command that opens its report.
+- A make target (`make test-report WORKFLOW=<name>`) downloads the latest
+  execution's Playwright report and opens it with
+  `npx playwright show-report`.
 - Testkube's object storage on a maintained image, or without MinIO if
   2.16 allows.
 
 ## Constraints
 
+- **Failures and reports:** reported by `make cluster-status`, opened by
+  a make target. Decided by the PO at refinement.
 - Runs after [task 03](03-bootstrap-only.md); Testkube is installed by
   ArgoCD then.
 - A new third-party image is asked of the PO first.
 
 ## Open questions
 
-- How is a failed workflow reported: by `make cluster-status`, or by a
-  Testkube webhook to a chat channel?
-- How is a Playwright report opened: a `make` target that downloads the
-  latest report and opens it with `npx playwright show-report`, or a
-  hosted report UI?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=scripts` checks every TestTrigger's selector
-      in the form 2.16 matches
+      in the form 2.16 matches, and tests `cluster-status.mjs`'s report of
+      a failed execution against sample output
 - [ ] On the branch, an image update of an `osaan-dev` deployment starts
       `osaan-ui-e2e`, and the Testkube API logs the match
-- [ ] A deliberately failing workflow run is reported the way decided, and
-      its Playwright report opens
+- [ ] After a deliberately failing run, `make cluster-status` fails and
+      names it, and `make test-report WORKFLOW=<name>` opens its report
 - [ ] `make cluster-verify` passes the smoke and both e2e workflows on 2.16

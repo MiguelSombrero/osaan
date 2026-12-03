@@ -20,25 +20,25 @@ to note it for iteration 4 during iteration 3.
 ## Scope
 
 - After tasks 01–10, measure each pod and set its request from use.
-- Make the observability stack optional if that is decided at refinement.
-- A check that adds up the memory requests every Application declares and
-  fails over the budget decided at refinement.
+- A check in `make verify` that adds up the memory requests every
+  Application declares, rendered from its chart and values, and fails
+  above 75% of the node's allocatable memory.
 
 ## Constraints
 
+- **Budget:** declared requests at most 75% of allocatable memory, with
+  the observability stack always on. Decided by the PO at refinement.
 - Runs last, on the platform the other tasks leave.
 - The node limits from
   [iteration 1 task 22](../iteration-1/22-honest-scheduling.md) stay.
 
 ## Open questions
 
-- What is the budget: declared requests at most 75% of allocatable, or
-  another limit?
-- Does the observability stack stay always on, or become opt-in?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=scripts` fails when the declared memory
-      requests exceed the budget
+      requests exceed 75% of allocatable
 - [ ] `kubectl top node` on a cluster after `make cluster-verify` stays
       within the budget, measured and recorded in the PR

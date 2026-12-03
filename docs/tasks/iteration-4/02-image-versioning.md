@@ -8,9 +8,9 @@
 
 CI pushes every changed image as `:latest` and as `:<commit sha>`
 (`.github/workflows/build.yml`), but the cluster follows `latest`. Image
-Updater v1.2.0 polls Docker Hub for the digest behind `latest` and writes
-it into each Application in the cluster, not into git, because the `dev`
-ruleset rejects its pushes
+Updater v1.2.0 polls Docker Hub every two minutes for the digest behind
+`latest` and writes it into each Application in the cluster, not into
+git, because the `dev` ruleset rejects its pushes
 ([iteration 1 task 27](../iteration-1/27-stale-cluster-images.md)). So
 neither git nor the running tag says which commit is deployed, both
 ApplicationSets need `ignoreApplicationDifferences` to keep the written
@@ -24,34 +24,49 @@ store grows by one image per app per run
 
 ## Scope
 
-- The cluster runs an immutable tag that names the commit it was built
-  from, readable with `kubectl` without asking Docker Hub.
-- Decide whether Image Updater stays, and with which strategy and
-  write-back.
+- After pushing an image, `build.yml` commits its commit-SHA tag to
+  `images.yaml` on a branch of its own, `osaan-dev-images`, which holds
+  nothing else. It pushes with `GITHUB_TOKEN` (`contents: write` on that
+  job only), and a `concurrency` group keeps two builds from racing.
+- The Osaan Applications read the chart and values from `dev` and the
+  image tags from `osaan-dev-images` (multi-source Applications).
+- CI stops pushing `latest`. Image Updater, its `ImageUpdater` resource,
+  its Docker Hub registry configuration and the
+  `ignoreApplicationDifferences` rules are removed, and so is the
+  common-failures row about it.
 - `make cluster-verify` removes the images it imported from the k3d node
   once auto-sync is restored, also when the run fails.
+- `CLAUDE.md` says that agents never push to `osaan-dev-images`, and the
+  architecture's image decision is rewritten.
 
 ## Constraints
 
-- Builds on [task 01](01-gitops-layout.md)'s layout. If Image Updater
-  stays, its upgrade is in [task 08](08-platform-operators.md).
-- The `dev` ruleset stays: nothing pushes to `dev` without a pull request.
+- **Image flow:** CI writes the tag to a dedicated branch with
+  `GITHUB_TOKEN`; `dev` keeps its pull-request-only ruleset with no bypass.
+  A GitHub App was rejected for the setup it needs now, and Image
+  Updater's `newest-build` on SHA tags for the Docker Hub pulls it spends
+  (its own docs advise against it on Docker Hub). Decided by the PO at
+  refinement.
+- The PO adds a ruleset on `osaan-dev-images` that blocks deletion and
+  force pushes; the PR gives the settings. Agents do not change repository
+  settings.
+- Runs after [task 01](01-gitops-layout.md). Removing Image Updater means
+  [task 08](08-platform-operators.md) does not upgrade it.
 
 ## Open questions
 
-- How does a new image reach the cluster: Image Updater on commit-SHA
-  tags writing to the cluster, Image Updater writing to git on a branch of
-  its own, or CI opening a pull request that bumps the tag?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=scripts` fails when an Application, an
-      ApplicationSet or a values file deploys a `latest` tag
+      ApplicationSet, a values file or `build.yml` uses a `latest` tag, and
+      tests the step that writes a tag to `images.yaml`
 - [ ] `make verify COMPONENTS=scripts` tests that `cluster-verify.mjs`
       removes the images it imported, on success and on failure
+- [ ] With ArgoCD pointed at the branch and `osaan-dev-images` seeded with
+      the current commit tags, `kubectl -n osaan-dev get deploy -o wide`
+      shows every Osaan app running the tag `images.yaml` names
 - [ ] Two consecutive `make cluster-verify COMPONENTS=osaan-ui` runs leave
       no more `osaan-local/*` images in the k3d node than before the first
       (`docker exec k3d-osaan-dev-server-0 crictl images`)
-- [ ] On the branch, an application set back to an older commit tag is
-      moved to the newest tag Docker Hub has, and `kubectl get deploy`
-      shows that tag

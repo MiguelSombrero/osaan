@@ -1,4 +1,4 @@
-# Task 10: Mailpit, current observability charts and OTLP tracing
+# Task 10: Mailpit, current observability charts, an OpenTelemetry Collector and Loki
 
 - **Status:** needs-refinement
 - **Iteration:** [4](../iteration-4.md)
@@ -22,28 +22,32 @@ by pod; log aggregation is an old TODO
 ## Scope
 
 - Mailhog → Mailpit in k3d and Compose, with the competence-matching
-  service's mail settings, the mail gateway and the Compose version check
-  following.
+  service's mail settings, the mail gateway route and the Compose version
+  check following.
 - Prometheus, Grafana, Jaeger and Kiali charts to their current versions
   with the `upgrade-component` skill.
-- The services, the admin backend and the Istio proxies export traces with
-  OTLP, through an OpenTelemetry Collector if one is chosen.
-- Log aggregation as decided at refinement.
-- Grafana's admin password from [task 04](04-secrets.md)'s mechanism.
+- An OpenTelemetry Collector receives OTLP from the services, both UI
+  backends and the `osaan-dev` waypoint, and forwards traces to Jaeger
+  and logs to Loki.
+- osaan-ui exports traces through Next.js's instrumentation hook.
+- Loki in single-binary mode with a short retention, fed with the pods'
+  logs by the Collector, queried from Grafana.
+- Grafana's admin password from a SOPS secret.
 
 ## Constraints
 
-- Runs after [task 05](05-istio.md), whose data plane decides where the
-  proxies' tracing is configured.
+- **Collector, logs and osaan-ui traces:** an OpenTelemetry Collector,
+  Loki, and tracing in osaan-ui (its new OpenTelemetry dependency
+  approved). OTLP straight to Jaeger, VictoriaLogs and no aggregation
+  were rejected. Decided by the PO at refinement.
+- Runs after [task 05](05-istio.md), whose waypoint carries the mesh's
+  tracing.
 - Keeps within [task 11](11-memory-budget.md)'s budget: every new pod
   declares a memory request sized from use.
 
 ## Open questions
 
-- An OpenTelemetry Collector between the apps and Jaeger, or OTLP straight
-  to Jaeger?
-- Log aggregation: Loki, VictoriaLogs, or none?
-- Does osaan-ui start sending traces here?
+**None.**
 
 ## Acceptance criteria
 
@@ -51,7 +55,10 @@ by pod; log aggregation is an old TODO
       asserts the OTLP endpoint and the Mailpit host in each environment
 - [ ] `make verify COMPONENTS=scripts` checks that nothing exports to a
       Zipkin endpoint and that Compose runs k3d's Mailpit version
-- [ ] After `make cluster-verify`, one signed-in admin request shows in
-      Jaeger as one trace with spans from the admin backend and the
-      service it called
+- [ ] `make verify COMPONENTS=osaan-ui` tests that the instrumentation
+      hook registers an OTLP exporter
+- [ ] After `make cluster-verify`, one signed-in request from each UI
+      shows in Jaeger as one trace with spans from its backend and the
+      service it called, and Loki returns that service's log lines for
+      the same minute
 - [ ] A subscription match sends an email that Mailpit's API lists

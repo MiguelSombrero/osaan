@@ -21,23 +21,24 @@ admin passwords is an old TODO
 
 - The Keycloak operator and server 26.6 → 26.8 with the
   `upgrade-component` skill, Compose following.
-- The realm is applied the way decided at refinement, so that an edit to
-  it in git reaches the live realm without recreating the cluster; the
-  common-failures row goes if it does.
-- Client secrets and a permanent admin account come from
-  [task 04](04-secrets.md)'s mechanism. The temporary bootstrap admin is
-  removed.
+- keycloak-config-cli applies the realm as an ArgoCD sync-hook Job on
+  every change, so an edit in git reaches the live realm. The
+  `KeycloakRealmImport` is removed, with the three common-failures rows
+  about it.
+- Client secrets and a permanent admin account come from SOPS secrets.
+  The temporary bootstrap admin is removed.
 - Users, roles, clients and redirect URIs stay as they are.
 
 ## Constraints
 
-- Runs after [task 04](04-secrets.md) and
+- **Realm:** keycloak-config-cli (a new third-party image, approved),
+  not the operator's realm import. Decided by the PO at refinement.
+- Secrets follow [task 04](04-secrets.md). Runs after
   [task 06](06-postgres-operator.md).
 
 ## Open questions
 
-- Operator `KeycloakRealmImport`, or keycloak-config-cli applying the
-  realm on every sync?
+**None.**
 
 ## Acceptance criteria
 
@@ -46,7 +47,7 @@ admin passwords is an old TODO
       manifests
 - [ ] With ArgoCD pointed at the branch, a changed redirect URI in git
       shows in the live realm (`kcadm.sh get clients`)
-- [ ] Signing in to the Keycloak admin console with the temporary admin
-      fails, and with the permanent one succeeds
+- [ ] Signing in to the Keycloak admin console with the permanent admin
+      succeeds, and no temporary admin user is left
 - [ ] `make cluster-verify` passes the smoke and both e2e workflows,
       sign-in included
