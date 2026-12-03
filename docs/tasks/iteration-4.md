@@ -39,7 +39,7 @@ one version in one Application, verified with `make cluster-verify`.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-4/01-gitops-layout.md) | Charts, environment values and ArgoCD applications in their own places | refined |
+| [01](iteration-4/01-gitops-layout.md) | Charts, environment values and ArgoCD applications in their own places | in-progress |
 | [02](iteration-4/02-image-versioning.md) | Immutable image tags that name the commit | refined |
 | [03](iteration-4/03-bootstrap-only.md) | One owner per component: the setup script only bootstraps | refined |
 | [04](iteration-4/04-secrets.md) | One secrets mechanism, applied by ArgoCD | refined |

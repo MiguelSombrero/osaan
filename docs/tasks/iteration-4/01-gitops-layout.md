@@ -1,6 +1,6 @@
 # Task 01: Charts, environment values and ArgoCD applications in their own places
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-1
 
