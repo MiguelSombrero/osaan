@@ -1,6 +1,6 @@
 # Task 02: Immutable image tags that name the commit
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-3
 
@@ -29,7 +29,10 @@ store grows by one image per app per run
   nothing else. It pushes with `GITHUB_TOKEN` (`contents: write` on that
   job only), and a `concurrency` group keeps two builds from racing.
 - The Osaan Applications read the chart and values from `dev` and the
-  image tags from `osaan-dev-images` (multi-source Applications).
+  image tags from `osaan-dev-images`. (Multi-source Applications were tried
+  first: Argo CD rejects a `ref` source that is another revision of the
+  repository it renders from, through 3.6, so the ApplicationSets read
+  `images.yaml` with a git files generator instead.)
 - CI stops pushing `latest`. Image Updater, its `ImageUpdater` resource,
   its Docker Hub registry configuration and the
   `ignoreApplicationDifferences` rules are removed, and so is the
@@ -59,14 +62,14 @@ store grows by one image per app per run
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when an Application, an
+- [x] `make verify COMPONENTS=scripts` fails when an Application, an
       ApplicationSet, a values file or `build.yml` uses a `latest` tag, and
       tests the step that writes a tag to `images.yaml`
-- [ ] `make verify COMPONENTS=scripts` tests that `cluster-verify.mjs`
+- [x] `make verify COMPONENTS=scripts` tests that `cluster-verify.mjs`
       removes the images it imported, on success and on failure
-- [ ] With ArgoCD pointed at the branch and `osaan-dev-images` seeded with
+- [x] With ArgoCD pointed at the branch and `osaan-dev-images` seeded with
       the current commit tags, `kubectl -n osaan-dev get deploy -o wide`
       shows every Osaan app running the tag `images.yaml` names
-- [ ] Two consecutive `make cluster-verify COMPONENTS=osaan-ui` runs leave
+- [x] Two consecutive `make cluster-verify COMPONENTS=osaan-ui` runs leave
       no more `osaan-local/*` images in the k3d node than before the first
       (`docker exec k3d-osaan-dev-server-0 crictl images`)
