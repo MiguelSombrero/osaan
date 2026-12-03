@@ -135,9 +135,8 @@ const NAMES = COMPONENTS.map((c) => c.name);
 
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
-  // Markdown, service Dockerfiles and chart digest pins are checked by scripts wherever they are.
-  const checkedByScripts = (f) =>
-    /\.md$/i.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f) || /^charts\/.*\/\.argocd-source[^/]*$/.test(f);
+  // Markdown and service Dockerfiles are checked by scripts wherever they are.
+  const checkedByScripts = (f) => /\.md$/i.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f);
   return COMPONENTS.filter((c) => changedFiles.some((f) =>
     (c.name === 'scripts' && checkedByScripts(f)) || c.paths.some((p) => f === p || f.startsWith(p)),
   )).map((c) => c.name);

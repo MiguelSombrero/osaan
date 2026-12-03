@@ -3,7 +3,6 @@ svcName: competence-matching-svc
 
 image:
   repository: miguelsombrero/osaan-competence-matching-service
-  tag: latest
 
 rabbitmq:
   enabled: true

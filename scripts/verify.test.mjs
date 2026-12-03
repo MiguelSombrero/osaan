@@ -150,12 +150,6 @@ test('a parent POM or wrapper change verifies every Maven module', () => {
   }
 });
 
-test('a digest pin in any chart selects the check that none is left', () => {
-  for (const chart of ['osaan-ui', 'osaan-microservice']) {
-    assert.deepEqual(selectComponents([`charts/${chart}/.argocd-source-a.yaml`]), ['scripts'], chart);
-  }
-});
-
 test('a file no component owns selects nothing', () => {
   assert.deepEqual(selectComponents(['LICENSE']), []);
 });

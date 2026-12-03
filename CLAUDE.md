@@ -31,6 +31,10 @@ The product owner (PO) decides; agents write all code and docs and advise.
   `iteration-N/<topic>` off up-to-date `dev`. Never commit directly to
   `dev`. Never merge; merging is the PO's.
 - **One worktree per session.** Two sessions never share a checkout.
+- **Never push to `osaan-dev-images`.** Only CI's `GITHUB_TOKEN` writes to
+  that branch (the image tags the cluster runs); the PO owns its ruleset.
+  Test the tag-writing script (`scripts/record-image-tags.mjs`) against a
+  throwaway bare repository, never against `origin`.
 - **Every task adds or strengthens a test.** Verify by running the change,
   not only by compiling it.
 - **No backlog.** A finding becomes a task in the current or next iteration,
@@ -110,8 +114,10 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
   `dev`), Helm charts per workload, SOPS + age secrets that ArgoCD decrypts
   with KSOPS, Testkube, Prometheus, Grafana, Jaeger and Kiali.
 - CI (`.github/workflows/build.yml`) runs on push to `dev`, builds and pushes
-  only the changed images to Docker Hub. ArgoCD Image Updater writes their
-  digests to the ArgoCD applications in the cluster, not to git.
+  only the changed images to Docker Hub as `:<commit sha>` (never `latest`),
+  then commits those tags to `images.yaml` on the `osaan-dev-images` branch.
+  The Osaan Applications read chart and values from `dev` and the tags from
+  that branch.
 
 More in [docs/architecture.md](docs/architecture.md).
 

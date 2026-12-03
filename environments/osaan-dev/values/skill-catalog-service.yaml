@@ -3,7 +3,6 @@ svcName: skill-catalog-svc
 
 image:
   repository: miguelsombrero/osaan-skill-catalog-service
-  tag: latest
 
 redis:
   enabled: true

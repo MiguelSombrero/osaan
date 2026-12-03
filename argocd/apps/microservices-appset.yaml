@@ -4,33 +4,31 @@ metadata:
   name: osaan-microservices
   namespace: argocd
 spec:
+  # One Application per service, with the commit tag that images.yaml on the
+  # osaan-dev-images branch records for it. (A second source with `ref: images`
+  # cannot read it: Argo CD rejects another revision of the same repository.)
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   generators:
-    - list:
-        elements:
-          - service: employee-service
-            alias: employee-svc
-          - service: competence-profile-service
-            alias: competence-profile
-          - service: competence-matching-service
-            alias: competence-matching
-          - service: skill-catalog-service
-            alias: skill-catalog
-  # Image Updater writes the digest it finds into the Application's Helm
-  # parameters. Without this rule the ApplicationSet controller removes them.
-  ignoreApplicationDifferences:
-    - jsonPointers:
-        - /spec/source/helm/parameters
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - service: employee-service
+                - service: competence-profile-service
+                - service: competence-matching-service
+                - service: skill-catalog-service
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: osaan-dev-images
+              files:
+                - path: images.yaml
   template:
     metadata:
-      name: "{{service}}"
+      name: "{{.service}}"
       namespace: argocd
       annotations:
         argocd.argoproj.io/sync-wave: "1"
-        argocd-image-updater.argoproj.io/image-list: "{{alias}}=miguelsombrero/osaan-{{service}}:latest"
-        argocd-image-updater.argoproj.io/{{alias}}.update-strategy: digest
-        argocd-image-updater.argoproj.io/{{alias}}.helm.image-name: image.repository
-        argocd-image-updater.argoproj.io/{{alias}}.helm.image-tag: image.tag
-        argocd-image-updater.argoproj.io/write-back-method: argocd
     spec:
       project: osaan
       source:
@@ -39,7 +37,11 @@ spec:
         path: charts/osaan-microservice
         helm:
           valueFiles:
-            - /environments/osaan-dev/values/{{service}}.yaml
+            - /environments/osaan-dev/values/{{.service}}.yaml
+          parameters:
+            - name: image.tag
+              value: '{{ index .images .service }}'
+              forceString: true
       destination:
         server: https://kubernetes.default.svc
         namespace: osaan-dev

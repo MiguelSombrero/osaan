@@ -49,7 +49,7 @@ test('the two ApplicationSets generate the seven Osaan apps, all in the osaan pr
   const sets = apps.filter((d) => d.kind === 'ApplicationSet');
   assert.equal(sets.length, 2);
   for (const set of sets) assert.equal(set.spec.template.spec.project, 'osaan', set.metadata.name);
-  const generated = sets.flatMap((s) => s.spec.generators.flatMap((g) => g.list.elements.map((e) => e.service)));
+  const generated = sets.flatMap((s) => s.spec.generators.flatMap((g) => g.matrix.generators[0].list.elements.map((e) => e.service)));
   assert.deepEqual(generated.sort(), [...OSAAN_APPS].sort());
 });
 

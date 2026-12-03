@@ -5,9 +5,9 @@
 // images, waits for the rollout, runs the cluster-smoke, osaan-ui-e2e and
 // osaan-admin-ui-e2e Testkube workflows with the working tree's e2e/ tests, and
 // restores auto-sync, also when a step fails or the run is interrupted. ArgoCD
-// then returns the apps to what dev declares. The TestTriggers that would run
-// dev's workflows on every image change are disabled until dev's images are
-// back.
+// then returns the apps to what dev declares, and the images the run imported
+// are removed from the k3d node. The TestTriggers that would run dev's
+// workflows on every image change are disabled until dev's images are back.
 //
 // Usage:
 //   node scripts/cluster-verify.mjs                      what differs from origin/dev
@@ -111,7 +111,7 @@ class Interrupted extends Error {
 // stop the others.
 export async function runClusterVerify({ apps, tests }, ops, { log = console.log, interrupted = () => false } = {}) {
   const undo = [];
-  const result = { ok: false, error: null, interrupted: false, restoreErrors: [] };
+  const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [] };
   const step = async (label, fn) => {
     if (interrupted()) throw new Interrupted();
     log(label);
@@ -122,6 +122,8 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
   const checkDisk = (stage) => step(`check Docker disk ${stage}`, () => ops.checkDisk(stage));
   let paused = false;
   let resumeTriggers = null;
+  // Set before the import starts: a failing import may have left some behind.
+  let imported = [];
   try {
     const images = {};
     if (apps.length > 0) {
@@ -131,7 +133,8 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       // The previous run stayed available until the replacement images built.
       await step('remove superseded verification tags', ops.pruneImages);
       await checkDisk('before importing');
-      await step('import images into k3d', () => ops.importImages(apps.map((a) => images[a])));
+      imported = apps.map((a) => images[a]);
+      await step('import images into k3d', () => ops.importImages(imported));
       await checkDisk('before pausing ArgoCD auto-sync');
     }
     // Also for a tests-only run: dev's workflows would run beside its copies.
@@ -187,17 +190,31 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       log(`warning: ${err.message}`);
     }
   }
-  if (resumeTriggers) {
-    // ArgoCD putting dev's images back is an image update too, so the triggers
-    // stay disabled until it has, even after Ctrl-C.
-    if (paused && result.restoreErrors.length === 0) {
-      log("wait for dev's images before enabling the TestTriggers");
-      try {
-        await ops.waitForDevImages();
-      } catch (err) {
-        log(`warning: ${err.message}`);
-      }
+  // ArgoCD putting dev's images back is an image update too, so the triggers
+  // stay disabled until it has, even after Ctrl-C. Then nothing runs the local
+  // images any more.
+  const restored = result.restoreErrors.length === 0;
+  if (paused && restored) {
+    log("wait for dev's images");
+    try {
+      await ops.waitForDevImages();
+    } catch (err) {
+      log(`warning: ${err.message}`);
     }
+  }
+  if (imported.length > 0) {
+    // With auto-sync still off a pod may run them, and make cluster-reset
+    // leaves them in the node: the run already says so.
+    if (restored) {
+      log('remove the imported images from the k3d node');
+      try {
+        await ops.removeNodeImages(imported);
+      } catch (err) {
+        result.cleanupErrors.push(err);
+      }
+    } else log(`warning: auto-sync was not restored, so ${imported.join(', ')} stay in the k3d node`);
+  }
+  if (resumeTriggers) {
     log('enable the TestTriggers');
     try {
       await resumeTriggers();
@@ -205,7 +222,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       result.restoreErrors.push(err);
     }
   }
-  result.ok = result.ok && result.restoreErrors.length === 0;
+  result.ok = result.ok && result.restoreErrors.length === 0 && result.cleanupErrors.length === 0;
   return result;
 }
 
@@ -326,6 +343,20 @@ export function imageStorageOps({ runId, command = sh }) {
           if (listTags().includes(image)) throw err;
         }
       }
+    },
+
+    // `k3d image import` puts each image in the node's containerd under docker.io/.
+    // An image that is gone already is what this wants.
+    removeNodeImages(images) {
+      const errors = [];
+      for (const image of images) {
+        try {
+          docker('exec', `${CONTEXT}-server-0`, 'crictl', 'rmi', `docker.io/${image}`);
+        } catch (err) {
+          if (!/not found|no such image/i.test(err.message)) errors.push(`${image}: ${err.message}`);
+        }
+      }
+      if (errors.length > 0) throw new Error(`could not remove from the k3d node: ${errors.join('; ')}`);
     },
 
     checkDisk(stage) {
@@ -520,8 +551,7 @@ function clusterOps({ runId }) {
       return async () => patch('applicationset', owner.name, { spec: { ignoreApplicationDifferences: saved } });
     },
 
-    // Image Updater replaces an Application's spec with the copy it read at the
-    // start of its cycle, so one spanning the pause turns auto-sync back on.
+    // Whatever turns auto-sync back on lets ArgoCD put dev's images back.
     async checkStillPaused(names) {
       const on = names.filter((name) => isAutoSyncOn(getJson('application', name)));
       if (on.length > 0) {
@@ -712,6 +742,7 @@ async function main(argv) {
   if (result.ok) console.log('ok: deployed, tested and restored');
   if (result.error) console.error(`FAIL: ${result.error.message}`);
   for (const err of result.restoreErrors) console.error(`RESTORE FAILED: ${err.message}`);
+  for (const err of result.cleanupErrors) console.error(`CLEANUP FAILED: ${err.message}`);
   if (result.restoreErrors.length > 0) {
     console.error('Auto-sync may still be off or TestTriggers disabled: run make cluster-reset');
   }

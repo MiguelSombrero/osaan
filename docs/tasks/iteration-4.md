@@ -40,7 +40,7 @@ one version in one Application, verified with `make cluster-verify`.
 | ID | Task | Status |
 |---|---|---|
 | [01](iteration-4/01-gitops-layout.md) | Charts, environment values and ArgoCD applications in their own places | done |
-| [02](iteration-4/02-image-versioning.md) | Immutable image tags that name the commit | refined |
+| [02](iteration-4/02-image-versioning.md) | Immutable image tags that name the commit | done |
 | [03](iteration-4/03-bootstrap-only.md) | One owner per component: the setup script only bootstraps | refined |
 | [04](iteration-4/04-secrets.md) | One secrets mechanism, applied by ArgoCD | done |
 | [05](iteration-4/05-istio.md) | Istio 1.32 in ambient mode, and a mesh that survives a day | refined |

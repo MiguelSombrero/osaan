@@ -58,9 +58,10 @@ make setup-cluster
 make cluster-status
 ```
 
-The cluster runs the images CI publishes from `dev`. ArgoCD Image Updater
-checks Docker Hub every two minutes and writes each app's `latest` digest
-into its ArgoCD application in the cluster; nothing is committed to git.
+The cluster runs the images CI publishes from `dev`, each at the commit tag
+that `images.yaml` on the `osaan-dev-images` branch records for it. ArgoCD
+reads the chart and values from `dev` and that file from the branch, so
+`kubectl -n osaan-dev get deploy -o wide` names the commit each app runs.
 
 `make setup-cluster` runs `./setup-cluster.sh`, which creates a one-node
 cluster and the context `k3d-osaan-dev`. It keeps an existing cluster as it
