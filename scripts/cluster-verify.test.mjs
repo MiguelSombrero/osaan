@@ -130,6 +130,8 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
   const ignored = new Set();
   const copies = new Set();
   const triggers = { paused: false };
+  // What `k3d image import` put in the node and nothing has removed yet.
+  const nodeImages = new Set();
   const call = (name, arg) => {
     calls.push(arg === undefined ? name : `${name} ${arg}`);
     onCall(name, arg);
@@ -145,7 +147,15 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
     waitForDevImages: async () => call('wait-for-dev-images'),
     checkDisk: async () => call('check-disk'),
     build: async (app) => (call('build', app), `osaan-local/${app}:test`),
-    importImages: async (images) => call('import', images.join(',')),
+    importImages: async (images) => {
+      // A failing import may have imported some images before it failed.
+      images.forEach((image) => nodeImages.add(image));
+      call('import', images.join(','));
+    },
+    removeNodeImages: async (images) => {
+      call('remove-node-images', images.join(','));
+      images.forEach((image) => nodeImages.delete(image));
+    },
     disableAutoSync: async (name) => {
       call('disable-auto-sync', name);
       autoSync.set(name, false);
@@ -171,7 +181,7 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
     },
     waitForSync: async (apps) => call('wait-for-sync', apps.join(',')),
   };
-  return { ops, calls, autoSync, ignored, copies, triggers };
+  return { ops, calls, autoSync, ignored, copies, triggers, nodeImages };
 }
 
 const quiet = { log: () => {} };
@@ -216,6 +226,7 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     `enable-auto-sync ${ROOT_APP}`,
     'wait-for-sync employee-service,osaan-ui',
     'wait-for-dev-images',
+    'remove-node-images osaan-local/employee-service:test,osaan-local/osaan-ui:test',
     'resume-triggers',
   ]);
 });
@@ -242,6 +253,7 @@ test('a run prunes old host tags and keeps its tags, active runs and unrelated i
   const command = (cmd, args) => {
     if (cmd === 'ps') return `  ${process.pid} node scripts/cluster-verify.mjs --only employee-service\n`;
     assert.equal(cmd, 'docker');
+    if (args[0] === 'exec' && args[2] === 'crictl') return;
     if (args[0] === 'exec') {
       assert.deepEqual(args.slice(1), ['k3d-osaan-dev-server-0', 'df', '-kP', '/var/lib/kubelet']);
       readings.push([...tags]);
@@ -283,7 +295,8 @@ test('cleanup leaves legacy tags alone while verification is running in an older
 for (const [check, stage, expectedWork] of [
   [1, 'before building', []],
   [2, 'before importing', ['build']],
-  [3, 'before pausing ArgoCD auto-sync', ['build', 'import']],
+  // What it imported is removed again, as after any failed run.
+  [3, 'before pausing ArgoCD auto-sync', ['build', 'import', 'remove']],
 ]) {
   test(`the CLI fails at ${stage} when Docker falls below 20% free`, (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'cluster-verify-test-'));
@@ -291,9 +304,13 @@ for (const [check, stage, expectedWork] of [
     const work = join(dir, 'work');
     writeFileSync(work, '');
     writeFileSync(join(dir, 'docker'), `#!/bin/sh
+case "$1 $2 $3" in
+  "exec k3d-osaan-dev-server-0 crictl") echo remove >> "$WORK" ;;
+esac
 case "$1 $2" in
   "image ls") exit 0 ;;
   "exec k3d-osaan-dev-server-0")
+    if [ "$3" = crictl ]; then exit 0; fi
     check=$(cat "$CHECKS" 2>/dev/null || echo 0)
     check=$((check + 1))
     echo "$check" > "$CHECKS"
@@ -393,6 +410,115 @@ test('a failed build stops before the cluster is touched', async () => {
   assert.deepEqual(calls, ['prune-images', 'check-disk', 'build employee-service', 'build osaan-ui']);
 });
 
+// --- removing the images a run imported ----------------------------------------
+
+test('a successful run removes the images it imported from the node, once dev\'s images are back', async () => {
+  const { ops, calls, nodeImages } = fakeOps();
+  const result = await runClusterVerify({ apps: ['employee-service', 'osaan-ui'], tests: true }, ops, quiet);
+  assert.equal(result.ok, true);
+  assert.equal(nodeImages.size, 0, 'the node keeps none of them');
+  const at = (call) => calls.findIndex((c) => c.startsWith(call));
+  assert.ok(at('enable-auto-sync osaan-apps') < at('wait-for-dev-images'));
+  assert.ok(at('wait-for-dev-images') < at('remove-node-images'), 'no pod runs them any more');
+  assert.equal(calls.filter((c) => c.startsWith('remove-node-images')).length, 1);
+});
+
+for (const failOn of [
+  'import',
+  'check-still-paused',
+  'deploy',
+  'rollout',
+  'create-workflow',
+  'run-workflow cluster-smoke-local',
+  'disable-auto-sync employee-service',
+]) {
+  test(`a run that fails at "${failOn}" still removes the images it imported`, async () => {
+    const { ops, calls, nodeImages } = fakeOps({ failOn });
+    const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
+    assert.equal(result.ok, false);
+    assert.equal(nodeImages.size, 0, 'the node keeps none of them');
+    assert.ok(calls.includes('remove-node-images osaan-local/employee-service:test'));
+  });
+}
+
+test('a failing workflow still removes the images it imported', async () => {
+  const { ops, nodeImages } = fakeOps({ workflowFails: 'osaan-ui-e2e-local' });
+  const result = await runClusterVerify({ apps: ['osaan-ui'], tests: true }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.equal(nodeImages.size, 0);
+});
+
+test('an interrupted run removes the images it imported', async () => {
+  let interrupted = false;
+  const { ops, nodeImages } = fakeOps({ onCall: (name) => name === 'deploy' && (interrupted = true) });
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, { ...quiet, interrupted: () => interrupted });
+  assert.equal(result.interrupted, true);
+  assert.equal(nodeImages.size, 0);
+});
+
+test('nothing is removed when nothing was imported: a failed build, a tests-only run', async () => {
+  for (const [selection, failOn] of [[{ apps: ['employee-service'], tests: true }, 'build'], [{ apps: [], tests: true }, null]]) {
+    const { ops, calls } = fakeOps({ failOn });
+    await runClusterVerify(selection, ops, quiet);
+    assert.ok(!calls.some((c) => c.startsWith('remove-node-images')), JSON.stringify(selection));
+  }
+});
+
+test('the images stay while auto-sync could not be restored, because a pod may still run them', async () => {
+  const { ops, calls, nodeImages } = fakeOps();
+  const restore = ops.disableAutoSync;
+  ops.disableAutoSync = async (name) => {
+    await restore(name);
+    return async () => {
+      throw new Error('patch failed');
+    };
+  };
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: false }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.ok(result.restoreErrors.length > 0);
+  assert.ok(!calls.some((c) => c.startsWith('remove-node-images')));
+  assert.equal(nodeImages.size, 1);
+});
+
+test('a removal that fails fails the run, with its own error, and the TestTriggers still run again', async () => {
+  const { ops, triggers } = fakeOps({ failOn: 'remove-node-images' });
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: false }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, null, 'the verification itself passed');
+  assert.deepEqual(result.restoreErrors, []);
+  assert.match(result.cleanupErrors[0].message, /remove-node-images failed/);
+  assert.equal(triggers.paused, false);
+});
+
+test('removing the images asks the node\'s containerd by the name k3d imported them under', () => {
+  const calls = [];
+  const { removeNodeImages } = imageStorageOps({
+    runId: 'r',
+    command: (cmd, args) => calls.push([cmd, ...args]),
+  });
+  removeNodeImages(['osaan-local/employee-service:run-1', 'osaan-local/osaan-ui:run-1']);
+  assert.deepEqual(calls, [
+    ['docker', 'exec', 'k3d-osaan-dev-server-0', 'crictl', 'rmi', 'docker.io/osaan-local/employee-service:run-1'],
+    ['docker', 'exec', 'k3d-osaan-dev-server-0', 'crictl', 'rmi', 'docker.io/osaan-local/osaan-ui:run-1'],
+  ]);
+});
+
+test('an image the node no longer has is fine; any other failure is reported after the rest are tried', () => {
+  const tried = [];
+  const command = (cmd, args) => {
+    const image = args.at(-1);
+    tried.push(image);
+    if (image.endsWith('employee-service:run-1')) throw new Error('crictl rmi exited with 1: image "x" not found');
+    if (image.endsWith('osaan-ui:run-1')) throw new Error('crictl rmi exited with 1: connection refused');
+  };
+  const { removeNodeImages } = imageStorageOps({ runId: 'r', command });
+  assert.throws(
+    () => removeNodeImages(['osaan-local/employee-service:run-1', 'osaan-local/osaan-ui:run-1', 'osaan-local/skill-catalog-service:run-1']),
+    /osaan-ui:run-1.*connection refused/s,
+  );
+  assert.equal(tried.length, 3);
+});
+
 for (const failOn of ['deploy', 'rollout', 'create-workflow', 'disable-auto-sync employee-service']) {
   test(`auto-sync and TestTriggers are restored everywhere when "${failOn}" fails`, async () => {
     const { ops, autoSync, ignored, copies, triggers, calls } = fakeOps({ failOn });
@@ -407,9 +533,8 @@ for (const failOn of ['deploy', 'rollout', 'create-workflow', 'disable-auto-sync
   });
 }
 
-// Image Updater writes an Application's whole spec from a copy it read earlier,
-// so a write that spans the pause turns auto-sync back on and ArgoCD puts dev's
-// images back under the tests.
+// Whatever turns auto-sync back on during the run lets ArgoCD put dev's images
+// back under the tests.
 test('auto-sync turned back on during the tests fails the run', async () => {
   let cluster;
   cluster = fakeOps({
@@ -447,7 +572,7 @@ test('an interrupt stops at the next step and still restores auto-sync', async (
   assert.ok([...autoSync.values()].every(Boolean));
   assert.equal(triggers.paused, false);
   // Dev's images coming back would start the workflows, so even then wait for them.
-  assert.deepEqual(calls.slice(-2), ['wait-for-dev-images', 'resume-triggers']);
+  assert.deepEqual(calls.slice(-3), ['wait-for-dev-images', 'remove-node-images osaan-local/employee-service:test', 'resume-triggers']);
 });
 
 test('a step that fails because Ctrl-C killed its command counts as interrupted', async () => {
@@ -469,7 +594,7 @@ test('a TestTrigger pause that fails stops the run before the cluster is deploye
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.match(result.error.message, /pause-triggers failed/);
-  assert.equal(calls.at(-1), 'pause-triggers');
+  assert.deepEqual(calls.slice(-2), ['pause-triggers', 'remove-node-images osaan-local/employee-service:test']);
 });
 
 for (const failOn of ['wait-for-sync', 'wait-for-dev-images']) {

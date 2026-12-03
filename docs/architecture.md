@@ -98,13 +98,16 @@ as `make verify` on PRs to `dev`. On push to `dev`, the
 [build workflow](../.github/workflows/build.yml) detects changed components
 and builds and pushes the affected service and UI images to Docker Hub.
 Java services and UI frontends run their tests before publication. Images
-target amd64 and arm64 and carry `latest` and commit SHA tags. Publication
-uses `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+target amd64 and arm64 and carry the commit SHA as their only tag.
+Publication uses `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A last job then
+commits each pushed image's tag to `images.yaml` on the `osaan-dev-images`
+branch with `GITHUB_TOKEN`; it is the only job with write access, and a
+`concurrency` group and a retry on a rejected push keep every build's tag.
 
 The [bootstrap script](../setup-cluster.sh) sets up namespaces and
 secrets, bootstraps Istio with Helm, installs the platform operators from
 their own manifests and charts,
-ArgoCD, Image Updater, External Secrets and Testkube, and applies the
+ArgoCD, External Secrets and Testkube, and applies the
 [root ArgoCD application](../argocd/app-of-apps.yaml). Setup commands and
 credentials are in the [root README](../README.md#kubernetes).
 
@@ -118,13 +121,13 @@ application's Helm values carry mesh logging, tracing and sampling
 configuration. Versions are pinned in the application manifests and
 the bootstrap script.
 
-Images reach the cluster without a commit. Image Updater polls Docker Hub
-every two minutes and writes the digest of each app's `latest` image into the
-Helm parameters of its ArgoCD application, which the ApplicationSets leave
-alone, and ArgoCD rolls it out. A recreated application starts from `latest`
-until the next poll. Bootstrap creates `argocd-image-updater-dockerhub` in the
-`argocd` namespace for authenticated polling when Docker Hub credentials are
-supplied.
+Each Osaan Application has two sources: the chart and its values from `dev`,
+and `images.yaml` from the `osaan-dev-images` branch, which the chart reads as
+`images.<app>`. A new tag on the branch is an ordinary Git change that ArgoCD
+rolls out, so `kubectl` shows the commit each app runs, and a recreated
+application starts from the tag recorded, not from whatever is newest.
+Bootstrap creates a Docker Hub pull secret for `osaan-dev` when credentials
+are supplied.
 
 ---
 
@@ -162,12 +165,16 @@ k3d. One `local` profile covers IDE runs against Compose. Env files and a
 copy of the shared settings in each service were rejected: the first adds a
 second way to set a value, and the copies drift apart.
 
-**Image digests live in the cluster, not in git.** Image Updater writes them
-to the ArgoCD applications. Committing them to `dev` was rejected because the
-branch ruleset requires a pull request and lets nothing bypass it, so the
-digests the cluster ran went stale. Git therefore does not record which
-build is deployed;
-[iteration 4](tasks/iteration-4.md) decides the long-term image versioning.
+**Images are tagged with the commit and the tags live on a branch of their
+own.** CI commits each image's commit-SHA tag to `images.yaml` on
+`osaan-dev-images`, which holds nothing else, with the workflow's
+`GITHUB_TOKEN`; `dev` keeps its pull-request-only ruleset with no bypass.
+Nothing follows `latest`, so git names what the cluster runs and a rollback is
+a revert on that branch. Rejected: ArgoCD Image Updater, which wrote digests
+into the cluster only and, with `newest-build` on SHA tags, would spend Docker
+Hub pulls its own documentation advises against; and a GitHub App that could
+bypass the `dev` ruleset, which costs more setup than a branch with its own
+ruleset (no deletion, no force push).
 
 **A backend for each frontend.** The admin UI uses an Express proxy, and
 the user UI uses Next.js route handlers. Both handle user sessions and

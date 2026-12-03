@@ -2,7 +2,6 @@ name: osaan-ui
 svcName: osaan-ui-svc
 image:
   repository: miguelsombrero/osaan-ui
-  tag: latest
 port: 3000
 probes:
   readiness:

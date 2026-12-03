@@ -61,9 +61,9 @@ test('every other application, and the root one, is in the platform project', ()
 
 test('no application leaves its project: each source repository and destination is allowed', () => {
   for (const resource of argocdApps) {
-    const { project, source, destination } = specOf(resource);
+    const { project, source, sources = [source], destination } = specOf(resource);
     const allowed = projects[project].spec;
-    assert.ok(allowed.sourceRepos.includes(source.repoURL), `${resource.metadata.name}: ${source.repoURL}`);
+    for (const { repoURL } of sources) assert.ok(allowed.sourceRepos.includes(repoURL), `${resource.metadata.name}: ${repoURL}`);
     const namespace = destination.namespace;
     assert.ok(
       allowed.destinations.some((d) => d.server === destination.server && d.namespace === namespace),

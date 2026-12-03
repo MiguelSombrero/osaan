@@ -3,7 +3,6 @@ svcName: employee-svc
 
 image:
   repository: miguelsombrero/osaan-employee-service
-  tag: latest
 
 configMap:
   data:

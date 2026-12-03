@@ -122,7 +122,6 @@ jobs:
           outputs: type=registry,rewrite-timestamp=true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/osaan-${{ matrix.service }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/osaan-${{ matrix.service }}:${{ github.sha }}
 
   build-and-push-admin-ui:
@@ -160,7 +159,6 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/osaan-admin-ui-backend:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/osaan-admin-ui-backend:${{ github.sha }}
 
       - name: Install and test admin UI frontend
@@ -179,7 +177,6 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/osaan-admin-ui-frontend:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/osaan-admin-ui-frontend:${{ github.sha }}
 
   build-and-push-osaan-ui:
@@ -220,6 +217,56 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/osaan-ui:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/osaan-ui:${{ github.sha }}
 
+  # The cluster follows the tags recorded on osaan-dev-images, so this runs
+  # after every image is pushed. It is the only job that may write to the
+  # repository, and builds take turns here: the script also reads the branch
+  # again and retries when a push is rejected, which is what keeps every
+  # build's tag.
+  record-image-tags:
+    name: Record the image tags
+    runs-on: ubuntu-latest
+    needs:
+      - detect-changes
+      - build-and-push-services
+      - build-and-push-admin-ui
+      - build-and-push-osaan-ui
+    # Also when one app failed to build: the others' tags are still good. An
+    # image built from a dispatch on another branch is not for the cluster.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/dev' }}
+    permissions:
+      contents: write
+    concurrency:
+      group: osaan-dev-images
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Record the tags
+        env:
+          SHA: ${{ github.sha }}
+          SERVICES: ${{ needs.detect-changes.outputs.changed_services }}
+          SERVICES_RESULT: ${{ needs.build-and-push-services.result }}
+          ADMIN_BACKEND: ${{ needs.detect-changes.outputs.admin_backend_changed }}
+          ADMIN_FRONTEND: ${{ needs.detect-changes.outputs.admin_frontend_changed }}
+          ADMIN_RESULT: ${{ needs.build-and-push-admin-ui.result }}
+          OSAAN_UI: ${{ needs.detect-changes.outputs.osaan_ui_changed }}
+          OSAAN_UI_RESULT: ${{ needs.build-and-push-osaan-ui.result }}
+        run: |
+          APPS=()
+          if [ "$SERVICES_RESULT" = success ]; then
+            for SVC in $(echo "$SERVICES" | tr -d '[]"' | tr ',' ' '); do APPS+=("$SVC"); done
+          fi
+          if [ "$ADMIN_RESULT" = success ] && [ "$ADMIN_BACKEND" = true ]; then APPS+=(osaan-admin-backend); fi
+          if [ "$ADMIN_RESULT" = success ] && [ "$ADMIN_FRONTEND" = true ]; then APPS+=(osaan-admin-ui); fi
+          if [ "$OSAAN_UI_RESULT" = success ] && [ "$OSAAN_UI" = true ]; then APPS+=(osaan-ui); fi
+          if [ "${#APPS[@]}" -eq 0 ]; then echo "No image to record"; exit 0; fi
+          node scripts/record-image-tags.mjs --sha "$SHA" "${APPS[@]}"

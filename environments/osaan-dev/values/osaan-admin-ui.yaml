@@ -2,7 +2,6 @@ name: osaan-admin-ui
 svcName: osaan-admin-ui-svc
 image:
   repository: miguelsombrero/osaan-admin-ui-frontend
-  tag: latest
 port: 8080
 probes:
   readiness:

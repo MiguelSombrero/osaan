@@ -1,7 +1,7 @@
 // setup-cluster.sh installs PGO and the RabbitMQ cluster operator from their own
 // published chart and manifest, at pinned versions, without Operator Lifecycle
-// Manager, and gives Image Updater registry credentials only: it writes to the
-// cluster, so it needs none for GitHub.
+// Manager, and gives the cluster Docker Hub pull credentials only: nothing in
+// the cluster writes to GitHub or polls a registry.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -180,9 +180,9 @@ test('setup-cluster.sh caps the node memory and sets kubelet eviction thresholds
   assert.deepEqual(memoryProblems(SCRIPT), []);
 });
 
-test('setup-cluster.sh asks for and creates Docker Hub credentials, no GitHub ones', () => {
+test('setup-cluster.sh asks for and creates Docker Hub pull credentials, no GitHub ones', () => {
   const run = commands(SCRIPT);
-  assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)|argocd-image-updater-secret/);
-  assert.match(run, /kubectl create secret generic argocd-image-updater-dockerhub /);
+  assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)/);
+  assert.match(run, /kubectl create secret docker-registry dockerhub-credentials /);
   assert.match(run, /\$\{DOCKERHUB_TOKEN\}/);
 });

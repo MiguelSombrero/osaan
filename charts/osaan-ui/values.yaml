@@ -4,8 +4,14 @@ namespace: osaan-dev
 
 image:
   repository: ""
-  tag: latest
-  pullPolicy: Always
+  # Empty: the tag comes from images.<name>, which ArgoCD reads from images.yaml
+  # on the osaan-dev-images branch.
+  tag: ""
+  # The tags are immutable commit SHAs, so a pod pulls an image once.
+  pullPolicy: IfNotPresent
+
+# The commit tag of each app by name, from images.yaml.
+images: {}
 
 replicas: 1
 port: 3000

@@ -3,7 +3,6 @@ svcName: competence-profile-svc
 
 image:
   repository: miguelsombrero/osaan-competence-profile-service
-  tag: latest
 
 rabbitmq:
   enabled: true
