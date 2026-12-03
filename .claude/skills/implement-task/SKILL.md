@@ -42,8 +42,9 @@ this orders them.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the
    change alters how something is run or tested. Add a paragraph to
    `docs/architecture.md`'s Key decisions only for a main architectural
-   decision, with the alternative rejected. An unexpected failure or gotcha
-   gets a row in `docs/common-failures.md` when it happens.
+   decision, with the alternative rejected. An unexpected failure that can
+   happen again gets a row in `docs/common-failures.md` when it happens;
+   read its rules on what to leave out first.
 9. **Review your own changes in this session.** The implementing agent does
    this pass itself. Keep the diff in the current chat and worktree; do not
    invoke a reviewer command, delegate to another agent, or upload it for review.

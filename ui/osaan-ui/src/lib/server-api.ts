@@ -1,34 +1,40 @@
-import { getAccessToken } from './session';
+import { headers } from 'next/headers';
+import { getAccessToken } from './auth/tokens';
+import { isKeycloakEnabled } from './config';
 
 /**
- * Generic server-side API utility for authenticated requests to microservices
+ * Generic server-side API utility for authenticated requests to microservices.
+ * With sign-in on, the bearer token is the signed-in user's Keycloak access
+ * token, renewed when it has run out; no session or a rejected refresh throws
+ * SignInRequiredError and an unavailable one AuthUnavailableError (see
+ * `authFailureResponse`).
  */
 export async function fetchWithAuth<T>(
   serviceUrl: string,
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
-  const token = await getAccessToken();
+  const token = isKeycloakEnabled ? await getAccessToken(await headers()) : null;
 
-  const headers: Record<string, string> = {
+  const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
   };
 
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    requestHeaders['Authorization'] = `Bearer ${token}`;
   }
 
   if (options?.headers) {
     Object.entries(options.headers).forEach(([key, value]) => {
       if (typeof value === 'string') {
-        headers[key] = value;
+        requestHeaders[key] = value;
       }
     });
   }
 
   const response = await fetch(`${serviceUrl}${endpoint}`, {
     ...options,
-    headers,
+    headers: requestHeaders,
   });
 
   if (!response.ok) {

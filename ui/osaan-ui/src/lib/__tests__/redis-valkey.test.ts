@@ -1,30 +1,18 @@
 // @vitest-environment node
-// The sessions kept in a real Valkey, on the image Compose and k3d run.
-// Needs Docker.
+// Better Auth's session store in a real Valkey, on the image Compose and k3d
+// run. Needs Docker.
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { decode } from 'next-auth/jwt';
 import { loadWithRedis, startValkey, VALKEY_IMAGE } from '@/test/valkey';
-
-const SECRET = 'a-test-secret-of-sufficient-length';
-const DAY = 24 * 60 * 60;
-const tokens = {
-  sub: 'liisa',
-  accessToken: 'access-token',
-  refreshToken: 'refresh-token',
-  idToken: 'id-token',
-  expiresAt: 1_900_000_000,
-  roles: ['USER'],
-};
 
 let valkey: Awaited<ReturnType<typeof startValkey>>;
 let inspector: ReturnType<typeof createClient>;
 let redis: Awaited<ReturnType<typeof loadWithRedis>>['redis'];
-let auth: Awaited<ReturnType<typeof loadWithRedis>>['auth'];
+let storage: Awaited<ReturnType<typeof loadWithRedis>>['storage'];
 
 beforeAll(async () => {
   valkey = await startValkey();
-  ({ redis, auth } = await loadWithRedis({
+  ({ redis, storage } = await loadWithRedis({
     REDIS_ENABLED: 'true',
     REDIS_HOST: valkey.host,
     REDIS_PORT: String(valkey.port),
@@ -41,67 +29,58 @@ afterAll(async () => {
 }, 60_000);
 
 describe(`sessions in Valkey (${VALKEY_IMAGE})`, () => {
-  it('stores the tokens under the session key, out of the cookie, and reads them back', async () => {
-    const cookie = await auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
+  it('stores a session under a prefixed key and reads it back', async () => {
+    await storage.set('token-1', '{"session":1}', 3600);
 
-    const inCookie = await decode({ token: cookie, secret: SECRET });
-    expect(inCookie).toMatchObject({ sub: 'liisa', sessionKey: 'auth:session:liisa' });
-    expect(inCookie).not.toHaveProperty('accessToken');
-
-    const stored = JSON.parse((await inspector.get('auth:session:liisa'))!);
-    expect(stored).toEqual({
-      accessToken: 'access-token',
-      refreshToken: 'refresh-token',
-      idToken: 'id-token',
-      expiresAt: 1_900_000_000,
-      roles: ['USER'],
-    });
-
-    const decoded = await auth.authOptions.jwt!.decode!({ token: cookie, secret: SECRET });
-    expect(decoded).toMatchObject({ sub: 'liisa', ...stored });
+    expect(await inspector.get('auth:token-1')).toBe('{"session":1}');
+    expect(await storage.get('token-1')).toBe('{"session":1}');
   });
 
-  it('keeps the session for one day', async () => {
-    await auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
+  it('keeps the session for the time it is given', async () => {
+    await storage.set('token-ttl', 'x', 86_400);
 
-    const ttl = await inspector.ttl('auth:session:liisa');
-    expect(ttl).toBeGreaterThan(DAY - 10);
-    expect(ttl).toBeLessThanOrEqual(DAY);
+    const ttl = await inspector.ttl('auth:token-ttl');
+    expect(ttl).toBeGreaterThan(86_400 - 10);
+    expect(ttl).toBeLessThanOrEqual(86_400);
   });
 
-  it('writes a value with an expiry that Valkey then drops', async () => {
-    const client = (await redis.getRedisClient())!;
+  it('reads a session as missing once Valkey has expired it', async () => {
+    await storage.set('token-short', 'x', 1);
+    expect(await storage.get('token-short')).toBe('x');
 
-    await client.setEx('expiring', 1, 'soon gone');
-    expect(await client.get('expiring')).toBe('soon gone');
-    expect(await client.ttl('expiring')).toBe(1);
-
-    await vi.waitFor(async () => expect(await client.get('expiring')).toBeNull(), {
+    await vi.waitFor(async () => expect(await storage.get('token-short')).toBeNull(), {
       timeout: 5000,
       interval: 100,
     });
   });
 
-  it('reads the session as missing once it has expired', async () => {
-    const cookie = await auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
-    await inspector.expire('auth:session:liisa', 1);
-    await vi.waitFor(async () => expect(await inspector.exists('auth:session:liisa')).toBe(0), {
-      timeout: 5000,
-      interval: 100,
-    });
+  it('removes the session on sign-out', async () => {
+    await storage.set('token-out', 'x', 3600);
 
-    const decoded = await auth.authOptions.jwt!.decode!({ token: cookie, secret: SECRET });
-    expect(decoded).toMatchObject({ sub: 'liisa', sessionKey: 'auth:session:liisa' });
-    expect(decoded).not.toHaveProperty('accessToken');
+    await storage.delete('token-out');
+
+    expect(await inspector.exists('auth:token-out')).toBe(0);
+    expect(await storage.get('token-out')).toBeNull();
   });
 
-  it('deletes the session on sign-out', async () => {
-    await auth.authOptions.jwt!.encode!({ token: tokens, secret: SECRET });
-    expect(await inspector.exists('auth:session:liisa')).toBe(1);
+  it('hands a value over once with getAndDelete', async () => {
+    await storage.set('token-once', 'x', 3600);
 
-    await auth.authOptions.events!.signOut!({ token: tokens, session: {} as never });
+    expect(await storage.getAndDelete('token-once')).toBe('x');
+    expect(await storage.getAndDelete('token-once')).toBeNull();
+  });
 
-    expect(await inspector.exists('auth:session:liisa')).toBe(0);
+  it('counts within a window that ends when it was first opened', async () => {
+    expect(await storage.increment('counter', 60)).toBe(1);
+    expect(await storage.increment('counter', 60)).toBe(2);
+    expect(await inspector.ttl('auth:counter')).toBeGreaterThan(50);
+  });
+
+  it('leaves other keys in the same Valkey alone', async () => {
+    await inspector.set('someone-else', 'theirs');
+    await storage.delete('someone-else');
+
+    expect(await inspector.get('someone-else')).toBe('theirs');
   });
 
   it('shares one client between callers', async () => {

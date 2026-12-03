@@ -29,17 +29,51 @@ seeded user `mikko`.
 
 ### Sign-in on
 
-Start the services with [sign-in on](../../microservices/README.md#sign-in-on),
-and set in `.env.local`:
+Sign-in uses [Better Auth](https://better-auth.com) with Keycloak. Start the
+services with [sign-in on](../../microservices/README.md#sign-in-on), and set
+in `.env.local`:
 
 - `KEYCLOAK_ENABLED=true`
 - `KEYCLOAK_CLIENT_SECRET`: the `osaan-ui` client's `secret` in the
   [Compose realm](../../keycloak/realms/osaan-realm.json)
+- `BETTER_AUTH_SECRET`: any long random string (`openssl rand -base64 32`).
+  It signs the session cookie and encrypts the Keycloak tokens in PostgreSQL
+- the PostgreSQL settings in the [environment template](.env.local.example),
+  which are the Compose database's
 
-Sign in with one of the [seeded accounts](../../README.md#test-data).
+Sign in with one of the [seeded accounts](../../README.md#test-data). With
+`REDIS_ENABLED=false` (the template's setting) the sessions are kept in
+PostgreSQL; with `REDIS_ENABLED=true` they are kept in the Compose Valkey.
 
-In k3d, open [osaan.local](https://osaan.local) after
-[cluster setup](../../README.md#kubernetes).
+### Where the sign-in data lives
+
+| What | Where |
+|---|---|
+| The session (who is signed in, their realm roles) | Valkey, under keys that start `auth:`, for one day; PostgreSQL when `REDIS_ENABLED=false` |
+| The account, and Keycloak's access, refresh and ID tokens (encrypted with `BETTER_AUTH_SECRET`) | PostgreSQL, schema `auth` (tables `user`, `account`, and `session` when Valkey is off) |
+| The browser | An opaque, `HttpOnly` session cookie, `better-auth.session_token` (`__Secure-` behind HTTPS). No token reaches it |
+
+The app creates the `auth` schema and its tables itself when it starts with
+sign-in on (`src/instrumentation.ts`, `provisionAuthSchema`), and adds what a
+later version needs, under a PostgreSQL advisory lock so that replicas
+starting together take turns. It never touches any other schema.
+
+### Rollout
+
+The database user needs `CREATE` on the database, which both deployments'
+users have. No other step is needed.
+
+- **Fresh install**: start the app. It creates the schema and tables.
+- **Existing deployment with application data** (the services' tables in
+  `public`): deploy the new image. The schema is created beside them, and
+  nothing else is changed. Rolling back leaves the `auth` schema behind,
+  unused; `DROP SCHEMA auth CASCADE` removes it.
+- **Compose**: set the PostgreSQL variables above. Nothing else changes.
+- **k3d**: the chart sets them from the operator's `osaan-db-pguser-osaan-user`
+  secret, and `POSTGRES_SSL=true` because that PostgreSQL accepts TLS only (the
+  server's certificate is not checked yet), and sets `BETTER_AUTH_SECRET` from the `NEXTAUTH_SECRET` key of
+  `osaan-ui-secret`, so the SOPS secret is unchanged. The callback and logout
+  paths are the ones the realm already allows.
 
 ## Test and build
 
@@ -60,6 +94,11 @@ Vitest and Testing Library tests live in `src/**/__tests__/`. Use
 for custom hooks. Render client components with `renderWithProviders()`
 from `src/test/` and mock HTTP with `src/test/mocks/handlers.ts`.
 
+The `redis-*.test.ts`, `auth-*.test.ts` and `proxy-session.test.ts` files
+start the Valkey and PostgreSQL images from `docker-compose.yaml` with
+Testcontainers, and a fake Keycloak (`src/test/fake-keycloak.ts`), so
+`npm test` needs Docker running.
+
 ### Regenerate the API code
 
 The browser's API types, `fetch` functions, TanStack Query hooks, MSW
@@ -77,10 +116,6 @@ npm run generate:client
 Commit the result and never edit it by hand: `make verify COMPONENTS=osaan-ui`
 regenerates and fails when the committed code differs. A change to a spec the
 User UI consumes selects it in `make verify-changed`.
-
-The `redis-*.test.ts` files in `src/lib/__tests__/` start the Valkey image
-from `docker-compose.yaml` with Testcontainers, so `npm test` needs Docker
-running.
 
 ## Build and run a Docker image
 

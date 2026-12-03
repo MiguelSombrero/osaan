@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 
 export async function DELETE(
@@ -15,6 +16,8 @@ export async function DELETE(
     );
     return new NextResponse(null, { status: 204 });
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error deleting subscription:', error);
     const message =
       error instanceof Error ? error.message : 'Internal server error';

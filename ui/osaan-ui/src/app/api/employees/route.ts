@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { createEmployeeSchema } from '@/lib/validation/schemas/employee.schema';
 
@@ -23,6 +24,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 });
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error creating employee:', error);
     const message = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(

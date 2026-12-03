@@ -3,7 +3,6 @@ import localFont from 'next/font/local';
 import './globals.css';
 import { QueryProvider } from '@/providers/query-provider';
 import { I18nProvider } from '@/providers/i18n-provider';
-import { SessionProvider } from '@/providers/session-provider';
 
 const fraunces = localFont({
   src: [
@@ -46,11 +45,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-sans">
-        <SessionProvider>
-          <I18nProvider>
-            <QueryProvider>{children}</QueryProvider>
-          </I18nProvider>
-        </SessionProvider>
+        <I18nProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </I18nProvider>
       </body>
     </html>
   );

@@ -1,8 +1,9 @@
 # Task 03: Maintained Keycloak authentication in the User UI
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-3
+- **PR:** [#61](https://github.com/MiguelSombrero/osaan/pull/61)
 
 ## Why
 
@@ -57,15 +58,15 @@ describe Valkey-compatible secondary storage and server-side account storage.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=osaan-ui` runs automated tests of Keycloak
+- [x] `make verify COMPONENTS=osaan-ui` runs automated tests of Keycloak
       callback and logout behavior, user and manager role mapping,
       server-side bearer forwarding and signed-out API responses
-- [ ] The auth tests cover successful refresh of an expired access token,
+- [x] The auth tests cover successful refresh of an expired access token,
       a rejected refresh requiring sign-in, a temporary refresh failure,
       missing or unavailable sessions, token privacy and sign-in-disabled
       local mode
-- [ ] Provisioning the auth schema works on a fresh PostgreSQL instance and
+- [x] Provisioning the auth schema works on a fresh PostgreSQL instance and
       on an existing deployment with application data
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes after provisioning
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes after provisioning
       the branch's auth schema, with real Keycloak, Valkey and PostgreSQL,
       including sign-out and renewed access after signing in
