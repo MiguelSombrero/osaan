@@ -1,6 +1,6 @@
 # Task 13: Every PostgreSQL client verifies the server's certificate
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** none
 
