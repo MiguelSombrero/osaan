@@ -17,11 +17,11 @@ export const SERVICES = [
   'competence-matching-service',
 ];
 
-// `files` are further values files, applied after the app's own, as ArgoCD
-// applies images.yaml. The charts have no default image tag, so a render that
-// is given neither files nor an image.tag runs the placeholder tag `test`.
-export function renderDeployment(app, { chart = 'osaan-microservice', set = [], files = [] } = {}) {
-  if (files.length === 0 && !set.some((value) => value.startsWith('image.tag='))) set = ['image.tag=test', ...set];
+// `setString` values are passed as strings, as Argo CD passes a parameter with
+// forceString. The charts have no default image tag, so a render that is given
+// no image.tag runs the placeholder tag `test`.
+export function renderDeployment(app, { chart = 'osaan-microservice', set = [], setString = [] } = {}) {
+  if (![...set, ...setString].some((value) => value.startsWith('image.tag='))) setString = ['image.tag=test', ...setString];
   // Let Helm parse its rendered YAML offline, without a cluster or a YAML package.
   const decoder = mkdtempSync(join(tmpdir(), 'render-chart-'));
   try {
@@ -31,8 +31,8 @@ export function renderDeployment(app, { chart = 'osaan-microservice', set = [], 
     const dir = chartDir(chart);
     const manifest = execFileSync('helm', [
       'template', app, dir, '-f', appValues(app),
-      ...files.flatMap((file) => ['-f', file]),
       ...set.flatMap((value) => ['--set', value]),
+      ...setString.flatMap((value) => ['--set-string', value]),
       '--show-only', 'templates/deployment.yaml',
     ], { encoding: 'utf8' });
     const rendered = join(decoder, 'deployment.yaml');

@@ -121,12 +121,12 @@ application's Helm values carry mesh logging, tracing and sampling
 configuration. Versions are pinned in the application manifests and
 the bootstrap script.
 
-Each Osaan Application has two sources: the chart and its values from `dev`,
-and `images.yaml` from the `osaan-dev-images` branch, which the chart reads as
-`images.<app>`. A new tag on the branch is an ordinary Git change that ArgoCD
-rolls out, so `kubectl` shows the commit each app runs, and a recreated
-application starts from the tag recorded, not from whatever is newest.
-Bootstrap creates a Docker Hub pull secret for `osaan-dev` when credentials
+The two Osaan ApplicationSets read `images.yaml` from the `osaan-dev-images`
+branch with a git files generator and pass each app's tag to its chart as
+`image.tag`; the chart and values come from `dev`. A new tag on the branch is
+an ordinary Git change that ArgoCD rolls out, so `kubectl` shows the commit
+each app runs, and a recreated application starts from the tag recorded, not
+from whatever is newest. Bootstrap creates a Docker Hub pull secret for `osaan-dev` when credentials
 are supplied.
 
 ---
@@ -174,7 +174,10 @@ a revert on that branch. Rejected: ArgoCD Image Updater, which wrote digests
 into the cluster only and, with `newest-build` on SHA tags, would spend Docker
 Hub pulls its own documentation advises against; and a GitHub App that could
 bypass the `dev` ruleset, which costs more setup than a branch with its own
-ruleset (no deletion, no force push).
+ruleset (no deletion, no force push). The Applications read the file through
+a git files generator in their ApplicationSets: a second source with
+`ref: images` on the branch was rejected because ArgoCD (3.3 to 3.6) refuses a
+source that references another revision of the repository it renders from.
 
 **A backend for each frontend.** The admin UI uses an Express proxy, and
 the user UI uses Next.js route handlers. Both handle user sessions and

@@ -4,33 +4,43 @@ metadata:
   name: osaan-ui-services
   namespace: argocd
 spec:
+  # One Application per service, with the commit tag that images.yaml on the
+  # osaan-dev-images branch records for it. (A second source with `ref: images`
+  # cannot read it: Argo CD rejects another revision of the same repository.)
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   generators:
-    - list:
-        elements:
-          - service: osaan-ui
-          - service: osaan-admin-ui
-          - service: osaan-admin-backend
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - service: osaan-ui
+                - service: osaan-admin-ui
+                - service: osaan-admin-backend
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: osaan-dev-images
+              files:
+                - path: images.yaml
   template:
     metadata:
-      name: "{{service}}"
+      name: "{{.service}}"
       namespace: argocd
       annotations:
         argocd.argoproj.io/sync-wave: "1"
     spec:
       project: osaan
-      # The chart and values come from dev; the tag of each image comes from
-      # images.yaml on the branch CI records them on (scripts/record-image-tags.mjs).
-      sources:
-        - repoURL: https://github.com/MiguelSombrero/osaan.git
-          targetRevision: dev
-          path: charts/osaan-ui
-          helm:
-            valueFiles:
-              - /environments/osaan-dev/values/{{service}}.yaml
-              - $images/images.yaml
-        - repoURL: https://github.com/MiguelSombrero/osaan.git
-          targetRevision: osaan-dev-images
-          ref: images
+      source:
+        repoURL: https://github.com/MiguelSombrero/osaan.git
+        targetRevision: dev
+        path: charts/osaan-ui
+        helm:
+          valueFiles:
+            - /environments/osaan-dev/values/{{.service}}.yaml
+          parameters:
+            - name: image.tag
+              value: '{{ index .images .service }}'
+              forceString: true
       destination:
         server: https://kubernetes.default.svc
         namespace: osaan-dev

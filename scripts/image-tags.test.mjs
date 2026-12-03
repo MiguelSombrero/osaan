@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
@@ -23,6 +23,7 @@ const filesUnder = (dir, pattern) =>
 const APPLICATION_FILES = filesUnder('argocd', /\.ya?ml$/);
 const VALUES_FILES = [...filesUnder('environments/osaan-dev/values', /\.ya?ml$/), 'charts/osaan-microservice/values.yaml', 'charts/osaan-ui/values.yaml'];
 const BUILD = '.github/workflows/build.yml';
+const REPOSITORY = 'https://github.com/MiguelSombrero/osaan.git';
 
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
 const CHART = (app) => (SERVICES.includes(app) ? 'osaan-microservice' : 'osaan-ui');
@@ -68,30 +69,45 @@ for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD]) {
   });
 }
 
-// --- the Applications read the tags from the branch --------------------------
+// --- the Applications get the tags from the branch ----------------------------
 
+// The tag comes from a git files generator on the branch, not from a second
+// source with `ref: images`: Argo CD (3.3 to 3.6) rejects a source that
+// references another revision of the repository it renders from.
 const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f))).filter((d) => d.kind === 'ApplicationSet');
-const elements = (set) => set.spec.generators.flatMap((g) => g.list.elements);
+const generated = (set) => {
+  const [list, git] = set.spec.generators[0].matrix.generators;
+  return { services: list.list.elements.map((e) => e.service), git: git.git };
+};
 
 test('the two ApplicationSets generate every Osaan app', () => {
   assert.equal(appSets.filter((s) => s.spec.template.spec.project === 'osaan').length, 2);
-  assert.deepEqual(appSets.flatMap(elements).map((e) => e.service).sort(), [...IMAGE_APPS].sort());
+  assert.deepEqual(appSets.flatMap((s) => generated(s).services).sort(), [...IMAGE_APPS].sort());
 });
 
 for (const set of appSets) {
   const name = set.metadata.name;
   const { template } = set.spec;
 
-  test(`${name}: each Application reads chart and values from dev and the tags from ${IMAGES_BRANCH}`, () => {
-    const spec = template.spec;
-    assert.equal(spec.source, undefined, 'a multi-source Application has sources, not source');
-    const [chart, images, ...rest] = spec.sources;
-    assert.deepEqual(rest, []);
-    assert.equal(chart.targetRevision, 'dev');
-    assert.match(chart.path, /^charts\/osaan-(microservice|ui)$/);
-    assert.deepEqual(chart.helm.valueFiles, ['/environments/osaan-dev/values/{{service}}.yaml', '$images/images.yaml']);
-    assert.deepEqual(images, { repoURL: chart.repoURL, targetRevision: IMAGES_BRANCH, ref: 'images' });
-    assert.equal(chart.helm.parameters, undefined, 'no tag is set as a Helm parameter');
+  test(`${name}: the chart and values come from dev and the tag from ${IMAGES_BRANCH}`, () => {
+    const { services, git } = generated(set);
+    assert.ok(services.length > 0);
+    assert.deepEqual(set.spec.generators.length, 1);
+    assert.deepEqual(git, { repoURL: REPOSITORY, revision: IMAGES_BRANCH, files: [{ path: 'images.yaml' }] });
+    const { source } = template.spec;
+    assert.equal(template.spec.sources, undefined);
+    assert.equal(source.repoURL, REPOSITORY);
+    assert.equal(source.targetRevision, 'dev');
+    assert.match(source.path, /^charts\/osaan-(microservice|ui)$/);
+    assert.deepEqual(source.helm.valueFiles, ['/environments/osaan-dev/values/{{.service}}.yaml']);
+    // forceString keeps a tag of only digits a string.
+    assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .service }}', forceString: true }]);
+  });
+
+  test(`${name}: a service with no recorded tag is an error, not an empty tag`, () => {
+    assert.equal(set.spec.goTemplate, true);
+    assert.deepEqual(set.spec.goTemplateOptions, ['missingkey=error']);
+    assert.equal(template.metadata.name, '{{.service}}');
   });
 
   test(`${name}: no Image Updater annotation and no ignored differences are left`, () => {
@@ -100,10 +116,16 @@ for (const set of appSets) {
       [],
     );
     assert.equal(set.spec.ignoreApplicationDifferences, undefined);
-    // The aliases and image names only fed the annotations.
-    for (const e of elements(set)) assert.deepEqual(Object.keys(e), ['service'], e.service);
+    assert.deepEqual(Object.keys(template.metadata.annotations), ['argocd.argoproj.io/sync-wave']);
   });
 }
+
+test('the file the generator reads has a tag, as text, for every service an ApplicationSet generates', () => {
+  withImagesFile((file, tags) => {
+    const { images } = readYamlDocuments(file)[0];
+    for (const set of appSets) for (const service of generated(set).services) assert.equal(images[service], tags[service], service);
+  });
+});
 
 test('Image Updater is gone: no resource, no install, no registry configuration, no digest pins', () => {
   assert.ok(!existsSync(join(ROOT, 'argocd/apps/image-updater.yaml')));
@@ -129,17 +151,12 @@ function withImagesFile(fn) {
 
 test('every app runs the tag images.yaml names for it, on its own repository', () => {
   withImagesFile((file, tags) => {
+    const { images } = readYamlDocuments(file)[0];
     for (const app of IMAGE_APPS) {
-      const container = renderDeployment(app, { chart: CHART(app), files: [file] }).spec.template.spec.containers[0];
+      // What the Application's parameter gives the chart.
+      const container = renderDeployment(app, { chart: CHART(app), setString: [`image.tag=${images[app]}`] }).spec.template.spec.containers[0];
       assert.match(container.image, new RegExp(`^miguelsombrero/osaan-[a-z-]+:${tags[app]}$`), app);
     }
-  });
-});
-
-test('an image.tag that is set wins over images.yaml, as cluster-verify sets it for its local build', () => {
-  withImagesFile((file) => {
-    const { image } = renderDeployment('osaan-ui', { chart: 'osaan-ui', files: [file], set: ['image.tag=local-run'] }).spec.template.spec.containers[0];
-    assert.equal(image, 'miguelsombrero/osaan-ui:local-run');
   });
 });
 
@@ -149,12 +166,6 @@ test('an app that has no tag fails to render instead of falling back to latest',
     assert.notEqual(result.status, 0, app);
     assert.match(result.stderr, new RegExp(`no image tag for ${app}`), app);
   }
-  withImagesFile((file) => {
-    const without = join(dirname(file), 'partial.yaml');
-    writeFileSync(without, withTags('', { 'osaan-ui': SHA('a') }));
-    const result = spawnSync('helm', ['template', 'employee-service', chartDir('osaan-microservice'), '-f', appValues('employee-service'), '-f', without], { encoding: 'utf8' });
-    assert.match(result.stderr, /no image tag for employee-service/);
-  });
 });
 
 test('the images are pulled once, not on every pod start: the default pull policy is IfNotPresent', () => {
