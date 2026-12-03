@@ -1,6 +1,6 @@
 # Task 12: The real client address behind the ingress, and Better Auth's rate limit back on
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** none
 
@@ -20,26 +20,36 @@ during iteration 3.
 - The User UI sees the client's real address on requests that come through
   the Istio gateway, and only trusts the forwarding header from the
   gateway.
-- Better Auth's rate limit is enabled again and counts per client address.
-- The e2e suite signs in as several users in a row without hitting the
-  limit.
+- Better Auth's rate limit is enabled again with its default limits
+  (3 sign-in requests per 10 seconds per address) and counts per client
+  address.
+- The e2e suite stays under that limit: the runner is one address, so the
+  suite signs in once per user and reuses the session wherever a test does
+  not exercise the sign-in itself.
 
 ## Constraints
 
 - Runs after [task 05](05-istio.md), which replaces the ingress gateway.
 - The forwarded address is trusted only from the mesh, never from a
   request header a client can set.
+- **Limits:** Better Auth's defaults, with the e2e suite adapted to them
+  rather than a looser rule for sign-in. Decided by the PO at refinement.
+- **Verification:** Docker's NAT makes every request from the host reach
+  the gateway from one address, so the real client address cannot be seen
+  in k3d. The gateway is checked with distinct `X-Forwarded-For` values
+  instead: two clients get separate limits, and a value the client sets
+  itself is ignored. Decided by the PO at refinement.
 
 ## Open questions
 
-- Does the PO want Better Auth's default limits, or a stricter limit on
-  `/sign-in/*` only?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A Vitest test asserts the rate limit is enabled and reads the client
-      address from the forwarded header: `npm test` in `ui/osaan-ui`
-- [ ] A request through the gateway reaches the User UI with the client's
-      address, not the gateway's: checked on the cluster
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes the User UI e2e
-      workflow with the rate limit on
+- [ ] `npm test` in `ui/osaan-ui` asserts that the rate limit is enabled
+      and reads the client address from the forwarded header
+- [ ] `make cluster-verify COMPONENTS=osaan-ui` runs a check through the
+      gateway: requests with different `X-Forwarded-For` values have
+      separate sign-in limits, and a client-supplied value is not trusted
+- [ ] The User UI e2e workflow passes with the default rate limit on:
+      `make cluster-verify COMPONENTS=osaan-ui`
