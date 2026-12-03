@@ -30,8 +30,8 @@ const COMPONENTS = [
   },
   {
     service: 'keycloak',
-    file: 'setup-cluster.sh',
-    declared: line(String.raw`^KEYCLOAK_VERSION="(\d+\.\d+\.\d+)"`),
+    file: 'environments/osaan-dev/operators/keycloak/kustomization.yaml',
+    declared: line(String.raw`^ +- https://raw\.githubusercontent\.com/keycloak/keycloak-k8s-resources/(\d+\.\d+\.\d+)/kubernetes/kubernetes\.yml`),
     image: (version) => `quay.io/keycloak/keycloak:${version}`,
   },
   {

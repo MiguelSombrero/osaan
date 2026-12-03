@@ -1,0 +1,28 @@
+# The Keycloak operator, from the release manifests of one Keycloak version
+# (the operator and Keycloak share their version): the two CRDs and the
+# operator itself. Verify a new tag at
+# https://github.com/keycloak/keycloak-k8s-resources/tags. Applied by the
+# keycloak-operator Application.
+namespace: keycloak
+resources:
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/keycloaks.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/keycloakrealmimports.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/kubernetes.yml
+patches:
+  # What the operator uses here, not the manifest's own request.
+  - target:
+      kind: Deployment
+      name: keycloak-operator
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: keycloak-operator
+      spec:
+        template:
+          spec:
+            containers:
+              - name: keycloak-operator
+                resources:
+                  requests:
+                    memory: 224Mi

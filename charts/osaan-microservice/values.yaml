@@ -59,9 +59,9 @@ prometheus:
 
 keycloak:
   truststore:
-    secretName: keycloak-truststore
+    secretName: osaan-truststore
     mountPath: /opt/java/keycloak-truststore.jks
-    subPath: keycloak-truststore.jks
+    subPath: truststore.jks
 
 postgres:
   secretName: osaan-db-pguser-osaan-user

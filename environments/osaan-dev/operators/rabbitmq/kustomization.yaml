@@ -1,0 +1,23 @@
+# The RabbitMQ cluster operator, from its release manifest. Verify a new tag at
+# https://github.com/rabbitmq/cluster-operator/releases. Applied by the
+# rabbitmq-operator Application.
+resources:
+  - https://github.com/rabbitmq/cluster-operator/releases/download/v2.23.3/cluster-operator.yml
+patches:
+  # What the operator uses here, not the manifest's own request.
+  - target:
+      kind: Deployment
+      name: rabbitmq-cluster-operator
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: rabbitmq-cluster-operator
+      spec:
+        template:
+          spec:
+            containers:
+              - name: operator
+                resources:
+                  requests:
+                    memory: 48Mi

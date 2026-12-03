@@ -1,35 +1,12 @@
-// setup-cluster.sh installs PGO and the RabbitMQ cluster operator from their own
-// published chart and manifest, at pinned versions, without Operator Lifecycle
-// Manager, and gives the cluster Docker Hub pull credentials only: nothing in
-// the cluster writes to GitHub or polls a registry.
+// setup-cluster.sh only bootstraps: it creates the cluster, installs ArgoCD with
+// its Helm chart, provides the inputs that stay out of git (the age key and the
+// Docker Hub pull credentials) and applies the root application. ArgoCD
+// installs everything else, one Application per component.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const SCRIPT = readFileSync(new URL('../setup-cluster.sh', import.meta.url), 'utf8');
-
-const OPERATORS = [
-  {
-    pin: 'PGO_VERSION',
-    version: /\d+\.\d+\.\d+/,
-    releases: 'https://github.com/CrunchyData/postgres-operator/releases',
-    install:
-      /^helm upgrade --install pgo oci:\/\/registry\.developers\.crunchydata\.com\/crunchydata\/pgo .*--version "\$\{PGO_VERSION\}"/m,
-  },
-  {
-    pin: 'RABBITMQ_OPERATOR_VERSION',
-    version: /v\d+\.\d+\.\d+/,
-    releases: 'https://github.com/rabbitmq/cluster-operator/releases',
-    install:
-      /^kubectl apply .*"https:\/\/github\.com\/rabbitmq\/cluster-operator\/releases\/download\/\$\{RABBITMQ_OPERATOR_VERSION\}\/cluster-operator\.yml"/m,
-  },
-];
-
-const RETIRED = {
-  'operator-sdk': /operator-sdk/i,
-  OLM: /\bolm\b|operator-lifecycle-manager/i,
-  'operatorhub.io': /operatorhub\.io/i,
-};
 
 // What the shell runs: no comment lines, continued lines joined.
 const commands = (script) =>
@@ -43,56 +20,94 @@ const commands = (script) =>
 // The lines between the VERSION PINS header and the rule that closes the block.
 const pinBlock = (script) => script.split(/^# =+$/m)[2] ?? '';
 
-function operatorProblems(script) {
-  const problems = [];
-  const run = commands(script);
-  for (const { pin, version, releases, install } of OPERATORS) {
-    const line = new RegExp(`^${pin}="${version.source}"\\s+# ${releases}$`, 'm');
-    if (!line.test(pinBlock(script))) problems.push(`${pin} is not pinned in VERSION PINS with ${releases}`);
-    if (!install.test(run)) problems.push(`nothing installs the operator at ${pin}`);
-  }
-  for (const [name, gone] of Object.entries(RETIRED)) {
-    if (gone.test(run)) problems.push(`the script still uses ${name}`);
-  }
-  return problems;
+// The only commands that change the cluster. Anything else that talks to it or
+// installs software is a component ArgoCD should own.
+const ALLOWED = [
+  // The cluster, on a pinned k3s image.
+  /^k3d cluster create /,
+  // Reads: whether the cluster exists, which context kubectl uses.
+  /^k3d cluster list\b/,
+  /^kubectl (?:-n \S+ )?(?:config|cluster-info|get)\b/,
+  // The namespaces that take a bootstrap input: the age key, the pull credentials.
+  /^kubectl apply -f environments\/osaan-dev\/bootstrap\/namespaces\.yaml$/,
+  // The inputs: a Secret from a client-side dry run, applied from the pipe, and
+  // the default service account's pull secret.
+  /^kubectl (?:-n \S+ )?create secret (?:generic|docker-registry) \S+ .*--dry-run=client -o yaml$/,
+  /^kubectl apply -f -$/,
+  /^kubectl patch serviceaccount default -n \S+ -p /,
+  // ArgoCD: the chart, at the version and with the values its own Application declares.
+  /^helm upgrade --install argocd argo-cd --repo https:\/\/argoproj\.github\.io\/argo-helm /,
+  // Reads that version and those values from the Application, offline.
+  /^kubectl annotate --local -f \S+ \S+ -o jsonpath=/,
+  // The projects, then the root application.
+  /^kubectl apply -f argocd\/projects\/?$/,
+  /^kubectl apply -f argocd\/app-of-apps\.yaml$/,
+];
+const TOOLS = /^(?:\w+=\S+\s+)*(k3d|kubectl|helm|kustomize|docker|keytool|sops|openssl|curl|wget|git|istioctl|argocd)\b/;
+
+// Each simple command that starts a tool the script has no business running:
+// a line is split at pipes, `&&`, `;` and command substitutions.
+function bootstrapProblems(script) {
+  return commands(script)
+    .replace(/\$\(|`/g, '; ')
+    .split(/\n|\|\|?|&&|;/)
+    .map((part) => part.replace(/\s+\d?>&?\S+/g, '').replace(/\s+/g, ' ').trim().replace(/^(?:(?:if|then|else|elif|do|while|until|!)\s+)+/, ''))
+    .filter((part) => TOOLS.test(part) && !ALLOWED.some((rule) => rule.test(part)))
+    .map((part) => `the script runs ${part.slice(0, 60)}`);
 }
 
-const GOOD = `#!/usr/bin/env bash
-# ============================================================
-# VERSION PINS
-# ============================================================
-PGO_VERSION="1.2.3"   # https://github.com/CrunchyData/postgres-operator/releases
-RABBITMQ_OPERATOR_VERSION="v4.5.6"   # https://github.com/rabbitmq/cluster-operator/releases
-# ============================================================
-# --- operators, formerly installed with operator-sdk and OLM ---
-helm upgrade --install pgo oci://registry.developers.crunchydata.com/crunchydata/pgo \\
-  --version "\${PGO_VERSION}" -n postgres-operator
-kubectl apply --server-side -f "https://github.com/rabbitmq/cluster-operator/releases/download/\${RABBITMQ_OPERATOR_VERSION}/cluster-operator.yml"
+const BOOTSTRAP = `#!/usr/bin/env bash
+k3d cluster create osaan --image rancher/k3s:v1.2.3-k3s1 --api-port 6550
+kubectl apply -f environments/osaan-dev/bootstrap/namespaces.yaml
+kubectl -n argocd create secret generic sops-age --from-file=keys.txt="\${AGE_KEY_FILE}" --dry-run=client -o yaml | kubectl apply -f -
+helm upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-helm --version "\${V}" -n argocd -f /dev/stdin
+kubectl apply -f argocd/projects/
+kubectl apply -f argocd/app-of-apps.yaml
 `;
 
-test('pinned operators installed from their own publications pass', () => {
-  assert.deepEqual(operatorProblems(GOOD), []);
+test('a script that creates the cluster, installs ArgoCD, provides the inputs and applies the root application passes', () => {
+  assert.deepEqual(bootstrapProblems(BOOTSTRAP), []);
 });
 
-test('a version written at the install instead of in VERSION PINS is a problem', () => {
-  const inline = GOOD.replace('--version "${PGO_VERSION}"', '--version 1.2.3');
-  assert.deepEqual(operatorProblems(inline), ['nothing installs the operator at PGO_VERSION']);
-  const unpinned = GOOD.replace(/^RABBITMQ_OPERATOR_VERSION=.*\n/m, '');
-  assert.match(operatorProblems(unpinned)[0], /RABBITMQ_OPERATOR_VERSION is not pinned/);
-});
-
-test('OLM and operator-sdk are problems', () => {
+test('installing anything else from the script is a problem', () => {
   for (const line of [
-    'operator-sdk olm install',
-    'for cmd in kubectl operator-sdk; do :; done',
-    'kubectl apply -f https://operatorhub.io/install/postgresql.yaml',
+    'helm upgrade --install istiod istio/istiod -n istio-system',
+    'helm repo add istio https://istio-release.storage.googleapis.com/charts',
+    'kubectl apply -f "https://github.com/cert-manager/cert-manager/releases/download/v1/cert-manager.yaml"',
+    'kubectl apply -k environments/osaan-dev/operators/keycloak',
+    'kubectl -n keycloak apply -f https://example.org/kubernetes.yml',
+    'kubectl -n cert-manager set resources deployment/cert-manager --requests=memory=40Mi',
+    'kubectl -n argocd patch deployment argocd-repo-server --patch-file /dev/stdin <<EOF',
+    'kubectl apply -f environments/osaan-dev/bootstrap/coredns-custom.yaml',
+    'kubectl -n kube-system rollout restart deployment/coredns',
+    'keytool -importcert -alias osaan-ca -keystore trust.jks',
+    'docker run --rm httpd:2 htpasswd -nbB admin x',
+    'sops decrypt environments/osaan-dev/secrets.enc.yaml | kubectl apply -f -',
+    'curl -sSL https://example.org/cert-manager.yaml | kubectl apply -f -',
+    'echo "$(helm upgrade --install istiod istio/istiod)"',
+    'kubectl get pods && kubectl delete namespace argocd',
   ]) {
-    assert.notDeepEqual(operatorProblems(`${GOOD}${line}\n`), [], line);
+    assert.equal(bootstrapProblems(`${BOOTSTRAP}${line}\n`).length, 1, line);
   }
 });
 
-test('setup-cluster.sh installs both operators at pinned versions without OLM or operator-sdk', () => {
-  assert.deepEqual(operatorProblems(SCRIPT), []);
+test('setup-cluster.sh installs only ArgoCD and applies the root application', () => {
+  assert.deepEqual(bootstrapProblems(SCRIPT), []);
+  const run = commands(SCRIPT);
+  assert.equal(run.match(/\bhelm (?:install|upgrade|repo|template|pull)\b/g)?.length, 1, 'one helm command: the ArgoCD chart');
+  assert.match(run, /^kubectl apply -f argocd\/app-of-apps\.yaml$/m);
+  assert.doesNotMatch(run, /keytool|httpd|htpasswd|operator-sdk|\bolm\b|operatorhub\.io/i);
+});
+
+test('the script no longer needs keytool or the other tools of the platform install', () => {
+  const needed = commands(SCRIPT).match(/for cmd in ([^;]+); do/)?.[1].split(/\s+/);
+  assert.deepEqual(needed, ['kubectl', 'helm', 'docker']);
+});
+
+test('the k3s image is pinned in VERSION PINS and the cluster is created on it', () => {
+  assert.match(pinBlock(SCRIPT), /^K3S_IMAGE="rancher\/k3s:v\d+\.\d+\.\d+-k3s\d+"\s+# https:\/\/github\.com\/k3s-io\/k3s\/releases$/m);
+  assert.match(commands(SCRIPT), /^k3d cluster create .*--image "\$\{K3S_IMAGE\}"/m);
+  assert.doesNotMatch(pinBlock(SCRIPT), /_VERSION=/, 'component versions live in their Applications');
 });
 
 // k3d starts one server and no agents unless the command says otherwise.

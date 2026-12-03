@@ -1,6 +1,6 @@
 # Task 03: One owner per component: the setup script only bootstraps
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2
 
@@ -65,7 +65,7 @@ PO asked at iteration 1 refinement.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when `setup-cluster.sh`
+- [x] `make verify COMPONENTS=scripts` fails when `setup-cluster.sh`
       installs anything other than the cluster, ArgoCD, the age key and
       the root application, or when two Applications declare the same
       chart or release

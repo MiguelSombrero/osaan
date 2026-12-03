@@ -104,30 +104,33 @@ commits each pushed image's tag to `images.yaml` on the `osaan-dev-images`
 branch with `GITHUB_TOKEN`; it is the only job with write access, and a
 `concurrency` group and a retry on a rejected push keep every build's tag.
 
-The [bootstrap script](../setup-cluster.sh) sets up namespaces, puts the age
-key in the `argocd` namespace, bootstraps Istio with Helm, installs the
-platform operators from their own manifests and charts, ArgoCD with KSOPS,
-External Secrets and Testkube, and applies the
-[root ArgoCD application](../argocd/app-of-apps.yaml). Setup commands and
-credentials are in the [root README](../README.md#kubernetes).
+The [bootstrap script](../setup-cluster.sh) creates the k3d cluster on a
+pinned k3s image, installs ArgoCD with its Helm chart, puts the age key (and,
+when given, the Docker Hub pull credentials) in the cluster and applies the
+[root ArgoCD application](../argocd/app-of-apps.yaml). It installs nothing
+else, and `make verify` fails if it does. Setup commands and credentials are in
+the [root README](../README.md#kubernetes).
 
 The root application watches [argocd](../argocd/) on `dev` (its
 [projects](../argocd/projects/) and [apps](../argocd/apps/)) with auto-sync,
-prune and self-heal. Sync waves put Istio CRDs
-first (−2), then the control plane and gateway (−1), followed by the
-platform, gateways, Valkey and observability (0), and the UI and
-microservice ApplicationSets and Testkube workflows (1). The Istiod
-application's Helm values carry mesh logging, tracing and sampling
-configuration. Versions are pinned in the application manifests and
-the bootstrap script.
+prune and self-heal. Every platform component is one Application in the
+`platform` project that declares its pinned version and memory requests: ArgoCD
+itself (it adopts the release the script installed), cert-manager, Istio's base
+chart and the CoreDNS override come first (−2); then Istiod, the gateway, the
+secrets, External Secrets and the three operators (−1); followed by the
+platform resources, gateways, Testkube, Valkey and observability (0); and the UI
+and microservice ApplicationSets and Testkube workflows (1). The root
+application only waits for a wave when a child Application's health is its
+own, which the ArgoCD Application's values set. The Istiod application's Helm
+values carry mesh logging, tracing and sampling configuration.
 
 The two Osaan ApplicationSets read `images.yaml` from the `osaan-dev-images`
 branch with a git files generator and pass each app's tag to its chart as
 `image.tag`; the chart and values come from `dev`. A new tag on the branch is
 an ordinary Git change that ArgoCD rolls out, so `kubectl` shows the commit
 each app runs, and a recreated application starts from the tag recorded, not
-from whatever is newest. Bootstrap creates a Docker Hub pull secret for `osaan-dev` when credentials
-are supplied.
+from whatever is newest. Bootstrap creates a Docker Hub pull secret for `osaan-dev` and `testkube` when
+credentials are supplied.
 
 ---
 
@@ -256,6 +259,19 @@ repository access could read them. Applying the decrypted file once from the
 setup script was rejected: a changed value needed the script again. External
 Secrets with a local OpenBao, and a SOPS operator, were rejected as a second
 system to run for one cluster's few secrets.
+
+**ArgoCD owns every component, the script only bootstraps it.**
+`setup-cluster.sh` creates the cluster and installs ArgoCD, reading its chart
+version and values from the `argocd` Application, which then adopts the release
+and manages ArgoCD itself. Every other component is one Application at a pinned
+version: Helm charts from their official repositories (PGO's from an OCI
+registry), and for the Keycloak and RabbitMQ operators, which publish no chart,
+a Kustomize remote resource pinned to the release tag. A fresh cluster
+converges through sync waves, the Applications' retries and
+`SkipDryRunOnMissingResource`, with no second install. Rejected: OLM, which cost
+700 Mi for two operators; vendored copies of the release manifests, which
+drift from their tags; and the script installing the components, which gave
+Istio two owners and left an upgrade to a script run on a running cluster.
 
 **The cluster schedules against the memory it has.** The k3d node is limited
 to 16.5 GiB of Docker's 20, reserves 2 GiB for k3s itself, evicts pods about
