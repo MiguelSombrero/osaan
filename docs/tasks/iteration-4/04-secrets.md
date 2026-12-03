@@ -1,6 +1,6 @@
 # Task 04: One secrets mechanism, applied by ArgoCD
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2
 

@@ -58,6 +58,7 @@ export const COMPONENTS = [
       // What the environment and ArgoCD tests read, and the layout check scans.
       'environments/',
       'argocd/',
+      '.sops.yaml',
     ],
     steps: [
       run('node', '--test', 'scripts/*.test.mjs'),
@@ -65,6 +66,7 @@ export const COMPONENTS = [
       run('node', 'scripts/check-markdown-links.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),
       run('node', 'scripts/check-gitops-layout.mjs'),
+      run('node', 'scripts/check-secrets.mjs'),
     ],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
