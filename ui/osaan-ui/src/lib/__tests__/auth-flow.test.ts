@@ -213,3 +213,18 @@ describe('sign-out', () => {
     expect((await getSession(afterwards)).text).toBe('null');
   });
 });
+
+// Better Auth limits sign-in requests per address, in production only: three
+// every ten seconds. Behind the ingress every user has the same address, and
+// the e2e run too, so the limit made sign-ins fail at random in k3d. Keycloak
+// checks the credentials and has its own brute-force protection.
+describe('rate limiting', () => {
+  it('is off whatever NODE_ENV says, because Better Auth turns it on in production', async () => {
+    // Better Auth reads NODE_ENV once, when it first loads, so the default cannot
+    // be flipped here; what the app must do is name the setting
+    const { createAuthOptions } = await import('@/lib/auth/options');
+    const { getPool } = await import('@/lib/auth/database');
+
+    expect(createAuthOptions(getPool()).rateLimit).toEqual({ enabled: false });
+  });
+});

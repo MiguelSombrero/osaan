@@ -74,8 +74,11 @@ export function createAuthOptions(
       // The sign-in state travels in a cookie, so starting a sign-in needs no Valkey
       storeStateStrategy: 'cookie',
     },
-    // The counters would otherwise go to Valkey, which sign-in must not depend on
-    rateLimit: { storage: 'memory' },
+    // Off, where Better Auth would turn it on in production: it allows three
+    // sign-in requests per ten seconds per address, and behind the ingress that
+    // is one address for every user. Keycloak checks the credentials and has its
+    // own brute-force protection.
+    rateLimit: { enabled: false },
     onAPIError: { errorURL: '/auth/error' },
     plugins: [
       genericOAuth({
