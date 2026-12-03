@@ -1,6 +1,6 @@
 # Task 03: Maintained Keycloak authentication in the User UI
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-3
 - **PR:** [#61](https://github.com/MiguelSombrero/osaan/pull/61)
@@ -67,6 +67,6 @@ describe Valkey-compatible secondary storage and server-side account storage.
       local mode
 - [x] Provisioning the auth schema works on a fresh PostgreSQL instance and
       on an existing deployment with application data
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` passes after provisioning
+- [x] `make cluster-verify COMPONENTS=osaan-ui` passes after provisioning
       the branch's auth schema, with real Keycloak, Valkey and PostgreSQL,
       including sign-out and renewed access after signing in
