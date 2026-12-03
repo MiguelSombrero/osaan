@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readYaml } from './test-support/read-yaml.mjs';
 
-const MANIFEST = fileURLToPath(new URL('../manifests/platform/keycloak/keycloak.yaml', import.meta.url));
+const MANIFEST = fileURLToPath(new URL('../environments/osaan-dev/platform/keycloak/keycloak.yaml', import.meta.url));
 const MEMORY = { request: '640Mi', limit: '1Gi' };
 const HEAP = '-Xms64m -Xmx384m';
 

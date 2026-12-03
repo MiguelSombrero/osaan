@@ -92,8 +92,8 @@ test('a change to Compose or to a file that declares a k3d version selects the v
   const files = [
     'docker-compose.yaml',
     'setup-cluster.sh',
-    'manifests/platform/postgres/postgres.yaml',
-    'manifests/argocd-apps/valkey-app.yaml',
+    'environments/osaan-dev/platform/postgres/postgres.yaml',
+    'argocd/apps/valkey-app.yaml',
   ];
   for (const file of files) assert.deepEqual(selectComponents([file]), ['scripts'], file);
   const scripts = COMPONENTS.find((c) => c.name === 'scripts');
@@ -119,14 +119,14 @@ test('a shared chart change selects the service probe tests', () => {
 });
 
 test('a change to the UI chart selects its rollout tests', () => {
-  for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'charts/osaan-ui/values/osaan-ui.yaml']) {
+  for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
     assert.deepEqual(selectComponents([file]), ['scripts'], file);
   }
 });
 
 test('a service values change also verifies the service, whose configuration test reads them', () => {
   for (const name of SERVICES) {
-    assert.deepEqual(selectComponents([`charts/osaan-microservice/values/${name}.yaml`]), ['scripts', name]);
+    assert.deepEqual(selectComponents([`environments/osaan-dev/values/${name}.yaml`]), ['scripts', name]);
   }
 });
 
@@ -157,7 +157,7 @@ test('a digest pin in any chart selects the check that none is left', () => {
 });
 
 test('a file no component owns selects nothing', () => {
-  assert.deepEqual(selectComponents(['argocd/app-of-apps.yaml']), []);
+  assert.deepEqual(selectComponents(['LICENSE']), []);
 });
 
 test('components come back in the declared order, each once', () => {

@@ -1,0 +1,17 @@
+# The seven Osaan apps: one repository, one namespace, no cluster-scoped kinds.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: osaan
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  description: The Osaan microservices and UIs
+  sourceRepos:
+    - https://github.com/MiguelSombrero/osaan.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: osaan-dev
+  # Nothing cluster-scoped: an empty whitelist allows no such kind.
+  clusterResourceWhitelist: []

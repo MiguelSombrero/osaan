@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://istio-release.storage.googleapis.com/charts
     chart: base
@@ -39,7 +39,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://istio-release.storage.googleapis.com/charts
     chart: istiod
@@ -94,7 +94,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://istio-release.storage.googleapis.com/charts
     chart: gateway

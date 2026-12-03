@@ -25,7 +25,7 @@ const DROPPED_SUBCHARTS = ['alertmanager', 'kube-state-metrics', 'prometheus-nod
 // The only cAdvisor metrics Kiali queries (its Mesh page and runtime dashboards).
 const CADVISOR_METRICS = ['container_cpu_usage_seconds_total', 'container_memory_working_set_bytes'];
 
-const APPS = fileURLToPath(new URL('../manifests/argocd-apps/istio-addons-app.yaml', import.meta.url));
+const APPS = fileURLToPath(new URL('../argocd/apps/istio-addons-app.yaml', import.meta.url));
 let decoder;
 
 before(() => {

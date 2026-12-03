@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const APPS = fileURLToPath(new URL('../manifests/argocd-apps/istio-addons-app.yaml', import.meta.url));
+const APPS = fileURLToPath(new URL('../argocd/apps/istio-addons-app.yaml', import.meta.url));
 
 test('Jaeger keeps 10,000 traces and is limited to 512 Mi of memory', () => {
   // Parse both YAML layers with Helm, offline and without adding a YAML package.

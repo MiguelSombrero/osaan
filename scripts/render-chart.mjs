@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const chartDir = (chart) => fileURLToPath(new URL(`../charts/${chart}`, import.meta.url));
+// The values osaan-dev gives an app; the charts hold only defaults.
+export const appValues = (app) => fileURLToPath(new URL(`../environments/osaan-dev/values/${app}.yaml`, import.meta.url));
 
 export const SERVICES = [
   'employee-service',
@@ -24,7 +26,7 @@ export function renderDeployment(app, { chart = 'osaan-microservice', set = [] }
     writeFileSync(join(decoder, 'templates/deployment.yaml'), '{{ .Values.deployment | fromYaml | mustToJson }}\n');
     const dir = chartDir(chart);
     const manifest = execFileSync('helm', [
-      'template', app, dir, '-f', join(dir, 'values', `${app}.yaml`),
+      'template', app, dir, '-f', appValues(app),
       ...set.flatMap((value) => ['--set', value]),
       '--show-only', 'templates/deployment.yaml',
     ], { encoding: 'utf8' });

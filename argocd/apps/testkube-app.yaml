@@ -1,21 +1,21 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: argocd-gateways
+  name: argocd-testkube
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-wave: "1"
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
     targetRevision: dev
-    path: manifests/gateway
+    path: environments/osaan-dev/testkube
     directory:
       recurse: true
   destination:
     server: https://kubernetes.default.svc
-    namespace: istio-system
+    namespace: testkube
   syncPolicy:
     automated:
       prune: true

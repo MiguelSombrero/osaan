@@ -58,15 +58,16 @@ export const APPS = [
   ui('osaan-admin-backend', 'ui/osaan-admin-ui/backend'),
 ];
 const NAMES = APPS.map((a) => a.name);
-const TEST_PATHS = ['e2e/', ...WORKFLOWS.map((w) => `manifests/testkube/${w}.yaml`)];
+// What cluster-verify deploys and runs belongs to the one environment it verifies.
+const ENVIRONMENT = 'environments/osaan-dev';
+const TEST_PATHS = ['e2e/', ...WORKFLOWS.map((w) => `${ENVIRONMENT}/testkube/${w}.yaml`)];
 
 function appsFor(file) {
-  const owners = APPS.filter((a) => a.paths.some((p) => file.startsWith(p)));
-  const chart = file.match(/^charts\/([^/]+)\/(.*)$/);
-  if (!chart) return owners;
-  const [, name, rest] = chart;
-  const values = rest.match(/^values\/(.+)\.yaml$/);
-  return APPS.filter((a) => a.chart === name && (!values || values[1] === a.name));
+  const values = file.match(new RegExp(`^${ENVIRONMENT}/values/(.+)\\.yaml$`));
+  if (values) return APPS.filter((a) => a.name === values[1]);
+  const chart = file.match(/^charts\/([^/]+)\//);
+  if (chart) return APPS.filter((a) => a.chart === chart[1]);
+  return APPS.filter((a) => a.paths.some((p) => file.startsWith(p)));
 }
 
 export function selectApps(files) {
@@ -536,7 +537,7 @@ function clusterOps({ runId }) {
         [
           'template', name, `charts/${app.chart}`,
           '--namespace', NAMESPACE,
-          '-f', `charts/${app.chart}/values/${name}.yaml`,
+          '-f', `${ENVIRONMENT}/values/${name}.yaml`,
           '--set-string', `image.repository=${image.slice(0, at)}`,
           '--set-string', `image.tag=${image.slice(at + 1)}`,
           '--set-string', 'image.pullPolicy=IfNotPresent',
@@ -558,7 +559,7 @@ function clusterOps({ runId }) {
     },
 
     async createWorkflowCopy(name) {
-      const [manifest] = toObjects(readFileSync(join(ROOT, `manifests/testkube/${name}.yaml`), 'utf8'));
+      const [manifest] = toObjects(readFileSync(join(ROOT, `${ENVIRONMENT}/testkube/${name}.yaml`), 'utf8'));
       const copy = workflowCopy(manifest, e2eFiles());
       kubectl(['apply', '-f', '-'], { input: JSON.stringify(copy) });
       const { name: copyName, namespace } = copy.metadata;
@@ -625,7 +626,7 @@ async function reset() {
   const [root] = toObjects(fromDev('argocd/app-of-apps.yaml'));
   patch('application', ROOT_APP, { spec: { syncPolicy: root.spec.syncPolicy } });
 
-  const files = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', 'manifests/argocd-apps/'], { capture: true })
+  const files = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', 'argocd/apps/'], { capture: true })
     .split('\n')
     .filter((f) => /\.ya?ml$/.test(f));
   const declared = toObjects(files.map(fromDev).join('\n---\n')).filter((o) => o.kind === 'ApplicationSet');
@@ -641,7 +642,7 @@ async function reset() {
 
   const restoreTriggers = async () => {
     log('restore the TestTriggers');
-    const manifests = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', 'manifests/testkube/'], { capture: true })
+    const manifests = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', `${ENVIRONMENT}/testkube/`], { capture: true })
       .split('\n')
       .filter((f) => /\.ya?ml$/.test(f));
     triggerOps({}).restoreDeclaredTriggers(toObjects(manifests.map(fromDev).join('\n---\n')));

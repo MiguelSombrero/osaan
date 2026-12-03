@@ -108,8 +108,9 @@ ArgoCD, Image Updater, External Secrets and Testkube, and applies the
 [root ArgoCD application](../argocd/app-of-apps.yaml). Setup commands and
 credentials are in the [root README](../README.md#kubernetes).
 
-The root application watches [manifests/argocd-apps](../manifests/argocd-apps/)
-on `dev` with auto-sync, prune and self-heal. Sync waves put Istio CRDs
+The root application watches [argocd](../argocd/) on `dev` (its
+[projects](../argocd/projects/) and [apps](../argocd/apps/)) with auto-sync,
+prune and self-heal. Sync waves put Istio CRDs
 first (−2), then the control plane and gateway (−1), followed by the
 platform, gateways, Valkey and observability (0), and the UI and
 microservice ApplicationSets and Testkube workflows (1). The Istiod
@@ -221,6 +222,19 @@ rejected: the end-to-end flow is k3d's to cover.
 digests declared in Git. Direct deployments from CI were rejected because
 CI would need cluster credentials and live changes could drift from the
 repository without reconciliation.
+
+**Charts, environments and ArgoCD resources have one place each.** `charts/`
+holds reusable charts with environment-neutral defaults only;
+`environments/<env>/` holds what one environment adds (an app's Helm values,
+the platform, gateway and Testkube manifests, the encrypted secrets); `argocd/`
+holds every ArgoCD resource, and nothing else is a Kubernetes manifest the
+root application reads. Two AppProjects replace `default`: `osaan` allows only
+this repository and the `osaan-dev` namespace and no cluster-scoped kind, and
+`platform` allows the add-ons' chart repositories, their namespaces and the
+cluster-scoped kinds they install. `make verify` fails when any of that is
+broken. Values files next to each chart were rejected: a second environment
+would have to edit the chart directories. Keeping `default` was rejected: any
+Application could then deploy anything from any repository to any namespace.
 
 **SOPS and age for secrets.** The dev bootstrap decrypts Kubernetes secrets
 using the environment's age key, and Git records the encrypted manifests.

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,5 +14,22 @@ export function readYaml(file) {
     return JSON.parse(output.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
   } finally {
     rmSync(decoder, { recursive: true, force: true });
+  }
+}
+
+// Every document of a (multi-document) Kubernetes YAML file, parsed.
+export function readYamlDocuments(file) {
+  const scratch = mkdtempSync(join(tmpdir(), 'manifest-documents-'));
+  try {
+    return readFileSync(file, 'utf8')
+      .split(/^---[ \t]*$/m)
+      .filter((text) => text.replace(/^[ \t]*#.*$/gm, '').trim() !== '')
+      .map((text, i) => {
+        const part = join(scratch, `${i}.yaml`);
+        writeFileSync(part, text);
+        return readYaml(part);
+      });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
 }

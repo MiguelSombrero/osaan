@@ -8,7 +8,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class RabbitMqTestcontainersConfiguration {
 
-    // The version k3d runs, see manifests/platform/rabbitmq/rabbitmq.yaml
+    // The version k3d runs, see environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml
     @Bean
     @ServiceConnection
     RabbitMQContainer rabbitMqContainer() {

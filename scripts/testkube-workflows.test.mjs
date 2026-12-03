@@ -17,7 +17,7 @@ const BUDGETS = {
   'osaan-admin-ui-e2e': { workers: 1, request: '640Mi', limit: '1Gi' },
 };
 
-const MANIFESTS = fileURLToPath(new URL('../manifests/testkube', import.meta.url));
+const MANIFESTS = fileURLToPath(new URL('../environments/osaan-dev/testkube', import.meta.url));
 let decoder;
 
 before(() => {
@@ -114,7 +114,7 @@ test('an image update of either admin UI deployment, and of no other, triggers t
   const matches = (regex, names) => names.filter((n) => new RegExp(regex).test(n));
   assert.deepEqual(matches(namespaceRegex, ['osaan-dev', 'testkube', 'osaan-dev-2']), ['osaan-dev']);
   const deployments = ['osaan-admin-ui', 'osaan-admin-backend', 'osaan-ui'].map((app) => {
-    const { name } = readYaml(fileURLToPath(new URL(`../charts/osaan-ui/values/${app}.yaml`, import.meta.url)));
+    const { name } = readYaml(fileURLToPath(new URL(`../environments/osaan-dev/values/${app}.yaml`, import.meta.url)));
     return `${name}-dep`;
   });
   assert.deepEqual(matches(nameRegex, [...deployments, 'skill-catalog-service-dep', 'osaan-admin-ui-dep-canary']), [
@@ -129,7 +129,7 @@ function testPriorityClass() {
   const declared = readdirSync(MANIFESTS)
     .map((file) => file.replace(/\.yaml$/, ''))
     .filter((file) => /^kind: PriorityClass$/m.test(readFileSync(join(MANIFESTS, `${file}.yaml`), 'utf8')));
-  assert.equal(declared.length, 1, 'manifests/testkube declares one PriorityClass');
+  assert.equal(declared.length, 1, 'environments/osaan-dev/testkube declares one PriorityClass');
   return readWorkflow(declared[0]);
 }
 

@@ -18,13 +18,13 @@ const line = (source) => new RegExp(source + END, 'm');
 const COMPONENTS = [
   {
     service: 'osaan-db',
-    file: 'manifests/platform/postgres/postgres.yaml',
+    file: 'environments/osaan-dev/platform/postgres/postgres.yaml',
     declared: line(String.raw`^ *image: *\S+/crunchy-postgres:ubi\d+-(\d+\.\d+)-\d+`),
     image: (version) => `postgres:${version}-alpine`,
   },
   {
     service: 'rabbitmq',
-    file: 'manifests/platform/rabbitmq/rabbitmq.yaml',
+    file: 'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml',
     declared: line(String.raw`^ *image: *rabbitmq:(\d+\.\d+\.\d+\S*)`),
     image: (version) => `rabbitmq:${version}`,
   },
@@ -36,13 +36,13 @@ const COMPONENTS = [
   },
   {
     service: 'osaan-valkey',
-    file: 'manifests/argocd-apps/valkey-app.yaml',
+    file: 'argocd/apps/valkey-app.yaml',
     declared: line(String.raw`^ +image:\n +tag: *"(\d+\.\d+\.\d+)"`),
     image: (version) => `valkey/valkey:${version}-alpine`,
   },
   {
     service: 'mailhog',
-    file: 'manifests/platform/mail-server/mailhog.yaml',
+    file: 'environments/osaan-dev/platform/mail-server/mailhog.yaml',
     declared: line(String.raw`^ *image: *mailhog/mailhog:(v\d+\.\d+\.\d+)`),
     image: (version) => `mailhog/mailhog:${version}`,
   },

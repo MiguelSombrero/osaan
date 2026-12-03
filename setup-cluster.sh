@@ -116,13 +116,13 @@ request_memory() {
 # --- 6. Installing Namespaces ---
 echo ""
 echo "==> Installing Namespaces..."
-kubectl apply -f manifests/common/namespaces.yaml
+kubectl apply -f environments/osaan-dev/bootstrap/namespaces.yaml
 
 # --- Installing Secrets ---
 echo ""
 echo "==> Installing Secrets..."
 # TODO: add SOPS plugin for ArgoCD to automate decrypting secrets
-sops --decrypt manifests/environments/osaan-dev/secrets.enc.yaml | kubectl apply -f -
+sops --decrypt environments/osaan-dev/secrets.enc.yaml | kubectl apply -f -
 
 # --- Installing Istio via Helm ---
 echo ""
@@ -135,7 +135,7 @@ helm upgrade --install istio-base istio/base \
   -n istio-system \
   --create-namespace
 
-# The memory requests match manifests/argocd-apps/istio-app.yaml, so pods
+# The memory requests match argocd/apps/istio-app.yaml, so pods
 # injected before ArgoCD takes over are sized the same.
 helm upgrade --install istiod istio/istiod \
   --version "${ISTIO_VERSION}" \
@@ -153,7 +153,7 @@ wait_for_deployments "istio-system"
 # --- Cluster DNS: gateway hosts for pods outside the mesh ---
 echo ""
 echo "==> Configuring CoreDNS override for the gateway hosts..."
-kubectl apply -f manifests/bootstrap/coredns-custom.yaml
+kubectl apply -f environments/osaan-dev/bootstrap/coredns-custom.yaml
 kubectl -n kube-system rollout restart deployment/coredns
 kubectl -n kube-system rollout status deployment/coredns --timeout=120s
 
@@ -302,7 +302,7 @@ rm -f "${TRUSTSTORE_PATH}"
 
 # Wait for ca-cert resource to be created by ArgoCD
 echo "⏳ Waiting for Certificate 'ca-cert' to be created..."
-kubectl apply -f manifests/platform/certificate/selfsigned-issuer.yaml
+kubectl apply -f environments/osaan-dev/platform/certificate/selfsigned-issuer.yaml
 wait_attempts=0
 while ! kubectl -n cert-manager get certificate ca-cert >/dev/null 2>&1; do
   wait_attempts=$((wait_attempts + 1))
@@ -353,7 +353,7 @@ helm upgrade --install testkube kubeshop/testkube \
   --set testkube-operator.installCRD=true \
   --set testkube-api.minio.image.repository="${TESTKUBE_MINIO_IMAGE}" \
   --set testkube-api.minio.image.tag="${TESTKUBE_MINIO_TAG}" \
-  --values manifests/bootstrap/testkube-values.yaml \
+  --values environments/osaan-dev/bootstrap/testkube-values.yaml \
   --timeout 10m || true
 
 echo "⏳ Waiting for Testkube CRDs to be established..."
@@ -377,7 +377,7 @@ helm upgrade --install testkube kubeshop/testkube \
   --set testkube-operator.installCRD=true \
   --set testkube-api.minio.image.repository="${TESTKUBE_MINIO_IMAGE}" \
   --set testkube-api.minio.image.tag="${TESTKUBE_MINIO_TAG}" \
-  --values manifests/bootstrap/testkube-values.yaml \
+  --values environments/osaan-dev/bootstrap/testkube-values.yaml \
   --timeout 10m
 
 # Create Docker Hub pull secret for testkube so runner pods can pull
@@ -400,6 +400,8 @@ fi
 # --- Deploying ArgoCD app-of-apps ---
 echo ""
 echo "=== Deploying ArgoCD app-of-apps ..."
+# The projects first: the root application belongs to one of them.
+kubectl apply -f argocd/projects/
 kubectl apply -f argocd/app-of-apps.yaml
 
 echo ""
