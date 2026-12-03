@@ -60,6 +60,24 @@ Vitest and Testing Library tests live in `src/**/__tests__/`. Use
 for custom hooks. Render client components with `renderWithProviders()`
 from `src/test/` and mock HTTP with `src/test/mocks/handlers.ts`.
 
+### Regenerate the API code
+
+The browser's API types, `fetch` functions, TanStack Query hooks, MSW
+handlers and Zod schemas in `src/api/generated/` come from the services'
+committed OpenAPI exports (`microservices/*/openapi/`) through
+[Orval](https://orval.dev). [`orval/mapping.ts`](orval/mapping.ts) lists the
+consumed operations and the Next.js route each is served on. After a spec or
+the mapping changes:
+
+```bash
+cd ui/osaan-ui
+npm run generate:client
+```
+
+Commit the result and never edit it by hand: `make verify COMPONENTS=osaan-ui`
+regenerates and fails when the committed code differs. A change to a spec the
+User UI consumes selects it in `make verify-changed`.
+
 The `redis-*.test.ts` files in `src/lib/__tests__/` start the Valkey image
 from `docker-compose.yaml` with Testcontainers, so `npm test` needs Docker
 running.

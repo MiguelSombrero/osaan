@@ -1,6 +1,6 @@
 # Task 06: The User UI generates its API code with Orval
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [3](../iteration-3.md)
 - **Covers:** DW-4
 

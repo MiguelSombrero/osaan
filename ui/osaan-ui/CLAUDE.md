@@ -7,6 +7,7 @@ Loaded when you work under `ui/osaan-ui/`. Next.js 16 App Router, React 19.
 ```bash
 cd ui/osaan-ui
 npm run dev          # http://localhost:3000
+npm run generate:client  # regenerate src/api/generated/ with Orval
 npm run type-check
 npm run lint          # ESLint CLI, flat config in eslint.config.mjs
 npm test             # Vitest (needs Docker: Valkey via Testcontainers)
@@ -18,6 +19,24 @@ npm run build
 - Routes under `src/app/` (`page.tsx`, `layout.tsx`, nested); API route handlers under `src/app/api/` proxy to the microservices
 - Auth: NextAuth 4 with Keycloak — `src/lib/auth.ts`, `src/proxy.ts` (the route guard, Next 16's renamed `middleware`), `src/types/next-auth.d.ts`
 - Shared components in `src/components/`; hooks in `src/hooks/`
+- Orval generates the browser's API code in `src/api/generated/` from the
+  service specs (`microservices/*/openapi/`): types, `fetch` functions,
+  TanStack Query hooks and MSW handlers per service (`skills/`,
+  `competences/`, `subscriptions/`) and Zod schemas (`zod/`). It is committed
+  and never hand-edited: after a spec or `orval/mapping.ts` changes, run
+  `npm run generate:client` and commit the result (`make verify` fails on any
+  drift, and a change to a consumed spec selects this component).
+  `orval.config.ts` turns spec validation on
+- `orval/mapping.ts` is the explicit mapping from service operations to the
+  Next.js API routes the browser calls (`GET /v1/competences` is
+  `GET /api/competences/{employeeId}`, the service search is
+  `GET /api/employees/search?minRating`). Only mapped operations are
+  generated; to consume another, add a row and the route handler. It also
+  holds the places where the browser contract differs from the service spec
+  (the BFF's `{ error, message }` failures, the required `rating` of a write,
+  `employee: null` allowed on a profile). A test checks that every mapped
+  operation has a route handler for its method
+- Every generated call goes through `src/api/fetcher.ts` (`customFetch`)
 - TanStack Query wired in `src/providers/query-provider.tsx`
 - Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
   the theme (`@theme` colours, font families, line heights) and the custom

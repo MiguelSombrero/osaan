@@ -93,8 +93,21 @@ export const COMPONENTS = [
   {
     name: 'osaan-ui',
     dir: 'ui/osaan-ui',
-    paths: ['ui/osaan-ui/'],
-    steps: [npmCi, run('npm', 'run', 'type-check'), run('npm', 'run', 'lint'), vitest, run('npm', 'run', 'build')],
+    // The specs orval.config.ts generates from; the admin skill spec and the employee spec are not read.
+    paths: [
+      'ui/osaan-ui/',
+      'microservices/skill-catalog-service/openapi/public.json',
+      'microservices/competence-profile-service/openapi/',
+      'microservices/competence-matching-service/openapi/',
+    ],
+    steps: [
+      npmCi,
+      { kind: 'generated-unchanged', generate: run('npm', 'run', 'generate:client'), path: 'src/api/generated' },
+      run('npm', 'run', 'type-check'),
+      run('npm', 'run', 'lint'),
+      vitest,
+      run('npm', 'run', 'build'),
+    ],
   },
   {
     name: 'e2e',
@@ -194,7 +207,7 @@ function runStep(step, component) {
   if (step.kind === 'generated-unchanged') {
     const generated = join(cwd, step.path);
     const advice =
-      'Never edit generated clients by hand: change the OpenAPI spec, run npm run generate:client, and commit the result.';
+      'Never edit generated code by hand: change the OpenAPI spec, regenerate (npm run generate:client), and commit the result.';
     // Regenerating would overwrite uncommitted edits, so refuse rather than erase them.
     const uncommitted = git('status', '--porcelain', '--', generated);
     if (uncommitted.length > 0) {
