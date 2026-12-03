@@ -47,10 +47,10 @@ it for iteration 4 during iteration 3.
 
 ## Acceptance criteria
 
-- [ ] A Vitest test asserts the pool verifies the server certificate when
-      TLS is on: `npm test` in `ui/osaan-ui`
-- [ ] A test fails when a service's JDBC URL does not use
-      `sslmode=verify-full` in the cluster values: `make verify COMPONENTS=scripts`
+- [ ] `npm test` in `ui/osaan-ui` asserts that the pool verifies the
+      server certificate when TLS is on
+- [ ] `make verify COMPONENTS=scripts` fails when a service's JDBC URL does
+      not use `sslmode=verify-full` in the cluster values
 - [ ] A connection to PostgreSQL with a certificate from another CA is
       refused, from the User UI and from a service: checked on the cluster
 - [ ] `make cluster-verify COMPONENTS=osaan-ui,employee-service` passes the

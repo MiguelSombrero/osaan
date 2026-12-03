@@ -46,11 +46,10 @@ during iteration 3.
 
 ## Acceptance criteria
 
-- [ ] A Vitest test asserts the rate limit is enabled and reads the client
-      address from the forwarded header: `npm test` in `ui/osaan-ui`
-- [ ] A Testkube or Playwright check through the gateway shows that
-      requests with different `X-Forwarded-For` values have separate sign-in
-      limits and that a client-supplied value is not trusted:
-      `make cluster-verify COMPONENTS=osaan-ui`
+- [ ] `npm test` in `ui/osaan-ui` asserts that the rate limit is enabled
+      and reads the client address from the forwarded header
+- [ ] `make cluster-verify COMPONENTS=osaan-ui` runs a check through the
+      gateway: requests with different `X-Forwarded-For` values have
+      separate sign-in limits, and a client-supplied value is not trusted
 - [ ] The User UI e2e workflow passes with the default rate limit on:
       `make cluster-verify COMPONENTS=osaan-ui`
