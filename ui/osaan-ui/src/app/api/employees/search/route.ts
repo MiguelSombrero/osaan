@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { employeeSearchQuerySchema } from '@/lib/validation/schemas/manager.schema';
 
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
     const data = await fetchWithAuth(config.competenceProfileApiUrl, endpoint);
     return NextResponse.json(data);
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error searching employees:', error);
     const message = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(

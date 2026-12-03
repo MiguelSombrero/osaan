@@ -1,8 +1,9 @@
 'use client';
 
-import { useSession, signIn, signOut } from 'next-auth/react';
-
-const MANAGER_ROLES = ['manager', 'osaan_manager'];
+import { authClient } from '@/lib/auth/client';
+import { PROVIDER_ID } from '@/lib/auth/provider';
+import { setSigningOut } from '@/lib/auth/redirect';
+import { isManagerRole } from '@/lib/auth/roles';
 
 export interface AppSession {
   status: 'loading' | 'authenticated' | 'unauthenticated';
@@ -17,20 +18,28 @@ export interface AppSession {
 }
 
 export function useAppSession(): AppSession {
-  const { data: session, status } = useSession();
+  const { data, isPending } = authClient.useSession();
 
-  const roles: string[] = session?.user?.roles ?? [];
-  const isManager = roles.some((r) => MANAGER_ROLES.includes(r.toLowerCase()));
+  const status = isPending ? 'loading' : data ? 'authenticated' : 'unauthenticated';
 
   return {
     status,
-    isLoading: status === 'loading',
+    isLoading: isPending,
     isAuthenticated: status === 'authenticated',
-    userId: session?.user?.id ?? null,
-    userName: session?.user?.name ?? null,
-    userEmail: session?.user?.email ?? null,
-    isManager,
-    signIn: (callbackUrl = '/competences') => signIn('keycloak', { callbackUrl }),
-    signOut: () => signOut(),
+    userId: data?.user.id ?? null,
+    userName: data?.user.name ?? null,
+    userEmail: data?.user.email ?? null,
+    isManager: isManagerRole(data?.session.roles),
+    signIn: (callbackUrl = '/competences') => {
+      void authClient.signIn.social({ provider: PROVIDER_ID, callbackURL: callbackUrl });
+    },
+    // Ends the app session, then Keycloak's, and Keycloak returns the browser to the app
+    signOut: () => {
+      setSigningOut(true);
+      void authClient.signOut().then(({ error }) => {
+        // Not signed out after all: the page must be able to send the user to sign in again
+        if (error) setSigningOut(false);
+      });
+    },
   };
 }

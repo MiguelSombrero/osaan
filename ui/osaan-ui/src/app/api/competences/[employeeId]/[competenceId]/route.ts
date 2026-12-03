@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { updateCompetenceRatingBodySchema } from '@/lib/validation/schemas/competence.schema';
 
@@ -19,6 +20,8 @@ export async function DELETE(
     );
     return new NextResponse(null, { status: 204 });
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error deleting competence:', error);
     const message = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(
@@ -51,6 +54,8 @@ export async function PATCH(
     );
     return NextResponse.json(data);
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error updating competence rating:', error);
     const message = error instanceof Error ? error.message : 'Internal server error';
     return NextResponse.json(

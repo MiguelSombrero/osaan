@@ -28,10 +28,11 @@ export const config = {
   competenceMatchingApiUrl:
     process.env.COMPETENCE_MATCHING_API_URL || 'http://localhost:8094',
 
-  // NextAuth
-  nextAuth: {
-    url: process.env.NEXTAUTH_URL || 'http://localhost:3000',
-    secret: process.env.NEXTAUTH_SECRET || '',
+  // Better Auth. The secret signs the session cookie and encrypts the provider
+  // tokens stored in PostgreSQL.
+  auth: {
+    url: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
+    secret: process.env.BETTER_AUTH_SECRET || '',
   },
 
   // Keycloak
@@ -40,6 +41,21 @@ export const config = {
     issuer: process.env.KEYCLOAK_ISSUER || '',
     clientId: process.env.KEYCLOAK_CLIENT_ID || '',
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || '',
+  },
+
+  // PostgreSQL, for the accounts and provider tokens. The variable names are
+  // the ones the microservices read, so k3d supplies them from the same
+  // operator-generated secret. The defaults are the Compose database.
+  postgres: {
+    host: process.env.POSTGRESQL_HOST || 'localhost',
+    port: number(process.env.POSTGRES_PORT, 5432),
+    database: process.env.POSTGRES_DB || 'postgres',
+    user: process.env.POSTGRES_USER || 'postgres',
+    password: process.env.POSTGRES_PASSWORD || '',
+    // k3d's PostgreSQL accepts TLS connections only; Compose's has none
+    ssl: bool(process.env.POSTGRES_SSL, false),
+    // The schema Better Auth owns, apart from the services' tables
+    schema: 'auth',
   },
 
   // Redis

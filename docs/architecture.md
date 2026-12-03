@@ -74,7 +74,7 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 - Next.js 16 App Router with React 19
 - Server Components by default; Client Components marked with `'use client'`
 - Next.js API routes proxy requests to backend microservices (avoids CORS, centralises auth)
-- NextAuth 4 + Keycloak for OAuth2 authentication
+- Better Auth + Keycloak for OAuth2 authentication: sessions in Valkey, accounts and Keycloak tokens in PostgreSQL's `auth` schema
 - TanStack Query for client-side data fetching; Tailwind CSS for styling; i18next for text
 
 ---
@@ -84,9 +84,9 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 | Dependency | Purpose |
 |------------|---------|
 | Keycloak 26 | OAuth2 / IAM |
-| PostgreSQL 17 | Persistent storage (one database shared by the services) |
+| PostgreSQL 17 | Persistent storage (one database shared by the services; the User UI's accounts in the `auth` schema) |
 | RabbitMQ 4 | Domain event messaging (Spring Cloud Stream) |
-| Redis / Valkey | Session storage |
+| Redis / Valkey | Session storage (both UIs) |
 | Istio | Service mesh (Kubernetes only) |
 | Jaeger | Distributed tracing (Kubernetes only) |
 | Prometheus + Grafana | Metrics and monitoring (Kubernetes only) |
@@ -233,3 +233,20 @@ kernel killed processes at random.
 and service telemetry using a shared configuration. A standalone ingress
 controller was rejected because mesh traffic policy and service-level
 tracing would then require separate mechanisms.
+
+**Better Auth with Valkey sessions and PostgreSQL accounts.** The User UI
+signs in through Keycloak with Better Auth's Generic OAuth plugin. The
+browser holds only an opaque session cookie. The session is in Valkey
+(through `redis.ts`, so a Valkey that is away reads as signed out and never
+hangs a request), and the account, with the Keycloak access, refresh and ID
+tokens encrypted by the app secret, is in PostgreSQL's own `auth` schema,
+which the app creates and migrates at startup under an advisory lock. Where
+Valkey is off (a local run) the sessions go to PostgreSQL. The server renews
+an expired access token itself, once at a time per account, and tells a
+refresh grant Keycloak rejected (sign in again) from a Keycloak that did not
+answer (a retryable 503, the session kept). NextAuth 4 was rejected: it is
+in maintenance and had no refresh logic, its provider tokens shared one
+Valkey key per Keycloak subject, and without Valkey it put them in a chunked
+cookie. NextAuth 5 was rejected for being in beta. Keycloak's tokens in an
+encrypted cookie (Better Auth's stateless mode) were rejected: they outgrow
+the cookie limit and cannot be revoked.

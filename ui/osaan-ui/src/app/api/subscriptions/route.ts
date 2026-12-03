@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
+import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { subscriptionDraftSchema } from '@/lib/validation/schemas/subscription.schema';
 import type { Subscription } from '@/types/subscription';
@@ -13,6 +14,8 @@ export async function GET() {
     );
     return NextResponse.json(data);
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error fetching subscriptions:', error);
     const message =
       error instanceof Error ? error.message : 'Internal server error';
@@ -45,6 +48,8 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
+    const authFailure = authFailureResponse(error);
+    if (authFailure) return authFailure;
     console.error('Error creating subscription:', error);
     const message =
       error instanceof Error ? error.message : 'Internal server error';

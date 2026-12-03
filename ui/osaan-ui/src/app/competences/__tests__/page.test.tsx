@@ -8,13 +8,15 @@ import { mockCompetenceProfile } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
 
 const session = vi.hoisted(() => ({
-  current: { data: null as unknown, status: 'unauthenticated' },
+  current: { data: null as unknown, isPending: false },
 }));
 
-vi.mock('next-auth/react', () => ({
-  useSession: () => session.current,
-  signIn: vi.fn(),
-  signOut: vi.fn(),
+vi.mock('@/lib/auth/client', () => ({
+  authClient: {
+    useSession: () => session.current,
+    signIn: { social: vi.fn() },
+    signOut: vi.fn(),
+  },
 }));
 
 vi.mock('next/navigation', () => ({
@@ -36,7 +38,7 @@ describe('CompetencesPage', () => {
 
   // A local run with sign-in off: the services decide whose profile it is
   it('loads the profile when nobody is signed in', async () => {
-    session.current = { data: null, status: 'unauthenticated' };
+    session.current = { data: null, isPending: false };
 
     renderWithProviders(<CompetencesPage />);
 
@@ -46,7 +48,7 @@ describe('CompetencesPage', () => {
   });
 
   it('waits for the session before asking for a profile', async () => {
-    session.current = { data: null, status: 'loading' };
+    session.current = { data: null, isPending: true };
 
     renderWithProviders(<CompetencesPage />);
     await new Promise((resolve) => setTimeout(resolve, 50));

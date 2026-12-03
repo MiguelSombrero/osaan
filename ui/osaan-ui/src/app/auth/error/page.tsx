@@ -11,11 +11,12 @@ function AuthErrorContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
 
+  // The codes Better Auth and Keycloak send back
   const errorMessageKey: Record<string, string> = {
-    Configuration: 'authErrorConfiguration',
-    AccessDenied: 'authErrorAccessDenied',
-    Verification: 'authErrorVerification',
-    Default: 'authErrorDefault',
+    oauth_provider_not_found: 'authErrorConfiguration',
+    access_denied: 'authErrorAccessDenied',
+    state_mismatch: 'authErrorVerification',
+    please_restart_the_process: 'authErrorVerification',
   };
 
   const messageKey = error ? (errorMessageKey[error] ?? 'authErrorDefault') : 'authErrorDefault';
@@ -46,7 +47,7 @@ function AuthErrorContent() {
           </p>
 
           <div className="space-y-2.5">
-            <Link href="/api/auth/signin" className="block">
+            <Link href="/auth/signin" className="block">
               <Button variant="primary" size="lg" className="w-full" suppressHydrationWarning>
                 {t('tryAgain')}
               </Button>

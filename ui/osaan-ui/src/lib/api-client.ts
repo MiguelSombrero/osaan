@@ -1,3 +1,4 @@
+import { redirectToSignIn } from '@/lib/auth/redirect';
 import type { GetSkillsParams, GetSkillsResponse } from '@/types/skill';
 import type { Competence, CompetenceProfileData } from '@/types/competence';
 import type { Employee } from '@/types/employee';
@@ -31,6 +32,7 @@ async function fetchApi<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401) redirectToSignIn();
     const errorData = await response.json().catch(() => ({}));
     throw new ApiError(
       errorData.message || `API error: ${response.statusText}`,

@@ -48,6 +48,16 @@ appSecret:
   enabled: false
   secretName: ""
 
+# Better Auth reads its secret from BETTER_AUTH_SECRET. Name the key of the app
+# secret that holds it, to have it set; empty sets nothing.
+betterAuth:
+  secretKey: ""
+
+# The PostgreSQL the app keeps its accounts in, from the operator's secret
+postgres:
+  enabled: false
+  secretName: osaan-db-pguser-osaan-user
+
 redis:
   enabled: false
   secretName: redis-secret

@@ -23,6 +23,11 @@ securityContext:
 appSecret:
   enabled: true
   secretName: osaan-ui-secret
+# The secret keeps Better Auth's secret under the name NextAuth used
+betterAuth:
+  secretKey: NEXTAUTH_SECRET
+postgres:
+  enabled: true
 redis:
   enabled: true
 configMap:
@@ -30,10 +35,11 @@ configMap:
     NODE_ENV: production
     NODE_TLS_REJECT_UNAUTHORIZED: "0"
     NEXT_PUBLIC_APP_URL: https://osaan.local
-    NEXTAUTH_URL: https://osaan.local
+    BETTER_AUTH_URL: https://osaan.local
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui
+    POSTGRES_SSL: "true"
     REDIS_ENABLED: "true"
     REDIS_HOST: valkey.osaan-dev.svc.cluster.local
     REDIS_PORT: "6379"

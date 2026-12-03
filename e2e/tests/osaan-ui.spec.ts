@@ -117,6 +117,52 @@ test("home page offers sign-in with Keycloak", async ({ page }) => {
   ).toBeVisible();
 });
 
+// Sign-out ends the app's session and Keycloak's, so the next visit asks for
+// credentials again; signing in again gives access that works, with tokens the
+// server holds and the browser never sees.
+test("a user can sign out, is asked to sign in again, and gets access back", async ({ page }) => {
+  await signIn(page, "liisa");
+  expect((await page.request.get("/api/competences/me")).status(), "signed in").toBe(200);
+
+  await page.getByRole("button", { name: signOut }).click();
+
+  // Keycloak sends the browser back to the home page, signed out
+  await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  const afterSignOut = await page.request.get("/api/competences/me");
+  expect(afterSignOut.status(), "signed out API").toBe(401);
+  expect(await afterSignOut.json()).toEqual({
+    error: "Unauthorized",
+    message: "Authentication required",
+  });
+
+  // A protected page asks for credentials, as Keycloak's session ended too
+  await page.goto("/competences");
+  await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
+
+  await page.locator("input#username").fill("liisa");
+  await page.locator("input#password").fill("liisa");
+  await page.locator("#kc-login").click();
+  await expect(page).toHaveURL(/\/competences/, { timeout: 30_000 });
+  expect((await page.request.get("/api/competences/me")).status(), "signed in again").toBe(200);
+});
+
+test("the session cookie carries no Keycloak token", async ({ page, context }) => {
+  await signIn(page, "liisa");
+
+  // The app's own cookies: Keycloak's, on its own host, are its business
+  const cookies = await context.cookies(new URL(page.url()).origin);
+  const session = cookies.find((cookie) => cookie.name.endsWith("session_token"));
+  expect(session, "a session cookie").toBeDefined();
+  expect(session!.httpOnly).toBe(true);
+  for (const cookie of cookies) {
+    expect(cookie.value, `${cookie.name} is not a JWT`).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
+  }
+  const body = await (await page.request.get("/api/auth/get-session")).text();
+  expect(body).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
+});
+
 test("a user can sign in and search the skill catalog", async ({ page }) => {
   await signIn(page, "mikko");
   await expect(page.getByRole("heading", { name: mySkills })).toBeVisible();

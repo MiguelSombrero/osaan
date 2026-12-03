@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getToken } from 'next-auth/jwt';
-import { isKeycloakEnabled, config as appConfig } from './lib/config';
+import { getSessionCookie } from 'better-auth/cookies';
+import { isKeycloakEnabled } from './lib/config';
 
 const publicRoutes = [
   '/',
@@ -21,8 +21,16 @@ function isPublicRoute(pathname: string): boolean {
   });
 }
 
+async function hasSession(request: NextRequest): Promise<boolean> {
+  // No session cookie is signed out, without asking Valkey or PostgreSQL
+  if (!getSessionCookie(request)) return false;
+  const { getAuth } = await import('./lib/auth');
+  const auth = await getAuth();
+  return (await auth.api.getSession({ headers: request.headers })) !== null;
+}
+
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   if (!isKeycloakEnabled) {
     return NextResponse.next();
@@ -32,12 +40,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = await getToken({
-    req: request,
-    secret: appConfig.nextAuth.secret,
-  });
+  let signedIn: boolean;
+  try {
+    signedIn = await hasSession(request);
+  } catch (error) {
+    // The session could not be checked (PostgreSQL or Valkey is not answering):
+    // say so, rather than send a signed-in user to sign in again
+    console.error('[Auth] Failed to check the session:', error);
+    return NextResponse.json(
+      { error: 'ServiceUnavailable', message: 'Authentication is temporarily unavailable, try again' },
+      { status: 503, headers: { 'Retry-After': '5' } }
+    );
+  }
 
-  if (!token) {
+  if (!signedIn) {
     if (pathname.startsWith('/api/')) {
       // For API routes, return 401
       return NextResponse.json(
@@ -47,8 +63,8 @@ export async function proxy(request: NextRequest) {
     }
 
     // For page routes, redirect to signin
-    const signInUrl = new URL('/api/auth/signin', request.url);
-    signInUrl.searchParams.set('callbackUrl', pathname);
+    const signInUrl = new URL('/auth/signin', request.url);
+    signInUrl.searchParams.set('callbackUrl', pathname + search);
     return NextResponse.redirect(signInUrl);
   }
 
