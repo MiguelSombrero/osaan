@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { EmployeeSearchResult } from '@/types/manager';
+import type { EmployeeSearchResult } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 interface TeamSkill {

@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui/spinner';
 import { useDeleteCompetence, useUpdateCompetenceRating } from '@/hooks/use-competences';
-import type { CompetenceProfileData, CompetenceDetail } from '@/types/competence';
+import type { CompetenceProfile } from '@/api/generated/competences/competences.schemas';
+import { isCompetence, type Competence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 interface CompetenceProfilePanelProps {
-  profile: CompetenceProfileData | undefined;
+  profile: CompetenceProfile | undefined;
   isLoading: boolean;
   error: Error | null;
   employeeId: string | undefined;
@@ -24,7 +25,7 @@ const ratingColors: Record<number, string> = {
 };
 
 interface CompetenceRowProps {
-  competence: CompetenceDetail;
+  competence: Competence;
   onDelete: (id: string) => void;
   onUpdateRating: (id: string, rating: Rating, skillName: string) => void;
   isPending: boolean;
@@ -135,7 +136,7 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
 
 function CompetenceProfilePanel({ profile, isLoading, error, employeeId, onRatingUpdated }: CompetenceProfilePanelProps) {
   const { t } = useTranslation();
-  const competences = profile?.competences ?? [];
+  const competences = (profile?.competences ?? []).filter(isCompetence);
   const hasSkills = competences.length > 0;
 
   const deleteMutation = useDeleteCompetence(employeeId);
@@ -210,8 +211,8 @@ function CompetenceProfilePanel({ profile, isLoading, error, employeeId, onRatin
                 onDelete={handleDelete}
                 onUpdateRating={handleUpdateRating}
                 isPending={
-                  (deleteMutation.isPending && deleteMutation.variables === competence.id) ||
-                  (updateRatingMutation.isPending && updateRatingMutation.variables?.competenceId === competence.id)
+                  (deleteMutation.isPending && deleteMutation.variables?.id === competence.id) ||
+                  (updateRatingMutation.isPending && updateRatingMutation.variables?.id === competence.id)
                 }
               />
             ))}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSkills } from '@/hooks/use-skills';
+import { useGetSkills } from '@/api/generated/skills/skills';
 import { useDebounce } from '@/hooks/use-debounce';
 import { cn } from '@/lib/cn';
 
@@ -27,7 +27,7 @@ export function SkillCombobox({
   const debouncedQuery = useDebounce(value, 180);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const { data, isFetching } = useSkills({
+  const { data, isFetching } = useGetSkills({
     query: debouncedQuery.trim() ? debouncedQuery.trim() : undefined,
     size: 8,
   });

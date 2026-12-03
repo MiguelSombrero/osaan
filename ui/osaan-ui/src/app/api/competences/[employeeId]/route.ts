@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
-import { createCompetencesBodySchema } from '@/lib/validation/schemas/competence.schema';
+import { CreateCompetencesBody } from '@/api/generated/zod/competences';
 
 export async function GET(
   _request: NextRequest,
@@ -34,7 +34,7 @@ export async function POST(
   _context: { params: Promise<{ employeeId: string }> }
 ) {
   const rawBody = await request.json().catch(() => null);
-  const parsed = createCompetencesBodySchema.safeParse(rawBody);
+  const parsed = CreateCompetencesBody.safeParse(rawBody);
 
   if (!parsed.success) {
     return NextResponse.json(

@@ -7,13 +7,14 @@ import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState, Spinner, ErrorState } from '@/components/ui';
 import { SkillFilter, EmployeeResultCard, SelectionList, TeamSkillsPanel } from '@/components/manager';
 import { useEmployeeSearch } from '@/hooks/use-employee-search';
-import type { EmployeeSearchResult } from '@/types/manager';
+import { toEmployeeSearchResults, type EmployeeSearchResult } from '@/types/api';
 
 export const dynamic = 'force-dynamic';
 
 export default function ManagerPage() {
   const { t } = useTranslation();
-  const { data, isLoading, error, search, hasSearched, params, refetch } = useEmployeeSearch();
+  const { data: found, isLoading, error, search, hasSearched, params, refetch } = useEmployeeSearch();
+  const data = found && toEmployeeSearchResults(found);
   const [selected, setSelected] = useState<EmployeeSearchResult[]>([]);
 
   const toggleEmployee = (employee: EmployeeSearchResult) => {

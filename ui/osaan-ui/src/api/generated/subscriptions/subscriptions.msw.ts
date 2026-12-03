@@ -26,10 +26,10 @@ import type {
 } from './subscriptions.schemas';
 
 
-export const getGetSubscriptionsResponseMock = (overrideResponse?: SubscriptionDto[]): SubscriptionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 0, max: 100}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}})})))
+export const getGetSubscriptionsResponseMock = (overrideResponse?: SubscriptionDto[]): SubscriptionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}})})))
 
 
-export const getGetSubscriptionsResponseMock200 = (overrideResponse?: SubscriptionDto[]): SubscriptionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 0, max: 100}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}})})))
+export const getGetSubscriptionsResponseMock200 = (overrideResponse?: SubscriptionDto[]): SubscriptionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}})})))
 
 
 export const getGetSubscriptionsResponseMock401 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
@@ -40,10 +40,10 @@ export const getGetSubscriptionsResponseMock500 = (overrideResponse: Partial<Ext
 
 export const getGetSubscriptionsResponseMock503 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
 
-export const getCreateSubscriptionResponseMock = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 0, max: 100}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getCreateSubscriptionResponseMock = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock201 = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 0, max: 100}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getCreateSubscriptionResponseMock201 = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
 export const getCreateSubscriptionResponseMock400 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})

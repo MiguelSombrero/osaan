@@ -1,35 +1,37 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { subscriptionApi } from '@/lib/api-client';
-import type { Subscription, SubscriptionDraft } from '@/types/subscription';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetSubscriptionsQueryKey,
+  useCreateSubscription as useGeneratedCreateSubscription,
+  useDeleteSubscription as useGeneratedDeleteSubscription,
+  useGetSubscriptions,
+} from '@/api/generated/subscriptions/subscriptions';
+import type { CreateSubscriptionRequest } from '@/api/generated/subscriptions/subscriptions.schemas';
 
-const SUBSCRIPTIONS_KEY = ['subscriptions'] as const;
-
+/** The generated subscription hooks; a write refreshes the list, which the generated hooks leave to the caller. */
 export function useSubscriptions() {
-  return useQuery<Subscription[]>({
-    queryKey: SUBSCRIPTIONS_KEY,
-    queryFn: () => subscriptionApi.getSubscriptions(),
-  });
+  return useGetSubscriptions();
+}
+
+function useInvalidateSubscriptions() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: getGetSubscriptionsQueryKey() });
 }
 
 export function useCreateSubscription() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (draft: SubscriptionDraft) =>
-      subscriptionApi.createSubscription(draft),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
-    },
-  });
+  const mutation = useGeneratedCreateSubscription({ mutation: { onSuccess: useInvalidateSubscriptions() } });
+  return {
+    ...mutation,
+    mutate: (draft: CreateSubscriptionRequest, options?: Parameters<typeof mutation.mutate>[1]) =>
+      mutation.mutate({ data: draft }, options),
+  };
 }
 
 export function useDeleteSubscription() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => subscriptionApi.deleteSubscription(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY });
-    },
-  });
+  const mutation = useGeneratedDeleteSubscription({ mutation: { onSuccess: useInvalidateSubscriptions() } });
+  return {
+    ...mutation,
+    mutate: (id: string, options?: Parameters<typeof mutation.mutate>[1]) => mutation.mutate({ id }, options),
+  };
 }

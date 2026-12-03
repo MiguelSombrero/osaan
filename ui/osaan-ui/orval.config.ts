@@ -35,7 +35,8 @@ function client(key: MappingKey): OutputOptions {
       mutator: { path: 'src/api/fetcher.ts', name: 'customFetch' },
       // Return the body, not { data, status, headers }: customFetch rejects on non-2xx.
       fetch: { includeHttpResponseReturnType: false },
-      mock: { required: true, numberMin: 0, numberMax: 100 },
+      // Ratings are the numbers a mock most often fills: keep them in the valid 1..5.
+      mock: { required: true, numberMin: 1, numberMax: 5 },
     },
   };
 }

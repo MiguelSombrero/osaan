@@ -4,11 +4,11 @@ import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
 import { subscriptionDraftSchema } from '@/lib/validation/schemas/subscription.schema';
-import type { Subscription } from '@/types/subscription';
+import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
 export async function GET() {
   try {
-    const data = await fetchWithAuth<Subscription[]>(
+    const data = await fetchWithAuth<SubscriptionDto[]>(
       config.competenceMatchingApiUrl,
       '/v1/subscriptions'
     );
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const created = await fetchWithAuth<Subscription>(
+    const created = await fetchWithAuth<SubscriptionDto>(
       config.competenceMatchingApiUrl,
       '/v1/subscriptions',
       {

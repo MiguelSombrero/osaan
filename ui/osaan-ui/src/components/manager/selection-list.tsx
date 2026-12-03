@@ -2,7 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { Button, EmptyState } from '@/components/ui';
-import type { EmployeeSearchResult } from '@/types/manager';
+import type { EmployeeSearchResult } from '@/types/api';
 
 interface SelectionListProps {
   selected: EmployeeSearchResult[];

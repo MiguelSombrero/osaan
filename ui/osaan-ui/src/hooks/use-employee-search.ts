@@ -1,17 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { employeeApi } from '@/lib/api-client';
-import type { EmployeeSearchParams } from '@/types/manager';
+import { useSearchEmployees } from '@/api/generated/competences/competences';
+import type { SearchEmployeesParams } from '@/api/generated/competences/competences.schemas';
 
+/** The generated search hook, run when the manager submits the form. */
 function useEmployeeSearch() {
-  const [params, setParams] = useState<EmployeeSearchParams | null>(null);
+  const [params, setParams] = useState<SearchEmployeesParams | null>(null);
 
-  const query = useQuery({
-    queryKey: ['employees', 'search', params],
-    queryFn: () => employeeApi.searchEmployees(params!),
-    enabled: !!params,
+  const query = useSearchEmployees(params ?? { skillName: '', minRating: 1 }, {
+    query: { enabled: !!params },
   });
 
   return {

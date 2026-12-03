@@ -13,7 +13,8 @@ import {
   useDeleteSubscription,
   useSubscriptions,
 } from '@/hooks/use-subscriptions';
-import type { SubscriptionDraft } from '@/types/subscription';
+import { isSubscription } from '@/types/api';
+import type { SubscriptionDraftInferred } from '@/lib/validation/schemas/subscription.schema';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export default function SubscriptionsPage() {
   const deleteMutation = useDeleteSubscription();
   const [toast, setToast] = useState<{ kind: 'created' | 'removed' | 'error'; skill: string } | null>(null);
 
-  const subscriptions = subscriptionsQuery.data ?? [];
+  const subscriptions = (subscriptionsQuery.data ?? []).filter(isSubscription);
   const hydrated = subscriptionsQuery.isSuccess || subscriptionsQuery.isError;
   const count = subscriptions.length;
 
@@ -34,7 +35,7 @@ export default function SubscriptionsPage() {
     window.setTimeout(() => setToast(null), ms);
   };
 
-  const handleCreate = (draft: SubscriptionDraft) => {
+  const handleCreate = (draft: SubscriptionDraftInferred) => {
     createMutation.mutate(draft, {
       onSuccess: () => showToast('created', draft.skill),
       onError: () => showToast('error', draft.skill),
