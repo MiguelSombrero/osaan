@@ -30,7 +30,10 @@ export interface SubscriptionDto {
   createdAt?: string;
   /** Email address for notifications */
   email?: string;
-  /** Unique subscription identifier */
+  /**
+     * Unique subscription identifier
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
   id?: string;
   /** Minimum competence rating (integer) */
   rating?: number;

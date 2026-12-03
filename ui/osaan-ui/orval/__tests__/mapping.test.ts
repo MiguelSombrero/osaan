@@ -104,3 +104,9 @@ describe('the mapping from the service specs to the Next.js API routes', () => {
     for (const spec of Object.values(SPECS)) expect(existsSync(path.join(SERVICES, spec)), spec).toBe(true);
   });
 });
+
+describe('ids in the browser view', () => {
+  it.each(Object.keys(MAPPING) as MappingKey[])('%s: no id is format uuid, which Zod 4 checks against RFC 4122', async (key) => {
+    expect(JSON.stringify(await browserSpecOf(key))).not.toContain('"format":"uuid"');
+  });
+});

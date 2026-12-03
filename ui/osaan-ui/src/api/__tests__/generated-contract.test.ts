@@ -13,9 +13,10 @@ import {
   SearchEmployeesQueryParams,
   SearchEmployeesResponse,
   UpdateCompetenceRatingBody,
+  UpdateCompetenceRatingParams,
 } from '../generated/zod/competences';
 import { GetSkillsQueryParams, GetSkillsResponse } from '../generated/zod/skills';
-import { CreateSubscriptionBody, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
+import { CreateSubscriptionBody, DeleteSubscriptionParams, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
 
 const ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -70,6 +71,28 @@ describe('generated response schemas accept what the real services send', () => 
   it('a complete profile', () => {
     const profile = { employee: { id: ID, firstName: 'A', lastName: 'B', email: 'a@b.fi', keycloakId: 'k' }, competences: [{ id: ID, skillName: 'Java', rating: 4 }] };
     expect(GetProfileResponse.safeParse(profile).success).toBe(true);
+  });
+});
+
+// The seeded skill catalog holds ids such as ruby's 7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d. Java's
+// UUID parser, so the services, takes them, but Zod 4's uuid() wants RFC version and variant bits
+// and answered 400 for them in the cluster's e2e run.
+const SEEDED_IDS = ['7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d', '2f3a4b5c-6d7e-8f9a-0b1c-2d3e4f5a6b7c'];
+
+describe('request schemas accept every id the services hold, not only RFC 4122 UUIDs', () => {
+  it.each(SEEDED_IDS)('a competence in skill %s', (skillId) => {
+    expect(CreateCompetencesBody.safeParse([{ skillId, rating: 2 }]).success).toBe(true);
+  });
+
+  it.each(SEEDED_IDS)('a competence and a subscription addressed by id %s', (id) => {
+    expect(competences.getUpdateCompetenceRatingUrl('e', id)).toContain(id);
+    expect(UpdateCompetenceRatingParams.safeParse({ employeeId: 'e', id }).success).toBe(true);
+    expect(DeleteSubscriptionParams.safeParse({ id }).success).toBe(true);
+  });
+
+  it('still rejects something that is not an id', () => {
+    expect(CreateCompetencesBody.safeParse([{ skillId: 'matlab', rating: 2 }]).success).toBe(false);
+    expect(DeleteSubscriptionParams.safeParse({ id: '../x' }).success).toBe(false);
   });
 });
 

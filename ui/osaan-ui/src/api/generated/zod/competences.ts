@@ -15,16 +15,20 @@ export const GetProfileParams = zod.object({
   "employeeId": zod.coerce.string()
 })
 
+export const getProfileResponseCompetencesItemIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getProfileResponseEmployeeOneIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const GetProfileResponse = zod.object({
   "competences": zod.array(zod.object({
-  "id": zod.uuid().optional(),
+  "id": zod.string().regex(getProfileResponseCompetencesItemIdRegExp).optional(),
   "rating": zod.int().optional(),
   "skillName": zod.string().optional()
 })).optional(),
   "employee": zod.union([zod.object({
   "email": zod.string().optional(),
   "firstName": zod.string().optional(),
-  "id": zod.uuid().optional(),
+  "id": zod.string().regex(getProfileResponseEmployeeOneIdRegExp).optional(),
   "keycloakId": zod.string().optional(),
   "lastName": zod.string().optional()
 }),zod.null()]).optional()
@@ -42,24 +46,28 @@ export const CreateCompetencesParams = zod.object({
 export const createCompetencesBodyRatingMin = 1;
 export const createCompetencesBodyRatingMax = 5;
 
+export const createCompetencesBodySkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const CreateCompetencesBodyItem = zod.object({
   "rating": zod.int().min(createCompetencesBodyRatingMin).max(createCompetencesBodyRatingMax),
-  "skillId": zod.uuid()
+  "skillId": zod.string().regex(createCompetencesBodySkillIdRegExp)
 })
 export const CreateCompetencesBody = zod.array(CreateCompetencesBodyItem)
 
+export const createCompetencesResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const createCompetencesResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const createCompetencesResponseRatingMin = 1;
 export const createCompetencesResponseRatingMax = 5;
 
+export const createCompetencesResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const CreateCompetencesResponseItem = zod.object({
-  "employeeId": zod.uuid().optional(),
-  "id": zod.uuid().optional(),
+  "employeeId": zod.string().regex(createCompetencesResponseEmployeeIdRegExp).optional(),
+  "id": zod.string().regex(createCompetencesResponseIdRegExp).optional(),
   "rating": zod.int().min(createCompetencesResponseRatingMin).max(createCompetencesResponseRatingMax).optional(),
-  "skillId": zod.uuid()
+  "skillId": zod.string().regex(createCompetencesResponseSkillIdRegExp)
 })
 export const CreateCompetencesResponse = zod.array(CreateCompetencesResponseItem)
 
@@ -78,14 +86,18 @@ export const SearchEmployeesQueryParams = zod.object({
   "minRating": zod.coerce.number().int().min(searchEmployeesQueryMinRatingMin).max(searchEmployeesQueryMinRatingMax)
 })
 
+export const searchEmployeesResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const searchEmployeesResponseMatchedSkillsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const SearchEmployeesResponseItem = zod.object({
   "email": zod.string().optional(),
   "firstName": zod.string().optional(),
-  "id": zod.uuid().optional(),
+  "id": zod.string().regex(searchEmployeesResponseIdRegExp).optional(),
   "lastName": zod.string().optional(),
   "matchedSkills": zod.array(zod.object({
   "rating": zod.int().optional(),
-  "skillId": zod.uuid().optional(),
+  "skillId": zod.string().regex(searchEmployeesResponseMatchedSkillsItemSkillIdRegExp).optional(),
   "skillName": zod.string().optional()
 })).optional()
 })
@@ -96,9 +108,12 @@ export const SearchEmployeesResponse = zod.array(SearchEmployeesResponseItem)
  * Deletes a competence from the authenticated user's profile
  * @summary Delete Competence
  */
+export const deleteCompetencePathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const DeleteCompetenceParams = zod.object({
   "employeeId": zod.coerce.string(),
-  "id": zod.uuid()
+  "id": zod.coerce.string().regex(deleteCompetencePathIdRegExp)
 })
 
 export const DeleteCompetenceResponse = zod.void()
@@ -108,9 +123,12 @@ export const DeleteCompetenceResponse = zod.void()
  * Updates the rating of a competence in the authenticated user's profile
  * @summary Update Competence Rating
  */
+export const updateCompetenceRatingPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const UpdateCompetenceRatingParams = zod.object({
   "employeeId": zod.coerce.string(),
-  "id": zod.uuid()
+  "id": zod.coerce.string().regex(updateCompetenceRatingPathIdRegExp)
 })
 
 export const updateCompetenceRatingBodyRatingMin = 1;
@@ -122,14 +140,17 @@ export const UpdateCompetenceRatingBody = zod.object({
   "rating": zod.int().min(updateCompetenceRatingBodyRatingMin).max(updateCompetenceRatingBodyRatingMax)
 })
 
+export const updateCompetenceRatingResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const updateCompetenceRatingResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const updateCompetenceRatingResponseRatingMin = 1;
 export const updateCompetenceRatingResponseRatingMax = 5;
 
+export const updateCompetenceRatingResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const UpdateCompetenceRatingResponse = zod.object({
-  "employeeId": zod.uuid().optional(),
-  "id": zod.uuid().optional(),
+  "employeeId": zod.string().regex(updateCompetenceRatingResponseEmployeeIdRegExp).optional(),
+  "id": zod.string().regex(updateCompetenceRatingResponseIdRegExp).optional(),
   "rating": zod.int().min(updateCompetenceRatingResponseRatingMin).max(updateCompetenceRatingResponseRatingMax).optional(),
-  "skillId": zod.uuid()
+  "skillId": zod.string().regex(updateCompetenceRatingResponseSkillIdRegExp)
 })

@@ -11,10 +11,13 @@ import * as zod from 'zod';
  * Returns the subscriptions owned by the authenticated user.
  * @summary List own subscriptions
  */
+export const getSubscriptionsResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const GetSubscriptionsResponseItem = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
   "email": zod.string().optional().describe('Email address for notifications'),
-  "id": zod.uuid().optional().describe('Unique subscription identifier'),
+  "id": zod.string().regex(getSubscriptionsResponseIdRegExp).optional().describe('Unique subscription identifier'),
   "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
   "skill": zod.string().optional().describe('Skill name or keyword'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
@@ -38,10 +41,13 @@ export const CreateSubscriptionBody = zod.object({
   "skill": zod.string().min(createSubscriptionBodySkillMin).describe('Skill name to watch')
 }).describe('Payload for creating a subscription')
 
+export const createSubscriptionResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const CreateSubscriptionResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
   "email": zod.string().optional().describe('Email address for notifications'),
-  "id": zod.uuid().optional().describe('Unique subscription identifier'),
+  "id": zod.string().regex(createSubscriptionResponseIdRegExp).optional().describe('Unique subscription identifier'),
   "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
   "skill": zod.string().optional().describe('Skill name or keyword'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
@@ -52,8 +58,11 @@ export const CreateSubscriptionResponse = zod.object({
  * Deletes the authenticated user's subscription by ID.
  * @summary Delete subscription
  */
+export const deleteSubscriptionPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
 export const DeleteSubscriptionParams = zod.object({
-  "id": zod.uuid()
+  "id": zod.coerce.string().regex(deleteSubscriptionPathIdRegExp)
 })
 
 export const DeleteSubscriptionResponse = zod.void()

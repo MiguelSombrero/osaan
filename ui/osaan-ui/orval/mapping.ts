@@ -132,8 +132,9 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
     if (missing.length > 0) throw new Error(`orval/mapping.ts maps operations the ${key} spec does not have: ${missing.join(', ')}`);
 
     allowNullEmployee(schemas);
+    const view = { paths, components: { schemas } };
     // No `security`: the browser sends its session cookie, the BFF adds the bearer token.
-    return { ...spec, paths, components: { schemas } } as unknown as Parameters<InputTransformerFn>[0];
+    return { ...spec, ...(anyId(view) as typeof view) } as unknown as Parameters<InputTransformerFn>[0];
   };
 }
 
@@ -182,6 +183,24 @@ function browserBody(requestBody: Json, route: Route, schemas: Record<string, Js
 
   const replacement = { $ref: `#/components/schemas/${name}` };
   return { ...requestBody, content: { ...(requestBody.content as Json), 'application/json': { ...json, schema: schema.type === 'array' ? { ...schema, items: replacement } : replacement } } };
+}
+
+// Every id in the specs is `format: uuid`, which Zod 4 checks against RFC 4122 (version and variant
+// bits). Java's UUID parser, so the services, takes any 8-4-4-4-12 hex id, and the seeded skill
+// catalog holds ids such as 7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d that Zod rejects, which made the
+// BFF answer 400 to a valid write. The browser view therefore describes an id by its shape.
+const ANY_ID_PATTERN = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+
+function anyId<T>(node: T): T {
+  if (Array.isArray(node)) return node.map(anyId) as T;
+  if (node === null || typeof node !== 'object') return node;
+  const copy: Json = {};
+  for (const [key, value] of Object.entries(node as Json)) copy[key] = anyId(value);
+  if (copy.format === 'uuid') {
+    delete copy.format;
+    copy.pattern = ANY_ID_PATTERN;
+  }
+  return copy as T;
 }
 
 // GET /v1/competences answers "employee": null for a user without an employee record, although

@@ -6,17 +6,21 @@
  * OpenAPI spec version: 1.0.0
  */
 export interface Competence {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   employeeId?: string;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
   /**
      * @minimum 1
      * @maximum 5
      */
   rating?: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId: string;
 }
 
 export interface CompetenceDetail {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
   rating?: number;
   skillName?: string;
@@ -25,6 +29,7 @@ export interface CompetenceDetail {
 export interface Employee {
   email?: string;
   firstName?: string;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
   keycloakId?: string;
   lastName?: string;
@@ -37,6 +42,7 @@ export interface CompetenceProfile {
 
 export interface MatchedSkill {
   rating?: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId?: string;
   skillName?: string;
 }
@@ -44,6 +50,7 @@ export interface MatchedSkill {
 export interface EmployeeSearchResult {
   email?: string;
   firstName?: string;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
   lastName?: string;
   matchedSkills?: MatchedSkill[];
@@ -72,6 +79,7 @@ export interface CreateCompetence {
      * @maximum 5
      */
   rating: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId: string;
 }
 
