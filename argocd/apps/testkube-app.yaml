@@ -57,6 +57,13 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: testkube
+  ignoreDifferences:
+    # The API server adds apiVersion, kind, volumeMode and a status to the NATS
+    # volume claim template, and ArgoCD reads that as a difference for good.
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/volumeClaimTemplates
   syncPolicy:
     automated:
       prune: true

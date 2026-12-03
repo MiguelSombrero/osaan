@@ -192,6 +192,11 @@ test('Applications with resources of another Application\'s CRDs skip the dry ru
   }
 });
 
+test('Testkube\'s NATS StatefulSet does not stay OutOfSync over the defaults the API server adds to its volume claim template', () => {
+  const ignored = byName.testkube.spec.ignoreDifferences.find((d) => d.kind === 'StatefulSet');
+  assert.deepEqual(ignored?.jsonPointers, ['/spec/volumeClaimTemplates']);
+});
+
 test('ArgoCD manages itself with KSOPS and the age key, and leaves argocd-secret to the secrets application', () => {
   const values = helmValues('argocd');
   const version = readFileSync(join(ROOT, 'argocd/apps/argocd-app.yaml'), 'utf8').match(/viaductoss\/ksops:(v\d+\.\d+\.\d+)\s+# https:\/\/github\.com\/viaduct-ai\/kustomize-sops\/releases/)?.[1];
