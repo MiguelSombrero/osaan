@@ -11,8 +11,8 @@ spec:
     - name: cache
       value: local
   # Sized from use. The JVM needs about 400Mi besides the heap, so change the
-  # limit and the heap together. The realm import Job gets the heap but not
-  # these resources: the operator takes its from the KeycloakRealmImport.
+  # limit and the heap together. The realm is not declared here: the
+  # keycloak-realm Application applies it (environments/osaan-dev/keycloak-realm).
   resources:
     requests:
       memory: 640Mi

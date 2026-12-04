@@ -1,0 +1,14 @@
+# The osaan realm and the Job that applies it. The generated ConfigMaps carry
+# a hash of their content in the name, so an edited realm file changes the Job's
+# volumes and the sync has something to apply. Applied by the keycloak-realm
+# Application.
+namespace: keycloak
+resources:
+  - sync-job.yaml
+configMapGenerator:
+  - name: keycloak-realm
+    files:
+      - osaan-realm.yaml
+  - name: keycloak-realm-sync-script
+    files:
+      - ensure-admin.sh
