@@ -1,7 +1,7 @@
-// The mesh runs in ambient mode (iteration 4 task 05): istio-cni and ztunnel
-// carry the pods of osaan-dev, a waypoint keeps their L7 telemetry, tracing and
-// DestinationRules, no pod has a sidecar, and the workload certificates live
-// longer than the day they used to.
+// The mesh runs in ambient mode (iteration 4 task 05). These are the agreements
+// between files whose breaking would show only in the cluster: the control plane
+// and the node agent share a profile, nothing asks for a sidecar, every Osaan
+// Service names the waypoint that exists, and the certificate lifetimes agree.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -34,30 +34,24 @@ const hours = (duration) => {
   return Number(amount) * (unit === 'd' ? 24 : 1);
 };
 
-test('Istio\'s control plane has the ambient profile, and the CNI node agent and ztunnel are installed beside it', () => {
+test('Istiod and the CNI node agent have the ambient profile, with ztunnel installed beside them', () => {
   assert.equal(values('istiod').profile, 'ambient');
-  const cni = app('istio-cni');
-  assert.equal(cni.spec.source.chart, 'cni');
   assert.equal(values('istio-cni').profile, 'ambient');
-  // k3d runs k3s, which keeps its CNI configuration and binaries in its own folders;
-  // the chart's k3d platform names /bin, where k3s no longer looks (and the node's
-  // sandboxes then fail with `failed to find plugin "istio-cni"`).
-  assert.equal(values('istio-cni').global.platform, 'k3s');
   assert.equal(app('ztunnel').spec.source.chart, 'ztunnel');
 });
 
-test('the CNI node agent and ztunnel are running before anything in osaan-dev starts', () => {
-  for (const name of ['istio-cni', 'ztunnel']) {
-    assert.equal(app(name).spec.project, 'platform', name);
-    assert.ok(wave(name) <= wave('istiod'), `${name} syncs with Istiod, before the wave that creates the pods`);
-  }
-  assert.ok(wave('argocd-platform') > wave('ztunnel'));
-});
-
-test('osaan-dev is an ambient namespace and has no sidecar injection', () => {
+test('osaan-dev is an ambient namespace, and every Istio resource of the old ingress and sidecars is gone', () => {
   const labels = namespaces.find((n) => n.metadata.name === 'osaan-dev').metadata.labels;
   assert.equal(labels['istio.io/dataplane-mode'], 'ambient');
-  assert.equal(labels['istio-injection'], undefined);
+  const problems = [];
+  for (const dir of ['environments', 'charts', 'argocd']) {
+    for (const entry of readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.ya?ml$/.test(entry.name)) continue;
+      const file = join(entry.parentPath, entry.name);
+      if (/^apiVersion: networking\.istio\.io\/\S+\s*\nkind: (Gateway|VirtualService|Sidecar)$/m.test(readFileSync(file, 'utf8'))) problems.push(file);
+    }
+  }
+  assert.deepEqual(problems, []);
 });
 
 test('no file in the repository asks for a sidecar', () => {
@@ -73,14 +67,7 @@ test('no file in the repository asks for a sidecar', () => {
   assert.deepEqual(problems, []);
 });
 
-test('osaan-dev has a waypoint', () => {
-  const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/waypoint.yaml'));
-  assert.equal(waypoint.kind, 'Gateway');
-  assert.equal(waypoint.metadata.name, 'waypoint');
-  assert.equal(waypoint.metadata.namespace, 'osaan-dev');
-  assert.equal(waypoint.spec.gatewayClassName, 'istio-waypoint');
-  assert.deepEqual(waypoint.spec.listeners.map((l) => [l.port, l.protocol]), [[15008, 'HBONE']]);
-});
+const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/waypoint.yaml'));
 
 // The services the waypoint serves: every Osaan app's, the infrastructure's (databases, broker) are left on ztunnel.
 const APPS = [...SERVICES.map((name) => [name, 'osaan-microservice']), ...['osaan-ui', 'osaan-admin-ui', 'osaan-admin-backend'].map((name) => [name, 'osaan-ui'])];
@@ -94,10 +81,12 @@ function renderedService(name, chart) {
   return parseYaml(manifest.replace(/^---\n# Source: [^\n]*\n/, ''));
 }
 
-test('every Osaan service goes through the waypoint, from the mesh and from the ingress gateway', () => {
+test('every Osaan service goes through the waypoint that osaan-dev has, from the mesh and from the ingress gateway', () => {
+  assert.equal(waypoint.spec.gatewayClassName, 'istio-waypoint');
+  assert.equal(waypoint.metadata.namespace, 'osaan-dev');
   for (const [name, chart] of APPS) {
     const { metadata } = renderedService(name, chart);
-    assert.equal(metadata.labels?.['istio.io/use-waypoint'], 'waypoint', name);
+    assert.equal(metadata.labels?.['istio.io/use-waypoint'], waypoint.metadata.name, name);
     assert.equal(metadata.labels?.['istio.io/ingress-use-waypoint'], 'true', name);
   }
 });
@@ -121,9 +110,4 @@ test('workload certificates outlive a day, and Istiod issues them that long', ()
   assert.equal(hours(proxies), ztunnel, 'the waypoint and the ingress gateway ask for it too');
   // Istiod's own maximum is 90 days unless raised or lowered; it must not cap the request.
   if (istiod.MAX_WORKLOAD_CERT_TTL) assert.ok(hours(istiod.MAX_WORKLOAD_CERT_TTL) >= ztunnel);
-});
-
-test('ztunnel and the CNI node agent declare small memory requests, not the charts\' defaults', () => {
-  assert.equal(values('ztunnel').resources.requests.memory, '64Mi');
-  assert.equal(values('istio-cni').resources.requests.memory, '64Mi');
 });

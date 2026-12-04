@@ -27,6 +27,8 @@ this orders them.
    in the first implementation commit.
 5. **Test first.** Write or strengthen the test that proves the change: one
    that fails now, or, for an upgrade, one that passes before and after it.
+   It must earn its place (docs/tasks/README.md, How we work): not a copy of
+   a config value, a guard on a removal, or a repeat of another check.
    Then implement. A version upgrade follows the `upgrade-component` skill.
    A new dependency the task did not name: ask the PO before adding it.
 6. **Run what you changed.** The relevant suites, then `make verify`, green.
