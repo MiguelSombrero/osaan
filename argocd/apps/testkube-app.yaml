@@ -11,12 +11,16 @@ spec:
   source:
     repoURL: https://kubeshop.github.io/helm-charts
     chart: testkube
-    targetRevision: "2.9.5"   # https://github.com/kubeshop/testkube/releases
+    targetRevision: "2.16.0"   # https://github.com/kubeshop/testkube/releases
     helm:
       releaseName: testkube
       values: |
         mongodb:
           enabled: true
+          # One volume, one mongod: a rolling update starts the new pod beside the
+          # old one, which still holds the data directory's lock, and never becomes ready.
+          updateStrategy:
+            type: Recreate
           resources:
             requests:
               memory: 176Mi
@@ -43,12 +47,8 @@ spec:
             requests:
               memory: 112Mi
           minio:
+            # Logs and the Playwright reports; the chart's own image, kubeshop/testkube-minio.
             enabled: true
-            # minio/minio is gone from Docker Hub; pgsty/minio is a drop-in fork.
-            # Revisit with the Testkube upgrade (task 09).
-            image:
-              repository: pgsty/minio
-              tag: RELEASE.2026-08-04T00-00-00Z   # https://hub.docker.com/r/pgsty/minio/tags
             resources:
               requests:
                 memory: 112Mi
@@ -71,11 +71,6 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-      # The chart's post-install hook creates a TestWorkflowTemplate, a kind its
-      # own CRDs define. Helm raced the CRDs registration here; ArgoCD applies
-      # the CRDs in the sync phase and the hook after it, and skips the dry run
-      # of a kind that is still missing.
-      - SkipDryRunOnMissingResource=true
     retry:
       limit: 10
       backoff:

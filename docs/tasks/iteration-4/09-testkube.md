@@ -1,6 +1,6 @@
 # Task 09: Testkube 2.16, with triggers that fire and failures you can see
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-6
 
@@ -47,11 +47,11 @@ triggers during its own runs
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` checks every TestTrigger's selector
+- [x] `make verify COMPONENTS=scripts` checks every TestTrigger's selector
       in the form 2.16 matches, and tests `cluster-status.mjs`'s report of
       a failed execution against sample output
-- [ ] On the branch, an image update of an `osaan-dev` deployment starts
+- [x] On the branch, an image update of an `osaan-dev` deployment starts
       `osaan-ui-e2e`, and the Testkube API logs the match
-- [ ] After a deliberately failing run, `make cluster-status` fails and
+- [x] After a deliberately failing run, `make cluster-status` fails and
       names it, and `make test-report WORKFLOW=<name>` opens its report
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows on 2.16
+- [x] `make cluster-verify` passes the smoke and both e2e workflows on 2.16

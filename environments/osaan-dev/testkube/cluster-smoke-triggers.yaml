@@ -1,3 +1,5 @@
+# Testkube 2.16 reads the namespace of a selector with a nameRegex from
+# namespaceRegex only; scripts/testkube-triggers.test.mjs holds the rule.
 apiVersion: tests.testkube.io/v1
 kind: TestTrigger
 metadata:
@@ -6,7 +8,7 @@ metadata:
 spec:
   resource: deployment
   resourceSelector:
-    namespace: osaan-dev
+    namespaceRegex: "^osaan-dev$"
     nameRegex: ".*"
   event: deployment-image-update
   action: run
@@ -25,7 +27,7 @@ metadata:
 spec:
   resource: deployment
   resourceSelector:
-    namespace: istio-system
+    namespaceRegex: "^istio-system$"
     nameRegex: ".*"
   event: deployment-image-update
   action: run
@@ -44,7 +46,7 @@ metadata:
 spec:
   resource: deployment
   resourceSelector:
-    namespace: keycloak
+    namespaceRegex: "^keycloak$"
     nameRegex: ".*"
   event: deployment-image-update
   action: run

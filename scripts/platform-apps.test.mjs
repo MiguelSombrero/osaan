@@ -176,7 +176,7 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
 });
 
 test('Applications with resources of another Application\'s CRDs skip the dry run for the missing ones and retry', () => {
-  for (const name of ['argocd-platform', 'argocd-testkube', 'testkube', 'rabbitmq-operator']) {
+  for (const name of ['argocd-platform', 'argocd-testkube', 'rabbitmq-operator']) {
     assert.ok(options(name).includes('SkipDryRunOnMissingResource=true'), name);
     assert.ok(byName[name].spec.syncPolicy.retry?.limit >= 5, `${name} retries`);
   }

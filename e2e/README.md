@@ -36,6 +36,14 @@ testkube run testworkflow osaan-admin-ui-e2e --watch
 testkube get testworkflowexecution --testworkflow cluster-smoke
 ```
 
+An image update of a deployment in a trigger's namespace runs its workflows
+(`kubectl -n testkube logs deploy/testkube-api-server | grep 'matches trigger'`
+shows the match). `make cluster-status` lists each workflow's latest execution
+and fails when one failed, naming the run. `make test-report WORKFLOW=<name>`
+downloads that execution's Playwright report and opens it
+(`npx playwright show-report`; it needs `npm ci` in this directory and the
+Testkube CLI).
+
 In-cluster tests reach the Istio gateway through its service DNS name.
 Smoke tests set the virtual host and make HTTP requests directly, so they
 need no browser. The workflows run one Playwright worker; Testkube sets
