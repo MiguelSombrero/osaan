@@ -11,7 +11,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
-    targetRevision: dev
+    targetRevision: iteration-4/istio-cluster-steps
     path: environments/osaan-dev/coredns
   destination:
     server: https://kubernetes.default.svc

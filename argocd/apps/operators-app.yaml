@@ -50,7 +50,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
-    targetRevision: dev
+    targetRevision: iteration-4/istio-cluster-steps
     # Release manifests of one Keycloak version, and the memory request.
     path: environments/osaan-dev/operators/keycloak
   destination:
@@ -81,7 +81,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
-    targetRevision: dev
+    targetRevision: iteration-4/istio-cluster-steps
     # The release manifest of one operator version, and the memory request. It
     # issues its webhook certificate with cert-manager, which is up before wave -1.
     path: environments/osaan-dev/operators/rabbitmq

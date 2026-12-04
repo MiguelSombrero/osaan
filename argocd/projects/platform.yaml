@@ -12,6 +12,7 @@ spec:
   sourceRepos:
     - https://github.com/MiguelSombrero/osaan.git
     - https://blob.istio.io/istio-release/charts
+    - https://github.com/kubernetes-sigs/gateway-api.git
     - https://prometheus-community.github.io/helm-charts
     - https://grafana.github.io/helm-charts
     - https://jaegertracing.github.io/helm-charts
@@ -55,6 +56,11 @@ spec:
       kind: MutatingWebhookConfiguration
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
+    # The Gateway API CRDs ship a policy that refuses an older or experimental install over them.
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
     - group: cert-manager.io
       kind: ClusterIssuer
     - group: scheduling.k8s.io

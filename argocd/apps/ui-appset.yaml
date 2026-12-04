@@ -32,7 +32,7 @@ spec:
       project: osaan
       source:
         repoURL: https://github.com/MiguelSombrero/osaan.git
-        targetRevision: dev
+        targetRevision: iteration-4/istio-cluster-steps
         path: charts/osaan-ui
         helm:
           valueFiles:

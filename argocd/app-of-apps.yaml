@@ -9,7 +9,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
-    targetRevision: dev
+    targetRevision: iteration-4/istio-cluster-steps
     # The projects and the apps; this file is applied by setup-cluster.sh.
     path: argocd
     directory:
