@@ -83,7 +83,13 @@ spec:
     helm:
       releaseName: grafana
       values: |
-        adminPassword: admin
+        # The admin account is the grafana-admin Secret
+        # (environments/osaan-dev/secrets/grafana.enc.yaml); sign in as `admin`
+        # with the password `sops decrypt` shows.
+        admin:
+          existingSecret: grafana-admin
+          userKey: username
+          passwordKey: password
         resources:
           requests:
             memory: 128Mi
@@ -95,6 +101,9 @@ spec:
               type: prometheus
               url: http://prometheus-server.istio-system:80
               isDefault: true
+            - name: Loki
+              type: loki
+              url: http://loki.istio-system:3100
         service:
           type: ClusterIP
   destination:

@@ -80,3 +80,28 @@ test('the Collector receives OTLP and hands the traces to the Service Jaeger exp
   assert.equal(jaeger.spec.source.helm.releaseName, 'jaeger');
   assert.equal(jaeger.spec.destination.namespace, 'istio-system');
 });
+
+const addons = readYamlDocuments(join(ROOT, 'argocd/apps/istio-addons-app.yaml'));
+const lokiApp = application('argocd/apps/loki-app.yaml');
+// The chart's Service for the one process, named after the release
+const LOKI_URL = `http://${lokiApp.spec.source.helm.releaseName}.${lokiApp.spec.destination.namespace}:3100`;
+
+test('the Collector hands the logs to the Service Loki exposes, and Grafana reads them there', () => {
+  assert.equal(collectorValues.config.exporters['otlp_http/loki'].endpoint, `${LOKI_URL}/otlp`);
+  assert.deepEqual(collectorValues.config.service.pipelines.logs.exporters, ['otlp_http/loki']);
+
+  const grafana = addons.find((d) => d.metadata.name === 'istio-addon-grafana');
+  const { datasources } = parseYaml(grafana.spec.source.helm.values).datasources['datasources.yaml'];
+  assert.deepEqual(datasources.filter((d) => d.type === 'loki').map((d) => d.url), [LOKI_URL]);
+});
+
+test('Grafana’s admin password is a Secret in git, not a value', () => {
+  const grafana = addons.find((d) => d.metadata.name === 'istio-addon-grafana');
+  const values = parseYaml(grafana.spec.source.helm.values);
+  assert.equal(values.adminPassword, undefined);
+  const { existingSecret, userKey, passwordKey } = values.admin;
+  const [secret] = readYamlDocuments(join(ROOT, 'environments/osaan-dev/secrets/grafana.enc.yaml'));
+  assert.equal(secret.metadata.name, existingSecret);
+  assert.equal(secret.metadata.namespace, grafana.spec.destination.namespace);
+  assert.deepEqual(Object.keys(secret.stringData).sort(), [passwordKey, userKey].sort());
+});
