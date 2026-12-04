@@ -1,6 +1,6 @@
 # Task 05: Renovate keeps every dependency current
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-5
 

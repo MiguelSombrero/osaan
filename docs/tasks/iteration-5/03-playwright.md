@@ -1,6 +1,6 @@
 # Task 03: Playwright 1.65 and a runner image that cannot drift from it
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-3
 

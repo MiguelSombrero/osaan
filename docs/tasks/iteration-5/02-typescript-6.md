@@ -1,6 +1,6 @@
 # Task 02: TypeScript 6 in both UIs and `e2e/`, ready for 7
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-2
 
