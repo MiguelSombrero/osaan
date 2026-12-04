@@ -2,6 +2,8 @@
 # this Gateway; the name override keeps the names the smoke tests, the CoreDNS
 # override and docs/common-failures.md use. Each route lives beside its backend, so
 # a listener lets in the namespaces below, and no ReferenceGrant is needed.
+# Istio gives the proxy no memory request of its own; the ConfigMap below sets it,
+# sized from use, so the memory budget (scripts/memory-budget.mjs) counts it.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -11,6 +13,11 @@ metadata:
     gateway.istio.io/name-override: istio-ingressgateway
 spec:
   gatewayClassName: istio
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: ingress-infrastructure
   listeners:
     - name: https-keycloak
       hostname: keycloak.local
@@ -148,3 +155,19 @@ spec:
               - key: kubernetes.io/metadata.name
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingress-infrastructure
+  namespace: istio-system
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          containers:
+            - name: istio-proxy
+              resources:
+                requests:
+                  memory: 96Mi

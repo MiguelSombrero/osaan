@@ -67,6 +67,8 @@ export const COMPONENTS = [
       run('node', 'scripts/check-compose-versions.mjs'),
       run('node', 'scripts/check-gitops-layout.mjs'),
       run('node', 'scripts/check-secrets.mjs'),
+      // Renders every Application, downloading remote charts on a cold cache.
+      run('node', 'scripts/memory-budget.mjs'),
     ],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
