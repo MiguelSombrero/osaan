@@ -2,10 +2,10 @@
 # CI writes this file with scripts/record-image-tags.mjs; nothing else commits to
 # the osaan-dev-images branch, and the ArgoCD applications read it from here.
 images:
-  employee-service: "a71b992b88fcb4b2c2d5d19027e258cd553c8301"
-  skill-catalog-service: "a71b992b88fcb4b2c2d5d19027e258cd553c8301"
-  competence-profile-service: "a71b992b88fcb4b2c2d5d19027e258cd553c8301"
-  competence-matching-service: "a71b992b88fcb4b2c2d5d19027e258cd553c8301"
-  osaan-ui: "b91ce841c79262ad33f9fddcd4a843e787e650e4"
-  osaan-admin-ui: "b91ce841c79262ad33f9fddcd4a843e787e650e4"
+  employee-service: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
+  skill-catalog-service: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
+  competence-profile-service: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
+  competence-matching-service: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
+  osaan-ui: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
+  osaan-admin-ui: "7cc31b0fbfca58dd61fd09d499dee1f9fb4e34f8"
   osaan-admin-backend: "b91ce841c79262ad33f9fddcd4a843e787e650e4"
