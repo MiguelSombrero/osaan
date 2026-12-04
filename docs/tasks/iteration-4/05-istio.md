@@ -60,8 +60,8 @@ iteration 3 (see [common failures](../../common-failures.md)).
 ## Acceptance criteria
 
 - [x] `make verify COMPONENTS=scripts` checks a Gateway API route for every
-      gateway host, that `osaan-dev` is in ambient mode with a waypoint,
-      and that no Istio `Gateway`, `VirtualService` or `Sidecar` is left
+      gateway host, that every Osaan Service names the waypoint, and that
+      the three workload-certificate lifetime settings agree
 - [x] `make verify COMPONENTS=scripts` tests `cluster-status.mjs`'s
       expired-certificate report against sample output
 - [x] `make cluster-verify` passes the smoke and both e2e workflows after

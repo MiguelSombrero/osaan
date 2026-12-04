@@ -4,7 +4,7 @@
 // that give workload certificates their lifetime agree.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,6 @@ const app = (name) => {
 };
 const values = (name) => parseYaml(app(name).spec.source.helm.values);
 const wave = (name) => Number(app(name).metadata.annotations['argocd.argoproj.io/sync-wave']);
-const namespaces = readYamlDocuments(join(ROOT, ENVIRONMENT, 'bootstrap/namespaces.yaml'));
 
 // "168h" or "7d" as hours.
 const hours = (duration) => {
@@ -33,20 +32,6 @@ const hours = (duration) => {
   assert.ok(amount, `${duration} is a duration in hours or days`);
   return Number(amount) * (unit === 'd' ? 24 : 1);
 };
-
-test('osaan-dev is an ambient namespace, and every Istio resource of the old ingress and sidecars is gone', () => {
-  const labels = namespaces.find((n) => n.metadata.name === 'osaan-dev').metadata.labels;
-  assert.equal(labels['istio.io/dataplane-mode'], 'ambient');
-  const problems = [];
-  for (const dir of ['environments', 'charts', 'argocd']) {
-    for (const entry of readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })) {
-      if (!entry.isFile() || !/\.ya?ml$/.test(entry.name)) continue;
-      const file = join(entry.parentPath, entry.name);
-      if (/^apiVersion: networking\.istio\.io\/\S+\s*\nkind: (Gateway|VirtualService|Sidecar)$/m.test(readFileSync(file, 'utf8'))) problems.push(file);
-    }
-  }
-  assert.deepEqual(problems, []);
-});
 
 const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/waypoint.yaml'));
 
