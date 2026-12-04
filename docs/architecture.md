@@ -353,3 +353,14 @@ the services read as their Java truststore. Every Keycloak call is verified.
 certificate checks for every outbound call of the process, not for Keycloak
 alone. A fixed CA kept in SOPS was rejected: its private key would sit
 in git, and every namespace that needs it would get a copy by hand.
+
+**PostgreSQL's certificate comes from the same CA, and every client verifies
+it.** cert-manager issues `osaan-db`'s server certificate (`osaan-db-server-cert`)
+from that CA, and the CloudNativePG Cluster serves it, so the Bundle already
+covers it. The services connect with `sslmode=verify-full` and pgjdbc's
+`DefaultJavaSSLFactory`, which reads the JVM's truststore (pgjdbc's own
+`sslrootcert` default, a file in the user's home, would need a second copy of
+the CA). The User UI's pool checks the certificate and the host name against
+what `NODE_EXTRA_CA_CERTS` adds. The Cluster refuses a connection without TLS.
+CloudNativePG's own self-generated CA was rejected: a second CA to distribute
+to every client.

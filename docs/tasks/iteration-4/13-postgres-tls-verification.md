@@ -1,6 +1,6 @@
 # Task 13: Every PostgreSQL client verifies the server's certificate
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** none
 
@@ -47,11 +47,11 @@ it for iteration 4 during iteration 3.
 
 ## Acceptance criteria
 
-- [ ] `npm test` in `ui/osaan-ui` asserts that the pool verifies the
+- [x] `npm test` in `ui/osaan-ui` asserts that the pool verifies the
       server certificate when TLS is on
-- [ ] `make verify COMPONENTS=scripts` fails when a service's JDBC URL does
+- [x] `make verify COMPONENTS=scripts` fails when a service's JDBC URL does
       not use `sslmode=verify-full` in the cluster values
-- [ ] A connection to PostgreSQL with a certificate from another CA is
+- [x] A connection to PostgreSQL with a certificate from another CA is
       refused, from the User UI and from a service: checked on the cluster
-- [ ] `make cluster-verify COMPONENTS=osaan-ui,employee-service` passes the
+- [x] `make cluster-verify COMPONENTS=osaan-ui,employee-service` passes the
       smoke and e2e workflows with verification on

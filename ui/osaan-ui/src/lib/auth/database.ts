@@ -16,9 +16,9 @@ export function getPool(): Pool {
       database: config.postgres.database,
       user: config.postgres.user,
       password: config.postgres.password,
-      // Encrypted, but the server's certificate is not checked: like the services'
-      // JDBC `prefer`. Distributing the cluster CA is iteration 4's.
-      ssl: config.postgres.ssl ? { rejectUnauthorized: false } : undefined,
+      // Over TLS, the certificate and the host name are checked. The cluster CA is
+      // one of the CAs Node trusts: the pod's NODE_EXTRA_CA_CERTS adds it.
+      ssl: config.postgres.ssl ? { rejectUnauthorized: true } : undefined,
       max: 5,
       // A request must fail, not hang, when PostgreSQL is away
       connectionTimeoutMillis: 5000,
