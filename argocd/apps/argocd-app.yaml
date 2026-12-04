@@ -16,8 +16,8 @@ spec:
   source:
     repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    # Chart 10.2.2 carries ArgoCD v3.4.6.
-    targetRevision: "10.2.2"   # https://github.com/argoproj/argo-helm/releases
+    # Chart 10.11.7 carries ArgoCD v3.5.7.
+    targetRevision: "10.11.7"   # https://github.com/argoproj/argo-helm/releases
     helm:
       releaseName: argocd
       values: |
