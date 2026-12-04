@@ -1,3 +1,14 @@
+# The namespaces that take a bootstrap input before any Application runs:
+# setup-cluster.sh puts the age key in argocd and the Docker Hub pull
+# credentials in osaan-dev and testkube. Every other namespace is created by
+# the Application that deploys into it.
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: argocd
+  labels:
+    name: argocd
+---
 kind: Namespace
 apiVersion: v1
 metadata:
@@ -9,20 +20,6 @@ metadata:
 kind: Namespace
 apiVersion: v1
 metadata:
-  name: keycloak
+  name: testkube
   labels:
-    name: keycloak
----
-kind: Namespace
-apiVersion: v1
-metadata:
-  name: argocd
-  labels:
-    name: argocd
----
-kind: Namespace
-apiVersion: v1
-metadata:
-  name: istio-system
-  labels:
-    name: istio-system
+    name: testkube

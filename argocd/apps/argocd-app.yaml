@@ -1,0 +1,131 @@
+# ArgoCD, managed by its own chart. setup-cluster.sh installs the first copy
+# with the chart version and the values below (it reads them from this file),
+# and this Application then adopts it, so an upgrade changes the version here.
+# Pods and settings the chart does not own: the repo-server's KSOPS install
+# and the age key (task 04), and argocd-secret, which the `secrets`
+# application applies.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: platform
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    # Chart 9.5.10 is the last one with ArgoCD v3.3.8.
+    targetRevision: "9.5.10"   # https://github.com/argoproj/argo-helm/releases
+    helm:
+      releaseName: argocd
+      values: |
+        configs:
+          cm:
+            # The repo-server runs KSOPS as a kustomize exec plugin.
+            kustomize.buildOptions: "--enable-alpha-plugins --enable-exec"
+            # Without this, ArgoCD counts a child Application as healthy once
+            # it exists, and the sync waves of the root application order nothing.
+            resource.customizations.health.argoproj.io_Application: |
+              hs = {}
+              hs.status = "Progressing"
+              hs.message = ""
+              if obj.status ~= nil then
+                if obj.status.health ~= nil then
+                  hs.status = obj.status.health.status
+                  if obj.status.health.message ~= nil then
+                    hs.message = obj.status.health.message
+                  end
+                end
+              end
+              return hs
+          params:
+            # TLS ends at the Istio ingress gateway.
+            server.insecure: true
+          secret:
+            # environments/osaan-dev/secrets fills argocd-secret with the admin
+            # password's bcrypt hash; setup-cluster.sh creates it empty, because
+            # the server does not start without it.
+            createSecret: false
+          repositories:
+            # PGO's chart is published to an OCI registry.
+            crunchydata:
+              name: crunchydata
+              type: helm
+              url: registry.developers.crunchydata.com/crunchydata
+              enableOCI: "true"
+        controller:
+          resources:
+            requests:
+              memory: 832Mi
+        repoServer:
+          resources:
+            requests:
+              memory: 64Mi
+          # KSOPS lets the repo-server decrypt SOPS-encrypted manifests: an init
+          # container copies its binary and its kustomize into the pod, and the
+          # age key is mounted. The age key is provided by setup-cluster.sh.
+          initContainers:
+            - name: install-ksops
+              image: viaductoss/ksops:v4.5.1   # https://github.com/viaduct-ai/kustomize-sops/releases
+              command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/ksops-tools"]
+              volumeMounts:
+                - name: ksops-tools
+                  mountPath: /ksops-tools
+          volumes:
+            - name: ksops-tools
+              emptyDir: {}
+            - name: sops-age
+              secret:
+                secretName: sops-age
+          volumeMounts:
+            - name: ksops-tools
+              mountPath: /usr/local/bin/kustomize
+              subPath: kustomize
+            - name: ksops-tools
+              mountPath: /usr/local/bin/ksops
+              subPath: ksops
+            - name: sops-age
+              mountPath: /sops-age
+              readOnly: true
+          env:
+            - name: SOPS_AGE_KEY_FILE
+              value: /sops-age/keys.txt
+        server:
+          resources:
+            requests:
+              memory: 48Mi
+        applicationSet:
+          resources:
+            requests:
+              memory: 48Mi
+        dex:
+          resources:
+            requests:
+              memory: 48Mi
+        notifications:
+          resources:
+            requests:
+              memory: 48Mi
+        redis:
+          resources:
+            requests:
+              memory: 16Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The ApplicationSet CRD is larger than the last-applied annotation can hold.
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

@@ -65,7 +65,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
 | `charts/` | Helm charts for the microservices and the UIs: defaults only |
 | `environments/osaan-dev/` | What only `osaan-dev` uses: Helm values per app, platform, gateway and Testkube manifests, bootstrap files, secrets |
 | `argocd/` | Every ArgoCD resource: the root application, `projects/` (AppProjects `platform` and `osaan`) and `apps/` |
-| `setup-cluster.sh` | Creates the k3d cluster and installs the platform |
+| `setup-cluster.sh` | Bootstraps: the k3d cluster, ArgoCD, the age key, the root application |
 | `scripts/` | Repository scripts (Node `.mjs`, tested with `node:test`) |
 | `docs/` | Architecture, common failures, roadmap and task files |
 
@@ -88,7 +88,7 @@ make cluster-reset                # every ArgoCD app back to what dev declares
 
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
-make setup-cluster                # k3d cluster osaan-dev + platform + ArgoCD
+make setup-cluster                # k3d cluster osaan-dev + ArgoCD; ArgoCD installs the rest
 make delete-cluster
 ```
 
@@ -112,7 +112,9 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
   `make verify` fails when they differ, so upgrade both together.
 - k3d runs the full stack: Istio service mesh, ArgoCD (app-of-apps watching
   `dev`), Helm charts per workload, SOPS + age secrets that ArgoCD decrypts
-  with KSOPS, Testkube, Prometheus, Grafana, Jaeger and Kiali.
+  with KSOPS, Testkube, Prometheus, Grafana, Jaeger and Kiali. The setup script
+  only bootstraps ArgoCD; every component, ArgoCD itself included, is one
+  Application in `argocd/apps` that declares its version and memory requests.
 - CI (`.github/workflows/build.yml`) runs on push to `dev`, builds and pushes
   only the changed images to Docker Hub as `:<commit sha>` (never `latest`),
   then commits those tags to `images.yaml` on the `osaan-dev-images` branch.

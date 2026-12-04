@@ -37,8 +37,8 @@ PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 
 ## Kubernetes
 
-The full stack runs in k3d. Install Docker, k3d, kubectl, Helm and keytool,
-and SOPS to edit the secrets. Install the Testkube CLI to run the test
+The full stack runs in k3d. Install Docker, k3d, kubectl and Helm (the setup
+script installs ArgoCD with it, and nothing else), and SOPS to edit the secrets. Install the Testkube CLI to run the test
 workflows.
 Give Docker Desktop 20 GB of memory (Settings, Resources). The cluster's node
 may use at most 16.5 GiB of it (`kubectl describe node` shows 16.9), which
@@ -64,8 +64,14 @@ reads the chart and values from `dev` and that file from the branch, so
 `kubectl -n osaan-dev get deploy -o wide` names the commit each app runs.
 
 `make setup-cluster` runs `./setup-cluster.sh`, which creates a one-node
-cluster and the context `k3d-osaan-dev`. It keeps an existing cluster as it
-is: run `make delete-cluster` first to replace it. Add the gateway hosts to
+cluster on a pinned k3s image and the context `k3d-osaan-dev`, installs ArgoCD
+with its Helm chart, provides the age key and the Docker Hub credentials, and
+applies the root application. Nothing else: ArgoCD manages itself and installs
+every other component from [argocd/apps](argocd/apps/), one Application each,
+at the version declared there. They converge in the order of their sync waves
+in a few minutes; `make cluster-status` shows every Application Synced and
+Healthy when they have. The script keeps an existing cluster as it is: run
+`make delete-cluster` first to replace it. Add the gateway hosts to
 `/etc/hosts`:
 
 ```text
@@ -98,7 +104,8 @@ which secret and key changed.
 
 Two things stay out of git. The age private key goes in
 `~/.config/sops/age/keys.txt` (or wherever `SOPS_AGE_KEY_FILE` points), and
-`setup-cluster.sh` puts it in the `argocd` namespace. The Docker Hub
+`setup-cluster.sh` puts it in the `argocd` namespace, where ArgoCD's
+repo-server mounts it. The Docker Hub
 credentials above are personal and are only ever environment variables.
 
 Change a secret value (from the repository root; SOPS opens the decrypted file

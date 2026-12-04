@@ -1,3 +1,88 @@
+# Testkube itself, then the workflows and triggers it runs (environments/osaan-dev/testkube).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: testkube
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: platform
+  source:
+    repoURL: https://kubeshop.github.io/helm-charts
+    chart: testkube
+    targetRevision: "2.9.5"   # https://github.com/kubeshop/testkube/releases
+    helm:
+      releaseName: testkube
+      values: |
+        mongodb:
+          enabled: true
+          resources:
+            requests:
+              memory: 176Mi
+        postgresql:
+          enabled: false
+        nats:
+          container:
+            merge:
+              resources:
+                requests:
+                  memory: 16Mi
+          reloader:
+            merge:
+              resources:
+                requests:
+                  memory: 8Mi
+        testkube-api:
+          logs:
+            storage: minio
+          multinamespace:
+            enabled: true
+          additionalNamespaces: [osaan-dev, keycloak, istio-system]
+          resources:
+            requests:
+              memory: 112Mi
+          minio:
+            enabled: true
+            # minio/minio is gone from Docker Hub; pgsty/minio is a drop-in fork.
+            # Revisit with the Testkube upgrade (task 09).
+            image:
+              repository: pgsty/minio
+              tag: RELEASE.2026-08-04T00-00-00Z   # https://hub.docker.com/r/pgsty/minio/tags
+            resources:
+              requests:
+                memory: 112Mi
+        testkube-operator:
+          installCRD: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: testkube
+  ignoreDifferences:
+    # The API server adds apiVersion, kind, volumeMode and a status to the NATS
+    # volume claim template, and ArgoCD reads that as a difference for good.
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/volumeClaimTemplates
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      # The chart's post-install hook creates a TestWorkflowTemplate, a kind its
+      # own CRDs define. Helm raced the CRDs registration here; ArgoCD applies
+      # the CRDs in the sync phase and the hook after it, and skips the dry run
+      # of a kind that is still missing.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -22,3 +107,10 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

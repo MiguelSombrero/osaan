@@ -9,7 +9,8 @@ const FILES = {
     '  image: registry.example.com/crunchydata/crunchy-postgres:ubi9-17.2-1',
   ].join('\n'),
   'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml': 'spec:\n  image: rabbitmq:4.1.2-management\n',
-  'setup-cluster.sh': 'KEYCLOAK_VERSION="26.0.1"       # a trailing comment\n',
+  'environments/osaan-dev/operators/keycloak/kustomization.yaml':
+    'resources:\n  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.0.1/kubernetes/kubernetes.yml # a trailing comment\n',
   'argocd/apps/valkey-app.yaml': '      values: |\n        image:\n          tag: "9.1.0"\n',
   'environments/osaan-dev/platform/mail-server/mailhog.yaml': '          image: mailhog/mailhog:v1.0.1\n',
 };
@@ -46,8 +47,10 @@ test('each component fails when its Compose tag differs from k3d', () => {
 
 test('a version bumped in k3d alone fails until Compose follows', () => {
   assert.match(
-    problems({}, { 'setup-cluster.sh': 'KEYCLOAK_VERSION="26.1.0"\n' })[0],
-    /^keycloak: .*expected quay\.io\/keycloak\/keycloak:26\.1\.0 .*setup-cluster\.sh/,
+    problems({}, {
+      'environments/osaan-dev/operators/keycloak/kustomization.yaml': 'resources:\n  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.1.0/kubernetes/kubernetes.yml\n',
+    })[0],
+    /^keycloak: .*expected quay\.io\/keycloak\/keycloak:26\.1\.0 .*operators\/keycloak\/kustomization\.yaml/,
   );
 });
 

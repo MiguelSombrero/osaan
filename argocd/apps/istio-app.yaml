@@ -48,7 +48,7 @@ spec:
       releaseName: istiod
       values: |
         # Memory requests: what istiod and a sidecar use here, not the chart's
-        # 2 GiB and 128 MiB. setup-cluster.sh installs with the same values.
+        # 2 GiB and 128 MiB.
         resources:
           requests:
             memory: 160Mi
@@ -92,7 +92,8 @@ metadata:
   name: istio-ingressgateway
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    # After istiod is healthy: its webhook injects the gateway pod's proxy image.
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   project: platform
   source:

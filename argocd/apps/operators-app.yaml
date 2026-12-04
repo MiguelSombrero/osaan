@@ -1,0 +1,172 @@
+# The operators the platform runs, each at the version it ran when ArgoCD took
+# it over from setup-cluster.sh. Keycloak and RabbitMQ publish no Helm chart:
+# their release manifests come in through a Kustomize remote resource pinned to
+# the release tag, in environments/osaan-dev/operators/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-secrets
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://charts.external-secrets.io
+    chart: external-secrets
+    targetRevision: "2.4.0"   # https://github.com/external-secrets/external-secrets/releases
+    helm:
+      releaseName: external-secrets
+      values: |
+        resources:
+          requests:
+            memory: 48Mi
+        certController:
+          resources:
+            requests:
+              memory: 80Mi
+        webhook:
+          resources:
+            requests:
+              memory: 48Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-secrets
+  ignoreDifferences:
+    # The cert controller fills in the CA bundles.
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jqPathExpressions:
+        - .spec.conversion.webhook.clientConfig.caBundle
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    # An OCI registry; the argocd Application registers it as a repository.
+    repoURL: registry.developers.crunchydata.com/crunchydata
+    chart: pgo
+    targetRevision: "5.8.9"   # https://github.com/CrunchyData/postgres-operator/releases
+    helm:
+      releaseName: pgo
+      values: |
+        resources:
+          controller:
+            requests:
+              memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: postgres-operator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The PostgresCluster CRD is larger than the last-applied annotation can hold.
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keycloak-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    # Release manifests of one Keycloak version, and the memory request.
+    path: environments/osaan-dev/operators/keycloak
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keycloak
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rabbitmq-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    # The release manifest of one operator version, and the memory request. It
+    # issues its webhook certificate with cert-manager, which is up before wave -1.
+    path: environments/osaan-dev/operators/rabbitmq
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rabbitmq-system
+  ignoreDifferences:
+    # cert-manager's cainjector fills in the CA bundles.
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

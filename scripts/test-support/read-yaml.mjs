@@ -33,3 +33,15 @@ export function readYamlDocuments(file) {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+// A YAML string, such as the Helm values embedded in an Application, parsed.
+export function parseYaml(text) {
+  const scratch = mkdtempSync(join(tmpdir(), 'manifest-text-'));
+  try {
+    const file = join(scratch, 'text.yaml');
+    writeFileSync(file, text);
+    return readYaml(file);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
