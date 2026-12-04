@@ -50,6 +50,10 @@ export const COMPONENTS = [
       'charts/osaan-microservice/',
       // What deployment-rollout.test.mjs renders, with the chart above.
       'charts/osaan-ui/',
+      // What ui-images.test.mjs reads.
+      'ui/osaan-ui/Dockerfile',
+      'ui/osaan-admin-ui/backend/Dockerfile',
+      'ui/osaan-admin-ui/frontend/Dockerfile',
       // What testkube-workflows.test.mjs and verify.test.mjs read.
       'e2e/playwright',
       // What check-compose-versions reads.
@@ -67,6 +71,8 @@ export const COMPONENTS = [
       run('node', 'scripts/check-compose-versions.mjs'),
       run('node', 'scripts/check-gitops-layout.mjs'),
       run('node', 'scripts/check-secrets.mjs'),
+      // Renders every Application, downloading remote charts on a cold cache.
+      run('node', 'scripts/memory-budget.mjs'),
     ],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
@@ -128,7 +134,7 @@ export const COMPONENTS = [
 ];
 
 // A change to any of these can change what every component's check means.
-const GATE_FILES = ['Makefile', 'scripts/verify.mjs'];
+const GATE_FILES = ['Makefile', '.node-version', 'scripts/verify.mjs'];
 const GATE_DIRS = ['.github/workflows/'];
 
 const NAMES = COMPONENTS.map((c) => c.name);

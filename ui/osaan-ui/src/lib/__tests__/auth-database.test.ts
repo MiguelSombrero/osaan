@@ -27,11 +27,12 @@ async function poolConfig(env: Record<string, string>) {
 describe('the PostgreSQL pool', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  // k3d's PostgreSQL (Crunchy) accepts TLS connections only
-  it('connects over TLS, without checking the certificate, when POSTGRES_SSL is true', async () => {
+  // k3d's PostgreSQL accepts TLS connections only, with a certificate from the cluster CA
+  // that NODE_EXTRA_CA_CERTS adds to what Node trusts
+  it('connects over TLS and verifies the server certificate when POSTGRES_SSL is true', async () => {
     const config = await poolConfig({ POSTGRES_SSL: 'true' });
 
-    expect(config.ssl).toEqual({ rejectUnauthorized: false });
+    expect(config.ssl).toEqual({ rejectUnauthorized: true });
   });
 
   // Compose's PostgreSQL has no TLS

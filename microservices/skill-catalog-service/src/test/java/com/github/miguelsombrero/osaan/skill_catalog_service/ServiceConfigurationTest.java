@@ -18,7 +18,8 @@ class ServiceConfigurationTest {
                 Map.of("SPRING_DATA_REDIS_PASSWORD", "redis-password"));
 
         assertThat(environment.getProperty("spring.datasource.url"))
-                .isEqualTo("jdbc:postgresql://database.test:5432/test-db");
+                .isEqualTo("jdbc:postgresql://database.test:5432/test-db"
+                        + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory");
         assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("test-user");
         assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("test-password");
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))

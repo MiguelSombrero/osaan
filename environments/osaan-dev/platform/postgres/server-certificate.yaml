@@ -1,0 +1,37 @@
+# The certificate that osaan-db serves, issued from the cluster CA that the
+# osaan-ca Bundle publishes, so every client that trusts the Bundle verifies it
+# (the Cluster's certificates in postgres.yaml). It names the services
+# CloudNativePG creates for the Cluster. cert-manager renews it before it
+# expires; the label makes CloudNativePG reload the renewed Secret into the
+# running instance, with no restart. The CA stays, so connections made after a
+# renewal verify like those before it. The Secret is not named osaan-db-server:
+# CloudNativePG owns a Secret of that name when it makes its own certificate.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: osaan-db-server-cert
+  namespace: osaan-dev
+spec:
+  secretName: osaan-db-server-cert
+  secretTemplate:
+    labels:
+      cnpg.io/reload: ""
+  usages:
+    - server auth
+  dnsNames:
+    - osaan-db-rw
+    - osaan-db-rw.osaan-dev
+    - osaan-db-rw.osaan-dev.svc
+    - osaan-db-rw.osaan-dev.svc.cluster.local
+    - osaan-db-ro
+    - osaan-db-ro.osaan-dev
+    - osaan-db-ro.osaan-dev.svc
+    - osaan-db-ro.osaan-dev.svc.cluster.local
+    - osaan-db-r
+    - osaan-db-r.osaan-dev
+    - osaan-db-r.osaan-dev.svc
+    - osaan-db-r.osaan-dev.svc.cluster.local
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

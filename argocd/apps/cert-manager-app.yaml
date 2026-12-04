@@ -18,15 +18,15 @@ spec:
           enabled: true
         resources:
           requests:
-            memory: 40Mi
+            memory: 56Mi
         cainjector:
           resources:
             requests:
-              memory: 96Mi
+              memory: 88Mi
         webhook:
           resources:
             requests:
-              memory: 32Mi
+              memory: 48Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager

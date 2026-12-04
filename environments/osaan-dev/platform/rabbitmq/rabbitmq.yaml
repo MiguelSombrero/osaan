@@ -9,7 +9,7 @@ spec:
   image: rabbitmq:4.4.1-management
   resources:
     requests:
-      memory: 160Mi
+      memory: 224Mi
       cpu: 100m
     limits:
       memory: 512Mi

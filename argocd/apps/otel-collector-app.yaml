@@ -60,9 +60,9 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 96Mi
+            memory: 216Mi
           limits:
-            memory: 192Mi
+            memory: 256Mi
         config:
           receivers:
             # The logs of the Osaan applications and what they run on; the

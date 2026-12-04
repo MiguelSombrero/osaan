@@ -29,4 +29,4 @@ patches:
               - name: keycloak-operator
                 resources:
                   requests:
-                    memory: 224Mi
+                    memory: 288Mi

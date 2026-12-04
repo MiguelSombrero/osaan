@@ -1,13 +1,10 @@
-// Imported before the app (see index.js), so instrumentation patches every
-// module the app imports after it.
-import { register } from 'node:module';
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { NodeSDK } from '@opentelemetry/sdk-node';
+import { register } from 'import-in-the-middle/register-hooks.mjs';
 
-// The app is ES modules: without this loader hook no import is patched,
-// and the backend sends no trace context downstream
-register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
+// index.js loads tracing first so the synchronous hook can instrument the app's imports.
+register();
 
 const serviceName = 'osaan-admin-backend';
 
