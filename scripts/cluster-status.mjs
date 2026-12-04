@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 // Prints every ArgoCD application's sync and health status in k3d-osaan-dev,
-// names every workload whose Istio certificate has expired and how to recreate
-// it, and exits non-zero unless all applications are Synced and Healthy and no
-// certificate has expired.
+// then each Testkube workflow's latest execution, and names every workload whose
+// Istio certificate has expired and how to recreate it. Exits non-zero unless
+// every application is Synced and Healthy, no workflow's latest execution
+// failed and no certificate has expired.
 // Usage: node scripts/cluster-status.mjs [--context <kube-context>]
 import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { declaredWorkflows, latestExecution, readExecutions } from './testkube-api.mjs';
+
+// A latest execution that did not pass and is not on its way to: queued, starting,
+// running and paused ones are still going.
+const NOT_PASSED = new Set(['failed', 'aborted', 'canceled']);
 
 export function summarize(list) {
   const rows = list.items
@@ -119,6 +125,48 @@ function checkCertificates(context) {
   return { workloads: expiredWorkloads([...expired, ...proxyExpired], pods, context), unchecked };
 }
 
+// entries: { workflow, response } as Testkube's API answered, or { workflow, error }.
+export function summarizeExecutions(entries) {
+  const rows = [];
+  const failed = [];
+  for (const { workflow, response, error } of entries) {
+    if (error) {
+      failed.push({ workflow, status: 'unreadable', execution: '', message: `${workflow}: could not read its executions: ${error}` });
+      continue;
+    }
+    const run = latestExecution(response);
+    const row = run
+      ? { workflow, status: run.result?.status ?? 'unknown', execution: run.name, at: run.statusAt ?? '' }
+      : { workflow, status: 'never run', execution: '', at: '' };
+    rows.push(row);
+    if (NOT_PASSED.has(row.status)) {
+      failed.push({
+        workflow,
+        status: row.status,
+        execution: row.execution,
+        message: `${workflow}: latest execution ${row.execution} ${row.status} (${row.at}); open its report with: make test-report WORKFLOW=${workflow}`,
+      });
+    }
+  }
+  return { rows, failed, ok: failed.length === 0 };
+}
+
+function readWorkflowExecutions(context) {
+  let names;
+  try {
+    names = declaredWorkflows(context);
+  } catch (err) {
+    return [{ workflow: 'testworkflows', error: String(err.stderr || err.message).trim() }];
+  }
+  return names.map((workflow) => {
+    try {
+      return { workflow, response: readExecutions(context, workflow) };
+    } catch (err) {
+      return { workflow, error: String(err.stderr || err.message).trim() };
+    }
+  });
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const contextFlag = process.argv.indexOf('--context');
   const context = contextFlag > -1 ? process.argv[contextFlag + 1] : 'k3d-osaan-dev';
@@ -138,6 +186,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const e of errors) console.error(`${e.name}: ${e.type}: ${e.message}`);
   if (rows.length === 0) console.error('No ArgoCD applications found.');
   else if (!ok) console.error(`\nNot Synced and Healthy: ${notReady.join(', ')}`);
+
+  const runs = summarizeExecutions(readWorkflowExecutions(context));
+  if (runs.rows.length > 0) {
+    const w = Math.max(8, ...runs.rows.map((r) => r.workflow.length));
+    const s = Math.max(6, ...runs.rows.map((r) => r.status.length));
+    console.log(`\n${'WORKFLOW'.padEnd(w)}  ${'LATEST'.padEnd(s)}  EXECUTION`);
+    for (const r of runs.rows) console.log(`${r.workflow.padEnd(w)}  ${r.status.padEnd(s)}  ${r.execution}`);
+  }
+  for (const f of runs.failed) console.error(f.message);
   let certificates = { workloads: [], unchecked: [] };
   try {
     certificates = checkCertificates(context);
@@ -147,5 +204,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lines = formatExpired(certificates.workloads);
   if (lines.length > 0) console.error(`\n${lines.join('\n')}`);
   for (const line of certificates.unchecked) console.error(`Could not read the certificates of ${line}`);
-  process.exit(ok && certificates.workloads.length === 0 ? 0 : 1);
+  process.exit(ok && runs.ok && certificates.workloads.length === 0 ? 0 : 1);
 }

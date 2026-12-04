@@ -62,8 +62,7 @@ const COMPONENTS = {
   'cert-manager': { chart: 'cert-manager', repo: 'https://charts.jetstack.io', namespace: 'cert-manager' },
   'istio-base': { chart: 'base', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
   istiod: { chart: 'istiod', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
-  'external-secrets': { chart: 'external-secrets', repo: 'https://charts.external-secrets.io', namespace: 'external-secrets' },
-  'postgres-operator': { chart: 'pgo', repo: 'registry.developers.crunchydata.com/crunchydata', namespace: 'postgres-operator' },
+  'cloudnative-pg': { chart: 'cloudnative-pg', repo: 'https://cloudnative-pg.github.io/charts', namespace: 'cnpg-system' },
   testkube: { chart: 'testkube', repo: 'https://kubeshop.github.io/helm-charts', namespace: 'testkube' },
   'keycloak-operator': { path: `${ENVIRONMENT}/operators/keycloak`, namespace: 'keycloak' },
   'rabbitmq-operator': { path: `${ENVIRONMENT}/operators/rabbitmq`, namespace: 'rabbitmq-system' },
@@ -111,12 +110,7 @@ const MEMORY_REQUESTS = {
     'cainjector.resources.requests.memory': '96Mi',
     'webhook.resources.requests.memory': '32Mi',
   },
-  'external-secrets': {
-    'resources.requests.memory': '48Mi',
-    'certController.resources.requests.memory': '80Mi',
-    'webhook.resources.requests.memory': '48Mi',
-  },
-  'postgres-operator': { 'resources.controller.requests.memory': '64Mi' },
+  'cloudnative-pg': { 'resources.requests.memory': '64Mi' },
   testkube: {
     'testkube-api.resources.requests.memory': '112Mi',
     'testkube-api.minio.resources.requests.memory': '112Mi',
@@ -171,7 +165,7 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
 
   for (const name of ['argocd', 'cert-manager', 'istio-base', 'gateway-api-crds', 'coredns-override']) assert.equal(wave(name), -2, name);
   // The control plane, and the operators that need cert-manager's webhook and CRDs.
-  for (const name of ['istiod', 'external-secrets', 'postgres-operator', 'keycloak-operator', 'rabbitmq-operator', 'secrets']) {
+  for (const name of ['istiod', 'cloudnative-pg', 'keycloak-operator', 'rabbitmq-operator', 'secrets']) {
     assert.equal(wave(name), -1, name);
   }
   // Everything that declares a custom resource, or runs in the mesh, waits for them. Istiod
@@ -182,12 +176,12 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
 });
 
 test('Applications with resources of another Application\'s CRDs skip the dry run for the missing ones and retry', () => {
-  for (const name of ['argocd-platform', 'argocd-testkube', 'testkube', 'rabbitmq-operator']) {
+  for (const name of ['argocd-platform', 'argocd-testkube', 'rabbitmq-operator']) {
     assert.ok(options(name).includes('SkipDryRunOnMissingResource=true'), name);
     assert.ok(byName[name].spec.syncPolicy.retry?.limit >= 5, `${name} retries`);
   }
   // The operators and Testkube ship CRDs larger than an annotation can hold.
-  for (const name of ['argocd', 'keycloak-operator', 'rabbitmq-operator', 'postgres-operator', 'external-secrets', 'testkube', 'cert-manager']) {
+  for (const name of ['argocd', 'keycloak-operator', 'rabbitmq-operator', 'cloudnative-pg', 'testkube', 'cert-manager']) {
     assert.ok(options(name).includes('ServerSideApply=true'), `${name} applies server-side`);
   }
 });
@@ -230,12 +224,15 @@ test('ArgoCD manages itself with KSOPS and the age key, and leaves argocd-secret
   assert.deepEqual(env, [{ name: 'SOPS_AGE_KEY_FILE', value: `${key.mountPath}/keys.txt` }]);
 });
 
-test('PostgreSQL\'s OCI chart registry is registered with ArgoCD', () => {
-  const repositories = Object.values(helmValues('argocd').configs.repositories);
-  const pgo = repositories.find((r) => `${r.url}` === byName['postgres-operator'].spec.source.repoURL);
-  assert.ok(pgo, 'the registry is a repository');
-  assert.equal(pgo.type, 'helm');
-  assert.equal(`${pgo.enableOCI}`, 'true');
+test('PGO and External Secrets are gone: no Application, no registered OCI repository, no project permission', () => {
+  for (const name of ['postgres-operator', 'external-secrets']) assert.equal(byName[name], undefined, name);
+  assert.equal(helmValues('argocd').configs.repositories, undefined, 'every chart is in a plain Helm repository');
+  const project = readYamlDocuments(join(ROOT, 'argocd/projects/platform.yaml'))[0].spec;
+  assert.ok(project.sourceRepos.includes('https://cloudnative-pg.github.io/charts'));
+  assert.ok(project.destinations.some((d) => d.namespace === 'cnpg-system'));
+  for (const gone of ['crunchydata', 'external-secrets', 'postgres-operator']) {
+    assert.ok(![...project.sourceRepos, ...project.destinations.map((d) => d.namespace)].some((x) => x.includes(gone)), gone);
+  }
 });
 
 test('the Java truststore is issued by cert-manager from the cluster CA, with no keytool', () => {

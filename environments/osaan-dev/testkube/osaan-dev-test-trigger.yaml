@@ -6,7 +6,7 @@ metadata:
 spec:
   resource: deployment
   resourceSelector:
-    namespace: osaan-dev
+    namespaceRegex: "^osaan-dev$"
     nameRegex: ".*"
   event: deployment-image-update
   action: run

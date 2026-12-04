@@ -69,8 +69,8 @@ users have. No other step is needed.
   nothing else is changed. Rolling back leaves the `auth` schema behind,
   unused; `DROP SCHEMA auth CASCADE` removes it.
 - **Compose**: set the PostgreSQL variables above. Nothing else changes.
-- **k3d**: the chart sets them from the operator's `osaan-db-pguser-osaan-user`
-  secret, and `POSTGRES_SSL=true` because that PostgreSQL accepts TLS only (the
+- **k3d**: the chart sets them to CloudNativePG's `osaan-db-rw` service and the
+  user in the `osaan-db-osaan-user` secret, and `POSTGRES_SSL=true` (TLS, but the
   server's certificate is not checked yet), and sets `BETTER_AUTH_SECRET` from the `NEXTAUTH_SECRET` key of
   `osaan-ui-secret`, so the SOPS secret is unchanged. The callback and logout
   paths are the ones the realm already allows.

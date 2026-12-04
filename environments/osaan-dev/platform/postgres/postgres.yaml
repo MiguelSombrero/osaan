@@ -1,29 +1,48 @@
-apiVersion: postgres-operator.crunchydata.com/v1beta1
-kind: PostgresCluster
+# One PostgreSQL for all the microservices and Keycloak in development. The
+# operator serves the primary as osaan-db-rw. The users' passwords come from
+# the SOPS secrets in environments/osaan-dev/secrets/postgres.enc.yaml, and
+# there are no backups.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
 metadata:
   name: osaan-db
   namespace: osaan-dev
-  annotations:
-    postgres-operator.crunchydata.com/autoCreateUserSchema: "true"
 spec:
-  postgresVersion: 17
-  # Pinned, with docker-compose.yaml following: the operator no longer chooses it.
-  image: registry.developers.crunchydata.com/crunchydata/crunchy-postgres:ubi9-17.11-2633
-  users:
-    - name: osaan-user
-      databases:
-        - osaan-db # one DB for all microservices in development for simplicity
-    - name: keycloakuser
-      databases:
-        - keycloakdb 
-  instances:
-    - name: instance1
-      resources:
-        requests:
-          memory: 128Mi
-      dataVolumeClaimSpec:
-        accessModes:
-        - "ReadWriteOnce"
-        resources:
-          requests:
-            storage: 1Gi
+  instances: 1
+  # Pinned, with docker-compose.yaml and the services' Testcontainers following
+  # the same PostgreSQL version: https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  # The database pods stay outside the ambient mesh: the operator talks to them
+  # directly, over its own TLS.
+  inheritedMetadata:
+    labels:
+      istio.io/dataplane-mode: none
+  bootstrap:
+    initdb:
+      database: osaan-db # one DB for all microservices in development for simplicity
+      owner: osaan-user
+      secret:
+        name: osaan-db-osaan-user
+  managed:
+    roles:
+      - name: keycloakuser
+        ensure: present
+        login: true
+        passwordSecret:
+          name: osaan-db-keycloakuser
+  resources:
+    requests:
+      memory: 128Mi
+  storage:
+    size: 1Gi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: osaan-db-keycloakdb
+  namespace: osaan-dev
+spec:
+  name: keycloakdb
+  owner: keycloakuser
+  cluster:
+    name: osaan-db

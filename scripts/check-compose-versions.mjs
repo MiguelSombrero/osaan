@@ -19,7 +19,7 @@ const COMPONENTS = [
   {
     service: 'osaan-db',
     file: 'environments/osaan-dev/platform/postgres/postgres.yaml',
-    declared: line(String.raw`^ *image: *\S+/crunchy-postgres:ubi\d+-(\d+\.\d+)-\d+`),
+    declared: line(String.raw`^ *imageName: *ghcr\.io/cloudnative-pg/postgresql:(\d+\.\d+)-\S+`),
     image: (version) => `postgres:${version}-alpine`,
   },
   {
@@ -66,10 +66,6 @@ export function findProblems(services, read) {
     if (!version) {
       problems.push(`${service}: ${file} declares no exact version`);
       continue;
-    }
-    const major = content.match(/^ *postgresVersion: *(\d+)/m)?.[1];
-    if (major && major !== version.split('.')[0]) {
-      problems.push(`${service}: ${file} has postgresVersion ${major} but its image is ${version}`);
     }
     const actual = services[service].image ?? '(none)';
     if (actual !== image(version)) {

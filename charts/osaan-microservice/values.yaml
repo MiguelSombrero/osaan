@@ -63,8 +63,12 @@ keycloak:
     mountPath: /opt/java/keycloak-truststore.jks
     subPath: truststore.jks
 
+# CloudNativePG's read-write service, and the secret that holds the database
+# user's `username` and `password`
 postgres:
-  secretName: osaan-db-pguser-osaan-user
+  host: osaan-db-rw
+  database: osaan-db
+  secretName: osaan-db-osaan-user
 
 redis:
   enabled: false

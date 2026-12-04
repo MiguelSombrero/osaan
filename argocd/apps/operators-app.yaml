@@ -5,89 +5,32 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: external-secrets
+  name: cloudnative-pg
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   project: platform
   source:
-    repoURL: https://charts.external-secrets.io
-    chart: external-secrets
-    targetRevision: "2.4.0"   # https://github.com/external-secrets/external-secrets/releases
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    targetRevision: "0.29.2"   # https://github.com/cloudnative-pg/charts/releases (operator 1.30.2)
     helm:
-      releaseName: external-secrets
+      releaseName: cloudnative-pg
       values: |
         resources:
           requests:
-            memory: 48Mi
-        certController:
-          resources:
-            requests:
-              memory: 80Mi
-        webhook:
-          resources:
-            requests:
-              memory: 48Mi
+            memory: 64Mi
   destination:
     server: https://kubernetes.default.svc
-    namespace: external-secrets
-  ignoreDifferences:
-    # The cert controller fills in the CA bundles.
-    - group: admissionregistration.k8s.io
-      kind: ValidatingWebhookConfiguration
-      jqPathExpressions:
-        - .webhooks[].clientConfig.caBundle
-    - group: apiextensions.k8s.io
-      kind: CustomResourceDefinition
-      jqPathExpressions:
-        - .spec.conversion.webhook.clientConfig.caBundle
+    namespace: cnpg-system
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ServerSideApply=true
-      - RespectIgnoreDifferences=true
-    retry:
-      limit: 10
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: postgres-operator
-  namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-spec:
-  project: platform
-  source:
-    # An OCI registry; the argocd Application registers it as a repository.
-    repoURL: registry.developers.crunchydata.com/crunchydata
-    chart: pgo
-    targetRevision: "5.8.9"   # https://github.com/CrunchyData/postgres-operator/releases
-    helm:
-      releaseName: pgo
-      values: |
-        resources:
-          controller:
-            requests:
-              memory: 64Mi
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: postgres-operator
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-      # The PostgresCluster CRD is larger than the last-applied annotation can hold.
+      # The Cluster CRD is larger than the last-applied annotation can hold.
       - ServerSideApply=true
     retry:
       limit: 10

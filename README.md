@@ -27,7 +27,8 @@ make clean   # stop them and remove their data
 The apps run on the host from an IDE or with `npm run dev`. The infrastructure
 versions match k3d and `make verify` checks the pins. The services share
 PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
-`osaan_pass`.
+`osaan_pass`. A PostgreSQL 17 volume from an earlier checkout does not start under
+18: run `make clean` once.
 
 | Management UI | Address | Development login |
 |---|---|---|

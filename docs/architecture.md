@@ -84,7 +84,7 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 | Dependency | Purpose |
 |------------|---------|
 | Keycloak 26 | OAuth2 / IAM |
-| PostgreSQL 17 | Persistent storage (one database shared by the services; the User UI's accounts in the `auth` schema) |
+| PostgreSQL 18 | Persistent storage (one database shared by the services; the User UI's accounts in the `auth` schema) |
 | RabbitMQ 4 | Domain event messaging (Spring Cloud Stream) |
 | Redis / Valkey | Session storage (both UIs) |
 | Istio 1.32, ambient mode | Service mesh and Gateway API ingress (Kubernetes only) |
@@ -266,14 +266,22 @@ system to run for one cluster's few secrets.
 `setup-cluster.sh` creates the cluster and installs ArgoCD, reading its chart
 version and values from the `argocd` Application, which then adopts the release
 and manages ArgoCD itself. Every other component is one Application at a pinned
-version: Helm charts from their official repositories (PGO's from an OCI
-registry), and for the Keycloak and RabbitMQ operators, which publish no chart,
+version: Helm charts from their official repositories, and for the Keycloak and RabbitMQ operators, which publish no chart,
 a Kustomize remote resource pinned to the release tag. A fresh cluster
 converges through sync waves, the Applications' retries and
 `SkipDryRunOnMissingResource`, with no second install. Rejected: OLM, which cost
 700 Mi for two operators; vendored copies of the release manifests, which
 drift from their tags; and the script installing the components, which gave
 Istio two owners and left an upgrade to a script run on a running cluster.
+
+**CloudNativePG runs PostgreSQL.** The operator replaced CrunchyData PGO. PGO's
+next major was a migration of its own, its Patroni StatefulSet could not be
+followed with `kubectl rollout status`, and the credentials it generated lived
+in `osaan-dev`, so External Secrets copied them to Keycloak's namespace. The
+`osaan-db` Cluster takes both users' passwords from SOPS secrets like every
+other secret, the services connect to its read-write service `osaan-db-rw`,
+and its pods stay outside the sidecar mesh. Keeping PGO at 6.0 was rejected
+for the same migration cost without those gains.
 
 **The cluster schedules against the memory it has.** The k3d node is limited
 to 16.5 GiB of Docker's 20, reserves 2 GiB for k3s itself, evicts pods about
