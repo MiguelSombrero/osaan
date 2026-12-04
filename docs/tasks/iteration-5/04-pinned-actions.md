@@ -1,6 +1,6 @@
 # Task 04: GitHub Actions on current majors, pinned to commit SHAs
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-4
 
