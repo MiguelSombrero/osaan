@@ -14,7 +14,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export default function TopBar() {
-  const { data } = useAuth();
+  const { data, isPending } = useAuth();
   const { i18n } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const loggedIn = !!data?.authenticated;
@@ -94,7 +94,8 @@ export default function TopBar() {
           </MenuItem>
         </Menu>
 
-        {authDisabled ? null : loggedIn ? (
+        {/* No button until /api/user answers, so a signed-in user never sees the sign-in button flash */}
+        {isPending || authDisabled ? null : loggedIn ? (
           <Button color="inherit" onClick={logout}>
             {t('logout')}
           </Button>

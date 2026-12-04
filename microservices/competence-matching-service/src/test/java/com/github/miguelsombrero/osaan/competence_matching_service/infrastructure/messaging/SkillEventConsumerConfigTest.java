@@ -66,7 +66,7 @@ class SkillEventConsumerConfigTest {
     }
 
     @Test
-    void skillCreated_tagsErrorAndEndsSpan_whenProcessEventThrows() {
+    void skillCreated_processEventThrows_tagsErrorAndEndsSpan() {
         RuntimeException cause = new RuntimeException("processing failed");
         doThrow(cause).when(processSkillEventPort).processEvent(any());
 

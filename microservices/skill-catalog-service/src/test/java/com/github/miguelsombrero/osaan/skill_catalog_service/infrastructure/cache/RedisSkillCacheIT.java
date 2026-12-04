@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cache;
 
+import com.github.miguelsombrero.osaan.core.testcontainers.ComposeImages;
 import com.github.miguelsombrero.osaan.skill_catalog_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
@@ -47,7 +48,7 @@ class RedisSkillCacheIT {
         @ServiceConnection(name = "redis")
         GenericContainer<?> valkeyContainer() {
             // The image Compose runs, which follows the k3d pin.
-            return new GenericContainer<>("valkey/valkey:9.2.1-alpine").withExposedPorts(6379);
+            return new GenericContainer<>(ComposeImages.of("valkey/valkey")).withExposedPorts(6379);
         }
     }
 
@@ -70,7 +71,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void secondLookupByIdIsServedFromTheCache() {
+    void getSkill_secondLookup_isServedFromTheCache() {
         assertThat(manageSkillsPort.getSkill(JAVA.id())).isEqualTo(JAVA);
         assertThat(manageSkillsPort.getSkill(JAVA.id())).isEqualTo(JAVA);
 
@@ -78,7 +79,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void secondLookupByNameIsServedFromTheCache() {
+    void getSkillByName_secondLookup_isServedFromTheCache() {
         assertThat(manageSkillsPort.getSkillByName("java")).isEqualTo(JAVA);
         assertThat(manageSkillsPort.getSkillByName("JAVA")).isEqualTo(JAVA);
 
@@ -86,7 +87,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void readsAnEntryWrittenInTheExistingJsonFormat() {
+    void getSkill_entryInTheExistingJsonFormat_isRead() {
         // Not in the database, so only the cache can answer.
         Skill cached = new Skill(UUID.randomUUID(), "only in the cache");
         redis.opsForValue().set(ID_KEY_PREFIX + cached.id(), json(cached));
@@ -97,7 +98,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void keepsTheExistingKeyJsonFormatAndExpiry() {
+    void getSkill_storesWithTheExistingKeyJsonFormatAndExpiry() {
         manageSkillsPort.getSkill(JAVA.id());
 
         String key = ID_KEY_PREFIX + JAVA.id();
@@ -106,7 +107,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void aLookupIsStoredBeforeItReturns() {
+    void getSkill_storesTheSkillBeforeReturning() {
         pauseWrites();
 
         manageSkillsPort.getSkill(JAVA.id());
@@ -115,7 +116,7 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void aDeletedSkillIsEvictedBeforeTheDeleteReturns() {
+    void deleteSkill_evictsTheSkillBeforeReturning() {
         Skill created = manageSkillsPort.createSkill("deleted from the cache");
         pauseWrites();
 

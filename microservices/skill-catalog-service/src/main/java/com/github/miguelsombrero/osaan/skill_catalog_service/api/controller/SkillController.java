@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.GetSkillsRe
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -12,10 +13,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,8 +46,8 @@ class SkillController {
             @ParameterObject @PageableDefault(size = 20, sort = "name")
             Pageable pageable
     ) {
-        var page = manageSkillsPort.getSkills(query, pageable);
-        var skills = page.getContent().stream()
+        Page<Skill> page = manageSkillsPort.getSkills(query, pageable);
+        List<SkillDto> skills = page.getContent().stream()
                 .map(apiMapper::domainToApi)
                 .toList();
         return new GetSkillsResponse(
@@ -67,7 +70,7 @@ class SkillController {
             @Parameter(in = ParameterIn.PATH, required = true, schema = @Schema(type = "string", example = "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8"))
             @PathVariable UUID skillId
     ) {
-        var skill = manageSkillsPort.getSkill(skillId);
+        Skill skill = manageSkillsPort.getSkill(skillId);
         return apiMapper.domainToApi(skill);
     }
 

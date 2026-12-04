@@ -85,7 +85,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void getEmployeeByKeycloakId_returnsEmptyOn404() {
+    void getEmployeeByKeycloakId_notFound_returnsEmpty() {
         assertThat(client.getEmployeeByKeycloakId("unknown-subject")).isEqualTo(Optional.empty());
     }
 
@@ -110,7 +110,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillById_returnsEmptyOn404() {
+    void findSkillById_notFound_returnsEmpty() {
         assertThat(client.findSkillById(SKILL_ID)).isEmpty();
     }
 
@@ -124,7 +124,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillById_passesOnOtherErrors() {
+    void findSkillById_otherError_passesItOn() {
         SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 403, "{}");
 
         assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
@@ -151,7 +151,7 @@ class CompetenceIntegrationIT {
 
     // A search may leave the name out; skill-catalog-service reads a blank query as no filter
     @Test
-    void findSkillByName_withoutANameSendsABlankQuery() {
+    void findSkillByName_noName_sendsABlankQuery() {
         SERVICES.stub("GET", "/v1/skills", 200, skillPageJson(skillJson(SKILL_ID, "Java")));
 
         client.findSkillByName(null);
@@ -160,7 +160,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillByName_throwsNotFoundWhenNothingMatches() {
+    void findSkillByName_nothingMatches_throwsNotFound() {
         SERVICES.stub("GET", "/v1/skills", 200, skillPageJson());
 
         assertThatThrownBy(() -> client.findSkillByName("cobol"))
@@ -169,7 +169,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void requestsCarryTheCallersBearerToken() {
+    void requests_carryTheCallersBearerToken() {
         Jwt jwt = Jwt.withTokenValue("callers-token").header("alg", "RS256").subject("john-subject").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
         SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
@@ -190,7 +190,7 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void getEmployees_answersWithTheFallbackWhileTheCircuitIsOpen() {
+    void getEmployees_circuitOpen_answersWithTheFallback() {
         circuitBreaker.transitionToOpenState();
 
         assertThat(client.getEmployees(List.of(EMPLOYEE_ID))).isEmpty();

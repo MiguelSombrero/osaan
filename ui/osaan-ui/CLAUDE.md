@@ -84,7 +84,9 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
 - Wait with `findBy*` for something that appears, and with `waitFor` only for an assertion that changes; never wait for something already true
 - A request no MSW handler answers fails the test. In one `server.use(...)`, the first matching handler answers, so list an override before a handler that would answer the same request
 - `vi.mock` only at a boundary the test cannot run for real: the upstream call (`@/lib/server-api`), the browser's navigation (`next/navigation`, `@/lib/auth/redirect`), the auth client, Next's request (`next/headers`), a database driver (`pg`). A test of server-side code starts with `// @vitest-environment node`
-- A test file is named after its source file; the outer `describe` after the unit
+- Interact through `@testing-library/user-event`, never `fireEvent`: the test's first line is `const user = userEvent.setup()` (`setup({ delay })` to type slowly), then `await user.click(...)`
+- A test file is named after its source file
+- One `describe` per unit, named after it (a file that tests several exports has one each), with its tests directly inside. Group tests in another `describe` only when they share a `beforeEach`/`beforeAll`, fixture or helper
 - Mock HTTP with the generated MSW handlers: `src/test/mocks/server.ts` answers
   every route with random valid data; a test that asserts on data or a failure
   puts its own answer in front with `server.use(getXMockHandler(data))` (data

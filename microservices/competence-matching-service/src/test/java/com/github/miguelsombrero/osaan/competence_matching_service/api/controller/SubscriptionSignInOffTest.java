@@ -26,7 +26,7 @@ class SubscriptionSignInOffTest {
     private JwtDecoder jwtDecoder;
 
     @Test
-    void theSeededUserExistsOnlyInALocalRun(@Autowired WebApplicationContext context) throws Exception {
+    void seededUser_existsOnlyInALocalRun(@Autowired WebApplicationContext context) throws Exception {
         MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build()
                 .perform(get("/v1/subscriptions"));
 

@@ -31,14 +31,14 @@ class ManageEmployeesServiceTest {
     private ManageEmployeesService service;
 
     @Test
-    void getEmployeeByKeycloakIdReturnsRepositoryMatch() {
+    void getEmployeeByKeycloakId_returnsTheRepositoryMatch() {
         when(repository.findByKeycloakId(EMPLOYEE.keycloakId())).thenReturn(Optional.of(EMPLOYEE));
 
         assertThat(service.getEmployeeByKeycloakId(EMPLOYEE.keycloakId())).isEqualTo(EMPLOYEE);
     }
 
     @Test
-    void getEmployeeByKeycloakIdThrowsWhenUnknown() {
+    void getEmployeeByKeycloakId_unknownId_throwsResourceNotFound() {
         when(repository.findByKeycloakId("unknown-subject")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getEmployeeByKeycloakId("unknown-subject"))

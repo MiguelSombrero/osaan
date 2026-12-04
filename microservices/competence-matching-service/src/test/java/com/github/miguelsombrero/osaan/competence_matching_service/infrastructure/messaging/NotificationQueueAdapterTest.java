@@ -52,7 +52,7 @@ class NotificationQueueAdapterTest {
     }
 
     @Test
-    void queueNotification_throws_whenTheBrokerRejectsTheMessage() {
+    void queueNotification_brokerRejectsTheMessage_throws() {
         brokerAnswers(false);
 
         assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT))
@@ -61,7 +61,7 @@ class NotificationQueueAdapterTest {
     }
 
     @Test
-    void queueNotification_throws_whenTheMessageIsNotSent() {
+    void queueNotification_messageNotSent_throws() {
         when(streamBridge.send(eq(NotificationQueueAdapter.BINDING), any())).thenReturn(false);
 
         assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT))

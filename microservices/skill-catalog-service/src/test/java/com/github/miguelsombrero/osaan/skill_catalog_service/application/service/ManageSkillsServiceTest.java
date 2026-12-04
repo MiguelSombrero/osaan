@@ -108,7 +108,7 @@ class ManageSkillsServiceTest {
     }
 
     @Test
-    void getSkills_withQuery_pagesTheFilteredQueryWithItsOwnCount() {
+    void getSkills_query_pagesTheFilteredQueryWithItsOwnCount() {
         Pageable pageable = PageRequest.of(2, 5);
         when(repository.findByNameContainingIgnoreCase("java", pageable)).thenReturn(List.of(JAVA_SKILL));
         when(repository.countByNameContainingIgnoreCase("java")).thenReturn(11L);
@@ -146,7 +146,7 @@ class ManageSkillsServiceTest {
 
     // The consumer removes data, so no event may leave for a skill that is still there
     @Test
-    void deleteSkill_publishesNothing_whenTheDeleteFails() {
+    void deleteSkill_deleteFails_publishesNothing() {
         doThrow(new DataAccessResourceFailureException("database down"))
                 .when(repository).deleteById(SKILL_ID);
 

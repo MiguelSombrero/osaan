@@ -40,7 +40,7 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findByEmployeeIdAndSkillId_returnsEntity_whenMatchingCompetenceExists() {
+    void findByEmployeeIdAndSkillId_matchingCompetence_returnsIt() {
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();
         Competence saved = repository.save(new Competence(null, employeeId, skillId, 3));
@@ -55,7 +55,7 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findByEmployeeIdAndSkillId_returnsEmpty_whenDifferentEmployeeHasSameSkill() {
+    void findByEmployeeIdAndSkillId_otherEmployeesCompetence_returnsEmpty() {
         UUID skillId = UUID.randomUUID();
         repository.save(new Competence(null, UUID.randomUUID(), skillId, 3));
 
@@ -65,7 +65,7 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void uniqueConstraint_preventsInsertOfDuplicateEmployeeSkillPair() {
+    void save_duplicateEmployeeSkillPair_isRejected() {
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();
         repository.save(new Competence(null, employeeId, skillId, 3));

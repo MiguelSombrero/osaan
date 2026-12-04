@@ -85,7 +85,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void theExampleMessageSendsAnEmailForEachMatchingSubscription() {
+    void skillCreated_exampleMessage_sendsAnEmailPerMatchingSubscription() {
         subscribe("exact@example.com", "Java", 4);
         subscribe("lower@example.com", "java", 2);
         subscribe("too-high@example.com", "Java", 5);
@@ -110,7 +110,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void oneFailingRecipientNeitherRepeatsNorBlocksTheOthers() {
+    void skillCreated_oneRecipientFails_neitherRepeatsNorBlocksTheOthers() {
         subscribe("first@example.com", "Java", 4);
         subscribe("failing@example.com", "Java", 3);
         subscribe("twice@example.com", "Java", 1);
@@ -148,7 +148,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void anEventWhoseSubscriptionsCannotBeReadIsRetriedAndLandsInTheDeadLetterQueue() {
+    void skillCreated_subscriptionsUnreadable_retriesThenDeadLetters() {
         doThrow(new DataAccessResourceFailureException("database down"))
                 .when(subscriptions).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
 
@@ -162,7 +162,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void anUnreadableMessageLandsInTheDeadLetterQueue() {
+    void skillCreated_unreadableMessage_landsInTheDeadLetterQueue() {
         byte[] unreadable = "not an event".getBytes(StandardCharsets.UTF_8);
 
         publish(unreadable);

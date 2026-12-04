@@ -67,7 +67,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_returnsEmptyList_whenSkillNotFound() {
+    void searchBySkillAndRating_unknownSkill_returnsEmptyList() {
         when(integration.findSkillByName("spring boot"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
@@ -77,7 +77,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_insertsNewEntity_whenNoExistingCompetenceForSkill() {
+    void saveCompetences_newSkill_insertsACompetence() {
         Competence incoming = new Competence(null, null, SKILL_ID, 3);
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
 
@@ -97,7 +97,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_updatesExistingEntity_whenCompetenceAlreadyExistsForSkill() {
+    void saveCompetences_existingSkill_updatesTheCompetence() {
         UUID existingId = UUID.randomUUID();
         Competence incoming = new Competence(null, null, SKILL_ID, 4);
         Competence existingEntity = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 3);
@@ -139,7 +139,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_createsEmployee_whenUserHasNoneYet() {
+    void saveCompetences_userHasNoEmployee_createsOne() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
         when(integration.createEmployee(user)).thenReturn(employee);
         when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
@@ -179,7 +179,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_savesNothing_whenASkillDoesNotExist() {
+    void saveCompetences_unknownSkill_savesNothing() {
         UUID missingSkillId = UUID.randomUUID();
         when(integration.findSkillById(missingSkillId)).thenReturn(Optional.empty());
 
@@ -191,7 +191,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void getProfile_returnsEmptyProfile_whenUserHasNoEmployee() {
+    void getProfile_userHasNoEmployee_returnsEmptyProfile() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
 
         CompetenceProfile profile = service.getProfile(user);
@@ -230,7 +230,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void deleteCompetence_reportsNotFound_whenUserHasNoEmployee() {
+    void deleteCompetence_userHasNoEmployee_reportsNotFound() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
 
         assertStatus(() -> service.deleteCompetence(user, UUID.randomUUID()), HttpStatus.NOT_FOUND);
@@ -283,7 +283,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_searchesEveryRating_whenNoneGiven() {
+    void searchBySkillAndRating_noRating_searchesEveryRating() {
         when(integration.findSkillByName("python")).thenReturn(skill);
         when(repository.findBySkillId(SKILL_ID))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 1)));
@@ -296,7 +296,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_passesOnOtherErrorsFromTheSkillCatalog() {
+    void searchBySkillAndRating_otherCatalogError_passesItOn() {
         when(integration.findSkillByName("python"))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 

@@ -46,7 +46,7 @@ class EmployeeLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void requestsNeedNoTokenAndASentOneIsIgnored(boolean sendsBearer) throws Exception {
+    void requests_localProfile_needNoTokenAndIgnoreASentOne(boolean sendsBearer) throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId("someone"))
                 .thenReturn(new Employee(UUID.randomUUID(), "Ada", "Lovelace", "ada@example.com", "someone"));
         MockHttpServletRequestBuilder request = get("/v1/employees/someone");

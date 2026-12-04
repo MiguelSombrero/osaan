@@ -44,7 +44,10 @@ Every test earns its place: it catches a mistake nothing cheaper would
 `src/test/java` in the package of the class it tests: `<Class>Test` for a
 unit or slice test (`./mvnw test`), `<Class>IT` when it starts containers
 (Failsafe runs it in `verify`; it needs Docker). Test classes and methods
-are package-private.
+are package-private. A test method is named `<method>_<condition>_<result>`
+in camelCase segments, such as `getSkill_unknownId_returns404`: the method,
+endpoint, event or setting under test, then the case (left out when there is
+none), then what happens.
 
 | What | How | Example |
 |---|---|---|
@@ -66,7 +69,9 @@ test.
 **Integration tests:** each test creates rows only it can see (random
 UUIDs, unique names and emails) and commits them; no rolled-back
 `@Transactional` and no cleanup, so constraints and commits run as in
-production. Containers run the images `docker-compose.yaml` runs. Wait for
+production. Containers take their image from `docker-compose.yaml` with
+`ComposeImages.of("rabbitmq")` from `osaan-core`'s test jar, so they follow
+Compose and k3d; never write an image tag in a test. Wait for
 asynchronous work with Awaitility's `untilAsserted` or a receive with a
 timeout, never `Thread.sleep`.
 

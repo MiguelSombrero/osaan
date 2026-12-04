@@ -46,7 +46,7 @@ class SkillLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void publicAndAdminRequestsNeedNoTokenAndASentOneIsIgnored(boolean sendsBearer) throws Exception {
+    void requests_localProfile_needNoTokenAndIgnoreASentOne(boolean sendsBearer) throws Exception {
         when(manageSkillsPort.getSkills(any(), any())).thenReturn(Page.empty());
 
         mockMvc.perform(withBearer(get("/v1/skills"), sendsBearer)).andExpect(status().isOk());

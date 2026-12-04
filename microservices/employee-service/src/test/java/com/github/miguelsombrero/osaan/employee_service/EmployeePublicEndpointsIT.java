@@ -26,7 +26,7 @@ class EmployeePublicEndpointsIT {
     private int managementPort;
 
     @Test
-    void swaggerUiIsPublic() {
+    void swaggerUi_withoutToken_isServed() {
         String html = RestClient.create("http://localhost:" + port)
                 .get().uri("/swagger-ui/index.html").retrieve().body(String.class);
 
@@ -34,7 +34,7 @@ class EmployeePublicEndpointsIT {
     }
 
     @Test
-    void actuatorHealthIsPublic() {
+    void actuatorHealth_withoutToken_isServed() {
         JsonNode health = RestClient.create("http://localhost:" + managementPort)
                 .get().uri("/actuator/health").retrieve().body(JsonNode.class);
 

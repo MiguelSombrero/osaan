@@ -62,7 +62,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void createEmployeeReturnsCreatedEmployee() throws Exception {
+    void createEmployee_returns201WithTheCreatedEmployee() throws Exception {
         Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", KEYCLOAK_ID);
         when(manageEmployeesPort.saveEmployee(newEmployee)).thenReturn(EMPLOYEE);
 
@@ -78,7 +78,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void createEmployeeAllowsOmittingKeycloakId() throws Exception {
+    void createEmployee_withoutKeycloakId_returns201() throws Exception {
         Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", null);
         when(manageEmployeesPort.saveEmployee(newEmployee))
                 .thenReturn(new Employee(ID, "Ada", "Lovelace", "ada@example.com", null));
@@ -111,7 +111,7 @@ class EmployeeControllerTest {
             """,
             "{"
     })
-    void createEmployeeRejectsInvalidBodyBeforeCallingService(String body) throws Exception {
+    void createEmployee_invalidBody_returns400BeforeCallingService(String body) throws Exception {
         mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, EMPLOYEES));
@@ -120,7 +120,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeesReturnsMatchingEmployeesForMultipleIds() throws Exception {
+    void getEmployees_severalIds_returnsTheMatchingEmployees() throws Exception {
         UUID missingId = UUID.fromString("93fda6a4-6c62-498e-bd0c-21f3a534757d");
         when(manageEmployeesPort.getEmployees(List.of(ID, missingId))).thenReturn(List.of(EMPLOYEE));
 
@@ -133,7 +133,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeesRejectsMissingIds() throws Exception {
+    void getEmployees_missingIds_returns400() throws Exception {
         mockMvc.perform(get(EMPLOYEES))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, EMPLOYEES));
@@ -142,7 +142,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeesRejectsMalformedIds() throws Exception {
+    void getEmployees_malformedIds_returns400() throws Exception {
         mockMvc.perform(get(EMPLOYEES).param("employeeIds", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, EMPLOYEES));
@@ -151,7 +151,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeeLooksUpByKeycloakId() throws Exception {
+    void getEmployee_looksUpByKeycloakId() throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(EMPLOYEE);
 
         mockMvc.perform(get(ONE, KEYCLOAK_ID))
@@ -162,7 +162,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeeReturnsNotFoundForUnknownKeycloakId() throws Exception {
+    void getEmployee_unknownKeycloakId_returns404() throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID))
                 .thenThrow(new ResourceNotFoundException("Employee not found"));
 
@@ -173,7 +173,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeeReturns500WhenTheServiceFails() throws Exception {
+    void getEmployee_serviceFails_returns500() throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get(ONE, KEYCLOAK_ID))

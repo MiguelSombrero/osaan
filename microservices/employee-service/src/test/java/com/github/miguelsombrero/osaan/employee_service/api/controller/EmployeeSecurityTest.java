@@ -58,7 +58,7 @@ class EmployeeSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void employeeLookupAllowsUserAndInheritedRoles(String role) throws Exception {
+    void employeeLookup_userOrInheritedRole_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
         Employee employee = new Employee(UUID.randomUUID(), "Ada", "Lovelace", "ada@example.com", "employee-subject");
         when(manageEmployeesPort.getEmployeeByKeycloakId("employee-subject")).thenReturn(employee);
@@ -74,7 +74,7 @@ class EmployeeSecurityTest {
             "GET,  /v1/employees/employee-subject, /v1/employees/{keycloakId}",
             "POST, /v1/employees, /v1/employees"
     })
-    void employeeEndpointsRejectAuthenticatedCallerWithoutUserRole(String method, String path, String contractPath)
+    void employeeEndpoints_withoutUserRole_return403(String method, String path, String contractPath)
             throws Exception {
         authenticateWithRole("OTHER");
 
@@ -95,7 +95,7 @@ class EmployeeSecurityTest {
             "GET,  /v1/employees/employee-subject, /v1/employees/{keycloakId}",
             "POST, /v1/employees, /v1/employees"
     })
-    void employeeEndpointsRequireAuthentication(String method, String path, String contractPath) throws Exception {
+    void employeeEndpoints_withoutToken_return401(String method, String path, String contractPath) throws Exception {
         mockMvc.perform(request(HttpMethod.valueOf(method), path))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
@@ -108,7 +108,7 @@ class EmployeeSecurityTest {
     }
 
     @Test
-    void employeeEndpointsRejectAnInvalidToken() throws Exception {
+    void employeeEndpoints_invalidToken_return401() throws Exception {
         when(jwtDecoder.decode("employee-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(EMPLOYEES + "/employee-subject").header(HttpHeaders.AUTHORIZATION, BEARER))

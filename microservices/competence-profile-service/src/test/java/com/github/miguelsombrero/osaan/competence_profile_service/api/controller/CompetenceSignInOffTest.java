@@ -22,7 +22,7 @@ class CompetenceSignInOffTest {
     private ManageCompetencesPort service;
 
     @Test
-    void theSeededUserExistsOnlyInALocalRun(@Autowired WebApplicationContext context) throws Exception {
+    void seededUser_existsOnlyInALocalRun(@Autowired WebApplicationContext context) throws Exception {
         MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build()
                 .perform(get("/v1/competences"));
 

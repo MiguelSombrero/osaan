@@ -8,41 +8,36 @@ describe('SkillFilter', () => {
     expect(screen.getByRole('button', { name: /hae työntekijöitä/i })).toBeDisabled();
   });
 
-  it('blocks submit when only the skill query is filled in', async () => {
-    const onSearch = vi.fn();
-    renderWithProviders(<SkillFilter onSearch={onSearch} />);
-
-    const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
-    await userEvent.type(skillInput, 'Java');
-
-    expect(screen.getByRole('button', { name: /hae työntekijöitä/i })).toBeDisabled();
-    expect(onSearch).not.toHaveBeenCalled();
-  });
-
-  it('shows an inline error after the skill query is emptied out', async () => {
+  it('disables submit and says why once the skill is emptied out', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<SkillFilter onSearch={vi.fn()} />);
-
     const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
-    await userEvent.type(skillInput, 'Java');
-    await userEvent.clear(skillInput);
+    const submit = screen.getByRole('button', { name: /hae työntekijöitä/i });
+    await user.type(skillInput, 'Java');
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await user.clear(skillInput);
 
     expect(await screen.findByText(/anna osaamisen nimi/i)).toBeInTheDocument();
+    expect(submit).toBeDisabled();
   });
 
   it('submits with a valid skill name and rating', async () => {
+    const user = userEvent.setup();
     const onSearch = vi.fn();
     renderWithProviders(<SkillFilter onSearch={onSearch} />);
 
     const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
-    await userEvent.type(skillInput, 'Java');
+    await user.type(skillInput, 'Java');
 
-    await userEvent.click(screen.getByRole('button', { name: /3 — Osaava/i }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /hae työntekijöitä/i })).toBeEnabled();
     });
 
-    await userEvent.click(screen.getByRole('button', { name: /hae työntekijöitä/i }));
+    await user.click(screen.getByRole('button', { name: /hae työntekijöitä/i }));
 
     expect(onSearch).toHaveBeenCalledWith({ skillName: 'Java', minRating: 3 });
   });

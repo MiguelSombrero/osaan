@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.employee_service;
 
+import com.github.miguelsombrero.osaan.core.testcontainers.ComposeImages;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -11,7 +12,7 @@ public class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer("postgres:18.7-alpine");
+		return new PostgreSQLContainer(ComposeImages.of("postgres"));
 	}
 
 }

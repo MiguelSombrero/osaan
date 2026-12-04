@@ -74,7 +74,7 @@ class SkillControllerTest {
     }
 
     @Test
-    void getSkills_returns500WhenTheServiceFails() throws Exception {
+    void getSkills_serviceFails_returns500() throws Exception {
         when(manageSkillsPort.getSkills(any(), any())).thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get(SKILLS))

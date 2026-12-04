@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGetProfileMockHandler } from '@/api/generated/competences/competences.msw';
 import CompetencesPage from '@/app/competences/page';
-import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { mockCompetenceProfile } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
@@ -42,7 +41,7 @@ describe('CompetencesPage', () => {
 
     renderWithProviders(<CompetencesPage />);
 
-    const profile = screen.getByRole('region', { name: i18n.t('yourProfile') });
+    const profile = screen.getByRole('region', { name: 'Osaamisprofiilisi' });
     await waitFor(() => expect(requested).toHaveBeenCalled());
     expect(await within(profile).findByText('Java')).toBeInTheDocument();
   });

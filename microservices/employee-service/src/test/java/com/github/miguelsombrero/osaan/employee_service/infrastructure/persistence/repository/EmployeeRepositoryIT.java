@@ -22,7 +22,7 @@ class EmployeeRepositoryIT {
     private EmployeeRepository repository;
 
     @Test
-    void saveAndFindByKeycloakIdRoundTripsEmployeeFields() {
+    void findByKeycloakId_savedEmployee_returnsEveryField() {
         Employee unsaved = employee("Ada", "Lovelace");
         Employee saved = repository.save(unsaved);
 
@@ -33,7 +33,7 @@ class EmployeeRepositoryIT {
     }
 
     @Test
-    void findAllByIdReturnsOnlyMatchingEmployees() {
+    void findAllById_returnsOnlyTheMatchingEmployees() {
         Employee ada = repository.save(employee("Ada", "Lovelace"));
         Employee grace = repository.save(employee("Grace", "Hopper"));
         repository.save(employee("Katherine", "Johnson"));

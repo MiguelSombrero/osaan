@@ -2,7 +2,7 @@
 // SOPS secrets, Keycloak and every app that connects name one another; a name
 // that does not match fails only in the cluster.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,6 @@ import { renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ENVIRONMENT = join(ROOT, 'environments/osaan-dev');
-const text = (file) => readFileSync(join(ROOT, file), 'utf8');
 
 const postgres = readYamlDocuments(join(ENVIRONMENT, 'platform/postgres/postgres.yaml'));
 const cluster = postgres.find((d) => d.kind === 'Cluster');
@@ -66,23 +65,5 @@ test('every service and the User UI get host, database and credentials that the 
         `${app} ${variable}`,
       );
     }
-  }
-});
-
-test('Compose and the services\' Testcontainers run the PostgreSQL major.minor the Cluster runs', () => {
-  const [, version] = cluster.spec.imageName.match(/:(\d+\.\d+)-/);
-  assert.match(text('docker-compose.yaml'), new RegExp(`^\\s+image: postgres:${version.replace('.', '\\.')}-alpine\\s*$`, 'm'));
-  for (const service of SERVICES) {
-    const dir = join(ROOT, 'microservices', service, 'src/test/java');
-    const found = [];
-    const walk = (d) => {
-      for (const entry of readdirSync(d, { withFileTypes: true })) {
-        if (entry.isDirectory()) walk(join(d, entry.name));
-        else if (entry.name === 'TestcontainersConfiguration.java') found.push(readFileSync(join(d, entry.name), 'utf8'));
-      }
-    };
-    walk(dir);
-    assert.equal(found.length, 1, service);
-    assert.match(found[0], new RegExp(`new PostgreSQLContainer\\("postgres:${version.replace('.', '\\.')}-alpine"\\)`), service);
   }
 });

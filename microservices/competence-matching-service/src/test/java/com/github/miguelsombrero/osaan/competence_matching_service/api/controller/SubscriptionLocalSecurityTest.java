@@ -57,7 +57,7 @@ class SubscriptionLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void readsTheSeededUsersSubscriptions(boolean sendsBearer) throws Exception {
+    void getSubscriptions_localProfile_readsTheSeededUsersSubscriptions(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(get(SUBSCRIPTIONS), sendsBearer)).andExpect(status().isOk());
 
         verify(manageSubscriptionsPort).getSubscriptions(MIKKO);
@@ -66,7 +66,7 @@ class SubscriptionLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void createsForTheSeededUser(boolean sendsBearer) throws Exception {
+    void createSubscription_localProfile_savesForTheSeededUser(boolean sendsBearer) throws Exception {
         when(manageSubscriptionsPort.createSubscription(MIKKO, MIKKOS_EMAIL, "python", 3))
                 .thenReturn(new Subscription(ID, MIKKO, MIKKOS_EMAIL, "python", 3, Instant.parse("2026-06-19T10:00:00Z")));
 
@@ -81,7 +81,7 @@ class SubscriptionLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void deletesForTheSeededUser(boolean sendsBearer) throws Exception {
+    void deleteSubscription_localProfile_deletesTheSeededUsersSubscription(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(delete(SUBSCRIPTIONS + "/" + ID), sendsBearer))
                 .andExpect(status().isNoContent());
 

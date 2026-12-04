@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ServiceConfigurationTest {
 
     @Test
-    void resolvesTheChartValuesAndSecretsOfK3d() {
+    void k3d_resolvesTheChartValuesAndSecrets() {
         Environment environment = ServiceConfiguration.loadAsInK3d("competence-profile-service",
                 ServiceConfiguration.databaseSecret(),
                 ServiceConfiguration.rabbitMqSecret());
@@ -37,12 +37,12 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void everyChartVariableIsReadByTheConfiguration() {
+    void chartVariables_areAllReadByTheConfiguration() {
         assertThat(ServiceConfiguration.unreadChartVariables("competence-profile-service")).isEmpty();
     }
 
     @Test
-    void defaultsSuitK3dWhereTheChartSetsNothing() {
+    void defaults_chartSetsNothing_suitK3d() {
         Environment environment = ServiceConfiguration.load(Map.of());
 
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
@@ -57,7 +57,7 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void localProfilePointsAtComposeWithSignInOff() {
+    void localProfile_pointsAtComposeWithSignInOff() {
         Environment environment = ServiceConfiguration.load(Map.of("POSTGRES_PASSWORD", "compose-password"), "local");
 
         assertThat(environment.getProperty("spring.datasource.url"))
@@ -79,7 +79,7 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void localSignInValidatesTokensAgainstComposeKeycloak() {
+    void localProfile_signInOn_validatesTokensAgainstComposeKeycloak() {
         Environment environment = ServiceConfiguration.load(
                 Map.of("POSTGRES_PASSWORD", "compose-password", "APP_AUTH_DISABLED", "false"), "local");
 
@@ -89,17 +89,17 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void everyManagementSettingIsOneSpringBootKnows() {
+    void managementSettings_areAllOnesSpringBootKnows() {
         assertThat(ServiceConfiguration.unknownManagementSettings()).isEmpty();
     }
 
     @Test
-    void noSettingIsRepeated() {
+    void settings_areNotRepeated() {
         assertThat(ServiceConfiguration.repeatedSettings()).isEmpty();
     }
 
     @Test
-    void localProfileUsesOnlyDeclaredPropertyNames() {
+    void localProfile_usesOnlyDeclaredPropertyNames() {
         assertThat(ServiceConfiguration.undeclaredLocalSettings()).isEmpty();
     }
 }

@@ -34,7 +34,7 @@ class SkillEventProducerConfigTest {
     private static final SkillCreatedEvent EVENT = new SkillCreatedEvent("Python", 3, "John", "Doe", "john@example.com");
 
     @Test
-    void publishSkillCreatedEvent_sendsMessage_whenNoActiveSpan() {
+    void publishSkillCreatedEvent_noActiveSpan_sendsMessage() {
         when(tracer.currentSpan()).thenReturn(null);
 
         producer.publishSkillCreatedEvent(EVENT);

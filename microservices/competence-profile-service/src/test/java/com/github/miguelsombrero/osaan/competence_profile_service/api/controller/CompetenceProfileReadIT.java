@@ -64,7 +64,7 @@ class CompetenceProfileReadIT {
     }
 
     @Test
-    void aCompetenceWhoseSkillTheCatalogNoLongerHasIsLeftOut() throws Exception {
+    void getProfile_skillGoneFromTheCatalog_leavesTheCompetenceOut() throws Exception {
         // The stub answers 404 to a path it has no response for, as the catalog does for a deleted skill
         mockMvc.perform(get("/v1/competences").with(anna()))
                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class CompetenceProfileReadIT {
     }
 
     @Test
-    void anyOtherCatalogFailureStillFailsTheRead() throws Exception {
+    void getProfile_otherCatalogFailure_failsTheRead() throws Exception {
         SERVICES.stub("GET", "/v1/skills/" + deletedId, 503, "{}");
 
         mockMvc.perform(get("/v1/competences").with(anna()))
