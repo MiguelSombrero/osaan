@@ -144,6 +144,27 @@ missing), the `secrets` application shows a `ComparisonError` and sync status
 Unknown, the Secrets already in the cluster stay as they were, and
 `make cluster-status` prints the error.
 
+### Keycloak realm and admin
+
+The `osaan` realm is a file in git,
+[osaan-realm.yaml](environments/osaan-dev/keycloak-realm/osaan-realm.yaml),
+and the `keycloak-realm` application applies it with
+[keycloak-config-cli](https://github.com/adorsys/keycloak-config-cli) in a Job
+after every sync: a changed redirect URI, role or user reaches the live realm
+on sync. The tool only deletes what it created, so a user, role or client made
+in the console stays; an edit made in the console to something the file
+declares is overwritten. Client secrets are `$(env:NAME)` placeholders filled
+from the `keycloak-realm-clients` secret, which holds the same values as the
+UIs' `KEYCLOAK_CLIENT_SECRET`: change both
+[secret files](environments/osaan-dev/secrets/) together, then restart the
+UI that uses the new value (a changed Secret does not restart a pod).
+
+The same Job replaces the operator's temporary admin with a permanent one.
+Sign in to the [Keycloak console](https://keycloak.local) as `admin` with the
+password in `keycloak.enc.yaml` (`sops decrypt environments/osaan-dev/secrets/keycloak.enc.yaml`).
+A changed admin password in that file does not change the live one: reset it
+in the console first, or the Job cannot sign in and fails.
+
 ### Verify
 
 Run `make verify` from the repository root with Node.js 24, Java 25,

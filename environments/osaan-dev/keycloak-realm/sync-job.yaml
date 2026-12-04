@@ -1,0 +1,110 @@
+# Brings Keycloak to what git declares, after every sync of this Application
+# (a PostSync hook, deleted again before the next run). The init container
+# makes the permanent admin and removes the temporary one; keycloak-config-cli
+# then applies osaan-realm.yaml. Running it again with nothing changed changes
+# nothing: the tool skips an unchanged file, and only deletes what it created.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-realm-sync
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  # Keycloak may not answer yet (a fresh cluster) or the operator's bootstrap
+  # Secret may not exist when the pod starts: a new pod tries again.
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: ensure-admin
+          # The server's own image, for kcadm.sh; the operator and the server share a version.
+          image: quay.io/keycloak/keycloak:26.8.2
+          command: ["/bin/sh", "/scripts/ensure-admin.sh"]
+          env:
+            - name: KEYCLOAK_URL
+              value: http://osaan-keycloak-service.keycloak.svc:8080
+            - name: JAVA_OPTS
+              value: "-Xms32m -Xmx192m"
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: username }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: password }
+            # The operator generates this Secret for a new Keycloak, and it stays
+            # after the admin it names is deleted.
+            - name: BOOTSTRAP_USERNAME
+              valueFrom:
+                secretKeyRef: { name: osaan-keycloak-initial-admin, key: username, optional: true }
+            - name: BOOTSTRAP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: osaan-keycloak-initial-admin, key: password, optional: true }
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts, readOnly: true }
+      containers:
+        - name: config-cli
+          # Docker Hub's adorsys/keycloak-config-cli is the same image; quay.io has no pull limit.
+          # <config-cli version>-<Keycloak version it was built against>.
+          image: quay.io/adorsys/keycloak-config-cli:6.6.0-26.8.1
+          env:
+            - name: KEYCLOAK_URL
+              value: http://osaan-keycloak-service.keycloak.svc:8080
+            - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
+              value: "true"
+            - name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT
+              value: 300s
+            - name: KEYCLOAK_USER
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: username }
+            - name: KEYCLOAK_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: password }
+            - name: IMPORT_FILES_LOCATIONS
+              value: /config/*
+            # Fills $(env:NAME) in the realm file; a name that is not set fails the run.
+            - name: IMPORT_VARSUBSTITUTION_ENABLED
+              value: "true"
+            - name: IMPORT_VARSUBSTITUTION_UNDEFINEDISERROR
+              value: "true"
+            - name: OSAAN_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: keycloak-realm-clients, key: OSAAN_UI_CLIENT_SECRET }
+            - name: OSAAN_ADMIN_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: keycloak-realm-clients, key: OSAAN_ADMIN_UI_CLIENT_SECRET }
+            - name: JAVA_OPTS
+              value: "-Xms64m -Xmx256m"
+          resources:
+            requests:
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: realm, mountPath: /config, readOnly: true }
+      volumes:
+        - name: scripts
+          configMap:
+            name: keycloak-realm-sync-script
+        - name: realm
+          configMap:
+            name: keycloak-realm

@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // Keeps secrets out of git in the clear: a Kubernetes Secret with data may
 // only be committed SOPS-encrypted, apart from the template that says how to
-// write one, and every encrypted secret file must be listed by a KSOPS
-// generator, or ArgoCD never applies it.
+// write one, every encrypted secret file must be listed by a KSOPS
+// generator, or ArgoCD never applies it, and the cluster's Keycloak realm and
+// manifests hold no client secret or admin password: the realm names an
+// environment variable, the manifests read a Secret. (The Compose realm in
+// keycloak/realms/ is a local fixture with documented development secrets;
+// only files under environments/ are checked.)
 //
 // Usage: node scripts/check-secrets.mjs
 import { execFileSync } from 'node:child_process';
@@ -50,9 +54,34 @@ function secretValues(doc) {
   return values;
 }
 
+// A client's `secret` in a realm file may only be a placeholder that
+// keycloak-config-cli fills from an environment variable: $(env:NAME).
+const PLACEHOLDER = /^["']?\$\(env:[A-Z0-9_]+\)["']?$/;
+const ADMIN_PASSWORD = /^[ \t-]*name:[ \t]*["']?(\w*(?:ADMIN|KEYCLOAK|BOOTSTRAP)\w*PASSWORD)["']?[ \t]*\n[ \t]*value:/gm;
+
+function keycloakProblems(file, content) {
+  const problems = [];
+  if (/^[ \t]*"?clients"?:/m.test(content)) {
+    let client;
+    for (const line of content.split('\n')) {
+      const id = line.match(/^[ \t-]*"?clientId"?:[ \t]*["']?([^\s"',]+)/);
+      if (id) client = id[1];
+      const secret = client && line.match(/^[ \t-]*"?secret"?:[ \t]*(.*?),?[ \t]*$/);
+      if (secret && !PLACEHOLDER.test(secret[1])) problems.push(`${file}: client ${client} has its secret in plain text; write $(env:NAME) and read the value from a SOPS secret`);
+    }
+  }
+  for (const [, name] of content.matchAll(ADMIN_PASSWORD)) {
+    problems.push(`${file}: ${name} has a literal value; read it from a SOPS secret with valueFrom.secretKeyRef`);
+  }
+  return problems;
+}
+
 // `files` are repository paths, `read` returns a file's text.
 export function findProblems(files, read) {
   const problems = [];
+  for (const file of files.filter((f) => f.startsWith('environments/') && /\.(ya?ml|json)$/.test(f))) {
+    problems.push(...keycloakProblems(file, read(file)));
+  }
   const listed = new Set();
   const generators = [];
 

@@ -274,6 +274,15 @@ converges through sync waves, the Applications' retries and
 drift from their tags; and the script installing the components, which gave
 Istio two owners and left an upgrade to a script run on a running cluster.
 
+**keycloak-config-cli applies the realm, in a Job after every sync.** The
+Keycloak operator's `KeycloakRealmImport` imports a realm only when it creates
+it, so an edit in git synced and changed nothing, and its import Job requested
+1700 Mi. A PostSync Job now runs keycloak-config-cli with the realm file, so
+git is the source of the realm, and the same Job replaces the operator's
+temporary admin with a permanent one whose password is a SOPS secret. The
+operator's own client resources (`KeycloakOIDCClient`) were rejected: they
+cover clients, not roles and users, and the realm would have had two owners.
+
 **CloudNativePG runs PostgreSQL.** The operator replaced CrunchyData PGO. PGO's
 next major was a migration of its own, its Patroni StatefulSet could not be
 followed with `kubectl rollout status`, and the credentials it generated lived
