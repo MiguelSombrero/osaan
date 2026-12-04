@@ -98,12 +98,14 @@ test('every TestTrigger fires for each deployment of its namespace and for no ot
   }
 });
 
-test('the image update of an osaan-dev deployment runs the smoke, UI e2e and, for the admin UI, its e2e workflow', () => {
+test('the image update of an osaan-dev deployment runs the smoke, UI e2e and, for either admin UI deployment and no other, the admin e2e workflow', () => {
+  const admin = ['cluster-smoke', 'osaan-admin-ui-e2e', 'osaan-ui-e2e'];
   const runs = (event) => triggers.filter((t) => matches(t, event)).map((t) => t.spec.testSelector.name).sort();
   assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-ui') }), ['cluster-smoke', 'osaan-ui-e2e']);
-  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-admin-ui') }), [
-    'cluster-smoke', 'osaan-admin-ui-e2e', 'osaan-ui-e2e',
-  ]);
+  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-admin-ui') }), admin);
+  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-admin-backend') }), admin);
+  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('skill-catalog-service') }), ['cluster-smoke', 'osaan-ui-e2e']);
+  assert.deepEqual(runs({ namespace: 'osaan-dev', name: `${deployments('osaan-admin-ui')}-canary` }), ['cluster-smoke', 'osaan-ui-e2e']);
   assert.deepEqual(runs({ namespace: 'keycloak', name: 'keycloak-operator' }), ['cluster-smoke']);
   assert.deepEqual(runs({ namespace: TESTKUBE_NAMESPACE, name: 'testkube-api-server' }), []);
 });
@@ -119,17 +121,8 @@ test('the Testkube API watches every namespace a trigger selects', () => {
   }
 });
 
-test('Testkube runs 2.16 with the chart\'s own object store image and no other storage override', () => {
+test('Testkube runs 2.16, the release whose matching the model above follows', () => {
+  // A new minor may match differently: read its matcher again and update the model with the version.
   const testkube = readYamlDocuments(join(ROOT, 'argocd/apps/testkube-app.yaml')).find((m) => m.metadata.name === 'testkube');
   assert.match(testkube.spec.source.targetRevision, /^2\.16\.\d+$/);
-  const api = parseYaml(testkube.spec.source.helm.values)['testkube-api'];
-  // Artifacts, the Playwright reports among them, upload through the API to an S3-compatible store.
-  assert.equal(api.minio.enabled, true);
-  assert.equal(api.minio.image, undefined, 'the chart pairs its MinIO image with each release; pgsty/minio is gone');
-  assert.equal(api.logs.storage, 'minio');
-});
-
-test('MongoDB is replaced, not rolled: its one volume holds one mongod\'s lock', () => {
-  const testkube = readYamlDocuments(join(ROOT, 'argocd/apps/testkube-app.yaml')).find((m) => m.metadata.name === 'testkube');
-  assert.equal(parseYaml(testkube.spec.source.helm.values).mongodb.updateStrategy.type, 'Recreate');
 });

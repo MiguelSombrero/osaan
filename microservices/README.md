@@ -73,7 +73,7 @@ with their reasons in the [`Dockerfile`](Dockerfile); `java -jar` and IDE
 runs keep the JVM's defaults. The heap is a share of the container's memory
 limit, which the chart's [`values.yaml`](../charts/osaan-microservice/values.yaml)
 sets. The Tomcat thread pool is in `osaan-defaults.yaml`, so it applies
-everywhere. `scripts/service-jvm.test.mjs` checks the flags and the memory.
+everywhere.
 
 ## Test and build
 

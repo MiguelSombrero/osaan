@@ -112,12 +112,6 @@ test('a change to a service image definition or its chart selects the image chec
   assert.deepEqual(selectComponents(['microservices/Dockerfile']), ['scripts']);
 });
 
-test('a shared chart change selects the service probe tests', () => {
-  for (const file of ['charts/osaan-microservice/templates/deployment.yaml', 'charts/osaan-microservice/values.yaml']) {
-    assert.deepEqual(selectComponents([file]), ['scripts'], file);
-  }
-});
-
 test('a change to the UI chart selects its rollout tests', () => {
   for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
     assert.deepEqual(selectComponents([file]), ['scripts'], file);

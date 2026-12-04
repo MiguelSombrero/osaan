@@ -42,8 +42,16 @@ The product owner (PO) decides; agents write all code and docs and advise.
 4. **Implement one task per PR** with the `implement-task` skill, on a branch
    off up-to-date `dev` (`iteration-N/<topic>`), in its own worktree. The PR
    carries the code and the task's status changes.
-5. **Every task adds or strengthens a test.** An upgrade task proves the
-   system still works with tests that ran before and after it.
+5. **Every task is proven by a test, and every test earns its place.** A
+   test earns it when it can catch a mistake that nothing cheaper would:
+   behaviour of code, a rule every file must follow (no `latest`, non-root
+   images, encrypted secrets), two places that must agree where a mismatch
+   would show only in the cluster, or upstream behaviour that is not obvious.
+   A test that restates a value from one file, checks that something removed
+   stays removed, reads docs or templates as text, or repeats another check
+   finds nothing the diff does not already show. It is not written, and is
+   removed when found. An upgrade task proves the system still works with
+   tests that ran before and after it.
 6. **Verify by running it**, at the level the task touches:
    - `make verify` — unit tests, lint, type-check and build for what changed.
      No cluster needed. Required before every push, and run by CI on every PR.

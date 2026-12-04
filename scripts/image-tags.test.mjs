@@ -1,8 +1,7 @@
 // Which image each Osaan app runs: an immutable tag that names the commit,
 // recorded by CI in images.yaml on the osaan-dev-images branch, which the
 // ArgoCD applications read next to the chart and values from dev. Nothing
-// follows `latest`, and nothing in the cluster writes tags (Image Updater is
-// gone).
+// follows `latest`.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -89,6 +88,7 @@ for (const set of appSets) {
   const name = set.metadata.name;
   const { template } = set.spec;
 
+  // The contract with record-image-tags.mjs: the file, the branch and the key it writes.
   test(`${name}: the chart and values come from dev and the tag from ${IMAGES_BRANCH}`, () => {
     const { services, git } = generated(set);
     assert.ok(services.length > 0);
@@ -104,20 +104,6 @@ for (const set of appSets) {
     assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .service }}', forceString: true }]);
   });
 
-  test(`${name}: a service with no recorded tag is an error, not an empty tag`, () => {
-    assert.equal(set.spec.goTemplate, true);
-    assert.deepEqual(set.spec.goTemplateOptions, ['missingkey=error']);
-    assert.equal(template.metadata.name, '{{.service}}');
-  });
-
-  test(`${name}: no Image Updater annotation and no ignored differences are left`, () => {
-    assert.deepEqual(
-      Object.keys(template.metadata.annotations ?? {}).filter((k) => k.includes('image-updater')),
-      [],
-    );
-    assert.equal(set.spec.ignoreApplicationDifferences, undefined);
-    assert.deepEqual(Object.keys(template.metadata.annotations), ['argocd.argoproj.io/sync-wave']);
-  });
 }
 
 test('the file the generator reads has a tag, as text, for every service an ApplicationSet generates', () => {
@@ -125,14 +111,6 @@ test('the file the generator reads has a tag, as text, for every service an Appl
     const { images } = readYamlDocuments(file)[0];
     for (const set of appSets) for (const service of generated(set).services) assert.equal(images[service], tags[service], service);
   });
-});
-
-test('Image Updater is gone: no resource, no install, no registry configuration, no digest pins', () => {
-  assert.ok(!existsSync(join(ROOT, 'argocd/apps/image-updater.yaml')));
-  assert.deepEqual(filesUnder('charts', /(^|\/)\.argocd-source[^/]*\.yaml$/), []);
-  for (const file of ['setup-cluster.sh', 'README.md', 'CLAUDE.md', 'docs/common-failures.md', ...APPLICATION_FILES]) {
-    assert.doesNotMatch(read(file), /image[- ]?updater/i, file);
-  }
 });
 
 // --- the charts take the tag from images.yaml ---------------------------------
@@ -168,12 +146,6 @@ test('an app that has no tag fails to render instead of falling back to latest',
   }
 });
 
-test('the images are pulled once, not on every pod start: the default pull policy is IfNotPresent', () => {
-  for (const chart of ['osaan-microservice', 'osaan-ui']) {
-    assert.match(read(`charts/${chart}/values.yaml`), /^ {2}pullPolicy: IfNotPresent$/m, chart);
-  }
-});
-
 // --- build.yml records the tags --------------------------------------------------
 
 const workflow = read(BUILD);
@@ -198,12 +170,6 @@ test('the record job waits for every build, runs on dev only, and takes turns wi
   assert.match(record, /^ {4}if: .*!cancelled\(\).*refs\/heads\/dev/m, 'it runs although another app failed to build, but not for a dispatch from another branch');
   assert.match(record, /^ {4}concurrency:\n {6}group: osaan-dev-images\n {6}cancel-in-progress: false\n/m);
   assert.match(record, /node scripts\/record-image-tags\.mjs --sha "\$SHA"/);
-});
-
-test('CI pushes the commit tag of every image and nothing else', () => {
-  const tags = [...workflow.matchAll(/^\s+\$\{\{ secrets\.DOCKERHUB_USERNAME \}\}\/(osaan-.+?):(.+)$/gm)].map((m) => [m[1], m[2]]);
-  assert.equal(tags.length, 4, 'one line for the services, one for each of the other three images');
-  for (const [, tag] of tags) assert.equal(tag, '${{ github.sha }}');
 });
 
 // The step as the workflow has it, run with the node command stubbed out.
