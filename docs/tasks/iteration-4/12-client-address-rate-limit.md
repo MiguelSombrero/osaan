@@ -1,6 +1,6 @@
 # Task 12: The real client address behind the ingress, and Better Auth's rate limit back on
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** none
 
@@ -46,10 +46,10 @@ during iteration 3.
 
 ## Acceptance criteria
 
-- [ ] `npm test` in `ui/osaan-ui` asserts that the rate limit is enabled
+- [x] `npm test` in `ui/osaan-ui` asserts that the rate limit is enabled
       and reads the client address from the forwarded header
-- [ ] `make cluster-verify COMPONENTS=osaan-ui` runs a check through the
+- [x] `make cluster-verify COMPONENTS=osaan-ui` runs a check through the
       gateway: requests with different `X-Forwarded-For` values have
       separate sign-in limits, and a client-supplied value is not trusted
-- [ ] The User UI e2e workflow passes with the default rate limit on:
+- [x] The User UI e2e workflow passes with the default rate limit on:
       `make cluster-verify COMPONENTS=osaan-ui`

@@ -8,6 +8,18 @@ import { startValkey } from './valkey';
 export const BASE_URL = 'http://localhost:3000';
 export const AUTH_SECRET = 'a-test-secret-of-sufficient-length-for-auth';
 
+let clients = 0;
+
+/**
+ * A client address no other call has used, in the range reserved for
+ * benchmarking. Better Auth counts sign-in requests per address, so tests that
+ * sign in again and again must not share one.
+ */
+export function newClientAddress(): string {
+  clients += 1;
+  return `198.18.${Math.floor(clients / 256) % 256}.${clients % 256}`;
+}
+
 /** The cookies a browser would keep between requests */
 export class CookieJar {
   private cookies = new Map<string, string>();
@@ -122,12 +134,13 @@ export async function signIn(
   auth: { handler: (request: Request) => Promise<Response> },
   idp: FakeKeycloak,
   user: FakeUser,
-  jar = new CookieJar()
+  jar = new CookieJar(),
+  client = newClientAddress()
 ): Promise<{ jar: CookieJar; start: Response; callback: Response; authorizeUrl: string }> {
   const start = await auth.handler(
     new Request(`${BASE_URL}/api/auth/sign-in/social`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', origin: BASE_URL },
+      headers: { 'content-type': 'application/json', origin: BASE_URL, 'x-forwarded-for': client },
       body: JSON.stringify({ provider: 'keycloak', callbackURL: '/competences' }),
     })
   );

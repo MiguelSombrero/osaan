@@ -2,7 +2,15 @@
 // Sign-in, session and sign-out through Better Auth, against a real
 // PostgreSQL and Valkey on Compose's images and a fake Keycloak. Needs Docker.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AUTH_SECRET, BASE_URL, CookieJar, signIn, startAuthStack, type AuthStack } from '@/test/auth-harness';
+import {
+  AUTH_SECRET,
+  BASE_URL,
+  CookieJar,
+  newClientAddress,
+  signIn,
+  startAuthStack,
+  type AuthStack,
+} from '@/test/auth-harness';
 import { USERS } from '@/test/fake-keycloak';
 
 let stack: AuthStack;
@@ -214,17 +222,66 @@ describe('sign-out', () => {
   });
 });
 
-// Better Auth limits sign-in requests per address, in production only: three
-// every ten seconds. Behind the ingress every user has the same address, and
-// the e2e run too, so the limit made sign-ins fail at random in k3d. Keycloak
-// checks the credentials and has its own brute-force protection.
+// Better Auth limits sign-in requests per client address: three every ten
+// seconds. Behind the Istio gateway the address is the one the gateway
+// appended to X-Forwarded-For, after whatever the client sent itself and
+// before the mesh's own hops, so the limit is counted per real client and a
+// client cannot get a fresh count by making up an address.
 describe('rate limiting', () => {
-  it('is off whatever NODE_ENV says, because Better Auth turns it on in production', async () => {
-    // Better Auth reads NODE_ENV once, when it first loads, so the default cannot
-    // be flipped here; what the app must do is name the setting
-    const { createAuthOptions } = await import('@/lib/auth/options');
-    const { getPool } = await import('@/lib/auth/database');
+  const MESH = '10.42.0.0/16';
+  const meshHop = '10.42.3.4';
 
-    expect(createAuthOptions(getPool()).rateLimit).toEqual({ enabled: false });
+  const startSignIn = (instance: typeof auth, forwardedFor: string) =>
+    instance.handler(
+      new Request(`${BASE_URL}/api/auth/sign-in/social`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: BASE_URL, 'x-forwarded-for': forwardedFor },
+        body: JSON.stringify({ provider: 'keycloak', callbackURL: '/competences' }),
+      })
+    );
+
+  const statuses = async (instance: typeof auth, forwardedFor: string[]) => {
+    const found: number[] = [];
+    for (const value of forwardedFor) found.push((await startSignIn(instance, value)).status);
+    return found;
+  };
+
+  it('allows three sign-ins in ten seconds from one address and refuses the fourth', async () => {
+    const client = newClientAddress();
+
+    expect(await statuses(auth, [client, client, client, client])).toEqual([200, 200, 200, 429]);
+  });
+
+  it('counts each client address on its own', async () => {
+    const [first, second] = [newClientAddress(), newClientAddress()];
+
+    expect(await statuses(auth, [first, first, first, first, second])).toEqual([200, 200, 200, 429, 200]);
+  });
+
+  describe('behind the mesh', () => {
+    let behind: typeof auth;
+
+    beforeAll(async () => {
+      behind = await (await stack.load({ AUTH_TRUSTED_PROXIES: MESH })).getAuth();
+    }, 60_000);
+
+    it('counts the address after the mesh hops are taken off', async () => {
+      const [first, second] = [newClientAddress(), newClientAddress()];
+
+      expect(
+        await statuses(behind, [`${first}, ${meshHop}`, `${first}, ${meshHop}`, `${first}, ${meshHop}`, `${first}, ${meshHop}`, `${second}, ${meshHop}`])
+      ).toEqual([200, 200, 200, 429, 200]);
+    });
+
+    it('does not give a client a fresh count for an address it made up', async () => {
+      const real = newClientAddress();
+
+      const answers = await statuses(
+        behind,
+        ['203.0.113.1', '203.0.113.2', '203.0.113.3', '203.0.113.4'].map((made) => `${made}, ${real}, ${meshHop}`)
+      );
+
+      expect(answers).toEqual([200, 200, 200, 429]);
+    });
   });
 });

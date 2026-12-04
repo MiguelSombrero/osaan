@@ -173,6 +173,7 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
       copies.add(`${name}-local`);
       return { name: `${name}-local`, remove: async () => (calls.push(`delete-workflow ${name}-local`), copies.delete(`${name}-local`)) };
     },
+    checkClientAddress: async () => call('check-client-address'),
     runWorkflow: async (name) => (call('run-workflow', name), name !== workflowFails),
     checkStillPaused: async (names) => {
       call('check-still-paused', names.join(','));
@@ -209,6 +210,7 @@ test('a run builds and imports, pauses, deploys, waits, tests, then restores in 
     'deploy osaan-ui=osaan-local/osaan-ui:test',
     'rollout employee-service',
     'rollout osaan-ui',
+    'check-client-address',
     'create-workflow cluster-smoke',
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',
@@ -389,6 +391,7 @@ test('a tests-only run touches no app and pauses nothing', async () => {
   assert.equal(result.ok, true);
   assert.deepEqual(calls, [
     'pause-triggers',
+    'check-client-address',
     'create-workflow cluster-smoke',
     'run-workflow cluster-smoke-local',
     'create-workflow osaan-ui-e2e',

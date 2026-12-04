@@ -75,6 +75,13 @@ describe(`Valkey stopped and started again (${VALKEY_IMAGE})`, () => {
 
     const removed = await settle(storage.delete('token'));
     expect(removed.hung).toBe(false);
+
+    // A rate-limit count that cannot be made lets the request through, so the
+    // app's other /api/auth calls do not fail as well
+    const counted = await settle(storage.increment('limit', 10));
+    expect(counted.hung).toBe(false);
+    expect(counted.ms).toBeLessThan(3000);
+    expect(counted.value).toBe(0);
   }, 30_000);
 
   it('serves the sessions again once Valkey is back', async () => {
