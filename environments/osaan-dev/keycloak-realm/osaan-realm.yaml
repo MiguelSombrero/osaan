@@ -24,6 +24,7 @@ clients:
     protocol: openid-connect
     redirectUris:
       - https://osaan.local/*
+      - https://osaan.local/verify-task-07/*
     webOrigins:
       - https://osaan.local
     publicClient: false
