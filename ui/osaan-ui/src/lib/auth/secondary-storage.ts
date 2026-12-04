@@ -52,14 +52,23 @@ export const valkeySecondaryStorage: SecondaryStorage = {
     }
   },
 
+  // Counts a rate-limited request. While Valkey is away the request is let
+  // through (0 is under every limit): refusing would fail every /api/auth call,
+  // get-session included, though a read there is already "signed out", and a
+  // sign-in cannot finish without Valkey anyway.
   async increment(key, ttl) {
-    const client = await getRedisClient();
-    if (!client) throw new Error('Valkey is not available');
-    const [count] = await client
-      .multi()
-      .incr(PREFIX + key)
-      .expire(PREFIX + key, Math.ceil(ttl), 'NX')
-      .exec();
-    return Number(count);
+    try {
+      const client = await getRedisClient();
+      if (!client) return 0;
+      const [count] = await client
+        .multi()
+        .incr(PREFIX + key)
+        .expire(PREFIX + key, Math.ceil(ttl), 'NX')
+        .exec();
+      return Number(count);
+    } catch (error) {
+      console.error('[Auth] Failed to count a request in Valkey:', error);
+      return 0;
+    }
   },
 };

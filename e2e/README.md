@@ -14,6 +14,16 @@ them after a killed run.
 | `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
 | `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page | the two admin UI deployments in `osaan-dev` |
 
+The user UI limits sign-in requests per client address (Better Auth's 3 per
+10 seconds), and the runner is one address. The suite signs in `mikko` and
+`petri` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and each test
+reuses that session with `test.use({ storageState: authFile(user) })`. Only the
+sign-out test signs in itself, as `liisa`. Every sign-in waits for a slot
+(`tests/support/sign-in.ts`), which holds only within one worker: run with
+`--workers=1`, as Testkube does. `make cluster-verify` also runs
+`scripts/check-client-address.mjs`, which checks through the gateway that the
+limit counts per forwarded address.
+
 Both UI suites write to the shared dev database, and each run removes what an
 earlier, interrupted run of it left behind:
 

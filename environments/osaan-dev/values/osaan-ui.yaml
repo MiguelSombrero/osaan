@@ -35,6 +35,10 @@ configMap:
     NODE_TLS_REJECT_UNAUTHORIZED: "0"
     NEXT_PUBLIC_APP_URL: https://osaan.local
     BETTER_AUTH_URL: https://osaan.local
+    # k3d's pod range: the gateway, the waypoint and every other pod. The client
+    # address Better Auth rate-limits by is the last X-Forwarded-For entry
+    # outside it; what a client wrote itself in front of that is ignored.
+    AUTH_TRUSTED_PROXIES: 10.42.0.0/16
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui

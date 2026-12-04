@@ -105,6 +105,15 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
   browser; Vitest cannot, as jsdom does not load the CSS
 - **Skip:** Server Components, Better Auth internals
 
+**Rate limit and client address** — Better Auth's rate limit is on with its
+defaults, counted in Valkey. Its client address is read from `X-Forwarded-For`:
+`AUTH_TRUSTED_PROXIES` (the mesh's pod range, set in the environment's values)
+lists the proxies whose entries are taken off from the right, so the address is
+the last one outside them and nothing a client wrote in front of it counts;
+unset, only a header with one address is believed. `rate limiting` in
+`auth-flow.test.ts` pins both. A Valkey outage lets requests through
+(`increment` in `secondary-storage.ts` returns 0).
+
 **The route guard** (`src/proxy.ts`) reads `KEYCLOAK_ENABLED` when its module
 loads. `src/__tests__/proxy.test.ts` uses `@vitest-environment node`, sets the
 environment with `vi.stubEnv`, and imports a fresh copy per test
