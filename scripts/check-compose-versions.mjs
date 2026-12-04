@@ -41,10 +41,10 @@ const COMPONENTS = [
     image: (version) => `valkey/valkey:${version}-alpine`,
   },
   {
-    service: 'mailhog',
-    file: 'environments/osaan-dev/platform/mail-server/mailhog.yaml',
-    declared: line(String.raw`^ *image: *mailhog/mailhog:(v\d+\.\d+\.\d+)`),
-    image: (version) => `mailhog/mailhog:${version}`,
+    service: 'mailpit',
+    file: 'environments/osaan-dev/platform/mail-server/mailpit.yaml',
+    declared: line(String.raw`^ *image: *axllent/mailpit:(v\d+\.\d+\.\d+)`),
+    image: (version) => `axllent/mailpit:${version}`,
   },
 ];
 

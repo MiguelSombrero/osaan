@@ -14,7 +14,7 @@ import java.util.List;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "springdoc.api-docs.enabled=true",
         "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://keycloak.local/realms/osaan",
-        "management.tracing.export.zipkin.enabled=false",
+        "management.tracing.export.otlp.enabled=false",
         "management.server.port=-1"
 })
 @Import(TestcontainersConfiguration.class)

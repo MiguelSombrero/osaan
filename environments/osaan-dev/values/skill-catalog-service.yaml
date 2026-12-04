@@ -12,7 +12,7 @@ rabbitmq:
 
 configMap:
   data:
-    TRACING_ENDPOINT: http://jaeger.istio-system:9411/api/v2/spans
+    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     LOGGING_LEVEL_APPLICATION: TRACE
     ISSUER_URI: https://keycloak.local/realms/osaan
     SPRING_DATA_REDIS_HOST: valkey.osaan-dev.svc.cluster.local

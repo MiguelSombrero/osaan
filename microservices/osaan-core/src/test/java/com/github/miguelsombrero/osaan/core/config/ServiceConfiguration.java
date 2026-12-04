@@ -12,18 +12,26 @@ import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.yaml.snakeyaml.Yaml;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Loads the configuration of the service on the test classpath the way Spring Boot does when it
@@ -31,6 +39,7 @@ import java.util.Objects;
  */
 public final class ServiceConfiguration {
 
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path CHART_VALUES = Path.of("..", "..", "environments", "osaan-dev", "values");
     private static final String PROFILE_KEY = "spring.config.activate.on-profile";
     private static final String IMPORT_KEY = "spring.config.import";
@@ -150,6 +159,36 @@ public final class ServiceConfiguration {
         local.putAll(settings("application-local.yaml", false));
         return local.keySet().stream()
                 .filter(key -> !declared.containsKey(key))
+                .toList();
+    }
+
+    /**
+     * `management.*` settings that no Spring Boot module on the classpath declares, as a renamed
+     * or removed one would be: Spring Boot ignores an unknown property without a word, so traces
+     * would stop at the first rename.
+     */
+    public static List<String> unknownManagementSettings() {
+        Set<String> declared = new HashSet<>();
+        try {
+            for (URL metadata : Collections.list(ServiceConfiguration.class.getClassLoader()
+                    .getResources("META-INF/spring-configuration-metadata.json"))) {
+                try (Reader reader = new InputStreamReader(metadata.openStream(), StandardCharsets.UTF_8)) {
+                    for (JsonNode property : JSON.readTree(reader).get("properties")) {
+                        declared.add(property.get("name").asString());
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Map<String, Object> written = new LinkedHashMap<>(settings("osaan-defaults.yaml", false));
+        written.putAll(settings("osaan-defaults.yaml", true));
+        written.putAll(settings("application.yaml", false));
+        written.putAll(settings("application-local.yaml", false));
+        return written.keySet().stream()
+                .filter(key -> key.startsWith("management."))
+                .filter(key -> declared.stream().noneMatch(name -> key.equals(name) || key.startsWith(name + ".")))
+                .sorted()
                 .toList();
     }
 

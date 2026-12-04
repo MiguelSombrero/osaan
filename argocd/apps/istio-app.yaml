@@ -69,12 +69,16 @@ spec:
         meshConfig:
           accessLogFile: /dev/stdout
           accessLogEncoding: JSON
-          enableTracing: true
+          # The proxies (the waypoint and the ingress gateway) send their spans as
+          # OTLP over gRPC to the OpenTelemetry Collector; the Telemetry resource
+          # in istio-system (environments/osaan-dev/platform/istio/telemetry.yaml)
+          # turns it on and samples every request.
+          extensionProviders:
+            - name: otel-collector
+              opentelemetry:
+                service: otel-collector.istio-system.svc.cluster.local
+                port: 4317
           defaultConfig:
-            tracing:
-              sampling: 100
-              zipkin:
-                address: jaeger.istio-system:9411
             proxyMetadata:
               # What the waypoint and the ingress gateway ask Istiod for;
               # ztunnel's own request is its SECRET_TTL.

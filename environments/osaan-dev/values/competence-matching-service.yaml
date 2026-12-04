@@ -9,9 +9,9 @@ rabbitmq:
 
 configMap:
   data:
-    SPRING_MAIL_HOST: mailhog-svc
+    SPRING_MAIL_HOST: mailpit-svc
     SPRING_MAIL_PORT: "1025"
-    TRACING_ENDPOINT: http://jaeger.istio-system:9411/api/v2/spans
+    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     LOGGING_LEVEL_APPLICATION: DEBUG
     ISSUER_URI: https://keycloak.local/realms/osaan
     JAVA_TOOL_OPTIONS: >-

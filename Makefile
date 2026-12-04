@@ -43,7 +43,7 @@ cluster-reset:
 build-services:
 	cd microservices && ./mvnw -B --no-transfer-progress clean package -DskipTests
 
-# Shared infrastructure only (PostgreSQL, RabbitMQ, Keycloak, Valkey, Mailhog),
+# Shared infrastructure only (PostgreSQL, RabbitMQ, Keycloak, Valkey, Mailpit),
 # for IDE and `npm run dev` work. The full stack runs in k3d.
 up:
 	docker compose up -d

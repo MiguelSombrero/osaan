@@ -37,8 +37,15 @@ management:
   endpoints.web.exposure.include: "*"
   endpoint.health.probes.enabled: true
   metrics.tags.application: ${spring.application.name}
-  tracing.export.zipkin.enabled: true
-  tracing.export.zipkin.endpoint: ${TRACING_ENDPOINT:http://jaeger.istio-system:9411/api/v2/spans}
+  # Traces go as OTLP over HTTP to the OpenTelemetry Collector, which forwards
+  # them to Jaeger. Metrics stay Prometheus's scrape, and logs the Collector's
+  # reading of the pods' logs: the starter's OTLP metrics and logs exports would
+  # otherwise be set up against localhost:4318.
+  tracing.export.otlp.enabled: true
+  opentelemetry.tracing.export.otlp.endpoint: ${TRACING_ENDPOINT:http://otel-collector.istio-system:4318/v1/traces}
+  opentelemetry.tracing.export.otlp.transport: http
+  otlp.metrics.export.enabled: false
+  logging.export.otlp.enabled: false
   tracing.sampling.probability: ${SAMPLING_PROBABILITY:1.0}
 
 spring:
@@ -94,7 +101,7 @@ app:
     disabled: ${APP_AUTH_DISABLED:true}
 
 management:
-  tracing.export.zipkin.enabled: false # Traces are collected in k3d only
+  tracing.export.otlp.enabled: false # Traces are collected in k3d only
 
 springdoc:
   api-docs.enabled: true

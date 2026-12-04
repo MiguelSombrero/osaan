@@ -48,7 +48,7 @@ one version in one Application, verified with `make cluster-verify`.
 | [07](iteration-4/07-keycloak.md) | Keycloak 26.8, a realm that follows git, and real admin passwords | done |
 | [08](iteration-4/08-platform-operators.md) | ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA | done |
 | [09](iteration-4/09-testkube.md) | Testkube 2.16, with triggers that fire and failures you can see | done |
-| [10](iteration-4/10-observability.md) | Mailpit, current observability charts, an OpenTelemetry Collector and Loki | refined |
+| [10](iteration-4/10-observability.md) | Mailpit, current observability charts, an OpenTelemetry Collector and Loki | done |
 | [11](iteration-4/11-memory-budget.md) | A memory budget for the cluster | refined |
 | [12](iteration-4/12-client-address-rate-limit.md) | The real client address behind the ingress, and Better Auth's rate limit back on | done |
 | [13](iteration-4/13-postgres-tls-verification.md) | Every PostgreSQL client verifies the server's certificate | refined |
