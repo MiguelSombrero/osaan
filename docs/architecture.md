@@ -345,7 +345,7 @@ alone. A fixed CA kept in SOPS was rejected: its private key would sit
 in git, and every namespace that needs it would get a copy by hand.
 
 **PostgreSQL's certificate comes from the same CA, and every client verifies
-it.** cert-manager issues `osaan-db`'s server certificate (`osaan-db-server`)
+it.** cert-manager issues `osaan-db`'s server certificate (`osaan-db-server-cert`)
 from that CA, and the CloudNativePG Cluster serves it, so the Bundle already
 covers it. The services connect with `sslmode=verify-full` and pgjdbc's
 `DefaultJavaSSLFactory`, which reads the JVM's truststore (pgjdbc's own

@@ -22,8 +22,8 @@ spec:
   # verify it against the osaan-ca Bundle. The one Secret holds both the
   # certificate and the CA.
   certificates:
-    serverTLSSecret: osaan-db-server
-    serverCASecret: osaan-db-server
+    serverTLSSecret: osaan-db-server-cert
+    serverCASecret: osaan-db-server-cert
   postgresql:
     pg_hba:
       # CloudNativePG's last rule accepts any connection. A client without TLS
