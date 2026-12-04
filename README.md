@@ -167,8 +167,9 @@ in the console first, or the Job cannot sign in and fails.
 
 ### Verify
 
-Run `make verify` from the repository root with Node.js 24, Java 25,
-Docker and Helm available. The Maven Wrapper supplies Maven. The gate runs
+Run `make verify` from the repository root with Node.js 26 (see
+[`.node-version`](.node-version)), Java 25, Docker and Helm available.
+The Maven Wrapper supplies Maven. The gate runs
 the local checks used in PR CI, including link validation for tracked,
 hand-maintained Markdown. `make verify-changed`
 checks the affected components. `make verify COMPONENTS=scripts` runs the

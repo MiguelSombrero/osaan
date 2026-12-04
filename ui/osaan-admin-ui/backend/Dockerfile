@@ -1,4 +1,4 @@
-FROM node:25.9.0-alpine3.23
+FROM node:26.14.0-alpine3.24
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force

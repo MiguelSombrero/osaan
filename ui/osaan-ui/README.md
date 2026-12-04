@@ -6,7 +6,7 @@ See the [architecture](../../docs/architecture.md) for the system layout.
 
 ## Run locally
 
-Use Node.js 24. Start the [shared infrastructure](../../README.md#local-infrastructure)
+Use Node.js 26. Start the [shared infrastructure](../../README.md#local-infrastructure)
 and start the [microservices](../../microservices/README.md#run-locally)
 with the `local` profile. From `ui/osaan-ui`:
 

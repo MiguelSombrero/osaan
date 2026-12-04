@@ -5,7 +5,7 @@ proxy. See the [architecture](../../docs/architecture.md) for the system layout.
 
 ## Run locally
 
-Use Node.js 24. For frontend-only work, run these commands from
+Use Node.js 26. For frontend-only work, run these commands from
 `ui/osaan-admin-ui/frontend`:
 
 ```bash
