@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:25.9.0-alpine3.23 AS base
 
 # Install dependencies only when needed
 FROM base AS deps

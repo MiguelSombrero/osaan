@@ -15,16 +15,23 @@ const W3C_TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/;
 let collector;
 let upstream;
 let app;
+const deprecations = [];
+const trackLoaderDeprecation = warning => {
+  if (warning.code === 'DEP0205') deprecations.push(warning.message);
+};
 
 before(async () => {
   collector = await fakeCollector();
   upstream = await fakeUpstream();
   process.env.TRACING_ENDPOINT = `${collector.url}/v1/traces`;
+  process.env.OTEL_PROPAGATORS = 'tracecontext,baggage,b3';
+  process.on('warning', trackLoaderDeprecation);
   await import('../src/tracing.js');
   app = await loadApp(upstream.url);
 });
 
 after(async () => {
+  process.off('warning', trackLoaderDeprecation);
   await app?.close();
   await upstream?.close();
   await collector?.close();
@@ -40,9 +47,10 @@ test(
     assert.equal(res.status, 200);
 
     // The skill catalog reads W3C trace context (Micrometer Tracing's default)
-    const traceparent = upstream.requests.at(-1).headers.traceparent;
+    const { traceparent, b3 } = upstream.requests.at(-1).headers;
     assert.match(traceparent ?? '', W3C_TRACEPARENT, 'the backend sent no W3C traceparent');
     const [, traceId, parentSpanId] = traceparent.match(W3C_TRACEPARENT);
+    assert.equal(b3, `${traceId}-${parentSpanId}-1`, 'B3 must carry the same trace context');
 
     const spans = await collector.spansUntil(all =>
       all.some(span => span.kind === SERVER && span.traceId === traceId)
@@ -65,6 +73,7 @@ test(
         Object.values(span.attributes).some(value => /^\/(health|metrics)\b/.test(value))
     );
     assert.deepEqual(probes, [], '/health and /metrics made spans');
+    assert.deepEqual(deprecations, [], 'initializing tracing emitted DEP0205');
   }
 );
 

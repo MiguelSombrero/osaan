@@ -1,7 +1,7 @@
 // The UI images run as a numeric non-root user, and the osaan-ui chart runs
 // their pods as that user with no privilege escalation and every capability
-// dropped. The admin UI images also start from pinned base images, and every
-// UI image's build context keeps host node_modules out of the image.
+// dropped. All UI images start from pinned base images and exclude host
+// node_modules. The Node bases and workflows share the root Node major.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -9,12 +9,11 @@ import { renderDeployment } from './render-chart.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-const ADMIN_APPS = [
+const UI_APPS = [
+  { app: 'osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile' },
   { app: 'osaan-admin-backend', dockerfile: 'ui/osaan-admin-ui/backend/Dockerfile' },
   { app: 'osaan-admin-ui', dockerfile: 'ui/osaan-admin-ui/frontend/Dockerfile' },
 ];
-const USER_APP = { app: 'osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile' };
-const UI_APPS = [USER_APP, ...ADMIN_APPS];
 
 // The stages of a Dockerfile: each FROM with the instructions that follow it.
 function stages(dockerfile) {
@@ -94,11 +93,35 @@ for (const { app, dockerfile } of UI_APPS) {
   });
 }
 
-for (const { app, dockerfile } of ADMIN_APPS) {
+for (const { app, dockerfile } of UI_APPS) {
   test(`${app}: the image starts from pinned base images`, () => {
     assert.deepEqual(unpinnedBases(read(dockerfile)), []);
   });
 }
+
+test('UI images and both workflows use the Node major in .node-version', () => {
+  const major = read('.node-version').trim();
+  assert.match(major, /^[1-9]\d*$/, '.node-version must name a major');
+
+  for (const { dockerfile } of UI_APPS) {
+    const nodeImages = stages(read(dockerfile)).map(({ image }) => image).filter(image => /^node(?:[:@]|$)/.test(image));
+    assert.ok(nodeImages.length, `${dockerfile} must have a Node base`);
+    for (const image of nodeImages) {
+      assert.equal(image.match(/^node:(\d+)\./)?.[1], major, `${dockerfile}: ${image} must use Node ${major}`);
+    }
+  }
+
+  for (const name of ['build', 'verify']) {
+    const workflow = `.github/workflows/${name}.yml`;
+    const setups = read(workflow).split(/(?=^ {6}- )/m)
+      .filter(step => /^\s*(?:- )?uses:\s*['"]?actions\/setup-node@/m.test(step));
+    assert.ok(setups.length, `${workflow} must set up Node`);
+    for (const step of setups) {
+      assert.match(step, /^\s*node-version-file:\s*(?:\.node-version|"\.node-version"|'\.node-version')\s*(?:#.*)?$/m, workflow);
+      assert.doesNotMatch(step, /^\s*node-version:/m, `${workflow}: node-version overrides .node-version`);
+    }
+  }
+});
 
 for (const { app, dockerfile } of UI_APPS) {
   test(`${app}: the pod runs as the image's non-root user with all capabilities dropped`, () => {

@@ -71,7 +71,7 @@ test('osaan-ui checks that its generated code is what the specs give', () => {
 });
 
 test('a change to the gate itself selects every component', () => {
-  for (const file of ['Makefile', 'scripts/verify.mjs', '.github/workflows/verify.yml', '.github/workflows/build.yml']) {
+  for (const file of ['Makefile', '.node-version', 'scripts/verify.mjs', '.github/workflows/verify.yml', '.github/workflows/build.yml']) {
     assert.deepEqual(selectComponents([file]), ALL, file);
   }
 });
@@ -115,6 +115,16 @@ test('a change to a service image definition or its chart selects the image chec
 test('a change to the UI chart selects its rollout tests', () => {
   for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
     assert.deepEqual(selectComponents([file]), ['scripts'], file);
+  }
+});
+
+test('a UI Dockerfile change selects its component and the shared image checks', () => {
+  for (const [file, component] of [
+    ['ui/osaan-ui/Dockerfile', 'osaan-ui'],
+    ['ui/osaan-admin-ui/backend/Dockerfile', 'admin-backend'],
+    ['ui/osaan-admin-ui/frontend/Dockerfile', 'admin-frontend'],
+  ]) {
+    assert.deepEqual(selectComponents([file]), ['scripts', component], file);
   }
 });
 
