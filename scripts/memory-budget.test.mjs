@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  applicationsIn, chartDirectory, containerRequest, evaluate, nodeAllocatableBytes, parseQuantity, podMemory, podsOf, renderSource,
+  applicationsIn, chartDirectory, containerRequest, evaluate, gatewayResources, nodeAllocatableBytes, parseQuantity, podMemory, podsOf, renderSource,
 } from './memory-budget.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -74,13 +74,18 @@ test('the pods an operator creates take the resources of its custom resource', (
   assert.deepEqual(podsOf(docs).map((p) => [p.name, p.replicas, p.bytes]), [['db', 2, 128 * MI], ['kc', 1, 640 * MI], ['mq', 3, 160 * MI]]);
 });
 
-test('an Istio Gateway counts the request in the ConfigMap its infrastructure names, else it declares none', () => {
-  const gateway = (ref) => ({ kind: 'Gateway', metadata: { name: 'ingress', namespace: 'istio-system' }, spec: { gatewayClassName: 'istio', infrastructure: ref && { parametersRef: { kind: 'ConfigMap', name: ref } } } });
-  const configMap = { kind: 'ConfigMap', metadata: { name: 'proxy', namespace: 'istio-system' }, data: { deployment: 'spec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n        - name: istio-proxy\n          resources:\n            requests:\n              memory: 96Mi\n' } };
-  assert.deepEqual(podsOf([gateway('proxy'), configMap]).map((p) => [p.replicas, p.bytes, p.missing]), [[2, 96 * MI, []]]);
-  assert.deepEqual(podsOf([gateway(undefined)])[0].missing, ['istio-proxy']);
-  const other = { ...gateway(undefined), spec: { gatewayClassName: 'envoy' } };
-  assert.deepEqual(podsOf([other]), [], 'only Istio provisions a Deployment for it');
+test("an Istio Gateway's proxy takes the request istiod's values give its class", () => {
+  // What istiod's injector ConfigMap carries: its values, chart defaults merged in.
+  const values = { global: { proxy: { resources: { requests: { memory: '64Mi' } } }, waypoint: { resources: { requests: { memory: '128Mi' } } } } };
+  const injector = { kind: 'ConfigMap', metadata: { name: 'istio-sidecar-injector' }, data: { values: JSON.stringify(values) } };
+  const gateway = (name, gatewayClassName) => ({ kind: 'Gateway', metadata: { name }, spec: { gatewayClassName } });
+  const gateways = gatewayResources([injector]);
+  const docs = [gateway('ingress', 'istio'), gateway('waypoint', 'istio-waypoint'), gateway('other', 'envoy')];
+  assert.deepEqual(podsOf(docs, { gateways }).map((p) => [p.name, p.bytes, p.missing]), [['ingress', 64 * MI, []], ['waypoint', 128 * MI, []]]);
+  // Without a request in istiod's values the proxy declares none, and the check names it.
+  const bare = gatewayResources([{ ...injector, data: { values: JSON.stringify({ global: { proxy: {} } }) } }]);
+  assert.deepEqual(podsOf([gateway('ingress', 'istio')], { gateways: bare })[0].missing, ['istio-proxy']);
+  assert.deepEqual(gatewayResources([]), {}, 'no istiod, no gateway pods are known');
 });
 
 const pods = (...bytes) => bytes.map((b, i) => ({ kind: 'Deployment', name: `p${i}`, replicas: 1, bytes: b * MI, missing: [] }));

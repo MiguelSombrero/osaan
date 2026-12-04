@@ -49,8 +49,9 @@ spec:
       values: |
         # Ambient mode: istiod serves ztunnel and the waypoint of osaan-dev.
         profile: ambient
-        # Memory requests: what istiod and the ingress gateway use here, not
-        # the chart's 2 GiB and 128 MiB.
+        # Memory requests: what istiod, the ingress gateway and the waypoint
+        # use here, not the chart's 2 GiB and 128 MiB. The memory budget reads the
+        # gateways' from here (scripts/memory-budget.mjs).
         resources:
           requests:
             memory: 160Mi
@@ -59,6 +60,10 @@ spec:
             resources:
               requests:
                 memory: 64Mi
+          waypoint:
+            resources:
+              requests:
+                memory: 72Mi
         pilot:
           env:
             # Workload certificates live 7 days, not 24 hours: the cluster
@@ -157,7 +162,7 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 64Mi
+            memory: 24Mi
         env:
           # How long its workload certificates live; istiod issues them that long.
           SECRET_TTL: 168h

@@ -23,7 +23,7 @@ spec:
             type: Recreate
           resources:
             requests:
-              memory: 176Mi
+              memory: 424Mi
         postgresql:
           enabled: false
         nats:
@@ -45,13 +45,13 @@ spec:
           additionalNamespaces: [osaan-dev, keycloak, istio-system]
           resources:
             requests:
-              memory: 112Mi
+              memory: 208Mi
           minio:
             # Logs and the Playwright reports; the chart's own image, kubeshop/testkube-minio.
             enabled: true
             resources:
               requests:
-                memory: 112Mi
+                memory: 176Mi
         testkube-operator:
           installCRD: true
   destination:

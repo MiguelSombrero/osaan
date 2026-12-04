@@ -18,11 +18,11 @@ spec:
           enabled: true
         resources:
           requests:
-            memory: 40Mi
+            memory: 56Mi
         cainjector:
           resources:
             requests:
-              memory: 96Mi
+              memory: 88Mi
         webhook:
           resources:
             requests:

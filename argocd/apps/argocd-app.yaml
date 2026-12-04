@@ -55,7 +55,7 @@ spec:
         repoServer:
           resources:
             requests:
-              memory: 64Mi
+              memory: 136Mi
           # KSOPS lets the repo-server decrypt SOPS-encrypted manifests: an init
           # container copies its binary and its kustomize into the pod, and the
           # age key is mounted. The age key is provided by setup-cluster.sh.
@@ -92,11 +92,11 @@ spec:
         applicationSet:
           resources:
             requests:
-              memory: 48Mi
+              memory: 80Mi
         dex:
           resources:
             requests:
-              memory: 48Mi
+              memory: 80Mi
         notifications:
           resources:
             requests:

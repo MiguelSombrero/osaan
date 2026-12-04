@@ -123,19 +123,19 @@ const pod = (kind, name, replicas, spec) => ({ kind, name, replicas, ...podMemor
 // Pods an operator creates from a custom resource take their resources from its spec.
 const operatorPod = (doc, replicas) => pod(doc.kind, doc.metadata.name, replicas, { containers: [{ name: doc.kind, resources: doc.spec?.resources }] });
 
-// Istio provisions a Deployment for each Gateway of its classes. Its container
-// has no resources unless the Gateway's `infrastructure.parametersRef` names a
-// ConfigMap whose `deployment` key patches them.
-function gatewayPod(doc, all, parse) {
-  const ref = doc.spec?.infrastructure?.parametersRef;
-  const configMap = ref && all.find((d) => d.kind === 'ConfigMap' && d.metadata.name === ref.name && d.metadata.namespace === doc.metadata.namespace);
-  const patch = configMap?.data?.deployment ? parse(configMap.data.deployment) : {};
-  const proxy = patch.spec?.template?.spec?.containers?.find((c) => c.name === 'istio-proxy') ?? { name: 'istio-proxy' };
-  return pod('Gateway', doc.metadata.name, patch.spec?.replicas ?? 1, { containers: [proxy] });
+// Istio provisions a Deployment for each Gateway of its classes, and gives its
+// proxy the resources istiod's values name: `global.proxy.resources` for the
+// `istio` class, `global.waypoint.resources` for `istio-waypoint`. Istiod's
+// injector ConfigMap carries the values it runs with, chart defaults included.
+export function gatewayResources(docs) {
+  const injector = docs.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'istio-sidecar-injector');
+  if (!injector) return {};
+  const { global } = JSON.parse(injector.data.values);
+  return { istio: global.proxy?.resources, 'istio-waypoint': global.waypoint?.resources };
 }
 
 // The pods of every counted resource in a rendered manifest.
-export function podsOf(docs, { nodes = NODES, parse = parseDocument } = {}) {
+export function podsOf(docs, { nodes = NODES, gateways = {} } = {}) {
   const pods = [];
   for (const doc of docs) {
     const { kind, metadata, spec } = doc;
@@ -149,8 +149,8 @@ export function podsOf(docs, { nodes = NODES, parse = parseDocument } = {}) {
       pods.push(operatorPod(doc, spec.instances ?? 1));
     } else if (kind === 'RabbitmqCluster' && doc.apiVersion?.startsWith('rabbitmq.com/')) {
       pods.push(operatorPod(doc, spec.replicas ?? 1));
-    } else if (kind === 'Gateway' && /^istio/.test(spec?.gatewayClassName ?? '')) {
-      pods.push(gatewayPod(doc, docs, parse));
+    } else if (kind === 'Gateway' && spec?.gatewayClassName in gateways) {
+      pods.push(pod(kind, metadata.name, 1, { containers: [{ name: 'istio-proxy', resources: gateways[spec.gatewayClassName] }] }));
     }
   }
   return pods;
@@ -195,7 +195,7 @@ export function report({ rows, total, budget }, allocatable) {
 
 // Helm parses YAML here, as in scripts/test-support/read-yaml.mjs: no package
 // is installed for scripts, and a multi-document stream is one helm run.
-export function parseDocuments(text, { kindless = false } = {}) {
+export function parseDocuments(text) {
   const decoder = mkdtempSync(join(tmpdir(), 'memory-budget-'));
   try {
     mkdirSync(join(decoder, 'templates'));
@@ -205,7 +205,7 @@ export function parseDocuments(text, { kindless = false } = {}) {
       '{{- range regexSplit "(?m)^---[ \\t]*$" .Values.text -1 -}}',
       '{{- $document := . | fromYaml -}}',
       '{{- if hasKey $document "Error" }}{{ fail (printf "invalid YAML: %s" $document.Error) }}{{ end -}}',
-      `{{- if or $document.kind ${kindless} }}{{ $documents = append $documents $document }}{{ end -}}`,
+      '{{- if $document.kind }}{{ $documents = append $documents $document }}{{ end -}}',
       '{{- end -}}',
       '{{ dict "documents" $documents | mustToJson }}',
     ].join('\n'));
@@ -217,9 +217,6 @@ export function parseDocuments(text, { kindless = false } = {}) {
     rmSync(decoder, { recursive: true, force: true });
   }
 }
-
-// A single YAML document, such as the patch in a Gateway's ConfigMap, which has no kind.
-export const parseDocument = (text) => parseDocuments(text, { kindless: true })[0] ?? {};
 
 const chartCache = () => process.env.OSAAN_CHART_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'osaan-charts');
 
@@ -351,17 +348,19 @@ export function main() {
   const allocatable = nodeAllocatableBytes(setup);
   const dir = join(ROOT, 'argocd/apps');
   const documents = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => parseDocuments(readFileSync(join(dir, f), 'utf8')));
-  const apps = {};
+  const rendered = {};
   const known = new Set();
   for (const app of applicationsIn(documents)) {
     const name = app.metadata.name;
     known.add(name);
     if (name in NO_PODS) continue;
-    const rendered = renderSource(app.spec.source, { namespace: app.spec.destination.namespace, name, kube: kubeVersion(setup) });
-    apps[name] = podsOf(rendered);
+    rendered[name] = renderSource(app.spec.source, { namespace: app.spec.destination.namespace, name, kube: kubeVersion(setup) });
   }
   const stale = Object.keys(NO_PODS).filter((name) => !known.has(name));
   if (stale.length > 0) throw new Error(`NO_PODS lists ${stale.join(', ')}, which no Application declares`);
+  // A Gateway's proxy is sized by istiod, which another Application installs.
+  const gateways = gatewayResources(Object.values(rendered).flat());
+  const apps = Object.fromEntries(Object.entries(rendered).map(([name, docs]) => [name, podsOf(docs, { gateways })]));
   const result = evaluate(apps, allocatable);
   console.log(report(result, allocatable));
   for (const problem of result.problems) console.error(`✗ ${problem}`);

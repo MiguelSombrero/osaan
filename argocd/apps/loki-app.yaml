@@ -58,9 +58,9 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 128Mi
+              memory: 288Mi
             limits:
-              memory: 256Mi
+              memory: 384Mi
         # Nothing but the one process: no caches, gateway, canary, tests or
         # scalable-mode components.
         chunksCache:

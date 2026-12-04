@@ -44,7 +44,7 @@ spec:
           name: osaan-db-keycloakuser
   resources:
     requests:
-      memory: 128Mi
+      memory: 160Mi
   storage:
     size: 1Gi
 ---
