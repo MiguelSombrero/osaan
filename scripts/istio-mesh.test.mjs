@@ -37,3 +37,9 @@ test('every Istio chart comes from one repository that the platform project allo
   assert.equal(repos.size, 1, `Istio charts come from ${[...repos]}`);
   for (const repo of repos) assert.ok(platform.spec.sourceRepos.includes(repo), `${repo} is a source repository of the platform project`);
 });
+
+// Istio 1.31 stopped publishing to Google Cloud Storage (its upgrade notes); the
+// charts of 1.31 and later are only on blob.istio.io.
+test('no Istio chart comes from the retired Google Cloud Storage repository', () => {
+  for (const app of istioApps) assert.doesNotMatch(app.spec.source.repoURL, /googleapis\.com/, app.metadata.name);
+});

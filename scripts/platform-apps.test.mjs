@@ -60,9 +60,9 @@ test('no two Applications declare the same chart, release or directory', () => {
 const COMPONENTS = {
   argocd: { chart: 'argo-cd', repo: 'https://argoproj.github.io/argo-helm', namespace: 'argocd' },
   'cert-manager': { chart: 'cert-manager', repo: 'https://charts.jetstack.io', namespace: 'cert-manager' },
-  'istio-base': { chart: 'base', repo: 'https://istio-release.storage.googleapis.com/charts', namespace: 'istio-system' },
-  istiod: { chart: 'istiod', repo: 'https://istio-release.storage.googleapis.com/charts', namespace: 'istio-system' },
-  'istio-ingressgateway': { chart: 'gateway', repo: 'https://istio-release.storage.googleapis.com/charts', namespace: 'istio-system' },
+  'istio-base': { chart: 'base', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
+  istiod: { chart: 'istiod', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
+  'istio-ingressgateway': { chart: 'gateway', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
   'external-secrets': { chart: 'external-secrets', repo: 'https://charts.external-secrets.io', namespace: 'external-secrets' },
   'postgres-operator': { chart: 'pgo', repo: 'registry.developers.crunchydata.com/crunchydata', namespace: 'postgres-operator' },
   testkube: { chart: 'testkube', repo: 'https://kubeshop.github.io/helm-charts', namespace: 'testkube' },
