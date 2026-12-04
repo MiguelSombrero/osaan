@@ -1,10 +1,14 @@
-// The backend with tracing on, as in k3d, exporting to a stand-in for
-// Jaeger's Zipkin endpoint.
+// The backend with tracing on, as in k3d, exporting to a stand-in for the
+// OpenTelemetry Collector's OTLP/HTTP endpoint.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import { fakeUpstream, listen, loadApp } from './helpers.js';
+
+// OTLP span kinds
+const SERVER = 2;
+const CLIENT = 3;
 
 const W3C_TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/;
 
@@ -13,9 +17,9 @@ let upstream;
 let app;
 
 before(async () => {
-  collector = await fakeZipkin();
+  collector = await fakeCollector();
   upstream = await fakeUpstream();
-  process.env.TRACING_ENDPOINT = `${collector.url}/api/v2/spans`;
+  process.env.TRACING_ENDPOINT = `${collector.url}/v1/traces`;
   await import('../src/tracing.js');
   app = await loadApp(upstream.url);
 });
@@ -41,38 +45,47 @@ test(
     const [, traceId, parentSpanId] = traceparent.match(W3C_TRACEPARENT);
 
     const spans = await collector.spansUntil(all =>
-      all.some(span => span.kind === 'SERVER' && span.traceId === traceId)
+      all.some(span => span.kind === SERVER && span.traceId === traceId)
     );
     const trace = spans.filter(span => span.traceId === traceId);
     assert.ok(
-      trace.every(span => span.localEndpoint.serviceName === 'osaan-admin-backend'),
-      JSON.stringify(trace.map(span => span.localEndpoint))
+      trace.every(span => span.serviceName === 'osaan-admin-backend'),
+      JSON.stringify(trace.map(span => span.serviceName))
     );
-    const server = trace.find(span => span.kind === 'SERVER');
-    const client = trace.find(span => span.kind === 'CLIENT' && span.id === parentSpanId);
+    const server = trace.find(span => span.kind === SERVER);
+    const client = trace.find(span => span.kind === CLIENT && span.spanId === parentSpanId);
     assert.ok(client, 'no client span is the parent the skill catalog was sent');
     assert.match(server.name, /^GET/);
 
     // The test's own fetch() calls are traced too, in this process: leave them out
-    const ownCalls = span => span.kind === 'CLIENT' && span.tags['url.full']?.startsWith(app.url);
+    const ownCalls = span => span.kind === CLIENT && span.attributes['url.full']?.startsWith(app.url);
     const probes = spans.filter(
       span =>
         !ownCalls(span) &&
-        Object.values(span.tags ?? {}).some(value => /^\/(health|metrics)\b/.test(value))
+        Object.values(span.attributes).some(value => /^\/(health|metrics)\b/.test(value))
     );
     assert.deepEqual(probes, [], '/health and /metrics made spans');
   }
 );
 
-// Collects the spans the backend posts to /api/v2/spans
-async function fakeZipkin() {
+// Collects the spans the backend posts to /v1/traces as OTLP JSON, each with
+// its resource's service name and its attributes as a plain object
+async function fakeCollector() {
   const spans = [];
   const server = createServer((req, res) => {
     let body = '';
     req.on('data', chunk => (body += chunk));
     req.on('end', () => {
-      spans.push(...JSON.parse(body));
-      res.writeHead(202).end();
+      for (const { resource, scopeSpans } of JSON.parse(body).resourceSpans) {
+        const serviceName = resource.attributes.find(a => a.key === 'service.name')?.value.stringValue;
+        for (const span of scopeSpans.flatMap(scope => scope.spans)) {
+          const attributes = Object.fromEntries(
+            (span.attributes ?? []).map(a => [a.key, a.value.stringValue ?? a.value.intValue])
+          );
+          spans.push({ ...span, serviceName, attributes });
+        }
+      }
+      res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
     });
   });
   const url = await listen(server);

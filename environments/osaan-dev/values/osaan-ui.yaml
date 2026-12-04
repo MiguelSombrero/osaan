@@ -42,6 +42,7 @@ configMap:
     # node's bridge, where Docker's NAT makes every request from the host arrive,
     # so in k3d it is the one client address that can be seen.
     AUTH_TRUSTED_PROXIES: 10.42.0.2/31,10.42.0.4/30,10.42.0.8/29,10.42.0.16/28,10.42.0.32/27,10.42.0.64/26,10.42.0.128/25
+    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui
