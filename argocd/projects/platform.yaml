@@ -11,7 +11,7 @@ spec:
   description: Platform components, add-ons and the root application
   sourceRepos:
     - https://github.com/MiguelSombrero/osaan.git
-    - https://istio-release.storage.googleapis.com/charts
+    - https://blob.istio.io/istio-release/charts
     - https://prometheus-community.github.io/helm-charts
     - https://grafana.github.io/helm-charts
     - https://jaegertracing.github.io/helm-charts

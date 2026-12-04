@@ -8,9 +8,9 @@ metadata:
 spec:
   project: platform
   source:
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     chart: base
-    targetRevision: "1.30.9"
+    targetRevision: "1.31.5"
     helm:
       releaseName: istio-base
   destination:
@@ -41,9 +41,9 @@ metadata:
 spec:
   project: platform
   source:
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     chart: istiod
-    targetRevision: "1.30.9"
+    targetRevision: "1.31.5"
     helm:
       releaseName: istiod
       values: |
@@ -97,9 +97,9 @@ metadata:
 spec:
   project: platform
   source:
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     chart: gateway
-    targetRevision: "1.30.9"
+    targetRevision: "1.31.5"
     helm:
       releaseName: istio-ingressgateway
       values: |
