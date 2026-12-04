@@ -47,7 +47,7 @@ class RedisSkillCacheIT {
         @ServiceConnection(name = "redis")
         GenericContainer<?> valkeyContainer() {
             // The image Compose runs, which follows the k3d pin.
-            return new GenericContainer<>("valkey/valkey:9.0.2-alpine").withExposedPorts(6379);
+            return new GenericContainer<>("valkey/valkey:9.2.1-alpine").withExposedPorts(6379);
         }
     }
 
