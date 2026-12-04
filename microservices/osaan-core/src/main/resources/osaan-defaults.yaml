@@ -48,7 +48,9 @@ spring:
         jwt:
           issuer-uri: ${ISSUER_URI:https://keycloak.local/realms/osaan}
   datasource:
-    url: jdbc:postgresql://${POSTGRESQL_HOST}:5432/${POSTGRES_DB}
+    # The URL's parameters: k3d verifies the server's certificate, see
+    # environments/osaan-dev/values
+    url: jdbc:postgresql://${POSTGRESQL_HOST}:5432/${POSTGRES_DB}?${POSTGRES_URL_PARAMS:sslmode=prefer}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
     hikari:

@@ -1,6 +1,7 @@
 # One PostgreSQL for all the microservices and Keycloak in development. The
 # operator serves the primary as osaan-db-rw. The users' passwords come from
-# the SOPS secrets in environments/osaan-dev/secrets/postgres.enc.yaml, and
+# the SOPS secrets in environments/osaan-dev/secrets/postgres.enc.yaml, its
+# certificate is issued from the cluster CA (server-certificate.yaml), and
 # there are no backups.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -17,6 +18,17 @@ spec:
   inheritedMetadata:
     labels:
       istio.io/dataplane-mode: none
+  # The certificate from cert-manager, not CloudNativePG's own CA: the clients
+  # verify it against the osaan-ca Bundle. The one Secret holds both the
+  # certificate and the CA.
+  certificates:
+    serverTLSSecret: osaan-db-server
+    serverCASecret: osaan-db-server
+  postgresql:
+    pg_hba:
+      # CloudNativePG's last rule accepts any connection. A client without TLS
+      # is refused here, ahead of it.
+      - hostnossl all all all reject
   bootstrap:
     initdb:
       database: osaan-db # one DB for all microservices in development for simplicity
