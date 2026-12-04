@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import * as fs from "fs";
 import * as path from "path";
 
 // osaan-ui renders in Finnish or English depending on the saved language,
@@ -13,12 +14,18 @@ export const signOut = /^(sign out|kirjaudu ulos)$/i;
 // test of the sign-in itself signs in again, and every sign-in waits until
 // the one before it is far enough back to stay under the limit.
 const SIGN_IN_GAP_MS = 4_000;
-let lastSignIn = 0;
+
+// The time of the last sign-in is kept in a file: Playwright starts a new
+// worker process for the setup project and for each project after it, and a
+// variable would start at zero in each of them.
+const lastSignInFile = path.resolve(__dirname, "../../playwright/.auth/last-sign-in");
 
 export async function waitForSignInSlot() {
-  const wait = lastSignIn + SIGN_IN_GAP_MS - Date.now();
+  const last = fs.existsSync(lastSignInFile) ? Number(fs.readFileSync(lastSignInFile, "utf8")) : 0;
+  const wait = last + SIGN_IN_GAP_MS - Date.now();
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastSignIn = Date.now();
+  fs.mkdirSync(path.dirname(lastSignInFile), { recursive: true });
+  fs.writeFileSync(lastSignInFile, String(Date.now()));
 }
 
 /** Where the setup project keeps a user's signed-in session */
