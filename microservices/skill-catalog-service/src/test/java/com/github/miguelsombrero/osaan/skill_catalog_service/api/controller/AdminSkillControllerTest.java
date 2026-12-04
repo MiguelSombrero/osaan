@@ -1,100 +1,93 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
-import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
-import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
-import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
-import static org.mockito.Mockito.doThrow;
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitWebConfig(SkillMvcTestConfiguration.class)
 class AdminSkillControllerTest {
 
+    private static final String EXPORT = "openapi/admin.json";
+    private static final String SKILLS = "/v1/admin/skills";
+    private static final String ONE = SKILLS + "/{skillId}";
     private static final UUID SKILL_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
-    private static final Skill JAVA_SKILL = new Skill(SKILL_ID, "java");
-    private static final SkillDto JAVA_SKILL_DTO = new SkillDto(SKILL_ID, "java");
 
-    @Mock
+    @MockitoBean
     private ManageSkillsPort manageSkillsPort;
 
-    @Mock
-    private ApiDomainSkillMapper apiMapper;
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     private MockMvc mockMvc;
-    private final JsonMapper objectMapper = JsonMapper.builder().build();
 
     @BeforeEach
-    void setUp() {
-        AdminSkillController controller = new AdminSkillController(manageSkillsPort, apiMapper);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller)
-                .setControllerAdvice(new ResourceNotFoundExceptionHandler())
+    void setUp(@Autowired WebApplicationContext context) {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .build();
     }
 
     @Test
-    void createSkill_validName_returns201WithLocationHeaderAndCreatedSkill() throws Exception {
-        when(manageSkillsPort.createSkill("java")).thenReturn(JAVA_SKILL);
-        when(apiMapper.domainToApi(JAVA_SKILL)).thenReturn(JAVA_SKILL_DTO);
+    void createSkill_returns201WithTheLocationOfTheCreatedSkill() throws Exception {
+        when(manageSkillsPort.createSkill("java")).thenReturn(new Skill(SKILL_ID, "java"));
 
-        mockMvc.perform(post("/v1/admin/skills")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SkillDto(null, "java"))))
+        mockMvc.perform(post(SKILLS).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"java\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/v1/admin/skills/" + SKILL_ID))
+                .andExpect(matchesExport(EXPORT, SKILLS))
+                .andExpect(header().string(HttpHeaders.LOCATION, SKILLS + "/" + SKILL_ID))
                 .andExpect(jsonPath("$.id").value(SKILL_ID.toString()))
                 .andExpect(jsonPath("$.name").value("java"));
     }
 
     @Test
-    void deleteSkill_existingId_returns204() throws Exception {
-        mockMvc.perform(delete("/v1/admin/skills/{skillId}", SKILL_ID))
-                .andExpect(status().isNoContent());
+    void createSkill_malformedBody_returns400() throws Exception {
+        mockMvc.perform(post(SKILLS).contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, SKILLS));
+
+        verifyNoInteractions(manageSkillsPort);
+    }
+
+    @Test
+    void deleteSkill_returns204() throws Exception {
+        mockMvc.perform(delete(ONE, SKILL_ID))
+                .andExpect(status().isNoContent())
+                .andExpect(matchesExport(EXPORT, ONE));
 
         verify(manageSkillsPort).deleteSkill(SKILL_ID);
     }
 
     @Test
-    void deleteSkill_nonExistingId_returns404() throws Exception {
-        doThrow(new ResourceNotFoundException("Skill not found"))
-                .when(manageSkillsPort).deleteSkill(SKILL_ID);
-
-        mockMvc.perform(delete("/v1/admin/skills/{skillId}", SKILL_ID))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void deleteSkill_invalidUuidPathVariable_returns400() throws Exception {
-        mockMvc.perform(delete("/v1/admin/skills/not-a-uuid"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @RestControllerAdvice
-    static class ResourceNotFoundExceptionHandler {
-        @ExceptionHandler(ResourceNotFoundException.class)
-        public ResponseEntity<Void> handleNotFound(ResourceNotFoundException ex) {
-            return ResponseEntity.notFound().build();
-        }
+    void deleteSkill_invalidUuid_returns400() throws Exception {
+        mockMvc.perform(delete(ONE, "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, ONE));
     }
 }

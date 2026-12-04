@@ -30,12 +30,13 @@ cd ui/osaan-admin-ui/backend && npm run lint
 
 ## Testing (`frontend/`)
 
-Vitest + Testing Library. Follow `src/skill/components/__tests__/` and
-`src/skill/hooks/__tests__/`.
+Vitest + Testing Library, files in `__tests__/` beside the code they test.
+Every test earns its place ([How we work](../../docs/tasks/README.md#how-we-work),
+step 5). Follow `src/skill/components/__tests__/` and `src/skill/hooks/__tests__/`.
 
-- Render components with `renderWithProviders()` from `src/test/utils/renderWithProviders.tsx`
+- Render components with `renderWithProviders()` from `src/test/utils/renderWithProviders.tsx`; a hook test passes its `Providers` as the `wrapper` of `renderHook`
 - By default the generated MSW handlers answer with random Faker data. A test sets the data it needs with `server.use()` and a generated handler's override: `skillsBackedBy(skills)` from `src/test/mocks/data.ts` for a working list, `get<Operation>MockHandler<status>(problemBody(status, type))` for a declared error, `problemResponse()` only for a status the spec does not declare, and `authHandler(state)` for `/api/user`
-- Test rendering, user interactions, error states, loading states and role-based visibility
+- Test what a user can see and do: the data shown, each interaction and what it sends, error and loading states, and role-based visibility. Not that an element merely renders, nor what the type check already proves
 - Use `@testing-library/user-event`, not `fireEvent`
 
 ## Testing (`backend/`)

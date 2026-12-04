@@ -21,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -34,7 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringJUnitWebConfig(EmployeeMvcTestConfiguration.class)
 class EmployeeControllerTest {
 
+    private static final String EXPORT = "openapi/public.json";
     private static final String EMPLOYEES = "/v1/employees";
+    private static final String ONE = EMPLOYEES + "/{keycloakId}";
     private static final UUID ID = UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532");
     private static final String KEYCLOAK_ID = "employee-subject";
     private static final Employee EMPLOYEE = new Employee(ID, "Ada", "Lovelace", "ada@example.com", KEYCLOAK_ID);
@@ -65,6 +68,7 @@ class EmployeeControllerTest {
 
         mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES))
                 .andExpect(header().string(HttpHeaders.LOCATION, EMPLOYEES + "/" + KEYCLOAK_ID))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
                 .andExpect(jsonPath("$.firstName").value("Ada"))
@@ -83,6 +87,7 @@ class EmployeeControllerTest {
                         {"id":null,"firstName":"Ada","lastName":"Lovelace","email":"ada@example.com"}
                         """))
                 .andExpect(status().isCreated())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES))
                 .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
                 .andExpect(jsonPath("$.id").value(ID.toString()));
     }
@@ -108,7 +113,8 @@ class EmployeeControllerTest {
     })
     void createEmployeeRejectsInvalidBodyBeforeCallingService(String body) throws Exception {
         mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES));
 
         verifyNoInteractions(manageEmployeesPort);
     }
@@ -120,6 +126,7 @@ class EmployeeControllerTest {
 
         mockMvc.perform(get(EMPLOYEES).param("employeeIds", ID.toString(), missingId.toString()))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(ID.toString()))
                 .andExpect(jsonPath("$[0].email").value("ada@example.com"));
@@ -127,7 +134,9 @@ class EmployeeControllerTest {
 
     @Test
     void getEmployeesRejectsMissingIds() throws Exception {
-        mockMvc.perform(get(EMPLOYEES)).andExpect(status().isBadRequest());
+        mockMvc.perform(get(EMPLOYEES))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES));
 
         verifyNoInteractions(manageEmployeesPort);
     }
@@ -135,7 +144,8 @@ class EmployeeControllerTest {
     @Test
     void getEmployeesRejectsMalformedIds() throws Exception {
         mockMvc.perform(get(EMPLOYEES).param("employeeIds", "not-a-uuid"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES));
 
         verifyNoInteractions(manageEmployeesPort);
     }
@@ -144,8 +154,9 @@ class EmployeeControllerTest {
     void getEmployeeLooksUpByKeycloakId() throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(EMPLOYEE);
 
-        mockMvc.perform(get(EMPLOYEES + "/{keycloakId}", KEYCLOAK_ID))
+        mockMvc.perform(get(ONE, KEYCLOAK_ID))
                 .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, ONE))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
                 .andExpect(jsonPath("$.keycloakId").value(KEYCLOAK_ID));
     }
@@ -155,8 +166,18 @@ class EmployeeControllerTest {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID))
                 .thenThrow(new ResourceNotFoundException("Employee not found"));
 
-        mockMvc.perform(get(EMPLOYEES + "/{keycloakId}", KEYCLOAK_ID))
+        mockMvc.perform(get(ONE, KEYCLOAK_ID))
                 .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, ONE))
                 .andExpect(jsonPath("$.detail").value("Employee not found"));
+    }
+
+    @Test
+    void getEmployeeReturns500WhenTheServiceFails() throws Exception {
+        when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenThrow(new IllegalStateException("boom"));
+
+        mockMvc.perform(get(ONE, KEYCLOAK_ID))
+                .andExpect(status().isInternalServerError())
+                .andExpect(matchesExport(EXPORT, ONE));
     }
 }

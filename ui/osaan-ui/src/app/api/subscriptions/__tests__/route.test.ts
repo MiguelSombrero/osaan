@@ -30,12 +30,6 @@ describe('POST /api/subscriptions', () => {
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
-  it('rejects an out-of-range rating', async () => {
-    const response = await POST(postRequest({ skill: 'Rust', rating: 9 }));
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
   it('forwards a valid body to the backend and returns 201', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue({
       id: '1',

@@ -49,18 +49,6 @@ describe('POST /api/competences/[employeeId]', () => {
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
-  it('returns 400 for a skill id that is not a UUID, before anything is forwarded', async () => {
-    const response = await POST(postRequest([{ skillId: 's1', rating: 3 }]), ctx);
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
-  it('returns 400 for a body that is not an array', async () => {
-    const response = await POST(postRequest({ skillId: SKILL_ID, rating: 3 }), ctx);
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
   it('forwards a valid array body and returns 201', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue([]);
     const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 3 }]), ctx);

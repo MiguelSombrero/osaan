@@ -27,10 +27,8 @@ describe('employeeSearchQuerySchema', () => {
     }
   });
 
-  it('rejects an out-of-range minRating string', () => {
-    expect(
-      employeeSearchQuerySchema.safeParse({ skillName: 'Rust', minRating: '6' }).success
-    ).toBe(false);
+  it.each(['0', '6', '2.5'])('rejects the minRating string %s', (minRating) => {
+    expect(employeeSearchQuerySchema.safeParse({ skillName: 'Rust', minRating }).success).toBe(false);
   });
 
   it('rejects a missing skillName', () => {

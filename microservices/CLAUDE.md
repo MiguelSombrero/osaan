@@ -39,26 +39,41 @@ above is fine. Re-laying out a whole service is a separate task.
 
 ## Testing
 
-Follow `skill-catalog-service`, the most fully tested service.
+Every test earns its place: it catches a mistake nothing cheaper would
+([How we work](../docs/tasks/README.md#how-we-work), step 5). Unit tests run
+with `./mvnw test`; `*IT.java` run in `verify` through Failsafe and start
+containers, so they need Docker.
 
-| Layer | Test type | Tools | Canonical example |
-|---|---|---|---|
-| Domain entity / value object | Pure unit test | JUnit 5 + AssertJ | `SkillTest`, `SkillNameTest` |
-| Service | Unit test with mocks | JUnit 5 + Mockito | `CompetenceServiceTest`, `ManageSkillsServiceTest` |
-| Controller | MockMvc unit test | Spring MVC Test + Mockito | `SkillControllerTest`, `AdminSkillControllerTest` |
-| Repository (custom queries) | Testcontainers integration test | `@Testcontainers` + `@ServiceConnection` | `CompetenceRepositoryIT` |
+| What | How | Example |
+|---|---|---|
+| Entity, value object | JUnit 5 + AssertJ, no Spring | `SkillNameTest` |
+| Application service | `@ExtendWith(MockitoExtension.class)`, `@Mock` ports, `@InjectMocks` | `CompetenceServiceTest` |
+| Controller | The real MVC slice: `@SpringJUnitWebConfig(<Service>MvcTestConfiguration.class)`, `webAppContextSetup` + `springSecurity()`, a `jwt()` default request, `@MockitoBean` ports and `JwtDecoder` | `SubscriptionControllerTest`, `SkillControllerTest` |
+| Security | The same slice per role and token: 401 without a token or with a bad one, 403 without the role; `<Service>LocalSecurityTest` and `<Service>SignInOffTest` for the `local` profile and sign-in off | `EmployeeSecurityTest` |
+| Repository (custom queries) | `@SpringBootTest` + `@Import(TestcontainersConfiguration.class)`, whose `@ServiceConnection` beans start PostgreSQL | `CompetenceRepositoryIT` |
+| Cache, REST client, events | Valkey, a `StubHttpServer`, RabbitMQ in Testcontainers | `RedisSkillCacheIT`, `CompetenceIntegrationIT`, `SkillCreatedEventConsumerIT` |
+| Configuration | `ServiceConfiguration` from `osaan-core`: the settings as k3d and a local run resolve them | `ServiceConfigurationTest` |
 
-**Test:** business logic in entities and services; every controller endpoint,
-happy path plus 400/404/403; custom repository queries; security and role
-requirements on endpoints. Hold a new response to the committed export with
-`ExportedContract.matchesExport`.
+**Controllers:** test each endpoint's success and each 400 and 404 it can
+really answer, plus one 500 per service, and end every response with
+`.andExpect(matchesExport(<export>, <path>))` so it is held to the
+committed OpenAPI export. The real slice runs the real mapper, error
+handling and security; never mock a mapper or write an error handler in a
+test.
 
-**Skip:** generated Spring Data CRUD methods, context-load tests, trivial
-getters, setters and mappers.
+**Events:** a producer IT and a consumer IT meet at the example message in
+`osaan-core/src/test/resources/messages/`; change it with the event.
 
-**Patterns:**
+**Do not test:** Spring Data's own CRUD and derived behaviour, a method that
+only passes a call on, values copied from a configuration file, getters,
+setters and mappers on their own, or anything a test in another layer
+already proves.
 
-- `@ExtendWith(MockitoExtension.class)` + `@InjectMocks` / `@Mock` for service and controller unit tests
-- `MockMvcBuilders.standaloneSetup(controller)` — no full Spring context
-- `ArgumentCaptor` to assert on what was passed to mocked collaborators
-- Share Testcontainers configuration via `@Import(TestcontainersConfiguration.class)`
+**Style:**
+
+- One behaviour per test; a rule over several inputs is a
+  `@ParameterizedTest` (`@ValueSource`, `@CsvSource`, `@NullAndEmptySource`)
+- A success path stays beside its error path, so a method that always throws fails
+- Stub only what the test needs: Mockito's strict stubs fail on unused ones,
+  and a `void` mock already does nothing
+- `ArgumentCaptor` when the test is about what a collaborator received

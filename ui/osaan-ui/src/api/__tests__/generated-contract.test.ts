@@ -8,13 +8,12 @@ import * as subscriptionsMsw from '../generated/subscriptions/subscriptions.msw'
 import {
   CreateCompetencesBody,
   GetProfileResponse,
-  SearchEmployeesQueryParams,
   SearchEmployeesResponse,
   UpdateCompetenceRatingBody,
   UpdateCompetenceRatingParams,
 } from '../generated/zod/competences';
-import { GetSkillsQueryParams, GetSkillsResponse } from '../generated/zod/skills';
-import { CreateSubscriptionBody, DeleteSubscriptionParams, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
+import { GetSkillsResponse } from '../generated/zod/skills';
+import { DeleteSubscriptionParams, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
 
 const ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -89,6 +88,8 @@ describe('request schemas accept every id the services hold, not only RFC 4122 U
   });
 });
 
+// The competences routes validate with these generated schemas directly; the other routes
+// use the adapted schemas in src/lib/validation/schemas/, which have tests of their own.
 describe('generated request schemas hold the browser-to-BFF contract', () => {
   it('a competence needs a skill id and a rating from 1 to 5, and nothing else is required', () => {
     expect(CreateCompetencesBody.safeParse([{ skillId: ID, rating: 5 }]).success).toBe(true);
@@ -101,22 +102,5 @@ describe('generated request schemas hold the browser-to-BFF contract', () => {
     expect(UpdateCompetenceRatingBody.safeParse({ rating: 3 }).success).toBe(true);
     expect(UpdateCompetenceRatingBody.safeParse({}).success).toBe(false);
     expect(UpdateCompetenceRatingBody.safeParse({ rating: 9 }).success).toBe(false);
-  });
-
-  it('a subscription needs a skill name, and its rating stays within 1 to 5', () => {
-    expect(CreateSubscriptionBody.safeParse({ skill: 'java', rating: 3 }).success).toBe(true);
-    expect(CreateSubscriptionBody.safeParse({ skill: '' }).success).toBe(false);
-    expect(CreateSubscriptionBody.safeParse({ skill: 'java', rating: 7 }).success).toBe(false);
-  });
-
-  it('the search query needs a skill name and an integer minimum rating, read from the query string', () => {
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '3' })).toMatchObject({ success: true, data: { minRating: 3 } });
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java' }).success).toBe(false);
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '0' }).success).toBe(false);
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '2.5' }).success).toBe(false);
-  });
-
-  it('the skill query coerces its paging numbers', () => {
-    expect(GetSkillsQueryParams.safeParse({ page: '2', size: '12' })).toMatchObject({ success: true, data: { page: 2, size: 12 } });
   });
 });

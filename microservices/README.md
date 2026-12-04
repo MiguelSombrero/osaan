@@ -85,7 +85,7 @@ Run these from `microservices/`. The wrapper pins Maven and `-am` builds
 ./mvnw -pl skill-catalog-service -am verify
 # One class or one method in skill-catalog-service
 ./mvnw -pl skill-catalog-service -am test -Dtest=SkillControllerTest -Dsurefire.failIfNoSpecifiedTests=false
-./mvnw -pl skill-catalog-service -am test -Dtest=SkillControllerTest#getSkill_existingId_returns200WithSkillData -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -pl skill-catalog-service -am test -Dtest=SkillControllerTest#getSkill_returnsTheSkill -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 `./mvnw test` runs unit and Spring context tests. Maven Failsafe also runs
@@ -93,24 +93,8 @@ Run these from `microservices/`. The wrapper pins Maven and `-am` builds
 start PostgreSQL or RabbitMQ with Testcontainers need a running Docker
 daemon.
 
-Each event's producer and consumer agree through one example message, for
-[`SkillCreatedEvent`](osaan-core/src/test/resources/messages/skill-created-event.json)
-and [`SkillDeletedEvent`](osaan-core/src/test/resources/messages/skill-deleted-event.json).
-Change it together with the event: the event's `ProducerIT` and `ConsumerIT`
-fail until both services match it.
-
-Skill-catalog-service is the reference suite.
-
-| Layer | Tools | Examples |
-|---|---|---|
-| Domain | JUnit 5, AssertJ | `SkillTest`, `SkillNameTest` |
-| Application | JUnit 5, Mockito | `ManageSkillsServiceTest` |
-| Controller | Spring MVC Test, Mockito | `SkillControllerTest`, `AdminSkillControllerTest` |
-| Security | Spring Security Test | `SecurityConfigTest` |
-| Repository | Testcontainers, `@ServiceConnection` | `CompetenceRepositoryIT` |
-| Cache | Valkey in Testcontainers | `RedisSkillCacheIT` |
-| REST client | Stub HTTP server | `CompetenceIntegrationIT` |
-| Event flow | RabbitMQ in Testcontainers | `SkillCreatedEventProducerIT`, `SkillCreatedEventConsumerIT` |
+What each layer's tests cover, and how they are written, is in
+[CLAUDE.md](CLAUDE.md#testing).
 
 From the repository root, `make build-services` packages all five Maven
 modules without tests.
