@@ -51,6 +51,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      # The memory budget renders every Application, remote charts included; the
+      # cache holds what it downloaded, keyed by what pins their versions.
+      - uses: actions/cache@v4
+        if: matrix.component == 'scripts'
+        with:
+          path: ~/.cache/osaan-charts
+          key: osaan-charts-${{ hashFiles('argocd/apps/**', 'environments/osaan-dev/operators/**') }}
+          restore-keys: osaan-charts-
       # Java builds the microservices.
       - uses: actions/setup-java@v4
         with:

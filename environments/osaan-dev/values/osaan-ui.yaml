@@ -56,6 +56,6 @@ configMap:
     COMPETENCE_MATCHING_API_URL: http://competence-matching-svc:80
 resources:
   requests:
-    memory: "80Mi"
+    memory: "136Mi"
 istio:
   waypoint: waypoint

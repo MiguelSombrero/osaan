@@ -296,9 +296,13 @@ for the same migration cost without those gains.
 **The cluster schedules against the memory it has.** The k3d node is limited
 to 16.5 GiB of Docker's 20, reserves 2 GiB for k3s itself, evicts pods about
 1 GiB before that limit, and every workload requests about what it uses. Test
-pods have a lower priority than everything else. Leaving the node to report
-all of Docker's memory was rejected: nothing was ever held back, and the
-kernel killed processes at random.
+pods have a lower priority than everything else. `make verify` renders every
+Application and fails when the memory they request passes 75% of what the node
+can allocate (`scripts/memory-budget.mjs`, which reads the node's size from
+`setup-cluster.sh`), or when a long-running container requests none; the
+remaining quarter is for the test runs and for use above the requests. Leaving
+the node to report all of Docker's memory was rejected: nothing was ever held
+back, and the kernel killed processes at random.
 
 **Istio for the k3d mesh.** Istio supplies host-based ingress, TLS routing
 and service telemetry using a shared configuration. A standalone ingress

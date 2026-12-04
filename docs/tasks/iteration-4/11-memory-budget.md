@@ -1,6 +1,6 @@
 # Task 11: A memory budget for the cluster
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-8
 
@@ -38,7 +38,7 @@ to note it for iteration 4 during iteration 3.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when the declared memory
+- [x] `make verify COMPONENTS=scripts` fails when the declared memory
       requests exceed 75% of allocatable
-- [ ] `kubectl top node` on a cluster after `make cluster-verify` stays
+- [x] `kubectl top node` on a cluster after `make cluster-verify` stays
       within the budget, measured and recorded in the PR
