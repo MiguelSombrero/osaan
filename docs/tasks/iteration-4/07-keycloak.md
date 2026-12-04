@@ -1,6 +1,6 @@
 # Task 07: Keycloak 26.8, a realm that follows git, and real admin passwords
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4
 
@@ -42,12 +42,12 @@ admin passwords is an old TODO
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when a client secret or an
+- [x] `make verify COMPONENTS=scripts` fails when a client secret or an
       admin password is written in plain text in the realm or Keycloak
       manifests
-- [ ] With ArgoCD pointed at the branch, a changed redirect URI in git
+- [x] With ArgoCD pointed at the branch, a changed redirect URI in git
       shows in the live realm (`kcadm.sh get clients`)
-- [ ] Signing in to the Keycloak admin console with the permanent admin
+- [x] Signing in to the Keycloak admin console with the permanent admin
       succeeds, and no temporary admin user is left
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows,
+- [x] `make cluster-verify` passes the smoke and both e2e workflows,
       sign-in included
