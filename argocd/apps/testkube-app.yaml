@@ -17,6 +17,10 @@ spec:
       values: |
         mongodb:
           enabled: true
+          # One volume, one mongod: a rolling update starts the new pod beside the
+          # old one, which still holds the data directory's lock, and never becomes ready.
+          updateStrategy:
+            type: Recreate
           resources:
             requests:
               memory: 176Mi

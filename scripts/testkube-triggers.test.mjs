@@ -128,3 +128,8 @@ test('Testkube runs 2.16 with the chart\'s own object store image and no other s
   assert.equal(api.minio.image, undefined, 'the chart pairs its MinIO image with each release; pgsty/minio is gone');
   assert.equal(api.logs.storage, 'minio');
 });
+
+test('MongoDB is replaced, not rolled: its one volume holds one mongod\'s lock', () => {
+  const testkube = readYamlDocuments(join(ROOT, 'argocd/apps/testkube-app.yaml')).find((m) => m.metadata.name === 'testkube');
+  assert.equal(parseYaml(testkube.spec.source.helm.values).mongodb.updateStrategy.type, 'Recreate');
+});
