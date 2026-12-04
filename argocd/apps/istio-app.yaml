@@ -116,8 +116,9 @@ spec:
       values: |
         profile: ambient
         global:
-          # k3d keeps its CNI configuration and binaries in k3s's own folders.
-          platform: k3d
+          # k3s keeps its CNI configuration and binaries in its own folders. The
+          # chart's k3d platform names /bin, where k3s no longer looks.
+          platform: k3s
         # The node agent's own size, not the chart's 100 Mi.
         resources:
           requests:

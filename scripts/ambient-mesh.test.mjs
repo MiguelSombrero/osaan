@@ -39,8 +39,10 @@ test('Istio\'s control plane has the ambient profile, and the CNI node agent and
   const cni = app('istio-cni');
   assert.equal(cni.spec.source.chart, 'cni');
   assert.equal(values('istio-cni').profile, 'ambient');
-  // k3d keeps its CNI configuration and binaries in k3s's own folders.
-  assert.equal(values('istio-cni').global.platform, 'k3d');
+  // k3d runs k3s, which keeps its CNI configuration and binaries in its own folders;
+  // the chart's k3d platform names /bin, where k3s no longer looks (and the node's
+  // sandboxes then fail with `failed to find plugin "istio-cni"`).
+  assert.equal(values('istio-cni').global.platform, 'k3s');
   assert.equal(app('ztunnel').spec.source.chart, 'ztunnel');
 });
 
