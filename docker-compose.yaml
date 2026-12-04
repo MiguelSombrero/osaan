@@ -16,7 +16,7 @@ services:
       - ./maildir:/maildir
 
   rabbitmq:
-    image: rabbitmq:4.3.4-management
+    image: rabbitmq:4.4.1-management
     container_name: osaan-rabbitmq
     ports:
       - "5672:5672"

@@ -12,6 +12,6 @@ public class RabbitMqTestcontainersConfiguration {
     @Bean
     @ServiceConnection
     RabbitMQContainer rabbitMqContainer() {
-        return new RabbitMQContainer("rabbitmq:4.3.4-management");
+        return new RabbitMQContainer("rabbitmq:4.4.1-management");
     }
 }

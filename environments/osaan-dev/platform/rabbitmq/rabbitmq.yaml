@@ -6,7 +6,7 @@ metadata:
 spec:
   replicas: 1
   # Pinned, with docker-compose.yaml following: the operator no longer chooses it.
-  image: rabbitmq:4.3.4-management
+  image: rabbitmq:4.4.1-management
   resources:
     requests:
       memory: 160Mi
