@@ -1,66 +1,36 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { Providers } from '@/test/utils/renderWithProviders';
 import { skillsParams, useSkillSearchParams } from '../useSkillSearchParams';
 
+/** The hook's state on a page opened at `route`. */
+const stateAt = (route = '/') =>
+  renderHook(() => useSkillSearchParams(), {
+    wrapper: ({ children }) => <Providers initialRoute={route}>{children}</Providers>,
+  }).result.current;
+
 describe('useSkillSearchParams', () => {
-  beforeEach(() => {
-    vi.clearAllTimers();
-  });
-
-  afterEach(() => {
-    vi.clearAllTimers();
-  });
-
-  describe('initial state', () => {
-    it('returns default values when no URL params exist', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => <Providers>{children}</Providers>,
-      });
-
-      expect(result.current.searchTerm).toBe('');
-      expect(result.current.debouncedSearchTerm).toBe('');
-      expect(result.current.page).toBe(0);
-      expect(result.current.size).toBe(20);
-      expect(result.current.order).toBe('asc');
-    });
-
-    it('restores state from URL params', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => (
-          <Providers initialRoute="/?search=react&page=2&size=50&order=desc">{children}</Providers>
-        ),
-      });
-
-      expect(result.current.searchTerm).toBe('react');
-      expect(result.current.page).toBe(2);
-      expect(result.current.size).toBe(50);
-      expect(result.current.order).toBe('desc');
+  it('returns default values when no URL params exist', () => {
+    expect(stateAt()).toMatchObject({
+      searchTerm: '',
+      debouncedSearchTerm: '',
+      page: 0,
+      size: 20,
+      order: 'asc',
     });
   });
 
-  describe('edge cases', () => {
-    it('handles invalid page param gracefully', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => (
-          <Providers initialRoute="/?page=invalid&size=20&order=asc">{children}</Providers>
-        ),
-      });
-
-      // Should use default page
-      expect(result.current.page).toBe(0);
+  it('restores state from URL params', () => {
+    expect(stateAt('/?search=react&page=2&size=50&order=desc')).toMatchObject({
+      searchTerm: 'react',
+      page: 2,
+      size: 50,
+      order: 'desc',
     });
+  });
 
-    it('handles invalid size param gracefully', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => (
-          <Providers initialRoute="/?page=0&size=notanumber&order=asc">{children}</Providers>
-        ),
-      });
-
-      // Should use default size
-      expect(result.current.size).toBe(20);
-    });
+  it('falls back to the default page and size when the URL holds no number', () => {
+    expect(stateAt('/?page=invalid&size=notanumber')).toMatchObject({ page: 0, size: 20 });
   });
 });
 

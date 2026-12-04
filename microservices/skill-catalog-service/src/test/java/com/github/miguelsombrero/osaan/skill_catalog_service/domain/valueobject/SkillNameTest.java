@@ -1,6 +1,8 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -22,17 +24,11 @@ class SkillNameTest {
                 .withMessage("Skill name must not be null");
     }
 
-    @Test
-    void of_blankInput_throwsIllegalArgumentException() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void of_blankInput_throwsIllegalArgumentException(String name) {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> SkillName.of("   "))
-                .withMessage("Skill name must not be blank");
-    }
-
-    @Test
-    void of_emptyString_throwsIllegalArgumentException() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> SkillName.of(""))
+                .isThrownBy(() -> SkillName.of(name))
                 .withMessage("Skill name must not be blank");
     }
 

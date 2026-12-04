@@ -5,10 +5,12 @@ import com.github.miguelsombrero.osaan.employee_service.domain.entity.Employee;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -32,7 +34,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringJUnitWebConfig(EmployeeMvcTestConfiguration.class)
@@ -65,60 +67,42 @@ class EmployeeSecurityTest {
                 .andExpect(status().isOk());
     }
 
+    // Method, path, and the path as the exported contract names it
     @ParameterizedTest
-    @ValueSource(strings = {EMPLOYEES + "?employeeIds=6fd12577-a52a-47e2-8459-15c1f1216532", EMPLOYEES + "/employee-subject"})
-    void employeeReadsRejectAuthenticatedCallerWithoutUserRole(String path) throws Exception {
+    @CsvSource({
+            "GET,  /v1/employees?employeeIds=6fd12577-a52a-47e2-8459-15c1f1216532, /v1/employees",
+            "GET,  /v1/employees/employee-subject, /v1/employees/{keycloakId}",
+            "POST, /v1/employees, /v1/employees"
+    })
+    void employeeEndpointsRejectAuthenticatedCallerWithoutUserRole(String method, String path, String contractPath)
+            throws Exception {
         authenticateWithRole("OTHER");
 
-        mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, BEARER))
+        mockMvc.perform(request(HttpMethod.valueOf(method), path).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
                 .andExpect(jsonPath("$.status").value(403))
-                .andExpect(matchesExport("openapi/public.json", path.contains("?") ? EMPLOYEES : EMPLOYEES + "/{keycloakId}"));
+                .andExpect(matchesExport("openapi/public.json", contractPath));
 
         verifyNoInteractions(manageEmployeesPort);
     }
 
-    @Test
-    void createEmployeeRejectsAuthenticatedCallerWithoutUserRole() throws Exception {
-        authenticateWithRole("OTHER");
-
-        mockMvc.perform(post(EMPLOYEES).header(HttpHeaders.AUTHORIZATION, BEARER))
-                .andExpect(status().isForbidden())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
-                .andExpect(jsonPath("$.status").value(403))
-                .andExpect(matchesExport("openapi/public.json", EMPLOYEES));
-
-        verifyNoInteractions(manageEmployeesPort);
-    }
-
-    @Test
-    void employeeEndpointsRequireAuthentication() throws Exception {
-        mockMvc.perform(post(EMPLOYEES))
+    @ParameterizedTest
+    @CsvSource({
+            "GET,  /v1/employees, /v1/employees",
+            "GET,  /v1/employees/employee-subject, /v1/employees/{keycloakId}",
+            "POST, /v1/employees, /v1/employees"
+    })
+    void employeeEndpointsRequireAuthentication(String method, String path, String contractPath) throws Exception {
+        mockMvc.perform(request(HttpMethod.valueOf(method), path))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(matchesExport("openapi/public.json", EMPLOYEES));
-        mockMvc.perform(get(EMPLOYEES))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
-                .andExpect(jsonPath("$.status").value(401))
-                .andExpect(matchesExport("openapi/public.json", EMPLOYEES));
-        mockMvc.perform(get(EMPLOYEES + "/employee-subject"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
-                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
-                .andExpect(jsonPath("$.status").value(401))
-                .andExpect(matchesExport("openapi/public.json", EMPLOYEES + "/{keycloakId}"));
+                .andExpect(matchesExport("openapi/public.json", contractPath));
 
         verifyNoInteractions(manageEmployeesPort);
     }

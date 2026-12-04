@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
@@ -11,24 +11,23 @@ import { getDeleteSkillMockHandler500 } from '@/api/generated/admin-skills/admin
 import { http, HttpResponse } from 'msw/http';
 import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 
-describe('SkillList', () => {
-  beforeEach(() => {
-    // Reset mock skills before each test
-    server.use(...skillsBackedBy(mockSkills));
-  });
+/** The skill names in the table's rows, top to bottom. */
+const rowNames = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map(row => within(row).getAllByRole('cell')[0].textContent);
 
+describe('SkillList', () => {
   describe('rendering skills', () => {
     it('displays all skills from the API', async () => {
       server.use(...skillsBackedBy(mockSkills));
 
       renderWithProviders(<SkillList />);
 
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
+      expect(await screen.findByText(mockSkills[0].name)).toBeInTheDocument();
       for (const skill of mockSkills) {
-        expect(screen.getByText(skill.name!)).toBeInTheDocument();
+        expect(screen.getByText(skill.name)).toBeInTheDocument();
       }
     });
 
@@ -37,11 +36,7 @@ describe('SkillList', () => {
 
       renderWithProviders(<SkillList />);
 
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
-      expect(screen.getByText('Ei osaamisia')).toBeInTheDocument(); // noSkills in Finnish
+      expect(await screen.findByText('Ei osaamisia')).toBeInTheDocument();
     });
 
     it('shows loading state while fetching', () => {
@@ -53,46 +48,22 @@ describe('SkillList', () => {
 
   describe('sorting', () => {
     it('allows sorting by skill name', async () => {
-      const skills: SkillDto[] = [
-        { id: '1', name: 'Zebra' },
-        { id: '2', name: 'Apple' },
-        { id: '3', name: 'Mango' },
-      ];
-      server.use(...skillsBackedBy(skills));
+      server.use(
+        ...skillsBackedBy([
+          { id: '1', name: 'Zebra' },
+          { id: '2', name: 'Apple' },
+          { id: '3', name: 'Mango' },
+        ])
+      );
 
       renderWithProviders(<SkillList />, { initialRoute: '/skills?order=asc' });
 
-      // Wait for initial load with ascending order
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
+      await screen.findByText('Apple');
+      expect(rowNames()).toEqual(['Apple', 'Mango', 'Zebra']);
 
-      // Verify ascending order: Apple, Mango, Zebra
-      const getSkillNames = () =>
-        screen
-          .getAllByRole('row')
-          .slice(1)
-          .map(row => row.textContent?.replace(/\s+/g, ' ').trim());
+      await userEvent.click(screen.getByRole('button', { name: /osaamisen nimi/i }));
 
-      let skillNames = getSkillNames();
-      expect(skillNames[0]).toContain('Apple');
-      expect(skillNames[1]).toContain('Mango');
-      expect(skillNames[2]).toContain('Zebra');
-
-      // Click to toggle to descending order
-      const sortButton = screen.getByRole('button', { name: /osaamisen nimi/i });
-      await userEvent.click(sortButton);
-
-      // Wait for descending order: Zebra, Mango, Apple
-      await waitFor(() => {
-        const names = getSkillNames();
-        expect(names[0]).toContain('Zebra');
-      });
-
-      skillNames = getSkillNames();
-      expect(skillNames[0]).toContain('Zebra');
-      expect(skillNames[1]).toContain('Mango');
-      expect(skillNames[2]).toContain('Apple');
+      await waitFor(() => expect(rowNames()).toEqual(['Zebra', 'Mango', 'Apple']));
     });
   });
 
@@ -100,40 +71,28 @@ describe('SkillList', () => {
     it('shows "no results" message when search has no matches', async () => {
       server.use(...skillsBackedBy(mockSkills));
 
-      // Simulate a search that will return no results
-      // Need to wait for debounce (500ms) to take effect
       renderWithProviders(<SkillList />, { initialRoute: '/skills?search=nonexistent&order=asc' });
 
-      // Wait for debounce + query + render cycle
-      await waitFor(
-        () => {
-          expect(screen.getByText('Ei vastaavia osaamisia')).toBeInTheDocument();
-        },
-        { timeout: 2000 }
-      );
+      // The search term is debounced by 500 ms before it is queried
+      expect(
+        await screen.findByText('Ei vastaavia osaamisia', {}, { timeout: 2000 })
+      ).toBeInTheDocument();
     });
 
     it('displays filtered skills when search matches', async () => {
-      const skills: SkillDto[] = [
-        { id: '1', name: 'TypeScript' },
-        { id: '2', name: 'JavaScript' },
-        { id: '3', name: 'Python' },
-      ];
-      server.use(...skillsBackedBy(skills));
+      server.use(
+        ...skillsBackedBy([
+          { id: '1', name: 'TypeScript' },
+          { id: '2', name: 'JavaScript' },
+          { id: '3', name: 'Python' },
+        ])
+      );
 
       renderWithProviders(<SkillList />, { initialRoute: '/skills?search=script&order=asc' });
 
-      // Wait for filter to take effect - Python should disappear after debounce
-      // This confirms both: data loaded AND filter applied
-      await waitFor(
-        () => {
-          expect(screen.getByText('TypeScript')).toBeInTheDocument();
-          expect(screen.queryByText('Python')).not.toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-
-      expect(screen.getByText('JavaScript')).toBeInTheDocument();
+      await waitFor(() => expect(rowNames()).toEqual(['JavaScript', 'TypeScript']), {
+        timeout: 2000,
+      });
     });
   });
 
@@ -149,13 +108,8 @@ describe('SkillList', () => {
 
       renderWithProviders(<SkillList />);
 
-      await waitFor(() => {
-        expect(screen.getByText('Skill 01')).toBeInTheDocument();
-      });
-
-      expect(screen.getByText('Skill 20')).toBeInTheDocument();
-      expect(screen.queryByText('Skill 21')).not.toBeInTheDocument();
-      expect(screen.getByText('1–20 of 25')).toBeInTheDocument();
+      expect(await screen.findByText('1–20 of 25')).toBeInTheDocument();
+      expect(rowNames()).toEqual(manySkills.slice(0, 20).map(s => s.name));
       expect(screen.getByRole('button', { name: 'Go to previous page' })).toBeDisabled();
     });
 
@@ -166,12 +120,8 @@ describe('SkillList', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Go to next page' }));
 
-      await waitFor(() => {
-        expect(screen.getByText('Skill 21')).toBeInTheDocument();
-      });
-
-      expect(screen.queryByText('Skill 01')).not.toBeInTheDocument();
-      expect(screen.getByText('21–25 of 25')).toBeInTheDocument();
+      expect(await screen.findByText('21–25 of 25')).toBeInTheDocument();
+      expect(rowNames()).toEqual(manySkills.slice(20).map(s => s.name));
       expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
     });
 
@@ -183,12 +133,8 @@ describe('SkillList', () => {
       await userEvent.click(await screen.findByRole('combobox'));
       await userEvent.click(screen.getByRole('option', { name: '10' }));
 
-      await waitFor(() => {
-        expect(screen.getByText('1–10 of 25')).toBeInTheDocument();
-      });
-
-      expect(screen.getByText('Skill 10')).toBeInTheDocument();
-      expect(screen.queryByText('Skill 11')).not.toBeInTheDocument();
+      expect(await screen.findByText('1–10 of 25')).toBeInTheDocument();
+      expect(rowNames()).toEqual(manySkills.slice(0, 10).map(s => s.name));
     });
   });
 
@@ -203,50 +149,30 @@ describe('SkillList', () => {
 
       renderWithProviders(<SkillList />);
 
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
+      const reactRow = (await screen.findByText('React')).closest('tr')!;
+      await userEvent.click(within(reactRow).getByRole('button', { name: 'Poista' }));
 
-      const reactRow = screen.getByText('React').closest('tr')!;
-      const deleteButton = within(reactRow).getByRole('button');
-
-      await userEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.queryByText('React')).not.toBeInTheDocument();
-      });
-
-      expect(screen.getByText('Vue')).toBeInTheDocument();
+      await waitFor(() => expect(rowNames()).toEqual(['Vue']));
     });
   });
 
   describe('error handling', () => {
     it('allows dismissing delete error', async () => {
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+      // The first handler that matches answers
+      server.use(
+        getDeleteSkillMockHandler500(problemBody(500)),
+        ...skillsBackedBy([{ id: '1', name: 'React' }])
+      );
 
       renderWithProviders(<SkillList />);
 
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Poista' }));
+      await userEvent.click(within(await screen.findByRole('alert')).getByRole('button'));
 
-      server.use(getDeleteSkillMockHandler500(problemBody(500)));
-
-      const deleteButton = screen.getByRole('button', { name: 'Poista' });
-      await userEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByRole('alert')).toBeInTheDocument();
-      });
-
-      const closeButton = within(screen.getByRole('alert')).getByRole('button');
-      await userEvent.click(closeButton);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      });
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
+
   describe('alert texts', () => {
     // The spec declares no 401 for GET /v1/skills, so no generated handler answers it
     it('asks a signed-out user to sign in when the backend answers 401', async () => {
@@ -278,14 +204,14 @@ describe('SkillList', () => {
     });
 
     it('shows the server error text when a delete fails with a non-JSON 500', async () => {
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
-      renderWithProviders(<SkillList />);
-      const deleteButton = await screen.findByRole('button', { name: 'Poista' });
-
       server.use(
-        http.delete('*/v1/admin/skills/:id', () => new HttpResponse('boom', { status: 500 }))
+        http.delete('*/v1/admin/skills/:id', () => new HttpResponse('boom', { status: 500 })),
+        ...skillsBackedBy([{ id: '1', name: 'React' }])
       );
-      await userEvent.click(deleteButton);
+
+      renderWithProviders(<SkillList />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Poista' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Palvelinvirhe. Yritä myöhemmin uudelleen.'

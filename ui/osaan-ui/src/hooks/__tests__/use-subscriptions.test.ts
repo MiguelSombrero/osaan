@@ -1,7 +1,4 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { createElement } from 'react';
-import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   getCreateSubscriptionMockHandler,
@@ -13,16 +10,9 @@ import {
   useDeleteSubscription,
   useSubscriptions,
 } from '@/hooks/use-subscriptions';
-import { createTestQueryClient } from '@/test/renderWithProviders';
+import { Providers } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 import { mockSubscription } from '@/test/mocks/data';
-
-function createWrapper() {
-  const queryClient = createTestQueryClient();
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return createElement(QueryClientProvider, { client: queryClient }, children);
-  };
-}
 
 /** The list read and one write in the same tree, as the page uses them, counting the reads. */
 function subscriptionReads() {
@@ -41,7 +31,7 @@ describe('useSubscriptions', () => {
     server.use(getGetSubscriptionsMockHandler([mockSubscription]));
 
     const { result } = renderHook(() => useSubscriptions(), {
-      wrapper: createWrapper(),
+      wrapper: Providers,
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -64,7 +54,7 @@ describe('useCreateSubscription', () => {
 
     const { result } = renderHook(
       () => ({ list: useSubscriptions(), create: useCreateSubscription() }),
-      { wrapper: createWrapper() }
+      { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
@@ -89,7 +79,7 @@ describe('useDeleteSubscription', () => {
 
     const { result } = renderHook(
       () => ({ list: useSubscriptions(), remove: useDeleteSubscription() }),
-      { wrapper: createWrapper() }
+      { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 

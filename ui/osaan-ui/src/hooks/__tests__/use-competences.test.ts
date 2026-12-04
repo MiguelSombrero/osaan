@@ -1,7 +1,4 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { createElement } from 'react';
-import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
@@ -15,19 +12,12 @@ import {
   useUpdateCompetenceRating,
   useSaveCompetences,
 } from '@/hooks/use-competences';
-import { createTestQueryClient } from '@/test/renderWithProviders';
+import { Providers } from '@/test/renderWithProviders';
 import { mockCompetenceProfile, MOCK_EMPLOYEE_ID } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
 
 const [java] = mockCompetenceProfile.competences;
 const SKILL_ID = '55555555-5555-4555-8555-555555555551';
-
-function createWrapper() {
-  const queryClient = createTestQueryClient();
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return createElement(QueryClientProvider, { client: queryClient }, children);
-  };
-}
 
 /** The profile read and one write in the same tree, as the page uses them, counting the reads. */
 function profileReads() {
@@ -46,7 +36,7 @@ describe('useCompetences', () => {
     server.use(getGetProfileMockHandler(mockCompetenceProfile));
 
     const { result } = renderHook(() => useCompetences(MOCK_EMPLOYEE_ID), {
-      wrapper: createWrapper(),
+      wrapper: Providers,
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -60,7 +50,7 @@ describe('useCompetences', () => {
     server.use(getGetProfileMockHandler({ competences: [], employee: null }));
 
     const { result } = renderHook(() => useCompetences(MOCK_EMPLOYEE_ID), {
-      wrapper: createWrapper(),
+      wrapper: Providers,
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -69,7 +59,7 @@ describe('useCompetences', () => {
 
   it('does not fetch when employeeId is undefined', () => {
     const { result } = renderHook(() => useCompetences(undefined), {
-      wrapper: createWrapper(),
+      wrapper: Providers,
     });
 
     expect(result.current.fetchStatus).toBe('idle');
@@ -89,7 +79,7 @@ describe('useDeleteCompetence', () => {
 
     const { result } = renderHook(
       () => ({ profile: useCompetences(MOCK_EMPLOYEE_ID), remove: useDeleteCompetence(MOCK_EMPLOYEE_ID) }),
-      { wrapper: createWrapper() }
+      { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
@@ -119,7 +109,7 @@ describe('useUpdateCompetenceRating', () => {
         profile: useCompetences(MOCK_EMPLOYEE_ID),
         update: useUpdateCompetenceRating(MOCK_EMPLOYEE_ID),
       }),
-      { wrapper: createWrapper() }
+      { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
@@ -147,7 +137,7 @@ describe('useSaveCompetences', () => {
 
     const { result } = renderHook(
       () => ({ profile: useCompetences(MOCK_EMPLOYEE_ID), save: useSaveCompetences(MOCK_EMPLOYEE_ID) }),
-      { wrapper: createWrapper() }
+      { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 

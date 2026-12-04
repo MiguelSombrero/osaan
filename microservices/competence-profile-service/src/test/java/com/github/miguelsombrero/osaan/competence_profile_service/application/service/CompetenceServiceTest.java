@@ -64,7 +64,6 @@ class CompetenceServiceTest {
 
         lenient().when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(employee));
         lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(Optional.of(skill));
-        lenient().doNothing().when(producer).publishSkillCreatedEvent(any(SkillCreatedEvent.class));
     }
 
     @Test

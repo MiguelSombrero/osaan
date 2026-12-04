@@ -14,10 +14,7 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      await waitFor(() => {
-        // Finnish translation for 'logout'
-        expect(screen.getByText('Kirjaudu ulos')).toBeInTheDocument();
-      });
+      expect(await screen.findByText('Kirjaudu ulos')).toBeInTheDocument();
     });
 
     it('shows login button when user is not authenticated', async () => {
@@ -25,10 +22,7 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      await waitFor(() => {
-        // Finnish translation for 'login'
-        expect(screen.getByText('Kirjaudu sisään')).toBeInTheDocument();
-      });
+      expect(await screen.findByText('Kirjaudu sisään')).toBeInTheDocument();
     });
 
     it('hides auth buttons when auth is disabled', async () => {
@@ -36,7 +30,7 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      // Wait for auth state to load
+      // The login button shows until /api/user has answered
       await waitFor(() => {
         expect(screen.queryByText('Kirjaudu sisään')).not.toBeInTheDocument();
         expect(screen.queryByText('Kirjaudu ulos')).not.toBeInTheDocument();
@@ -50,8 +44,7 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      const loginButton = await screen.findByText('Kirjaudu sisään');
-      await userEvent.click(loginButton);
+      await userEvent.click(await screen.findByText('Kirjaudu sisään'));
 
       expect(window.location.assign).toHaveBeenCalledWith('/api/login');
     });
@@ -63,8 +56,7 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      const logoutButton = await screen.findByText('Kirjaudu ulos');
-      await userEvent.click(logoutButton);
+      await userEvent.click(await screen.findByText('Kirjaudu ulos'));
 
       expect(window.location.assign).toHaveBeenCalledWith('/api/logout');
     });
@@ -76,19 +68,10 @@ describe('TopBar', () => {
 
       renderWithProviders(<TopBar />);
 
-      // Open language menu
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
+      await userEvent.click(await screen.findByLabelText('change language'));
+      await userEvent.click(screen.getByText('English'));
 
-      // Click English option
-      const englishOption = screen.getByText('English');
-      await userEvent.click(englishOption);
-
-      // After language change, UI text should update
-      // Logout button should now say "Logout" instead of "Kirjaudu ulos"
-      await waitFor(() => {
-        expect(screen.getByText('Logout')).toBeInTheDocument();
-      });
+      expect(await screen.findByText('Logout')).toBeInTheDocument();
     });
   });
 });

@@ -15,7 +15,6 @@ import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.messaging.Message;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -44,7 +43,7 @@ class NotificationQueueAdapterTest {
     void queueNotification_publishesTheRecipientAndTheEvent() {
         brokerAnswers(true);
 
-        assertThatCode(() -> adapter.queueNotification("a@example.com", EVENT)).doesNotThrowAnyException();
+        adapter.queueNotification("a@example.com", EVENT);
 
         ArgumentCaptor<Message<NotificationMessage>> published = ArgumentCaptor.captor();
         verify(streamBridge).send(eq(NotificationQueueAdapter.BINDING), published.capture());

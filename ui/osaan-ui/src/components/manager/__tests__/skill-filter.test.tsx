@@ -14,7 +14,6 @@ describe('SkillFilter', () => {
 
     const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
     await userEvent.type(skillInput, 'Java');
-    await waitFor(() => expect(skillInput).toHaveValue('Java'));
 
     expect(screen.getByRole('button', { name: /hae työntekijöitä/i })).toBeDisabled();
     expect(onSearch).not.toHaveBeenCalled();
@@ -25,7 +24,6 @@ describe('SkillFilter', () => {
 
     const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
     await userEvent.type(skillInput, 'Java');
-    await waitFor(() => expect(skillInput).toHaveValue('Java'));
     await userEvent.clear(skillInput);
 
     expect(await screen.findByText(/anna osaamisen nimi/i)).toBeInTheDocument();
@@ -37,7 +35,6 @@ describe('SkillFilter', () => {
 
     const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
     await userEvent.type(skillInput, 'Java');
-    await waitFor(() => expect(skillInput).toHaveValue('Java'));
 
     await userEvent.click(screen.getByRole('button', { name: /3 — Osaava/i }));
 

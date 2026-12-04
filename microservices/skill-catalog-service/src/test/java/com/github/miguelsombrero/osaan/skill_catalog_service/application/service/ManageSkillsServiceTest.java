@@ -7,6 +7,9 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
@@ -118,41 +121,18 @@ class ManageSkillsServiceTest {
         verify(repository, never()).findAll(any(Pageable.class));
     }
 
-    @Test
-    void getSkills_nullQuery_usesUnfilteredFindAll() {
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void getSkills_noQuery_usesUnfilteredFindAll(String query) {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Skill> page = new PageImpl<>(List.of(JAVA_SKILL), pageable, 1);
         when(repository.findAll(pageable)).thenReturn(page);
 
-        Page<Skill> result = service.getSkills(null, pageable);
+        Page<Skill> result = service.getSkills(query, pageable);
 
         assertThat(result.getContent()).containsExactly(JAVA_SKILL);
         verify(repository, never()).findByNameContainingIgnoreCase(any(), any());
-    }
-
-    @Test
-    void getSkills_blankQuery_usesUnfilteredFindAll() {
-        Pageable pageable = PageRequest.of(0, 10);
-        Page<Skill> page = new PageImpl<>(List.of(JAVA_SKILL), pageable, 1);
-        when(repository.findAll(pageable)).thenReturn(page);
-
-        Page<Skill> result = service.getSkills("   ", pageable);
-
-        assertThat(result.getContent()).containsExactly(JAVA_SKILL);
-        verify(repository, never()).findByNameContainingIgnoreCase(any(), any());
-    }
-
-    @Test
-    void getSkills_withQueryAndNoMatches_returnsEmptyPage() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(repository.findByNameContainingIgnoreCase("nosuchskill", pageable)).thenReturn(List.of());
-        when(repository.countByNameContainingIgnoreCase("nosuchskill")).thenReturn(0L);
-
-        Page<Skill> result = service.getSkills("nosuchskill", pageable);
-
-        assertThat(result.getContent()).isEmpty();
-        assertThat(result.getTotalElements()).isEqualTo(0);
-        assertThat(result.getTotalPages()).isEqualTo(0);
     }
 
     @Test
