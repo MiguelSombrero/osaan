@@ -19,7 +19,7 @@ Osaan is a knowledge management system built on a microservice landscape. Projec
 From the repository root:
 
 ```bash
-make up      # PostgreSQL, RabbitMQ, Keycloak, Valkey and Mailhog
+make up      # PostgreSQL, RabbitMQ, Keycloak, Valkey and Mailpit
 make down    # stop them
 make clean   # stop them and remove their data
 ```
@@ -32,7 +32,7 @@ PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 
 | Management UI | Address | Development login |
 |---|---|---|
-| Mailhog | [localhost:8025](http://localhost:8025) | |
+| Mailpit | [localhost:8025](http://localhost:8025) | |
 | RabbitMQ | [localhost:15672](http://localhost:15672) | `guest` / `guest` |
 | Keycloak | [localhost:8080](http://localhost:8080) | `admin` / `admin` |
 
@@ -89,11 +89,11 @@ expired. The script keeps an existing cluster as it is: run
 | Keycloak | [keycloak.local](https://keycloak.local) |
 | ArgoCD | [argocd.local](https://argocd.local) |
 | Kiali | [kiali.local:9080](http://kiali.local:9080) |
-| Grafana | [grafana.local:9080](http://grafana.local:9080) (`admin` / `admin`) |
+| Grafana | [grafana.local:9080](http://grafana.local:9080) (`admin` and the password in `grafana.enc.yaml`: `sops decrypt environments/osaan-dev/secrets/grafana.enc.yaml`) |
 | Jaeger | [jaeger.local:9080](http://jaeger.local:9080) |
 | Prometheus | [prometheus.local:9080](http://prometheus.local:9080) |
 | RabbitMQ | [rabbit.local:9080](http://rabbit.local:9080) |
-| Mailhog | [mail.local:9080](http://mail.local:9080) |
+| Mailpit | [mail.local:9080](http://mail.local:9080) |
 
 ### Cluster secrets
 

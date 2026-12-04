@@ -11,7 +11,7 @@ configMap:
   data:
     EMPLOYEE_SERVICE_URL: http://employee-svc:80
     SKILL_SERVICE_URL: http://skill-catalog-svc:80
-    TRACING_ENDPOINT: http://jaeger.istio-system:9411/api/v2/spans
+    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     LOGGING_LEVEL_APPLICATION: DEBUG
     ISSUER_URI: https://keycloak.local/realms/osaan
     # Verifies osaan-db's certificate against the JVM's truststore, which holds the

@@ -88,7 +88,8 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 | RabbitMQ 4 | Domain event messaging (Spring Cloud Stream) |
 | Redis / Valkey | Session storage (both UIs) |
 | Istio 1.32, ambient mode | Service mesh and Gateway API ingress (Kubernetes only) |
-| Jaeger | Distributed tracing (Kubernetes only) |
+| OpenTelemetry Collector, Jaeger, Loki | Traces (OTLP, to Jaeger) and pod logs (to Loki, read in Grafana); Kubernetes only |
+| Mailpit | Catches the mail the competence-matching service sends; API at `/api/v1/messages` |
 | Prometheus + Grafana | Metrics and monitoring (Kubernetes only) |
 
 ## Build and deployment
@@ -316,6 +317,15 @@ and their 24-hour certificates stopped renewing while the Mac slept. Istio's
 own `Gateway` and `VirtualService` were rejected because Istio now documents
 the Gateway API as its preferred way. Workload certificates live seven days,
 and `make cluster-status` names the workload of any that has expired.
+
+**Traces and logs through one OpenTelemetry Collector.** The services, both
+UI backends and the mesh's proxies (through Istio's Telemetry API) send traces
+as OTLP to one Collector, which forwards them to Jaeger; the same Collector
+tails the pod logs of `osaan-dev` and `keycloak` and sends them to Loki, which
+keeps a day of them in a single process and which Grafana queries. Exporting
+straight from each producer to Jaeger was rejected: the next backend would
+change every producer. VictoriaLogs and no aggregation were rejected at
+refinement. Everything speaks W3C trace context, so Zipkin and B3 are gone.
 
 **Better Auth with Valkey sessions and PostgreSQL accounts.** The User UI
 signs in through Keycloak with Better Auth's Generic OAuth plugin. The

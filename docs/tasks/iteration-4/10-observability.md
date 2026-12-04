@@ -1,6 +1,6 @@
 # Task 10: Mailpit, current observability charts, an OpenTelemetry Collector and Loki
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-7
 
@@ -51,14 +51,14 @@ by pod; log aggregation is an old TODO
 
 ## Acceptance criteria
 
-- [ ] `(cd microservices && ./mvnw -pl competence-matching-service -am test)`
+- [x] `(cd microservices && ./mvnw -pl competence-matching-service -am test)`
       asserts the OTLP endpoint and the Mailpit host in each environment
-- [ ] `make verify COMPONENTS=scripts` checks that nothing exports to a
+- [x] `make verify COMPONENTS=scripts` checks that nothing exports to a
       Zipkin endpoint and that Compose runs k3d's Mailpit version
-- [ ] `make verify COMPONENTS=osaan-ui` tests that the instrumentation
+- [x] `make verify COMPONENTS=osaan-ui` tests that the instrumentation
       hook registers an OTLP exporter
-- [ ] After `make cluster-verify`, one signed-in request from each UI
+- [x] After `make cluster-verify`, one signed-in request from each UI
       shows in Jaeger as one trace with spans from its backend and the
       service it called, and Loki returns that service's log lines for
       the same minute
-- [ ] A subscription match sends an email that Mailpit's API lists
+- [x] A subscription match sends an email that Mailpit's API lists

@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
         "app.auth.disabled=true",
-        "management.tracing.export.zipkin.enabled=false"
+        "management.tracing.export.otlp.enabled=false"
 })
 @Import({TestcontainersConfiguration.class, RabbitMqTestcontainersConfiguration.class})
 class SkillCreatedEventProducerIT {

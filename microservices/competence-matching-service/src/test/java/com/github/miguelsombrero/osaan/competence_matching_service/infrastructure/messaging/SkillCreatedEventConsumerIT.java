@@ -46,7 +46,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 // The mail sender is a mock, which the mail health check cannot use.
 @SpringBootTest(properties = {
-        "management.tracing.export.zipkin.enabled=false",
+        "management.tracing.export.otlp.enabled=false",
         "management.health.mail.enabled=false"
 })
 @Import({TestcontainersConfiguration.class, RabbitMqTestcontainersConfiguration.class})

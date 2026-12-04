@@ -28,7 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // The "test" profile keeps the cache in memory, so no Valkey is needed
-@SpringBootTest(properties = "management.tracing.export.zipkin.enabled=false")
+@SpringBootTest(properties = "management.tracing.export.otlp.enabled=false")
 @Import({TestcontainersConfiguration.class, RabbitMqTestcontainersConfiguration.class})
 @ActiveProfiles("test")
 class SkillDeletedEventProducerIT {

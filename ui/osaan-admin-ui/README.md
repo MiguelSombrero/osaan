@@ -91,7 +91,7 @@ npm run lint
 ```
 
 The tests run the Express app with sign-in on and off against stand-ins for
-Keycloak, skill-catalog-service and Jaeger's Zipkin endpoint. The session
+Keycloak, skill-catalog-service and the OpenTelemetry Collector's OTLP endpoint. The session
 test starts the Valkey image from `docker-compose.yaml` with Testcontainers,
 which is why Docker must be running.
 

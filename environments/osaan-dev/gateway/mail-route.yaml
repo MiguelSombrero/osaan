@@ -12,5 +12,5 @@ spec:
     - mail.local
   rules:
     - backendRefs:
-        - name: mailhog-svc
+        - name: mailpit-svc
           port: 8025

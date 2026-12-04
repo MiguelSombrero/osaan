@@ -27,9 +27,9 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
                 .isEqualTo("https://keycloak.local/realms/osaan");
         assertThat(environment.getProperty("management.server.port")).isEqualTo("4004");
-        assertThat(environment.getProperty("management.tracing.export.zipkin.endpoint"))
-                .isEqualTo("http://jaeger.istio-system:9411/api/v2/spans");
-        assertThat(environment.getProperty("management.tracing.export.zipkin.enabled")).isEqualTo("true");
+        assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
+                .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
+        assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("server.port")).isEqualTo("8080");
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("valkey.osaan-dev.svc.cluster.local");
@@ -52,8 +52,8 @@ class ServiceConfigurationTest {
 
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
                 .isEqualTo("https://keycloak.local/realms/osaan");
-        assertThat(environment.getProperty("management.tracing.export.zipkin.endpoint"))
-                .isEqualTo("http://jaeger.istio-system:9411/api/v2/spans");
+        assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
+                .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("valkey.osaan-dev.svc.cluster.local");
@@ -73,7 +73,7 @@ class ServiceConfigurationTest {
                 .isEqualTo("http://localhost:8080/realms/osaan");
         assertThat(environment.getProperty("server.port")).isEqualTo("8092");
         assertThat(environment.getProperty("management.server.port")).isEqualTo("4002");
-        assertThat(environment.getProperty("management.tracing.export.zipkin.enabled")).isEqualTo("false");
+        assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("localhost");
@@ -108,6 +108,11 @@ class ServiceConfigurationTest {
 
         assertThat(threads.getMax()).isEqualTo(25);
         assertThat(threads.getMinSpare()).isEqualTo(4);
+    }
+
+    @Test
+    void everyManagementSettingIsOneSpringBootKnows() {
+        assertThat(ServiceConfiguration.unknownManagementSettings()).isEmpty();
     }
 
     @Test
