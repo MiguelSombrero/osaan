@@ -1,6 +1,6 @@
 # Task 09: Testkube 2.16, with triggers that fire and failures you can see
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-6
 
