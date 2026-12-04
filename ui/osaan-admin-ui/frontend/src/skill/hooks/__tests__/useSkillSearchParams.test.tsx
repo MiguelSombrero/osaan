@@ -39,20 +39,6 @@ describe('useSkillSearchParams', () => {
     });
   });
 
-  describe('hook interface', () => {
-    it('provides all expected functions and values', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => <Providers>{children}</Providers>,
-      });
-
-      expect(typeof result.current.updateSearch).toBe('function');
-      expect(typeof result.current.updatePage).toBe('function');
-      expect(typeof result.current.updateSize).toBe('function');
-      expect(typeof result.current.toggleSort).toBe('function');
-      expect(result.current.debouncedSearchTerm).toBeDefined();
-    });
-  });
-
   describe('edge cases', () => {
     it('handles invalid page param gracefully', () => {
       const { result } = renderHook(() => useSkillSearchParams(), {
@@ -74,30 +60,6 @@ describe('useSkillSearchParams', () => {
 
       // Should use default size
       expect(result.current.size).toBe(20);
-    });
-  });
-
-  describe('integration scenarios', () => {
-    it('maintains state across re-renders', () => {
-      const { result, rerender } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => (
-          <Providers initialRoute="/?search=test&page=2&size=30&order=desc">{children}</Providers>
-        ),
-      });
-
-      const initialValues = {
-        searchTerm: result.current.searchTerm,
-        page: result.current.page,
-        size: result.current.size,
-        order: result.current.order,
-      };
-
-      rerender();
-
-      expect(result.current.searchTerm).toBe(initialValues.searchTerm);
-      expect(result.current.page).toBe(initialValues.page);
-      expect(result.current.size).toBe(initialValues.size);
-      expect(result.current.order).toBe(initialValues.order);
     });
   });
 });

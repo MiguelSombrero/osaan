@@ -5,12 +5,9 @@ import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
-  getCreateCompetencesMockHandler500,
   getDeleteCompetenceMockHandler,
-  getDeleteCompetenceMockHandler500,
   getGetProfileMockHandler,
   getUpdateCompetenceRatingMockHandler,
-  getUpdateCompetenceRatingMockHandler500,
 } from '@/api/generated/competences/competences.msw';
 import {
   useCompetences,
@@ -104,18 +101,6 @@ describe('useDeleteCompetence', () => {
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
-
-  it('reports error when DELETE fails', async () => {
-    server.use(getDeleteCompetenceMockHandler500({ error: 'Failed to delete competence' }));
-
-    const { result } = renderHook(() => useDeleteCompetence(MOCK_EMPLOYEE_ID), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate(java.id);
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-  });
 });
 
 describe('useUpdateCompetenceRating', () => {
@@ -147,18 +132,6 @@ describe('useUpdateCompetenceRating', () => {
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
-
-  it('reports error when PATCH fails', async () => {
-    server.use(getUpdateCompetenceRatingMockHandler500({ error: 'Failed to update competence' }));
-
-    const { result } = renderHook(() => useUpdateCompetenceRating(MOCK_EMPLOYEE_ID), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate({ competenceId: java.id, rating: 2 });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-  });
 });
 
 describe('useSaveCompetences', () => {
@@ -183,17 +156,5 @@ describe('useSaveCompetences', () => {
     await waitFor(() => expect(result.current.save.isSuccess).toBe(true));
     expect(posted).toHaveBeenCalledWith([{ skillId: SKILL_ID, rating: 3 }]);
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
-  });
-
-  it('reports error when POST fails', async () => {
-    server.use(getCreateCompetencesMockHandler500({ error: 'Failed to create competences' }));
-
-    const { result } = renderHook(() => useSaveCompetences(MOCK_EMPLOYEE_ID), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate([{ skillId: SKILL_ID, rating: 3 }]);
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

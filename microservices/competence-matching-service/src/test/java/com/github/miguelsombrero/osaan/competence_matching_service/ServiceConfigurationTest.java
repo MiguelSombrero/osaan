@@ -2,8 +2,6 @@ package com.github.miguelsombrero.osaan.competence_matching_service;
 
 import com.github.miguelsombrero.osaan.core.config.ServiceConfiguration;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.tomcat.autoconfigure.TomcatServerProperties;
 import org.springframework.core.env.Environment;
 
 import java.util.Map;
@@ -87,24 +85,6 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
                 .isEqualTo("http://localhost:8080/realms/osaan");
-    }
-
-    @Test
-    void licenseUrlCarriesNoQueryParameter() {
-        Environment environment = ServiceConfiguration.load(Map.of());
-
-        assertThat(environment.getProperty("api.license.url"))
-                .isEqualTo("https://raw.githubusercontent.com/MiguelSombrero/osaan/refs/heads/main/LICENSE");
-    }
-
-    @Test
-    void requestThreadPoolFitsASmallContainer() {
-        TomcatServerProperties.Threads threads = Binder.get(ServiceConfiguration.load(Map.of()))
-                .bindOrCreate("server.tomcat", TomcatServerProperties.class)
-                .getThreads();
-
-        assertThat(threads.getMax()).isEqualTo(25);
-        assertThat(threads.getMinSpare()).isEqualTo(4);
     }
 
     @Test

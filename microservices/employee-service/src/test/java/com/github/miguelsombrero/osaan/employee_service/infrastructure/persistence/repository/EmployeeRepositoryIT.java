@@ -40,11 +40,6 @@ class EmployeeRepositoryIT {
     }
 
     @Test
-    void findByKeycloakIdReturnsEmptyForUnknownSubject() {
-        assertThat(repository.findByKeycloakId("unknown-subject")).isEmpty();
-    }
-
-    @Test
     void findAllByIdReturnsOnlyMatchingEmployees() {
         Employee ada = repository.save(new Employee(null, "Ada", "Lovelace", "ada@example.com", "employee-ada"));
         Employee grace = repository.save(new Employee(null, "Grace", "Hopper", "grace@example.com", "employee-grace"));

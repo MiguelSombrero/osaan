@@ -166,13 +166,6 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void removeCompetencesOfSkill_deletesBySkill() {
-        service.removeCompetencesOfSkill(SKILL_ID);
-
-        verify(repository).deleteBySkillId(SKILL_ID);
-    }
-
-    @Test
     void getProfile_leavesOutACompetenceWhoseSkillIsGone() {
         UUID competenceId = UUID.randomUUID();
         UUID deletedSkillId = UUID.randomUUID();

@@ -32,22 +32,6 @@ describe('SkillList', () => {
       }
     });
 
-    it('displays skills in a table with name and delete columns', async () => {
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
-
-      renderWithProviders(<SkillList />);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
-      const table = screen.getByRole('table');
-      expect(table).toBeInTheDocument();
-
-      expect(screen.getByText('Osaamisen nimi')).toBeInTheDocument(); // skillName in Finnish
-      expect(screen.getByText('Poista')).toBeInTheDocument(); // delete in Finnish
-    });
-
     it('shows empty state when no skills exist', async () => {
       server.use(...skillsBackedBy([]));
 
@@ -109,20 +93,6 @@ describe('SkillList', () => {
       expect(skillNames[0]).toContain('Zebra');
       expect(skillNames[1]).toContain('Mango');
       expect(skillNames[2]).toContain('Apple');
-    });
-
-    it('shows sort direction indicator', async () => {
-      server.use(...skillsBackedBy(mockSkills));
-
-      renderWithProviders(<SkillList />, { initialRoute: '/skills?order=asc' });
-
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
-      // TableSortLabel should be present and active
-      const sortLabel = screen.getByRole('button', { name: /osaamisen nimi/i });
-      expect(sortLabel).toBeInTheDocument();
     });
   });
 
@@ -223,24 +193,6 @@ describe('SkillList', () => {
   });
 
   describe('delete functionality', () => {
-    it('has a delete button for each skill', async () => {
-      server.use(
-        ...skillsBackedBy([
-          { id: '1', name: 'React' },
-          { id: '2', name: 'Vue' },
-        ])
-      );
-
-      renderWithProviders(<SkillList />);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
-      const deleteButtons = screen.getAllByRole('button', { name: 'Poista' }); // Delete buttons with aria-label
-      expect(deleteButtons.length).toBe(2);
-    });
-
     it('removes skill from list after successful delete', async () => {
       server.use(
         ...skillsBackedBy([

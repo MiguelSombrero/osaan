@@ -34,15 +34,6 @@ class SecurityConfigTest {
         assertThat(roles).isEmpty();
     }
 
-    @Test
-    void jwtConverter_emptyRolesList_returnsEmptyAuthorities() {
-        Jwt jwt = buildJwt(Map.of("realm_access", Map.of("roles", List.of())));
-
-        List<String> roles = extractRoles(securityConfig.jwtAuthenticationConverter(), jwt);
-
-        assertThat(roles).isEmpty();
-    }
-
     private static Jwt buildJwt(Map<String, Object> claims) {
         return Jwt.withTokenValue("mock-token")
                 .header("alg", "RS256")

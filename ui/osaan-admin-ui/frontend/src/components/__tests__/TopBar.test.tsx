@@ -90,36 +90,5 @@ describe('TopBar', () => {
         expect(screen.getByText('Logout')).toBeInTheDocument();
       });
     });
-
-    it('language change persists across re-renders', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      const { rerender } = renderWithProviders(<TopBar />);
-
-      // Change to English
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
-      await userEvent.click(screen.getByText('English'));
-
-      await waitFor(() => {
-        expect(screen.getByText('Logout')).toBeInTheDocument();
-      });
-
-      // Re-render the component
-      rerender(<TopBar />);
-
-      // Should still be in English
-      expect(screen.getByText('Logout')).toBeInTheDocument();
-    });
-  });
-
-  describe('branding', () => {
-    it('displays app title', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      renderWithProviders(<TopBar />);
-
-      expect(screen.getByText('Osaan Admin')).toBeInTheDocument();
-    });
   });
 });

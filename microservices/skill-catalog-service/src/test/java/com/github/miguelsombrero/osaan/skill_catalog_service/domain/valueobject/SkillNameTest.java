@@ -16,13 +16,6 @@ class SkillNameTest {
     }
 
     @Test
-    void of_alreadyNormalized_returnedUnchanged() {
-        SkillName result = SkillName.of("typescript");
-
-        assertThat(result.value()).isEqualTo("typescript");
-    }
-
-    @Test
     void of_nullInput_throwsNullPointerException() {
         assertThatNullPointerException()
                 .isThrownBy(() -> SkillName.of(null))

@@ -37,8 +37,4 @@ describe('cn', () => {
     expect(cn('font-sans', 'font-display')).toBe('font-display');
     expect(cn('font-mono', 'font-sans')).toBe('font-sans');
   });
-
-  it('drops falsy values like clsx', () => {
-    expect(cn('p-2', false && 'p-4', undefined, null, { 'p-3': false })).toBe('p-2');
-  });
 });

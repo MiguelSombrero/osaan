@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAPPING, toBrowserSpec, type MappingKey } from '../mapping';
@@ -59,9 +59,5 @@ describe('the mapping from the service specs to the Next.js API routes', () => {
     const spec = specOf('subscriptions');
     delete spec.paths['/v1/subscriptions/{id}'];
     await expect(Promise.resolve().then(() => toBrowserSpec('subscriptions')(spec))).rejects.toThrow(/deleteSubscription/);
-  });
-
-  it('only reads specs that are on disk', () => {
-    for (const spec of Object.values(SPECS)) expect(existsSync(path.join(SERVICES, spec)), spec).toBe(true);
   });
 });

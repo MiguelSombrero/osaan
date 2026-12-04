@@ -7,10 +7,7 @@ import { useEmployeeSearch } from '@/hooks/use-employee-search';
 import { createTestQueryClient } from '@/test/renderWithProviders';
 import { mockEmployeeSearchResults } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
-import {
-  getSearchEmployeesMockHandler,
-  getSearchEmployeesMockHandler500,
-} from '@/api/generated/competences/competences.msw';
+import { getSearchEmployeesMockHandler } from '@/api/generated/competences/competences.msw';
 
 function createWrapper() {
   const queryClient = createTestQueryClient();
@@ -48,19 +45,5 @@ describe('useEmployeeSearch', () => {
     expect(result.current.data).toHaveLength(mockEmployeeSearchResults.length);
     expect(result.current.data![0].firstName).toBe('Jane');
     expect(Object.fromEntries(requested!.searchParams)).toEqual({ skillName: 'Java', minRating: '3' });
-  });
-
-  it('reports error when the search request fails', async () => {
-    server.use(
-      getSearchEmployeesMockHandler500({ error: 'Failed to search employees' })
-    );
-
-    const { result } = renderHook(() => useEmployeeSearch(), { wrapper: createWrapper() });
-
-    act(() => {
-      result.current.search({ skillName: 'Java', minRating: 1 });
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

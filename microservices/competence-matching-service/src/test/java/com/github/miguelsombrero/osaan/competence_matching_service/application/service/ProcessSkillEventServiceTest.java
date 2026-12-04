@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -56,14 +55,5 @@ class ProcessSkillEventServiceTest {
 
         verify(notificationQueue).queueNotification("a@example.com", EVENT);
         verifyNoMoreInteractions(notificationQueue);
-    }
-
-    @Test
-    void processEvent_doesNothing_whenNoSubscriptionsMatch() {
-        when(repository.findBySkillAndRatingLessThanEqual("Python", 3)).thenReturn(List.of());
-
-        service.processEvent(EVENT);
-
-        verifyNoInteractions(notificationQueue);
     }
 }

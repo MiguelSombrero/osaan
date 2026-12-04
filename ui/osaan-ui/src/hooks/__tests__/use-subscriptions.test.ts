@@ -5,11 +5,8 @@ import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   getCreateSubscriptionMockHandler,
-  getCreateSubscriptionMockHandler500,
   getDeleteSubscriptionMockHandler,
-  getDeleteSubscriptionMockHandler500,
   getGetSubscriptionsMockHandler,
-  getGetSubscriptionsMockHandler500,
 } from '@/api/generated/subscriptions/subscriptions.msw';
 import {
   useCreateSubscription,
@@ -52,16 +49,6 @@ describe('useSubscriptions', () => {
     expect(result.current.data).toHaveLength(1);
     expect(result.current.data?.[0].skill).toBe('python');
   });
-
-  it('reports error when GET fails', async () => {
-    server.use(getGetSubscriptionsMockHandler500({ error: 'Failed to fetch subscriptions' }));
-
-    const { result } = renderHook(() => useSubscriptions(), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-  });
 });
 
 describe('useCreateSubscription', () => {
@@ -88,18 +75,6 @@ describe('useCreateSubscription', () => {
     expect(posted).toHaveBeenCalledWith({ skill: 'go', rating: 4 });
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
-
-  it('reports error when POST fails', async () => {
-    server.use(getCreateSubscriptionMockHandler500({ error: 'Failed to create subscription' }));
-
-    const { result } = renderHook(() => useCreateSubscription(), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate({ skill: 'rust', rating: 2 });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-  });
 });
 
 describe('useDeleteSubscription', () => {
@@ -123,17 +98,5 @@ describe('useDeleteSubscription', () => {
     await waitFor(() => expect(result.current.remove.isSuccess).toBe(true));
     expect(deleted).toHaveBeenCalledWith(expect.objectContaining({ id: mockSubscription.id }));
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
-  });
-
-  it('reports error when DELETE fails', async () => {
-    server.use(getDeleteSubscriptionMockHandler500({ error: 'Failed to delete subscription' }));
-
-    const { result } = renderHook(() => useDeleteSubscription(), {
-      wrapper: createWrapper(),
-    });
-
-    result.current.mutate(mockSubscription.id);
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

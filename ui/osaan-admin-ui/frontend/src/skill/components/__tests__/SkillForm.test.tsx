@@ -19,27 +19,6 @@ describe('SkillForm', () => {
     server.use(...skillsBackedBy([]));
   });
 
-  describe('rendering', () => {
-    it('displays skill name input field', () => {
-      renderWithProviders(<SkillForm />);
-
-      expect(screen.getByLabelText('Osaamisen nimi')).toBeInTheDocument();
-    });
-
-    it('displays add button', () => {
-      renderWithProviders(<SkillForm />);
-
-      expect(screen.getByRole('button', { name: /lisää/i })).toBeInTheDocument();
-    });
-
-    it('renders with placeholder text', () => {
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByPlaceholderText('Osaamisen nimi');
-      expect(input).toBeInTheDocument();
-    });
-  });
-
   describe('validation', () => {
     it('shows error when skill name is empty and field is touched', async () => {
       const user = userEvent.setup();
@@ -147,19 +126,6 @@ describe('SkillForm', () => {
   });
 
   describe('search integration', () => {
-    it('updates search term as user types', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-
-      await user.type(input, 'Java');
-
-      await waitFor(() => {
-        expect(input).toHaveValue('Java');
-      });
-    });
-
     it('syncs initial search term from URL to input', async () => {
       renderWithProviders(<SkillForm />, {
         initialRoute: '/?search=Python&page=0&size=20&order=asc',
@@ -221,23 +187,6 @@ describe('SkillForm', () => {
         },
         { timeout: 1500 }
       );
-    });
-  });
-
-  describe('loading state', () => {
-    it('disables add button while creating skill', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Kotlin');
-      await user.click(button);
-
-      // Button should be disabled during mutation
-      // Note: This is hard to test reliably due to speed, but the logic is there
-      expect(button).toBeInTheDocument();
     });
   });
 

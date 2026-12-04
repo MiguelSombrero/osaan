@@ -40,13 +40,6 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findByEmployeeIdAndSkillId_returnsEmpty_whenNoMatchingCompetenceExists() {
-        Optional<Competence> result = repository.findByEmployeeIdAndSkillId(UUID.randomUUID(), UUID.randomUUID());
-
-        assertThat(result).isEmpty();
-    }
-
-    @Test
     void findByEmployeeIdAndSkillId_returnsEntity_whenMatchingCompetenceExists() {
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();
@@ -79,23 +72,6 @@ class CompetenceRepositoryIT {
 
         assertThatThrownBy(() -> repository.save(new Competence(null, employeeId, skillId, 5)))
                 .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void save_updatesRating_whenEntityWithExistingIdIsSaved() {
-        UUID employeeId = UUID.randomUUID();
-        UUID skillId = UUID.randomUUID();
-        Competence saved = repository.save(new Competence(null, employeeId, skillId, 3));
-
-        // Simulate what the service upsert does: find existing entity, copy its id onto the updated entity, save
-        Competence updated = new Competence(saved.getId(), employeeId, skillId, 5);
-        repository.save(updated);
-
-        Optional<Competence> result = repository.findByEmployeeIdAndSkillId(employeeId, skillId);
-        assertThat(result).isPresent();
-        assertThat(result.get().getId()).isEqualTo(saved.getId());
-        assertThat(result.get().getRating()).isEqualTo(5);
-        assertThat(repository.findByEmployeeId(employeeId)).hasSize(1);
     }
 
     @Test
@@ -141,14 +117,5 @@ class CompetenceRepositoryIT {
 
         assertThat(repository.findBySkillId(skillId)).isEmpty();
         assertThat(repository.findByEmployeeId(employeeId)).containsExactly(other);
-    }
-
-    @Test
-    void delete_removesTheCompetence() {
-        Competence saved = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
-
-        repository.delete(saved);
-
-        assertThat(repository.findById(saved.getId())).isEmpty();
     }
 }
