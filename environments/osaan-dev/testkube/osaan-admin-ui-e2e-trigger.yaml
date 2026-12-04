@@ -5,8 +5,8 @@ metadata:
   namespace: testkube
 spec:
   resource: deployment
-  # Testkube 2.9.5 matches a nameRegex only with namespaceRegex, not namespace
-  # (docs/common-failures.md).
+  # Testkube 2.16 reads the namespace of a selector with a nameRegex from
+  # namespaceRegex only; scripts/testkube-triggers.test.mjs holds the rule.
   resourceSelector:
     namespaceRegex: "^osaan-dev$"
     nameRegex: "^osaan-admin-(ui|backend)-dep$"

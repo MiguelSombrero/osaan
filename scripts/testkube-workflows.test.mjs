@@ -98,8 +98,8 @@ test('the admin specs stay out of osaan-ui-e2e', () => {
   assert.ok(ignored?.includes('"smoke/**"'), 'playwright.config.ts ignores smoke/**');
 });
 
-// Testkube 2.9.5 matches a v1 trigger with a nameRegex only through
-// namespaceRegex; see docs/common-failures.md.
+// Testkube 2.16 matches a v1 trigger with a nameRegex only through
+// namespaceRegex; scripts/testkube-triggers.test.mjs holds the rule.
 test('an image update of either admin UI deployment, and of no other, triggers the admin e2e workflow', () => {
   const trigger = readWorkflow('osaan-admin-ui-e2e-trigger');
   assert.equal(trigger.kind, 'TestTrigger');
