@@ -23,7 +23,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       # Its custom resources belong to CRDs that other Applications install
-      # (cert-manager, the operators, External Secrets, Istio).
+      # (cert-manager, the operators, Istio).
       - SkipDryRunOnMissingResource=true
     retry:
       limit: 10

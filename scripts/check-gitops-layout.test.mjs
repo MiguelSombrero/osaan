@@ -36,7 +36,7 @@ const GOOD = {
   'charts/osaan-ui/values.yaml': 'name: ""\n',
   'charts/osaan-ui/templates/deployment.yaml': 'apiVersion: apps/v1\nkind: Deployment\n',
   'environments/osaan-dev/values/osaan-ui.yaml': 'name: osaan-ui\n',
-  'environments/osaan-dev/platform/postgres.yaml': 'apiVersion: postgres-operator.crunchydata.com/v1beta1\nkind: PostgresCluster\n',
+  'environments/osaan-dev/platform/postgres.yaml': 'apiVersion: postgresql.cnpg.io/v1\nkind: Cluster\n',
 };
 const problems = (files) => findProblems(Object.keys(files), (f) => files[f]);
 

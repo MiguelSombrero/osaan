@@ -44,7 +44,7 @@ one version in one Application, verified with `make cluster-verify`.
 | [03](iteration-4/03-bootstrap-only.md) | One owner per component: the setup script only bootstraps | done |
 | [04](iteration-4/04-secrets.md) | One secrets mechanism, applied by ArgoCD | done |
 | [05](iteration-4/05-istio.md) | Istio 1.32 in ambient mode, and a mesh that survives a day | refined |
-| [06](iteration-4/06-postgres-operator.md) | CloudNativePG and PostgreSQL 18 | refined |
+| [06](iteration-4/06-postgres-operator.md) | CloudNativePG and PostgreSQL 18 | in-progress |
 | [07](iteration-4/07-keycloak.md) | Keycloak 26.8, a realm that follows git, and real admin passwords | refined |
 | [08](iteration-4/08-platform-operators.md) | ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA | refined |
 | [09](iteration-4/09-testkube.md) | Testkube 2.16, with triggers that fire and failures you can see | refined |
