@@ -3,7 +3,7 @@
 // opens it with `npx playwright show-report`.
 // Usage: node scripts/test-report.mjs --workflow <name> [--context <kube-context>]
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const kubeconfig = join(dir, 'kubeconfig');
   writeFileSync(kubeconfig, execFileSync('kubectl', ['--context', context, 'config', 'view', '--minify', '--flatten'], { encoding: 'utf8' }), { mode: 0o600 });
   const reports = join(dir, 'reports');
-  execFileSync('testkube', planDownload(run, reports), { stdio: 'inherit', env: { ...process.env, KUBECONFIG: kubeconfig } });
+  try {
+    execFileSync('testkube', planDownload(run, reports), { stdio: 'inherit', env: { ...process.env, KUBECONFIG: kubeconfig } });
+  } finally {
+    rmSync(kubeconfig, { force: true }); // it holds the cluster's credentials
+  }
   const report = findReport(reports);
   if (!report) {
     console.error(`${run.name} (${run.result?.status}) uploaded no Playwright report.`);
