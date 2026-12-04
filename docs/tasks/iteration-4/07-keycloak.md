@@ -1,6 +1,6 @@
 # Task 07: Keycloak 26.8, a realm that follows git, and real admin passwords
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4
 

@@ -1,13 +1,17 @@
 # The Keycloak operator, from the release manifests of one Keycloak version
-# (the operator and Keycloak share their version): the two CRDs and the
-# operator itself. Verify a new tag at
-# https://github.com/keycloak/keycloak-k8s-resources/tags. Applied by the
+# (the operator and Keycloak share their version): the four CRDs and the
+# operator itself. The release's own install lists the two client CRDs as well,
+# though nothing here declares those kinds: the realm is applied by
+# keycloak-config-cli (environments/osaan-dev/keycloak-realm). Verify a new tag
+# at https://github.com/keycloak/keycloak-k8s-resources/tags. Applied by the
 # keycloak-operator Application.
 namespace: keycloak
 resources:
-  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/keycloaks.k8s.keycloak.org-v1.yml
-  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/keycloakrealmimports.k8s.keycloak.org-v1.yml
-  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.6.1/kubernetes/kubernetes.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.8.2/kubernetes/keycloaks.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.8.2/kubernetes/keycloakrealmimports.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.8.2/kubernetes/keycloakoidcclients.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.8.2/kubernetes/keycloaksamlclients.k8s.keycloak.org-v1.yml
+  - https://raw.githubusercontent.com/keycloak/keycloak-k8s-resources/26.8.2/kubernetes/kubernetes.yml
 patches:
   # What the operator uses here, not the manifest's own request.
   - target:

@@ -23,7 +23,7 @@ services:
       - "15672:15672" # Management UI
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.6.1
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: osaan-keycloak
     command:
       - start-dev
