@@ -38,12 +38,14 @@ management:
   endpoint.health.probes.enabled: true
   metrics.tags.application: ${spring.application.name}
   # Traces go as OTLP over HTTP to the OpenTelemetry Collector, which forwards
-  # them to Jaeger. Metrics stay Prometheus's scrape: the starter's OTLP metrics
-  # registry would otherwise push to localhost:4318.
+  # them to Jaeger. Metrics stay Prometheus's scrape, and logs the Collector's
+  # reading of the pods' logs: the starter's OTLP metrics and logs exports would
+  # otherwise be set up against localhost:4318.
   tracing.export.otlp.enabled: true
   opentelemetry.tracing.export.otlp.endpoint: ${TRACING_ENDPOINT:http://otel-collector.istio-system:4318/v1/traces}
   opentelemetry.tracing.export.otlp.transport: http
   otlp.metrics.export.enabled: false
+  logging.export.otlp.enabled: false
   tracing.sampling.probability: ${SAMPLING_PROBABILITY:1.0}
 
 spring:
