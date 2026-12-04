@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://prometheus-community.github.io/helm-charts
     chart: prometheus
-    targetRevision: "29.6.0"   # https://github.com/prometheus-community/helm-charts/releases
+    targetRevision: "30.0.1"   # https://github.com/prometheus-community/helm-charts/releases
     helm:
       releaseName: prometheus
       values: |
