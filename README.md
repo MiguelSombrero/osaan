@@ -19,7 +19,7 @@ Osaan is a knowledge management system built on a microservice landscape. Projec
 From the repository root:
 
 ```bash
-make up      # PostgreSQL, RabbitMQ, Keycloak, Valkey and Mailhog
+make up      # PostgreSQL, RabbitMQ, Keycloak, Valkey and Mailpit
 make down    # stop them
 make clean   # stop them and remove their data
 ```
@@ -32,7 +32,7 @@ PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 
 | Management UI | Address | Development login |
 |---|---|---|
-| Mailhog | [localhost:8025](http://localhost:8025) | |
+| Mailpit | [localhost:8025](http://localhost:8025) | |
 | RabbitMQ | [localhost:15672](http://localhost:15672) | `guest` / `guest` |
 | Keycloak | [localhost:8080](http://localhost:8080) | `admin` / `admin` |
 
@@ -93,7 +93,7 @@ expired. The script keeps an existing cluster as it is: run
 | Jaeger | [jaeger.local:9080](http://jaeger.local:9080) |
 | Prometheus | [prometheus.local:9080](http://prometheus.local:9080) |
 | RabbitMQ | [rabbit.local:9080](http://rabbit.local:9080) |
-| Mailhog | [mail.local:9080](http://mail.local:9080) |
+| Mailpit | [mail.local:9080](http://mail.local:9080) |
 
 ### Cluster secrets
 

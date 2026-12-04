@@ -3,17 +3,12 @@
 # runtime. k3d's versions are the source of truth:
 # scripts/check-compose-versions.mjs fails when a tag here differs.
 services:
-  mailhog:
-    image: mailhog/mailhog:v1.0.1
-    container_name: osaan-mailhog
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    container_name: osaan-mailpit
     ports:
       - "1025:1025" # SMTP port
-      - "8025:8025" # Web UI port
-    environment:
-      - MH_STORAGE=maildir
-      - MH_MAILDIR_PATH=/maildir
-    volumes:
-      - ./maildir:/maildir
+      - "8025:8025" # Web UI and API port
 
   rabbitmq:
     image: rabbitmq:4.4.1-management

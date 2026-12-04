@@ -1,6 +1,6 @@
 # Task 10: Mailpit, current observability charts, an OpenTelemetry Collector and Loki
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-7
 

@@ -30,7 +30,7 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("management.tracing.export.zipkin.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("server.port")).isEqualTo("8080");
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
-        assertThat(environment.getProperty("spring.mail.host")).isEqualTo("mailhog-svc");
+        assertThat(environment.getProperty("spring.mail.host")).isEqualTo("mailpit-svc");
         assertThat(environment.getProperty("spring.mail.port")).isEqualTo("1025");
         assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("broker.test");
         assertThat(environment.getProperty("spring.rabbitmq.port")).isEqualTo("5673");
@@ -53,7 +53,7 @@ class ServiceConfigurationTest {
                 .isEqualTo("http://jaeger.istio-system:9411/api/v2/spans");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
-        assertThat(environment.getProperty("spring.mail.host")).isEqualTo("mailhog-svc");
+        assertThat(environment.getProperty("spring.mail.host")).isEqualTo("mailpit-svc");
         assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("rabbitmq.osaan-dev.svc.cluster.local");
     }
 
