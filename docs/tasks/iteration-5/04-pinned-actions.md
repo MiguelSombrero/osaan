@@ -1,8 +1,9 @@
 # Task 04: GitHub Actions on current majors, pinned to commit SHAs
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-4
+- **PR:** [#83](https://github.com/MiguelSombrero/osaan/pull/83)
 
 ## Why
 
@@ -54,12 +55,12 @@ ran on an older Node.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs a check, with its own tests,
+- [x] `make verify COMPONENTS=scripts` runs a check, with its own tests,
       that fails on an unpinned `uses:`, a SHA that is not 40 hex
       characters, a `docker://` reference without a digest and a pin
       without a version comment, and passes on every workflow. It fails
       today on every `uses:` line
-- [ ] The Verify workflow's `verify-passed` check is green on the pull
+- [x] The Verify workflow's `verify-passed` check is green on the pull
       request
-- [ ] The Build workflow dispatched on the branch finishes with every
+- [x] The Build workflow dispatched on the branch finishes with every
       image built and pushed, and records no image tags
