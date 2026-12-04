@@ -88,7 +88,7 @@ spec:
         server:
           resources:
             requests:
-              memory: 48Mi
+              memory: 64Mi
         applicationSet:
           resources:
             requests:
@@ -100,7 +100,7 @@ spec:
         notifications:
           resources:
             requests:
-              memory: 48Mi
+              memory: 64Mi
         redis:
           resources:
             requests:

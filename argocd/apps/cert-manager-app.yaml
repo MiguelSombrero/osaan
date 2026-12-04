@@ -26,7 +26,7 @@ spec:
         webhook:
           resources:
             requests:
-              memory: 32Mi
+              memory: 48Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager

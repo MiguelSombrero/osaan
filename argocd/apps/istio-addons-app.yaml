@@ -185,7 +185,7 @@ spec:
         deployment:
           resources:
             requests:
-              memory: 64Mi
+              memory: 80Mi
           ingress:
             enabled: false
   destination:

@@ -63,7 +63,7 @@ spec:
           waypoint:
             resources:
               requests:
-                memory: 72Mi
+                memory: 96Mi
         pilot:
           env:
             # Workload certificates live 7 days, not 24 hours: the cluster
@@ -131,7 +131,7 @@ spec:
         # The node agent's own size, not the chart's 100 Mi.
         resources:
           requests:
-            memory: 64Mi
+            memory: 104Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
