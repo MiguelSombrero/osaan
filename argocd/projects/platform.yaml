@@ -60,6 +60,11 @@ spec:
       kind: MutatingWebhookConfiguration
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
+    # The Gateway API CRDs ship a policy that refuses an older or experimental install over them.
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
     - group: cert-manager.io
       kind: ClusterIssuer
     - group: scheduling.k8s.io

@@ -53,6 +53,11 @@ test('the Gateway API CRDs are installed before Istio and the ingress Gateway', 
   assert.equal(crds.spec.source.path, 'config/crd', 'the standard channel, not the experimental one');
   assert.ok(platform.spec.sourceRepos.includes(crds.spec.source.repoURL), 'the platform project allows its repository');
   assert.ok(crds.spec.syncPolicy.syncOptions.includes('ServerSideApply=true'), 'the CRDs are too large for client-side apply');
+  // The release's standard channel also carries a ValidatingAdmissionPolicy and its binding.
+  const allowed = platform.spec.clusterResourceWhitelist.map((r) => r.kind);
+  for (const kind of ['CustomResourceDefinition', 'ValidatingAdmissionPolicy', 'ValidatingAdmissionPolicyBinding']) {
+    assert.ok(allowed.includes(kind), `the platform project allows ${kind}`);
+  }
   const wave = (a) => Number(a.metadata.annotations['argocd.argoproj.io/sync-wave']);
   assert.ok(wave(crds) < wave(applications.find((a) => a.metadata.name === 'istiod')));
 });
