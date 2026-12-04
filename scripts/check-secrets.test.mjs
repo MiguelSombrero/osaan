@@ -91,3 +91,43 @@ test('a generator that lists a file that does not exist is a problem', () => {
   assert.equal(found.length, 1);
   assert.match(found[0], /ksops-generator\.yaml: lists \.\/missing\.enc\.yaml, which does not exist/);
 });
+
+const realm = (secretLine) => `realm: osaan
+clients:
+  - clientId: osaan-ui
+    ${secretLine}
+    publicClient: false
+users:
+  - username: anna
+    credentials:
+      - type: password
+        value: anna
+        temporary: false
+`;
+const REALM_FILE = 'environments/osaan-dev/keycloak-realm/osaan-realm.yaml';
+
+test('a client secret in the realm file is a problem unless it names an environment variable', () => {
+  assert.deepEqual(problems({ ...GOOD, [REALM_FILE]: realm('secret: $(env:OSAAN_UI_CLIENT_SECRET)') }), []);
+  assert.deepEqual(problems({ ...GOOD, [REALM_FILE]: realm('secret: "$(env:OSAAN_UI_CLIENT_SECRET)"') }), []);
+  for (const line of ['secret: osaan-secret', 'secret: "osaan-secret"', '"secret": "osaan-secret"']) {
+    const found = problems({ ...GOOD, [REALM_FILE]: realm(line) });
+    assert.equal(found.length, 1, line);
+    assert.match(found[0], /osaan-realm\.yaml: client osaan-ui has its secret in plain text/);
+  }
+});
+
+test('the seeded users\' passwords in the realm are not client secrets', () => {
+  assert.deepEqual(problems({ ...GOOD, [REALM_FILE]: realm('enabled: true') }), []);
+});
+
+test('an admin password given as a literal value in a Keycloak manifest is a problem, one read from a Secret is not', () => {
+  const env = (rest) => `kind: Job\nspec:\n  containers:\n    - name: sync\n      env:\n        - name: KEYCLOAK_PASSWORD\n${rest}`;
+  const fromSecret = env('          valueFrom:\n            secretKeyRef:\n              name: keycloak-admin\n              key: password\n');
+  assert.deepEqual(problems({ ...GOOD, 'environments/osaan-dev/keycloak-realm/sync-job.yaml': fromSecret }), []);
+  for (const name of ['KEYCLOAK_PASSWORD', 'KC_BOOTSTRAP_ADMIN_PASSWORD', 'BOOTSTRAP_PASSWORD']) {
+    const literal = env('          value: hunter2\n').replace('KEYCLOAK_PASSWORD', name);
+    const found = problems({ ...GOOD, 'environments/osaan-dev/platform/keycloak/keycloak.yaml': literal });
+    assert.equal(found.length, 1, name);
+    assert.match(found[0], new RegExp(`keycloak\\.yaml: ${name} has a literal value`));
+  }
+});

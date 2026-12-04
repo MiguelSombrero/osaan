@@ -1,0 +1,33 @@
+# The osaan realm and Keycloak's permanent admin, applied by keycloak-config-cli
+# in a PostSync Job whenever git changes them (environments/osaan-dev/keycloak-realm).
+# It waits for the Keycloak of argocd-platform (wave 0) and for the SOPS secrets
+# it reads (wave -1).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keycloak-realm
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    path: environments/osaan-dev/keycloak-realm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keycloak
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    # Keycloak may still be starting on a fresh cluster; the Job also retries.
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
