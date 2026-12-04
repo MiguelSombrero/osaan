@@ -117,9 +117,12 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
   `make verify` fails when they differ, so upgrade both together.
 - k3d runs the full stack: Istio service mesh (ambient mode), ArgoCD (app-of-apps watching
   `dev`), Helm charts per workload, SOPS + age secrets that ArgoCD decrypts
-  with KSOPS, Testkube, Prometheus, Grafana, Jaeger and Kiali. The setup script
-  only bootstraps ArgoCD; every component, ArgoCD itself included, is one
-  Application in `argocd/apps` that declares its version and memory requests.
+  with KSOPS, CloudNativePG, cert-manager, Testkube, Mailpit, and Prometheus,
+  Grafana, Jaeger, Kiali, an OpenTelemetry Collector and Loki for
+  observability. The setup script only bootstraps ArgoCD; every component,
+  ArgoCD itself included, is one Application in `argocd/apps` that declares
+  its version and memory requests, and `make verify` fails when the requests
+  exceed 75% of the node's memory.
 - CI (`.github/workflows/build.yml`) runs on push to `dev`, builds and pushes
   only the changed images to Docker Hub as `:<commit sha>` (never `latest`),
   then commits those tags to `images.yaml` on the `osaan-dev-images` branch.
