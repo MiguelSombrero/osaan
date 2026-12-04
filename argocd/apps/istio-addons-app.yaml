@@ -119,7 +119,7 @@ spec:
   source:
     repoURL: https://jaegertracing.github.io/helm-charts
     chart: jaeger
-    targetRevision: "4.7.0"   # https://github.com/jaegertracing/helm-charts/releases
+    targetRevision: "4.20.1"   # https://github.com/jaegertracing/helm-charts/releases
     helm:
       releaseName: jaeger
       values: |
