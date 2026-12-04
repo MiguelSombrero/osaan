@@ -192,6 +192,14 @@ test('Applications with resources of another Application\'s CRDs skip the dry ru
   }
 });
 
+test('the root application retries a failed sync for as long as it takes, since it waits for its children\'s health', () => {
+  // On a fresh cluster a child is Degraded for minutes (a database image pulls, Keycloak waits for it).
+  // A failed wave ends the sync, and ArgoCD does not start the same revision again on its own.
+  const readRoot = readYamlDocuments(join(ROOT, 'argocd/app-of-apps.yaml'))[0];
+  assert.ok(readRoot.spec.syncPolicy.retry.limit < 0, 'unlimited retries');
+  assert.ok(readRoot.spec.syncPolicy.retry.backoff.maxDuration, 'with a cap on the wait');
+});
+
 test('Testkube\'s NATS StatefulSet does not stay OutOfSync over the defaults the API server adds to its volume claim template', () => {
   const ignored = byName.testkube.spec.ignoreDifferences.find((d) => d.kind === 'StatefulSet');
   assert.deepEqual(ignored?.jsonPointers, ['/spec/volumeClaimTemplates']);

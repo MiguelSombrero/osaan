@@ -24,3 +24,12 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # The waves wait for each child to be healthy, and on a fresh cluster one is
+    # Degraded for minutes (a database image pulls, Keycloak waits for it). A failed
+    # sync is not started again for the same revision unless it retries.
+    retry:
+      limit: -1
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
