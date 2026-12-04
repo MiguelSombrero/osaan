@@ -66,8 +66,6 @@ spec:
               sampling: 100
               zipkin:
                 address: jaeger.istio-system:9411
-            proxyMetadata:
-              ISTIO_META_DNS_CAPTURE: "true"
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
@@ -79,36 +77,6 @@ spec:
         - .webhooks[].failurePolicy
         - .webhooks[].matchPolicy
         - .webhooks[].rules[].scope
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: istio-ingressgateway
-  namespace: argocd
-  annotations:
-    # After istiod is healthy: its webhook injects the gateway pod's proxy image.
-    argocd.argoproj.io/sync-wave: "0"
-spec:
-  project: platform
-  source:
-    repoURL: https://blob.istio.io/istio-release/charts
-    chart: gateway
-    targetRevision: "1.32.1"
-    helm:
-      releaseName: istio-ingressgateway
-      values: |
-        resources:
-          requests:
-            memory: 80Mi
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: istio-system
   syncPolicy:
     automated:
       prune: true

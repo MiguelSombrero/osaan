@@ -62,7 +62,6 @@ const COMPONENTS = {
   'cert-manager': { chart: 'cert-manager', repo: 'https://charts.jetstack.io', namespace: 'cert-manager' },
   'istio-base': { chart: 'base', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
   istiod: { chart: 'istiod', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
-  'istio-ingressgateway': { chart: 'gateway', repo: 'https://blob.istio.io/istio-release/charts', namespace: 'istio-system' },
   'external-secrets': { chart: 'external-secrets', repo: 'https://charts.external-secrets.io', namespace: 'external-secrets' },
   'postgres-operator': { chart: 'pgo', repo: 'registry.developers.crunchydata.com/crunchydata', namespace: 'postgres-operator' },
   testkube: { chart: 'testkube', repo: 'https://kubeshop.github.io/helm-charts', namespace: 'testkube' },
@@ -126,7 +125,6 @@ const MEMORY_REQUESTS = {
     'nats.reloader.merge.resources.requests.memory': '8Mi',
   },
   istiod: { 'resources.requests.memory': '160Mi', 'global.proxy.resources.requests.memory': '64Mi' },
-  'istio-ingressgateway': { 'resources.requests.memory': '80Mi' },
 };
 
 test('the memory requests are declared in each Application\'s values', () => {
@@ -169,15 +167,15 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
   const health = helmValues('argocd').configs.cm['resource.customizations.health.argoproj.io_Application'];
   assert.match(health, /obj\.status\.health\.status/);
 
-  for (const name of ['argocd', 'cert-manager', 'istio-base', 'coredns-override']) assert.equal(wave(name), -2, name);
+  for (const name of ['argocd', 'cert-manager', 'istio-base', 'gateway-api-crds', 'coredns-override']) assert.equal(wave(name), -2, name);
   // The control plane, and the operators that need cert-manager's webhook and CRDs.
   for (const name of ['istiod', 'external-secrets', 'postgres-operator', 'keycloak-operator', 'rabbitmq-operator', 'secrets']) {
     assert.equal(wave(name), -1, name);
   }
-  // Everything that declares a custom resource, or runs in the mesh, waits for them. The gateway pod
-  // is injected by Istiod's webhook: created beside Istiod, it keeps the placeholder image `auto`.
-  assert.ok(wave('istio-ingressgateway') > wave('istiod'), 'the gateway waits until Istiod can inject it');
-  for (const name of ['istio-ingressgateway', 'argocd-platform', 'argocd-gateways', 'testkube', 'valkey']) assert.equal(wave(name), 0, name);
+  // Everything that declares a custom resource, or runs in the mesh, waits for them. Istiod
+  // provisions the ingress gateway from the Gateway, so the Gateway waits for Istiod and the Gateway API CRDs.
+  assert.ok(wave('argocd-gateways') > wave('istiod'), 'the Gateway waits until Istiod serves its class');
+  for (const name of ['argocd-platform', 'argocd-gateways', 'testkube', 'valkey']) assert.equal(wave(name), 0, name);
   assert.ok(wave('argocd-testkube') > wave('testkube'), 'the workflows wait for Testkube and its CRDs');
 });
 

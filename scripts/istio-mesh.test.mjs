@@ -23,7 +23,7 @@ const isIstioChart = (app) => /istio/.test(app.spec.source.repoURL ?? '');
 const istioApps = applications.filter(isIstioChart);
 
 test('the Istio charts are found', () => {
-  assert.ok(istioApps.length >= 3, 'base, istiod and the ingress gateway at least');
+  assert.ok(istioApps.length >= 2, 'base and istiod at least');
 });
 
 test('every Istio chart is pinned to one version', () => {
@@ -42,4 +42,22 @@ test('every Istio chart comes from one repository that the platform project allo
 // charts of 1.31 and later are only on blob.istio.io.
 test('no Istio chart comes from the retired Google Cloud Storage repository', () => {
   for (const app of istioApps) assert.doesNotMatch(app.spec.source.repoURL, /googleapis\.com/, app.metadata.name);
+});
+
+// Istio reads these CRDs; k3s does not ship them. Istio 1.32 is built against
+// Gateway API 1.7 and its documentation installs that release.
+test('the Gateway API CRDs are installed before Istio and the ingress Gateway', () => {
+  const crds = applications.find((a) => a.metadata.name === 'gateway-api-crds');
+  assert.ok(crds, 'an Application installs them');
+  assert.match(crds.spec.source.targetRevision, /^v1\.[7-9]\.\d+$/);
+  assert.equal(crds.spec.source.path, 'config/crd', 'the standard channel, not the experimental one');
+  assert.ok(platform.spec.sourceRepos.includes(crds.spec.source.repoURL), 'the platform project allows its repository');
+  assert.ok(crds.spec.syncPolicy.syncOptions.includes('ServerSideApply=true'), 'the CRDs are too large for client-side apply');
+  const wave = (a) => Number(a.metadata.annotations['argocd.argoproj.io/sync-wave']);
+  assert.ok(wave(crds) < wave(applications.find((a) => a.metadata.name === 'istiod')));
+});
+
+test('Istio\'s DNS capture is off: keycloak.local resolves through the CoreDNS override', () => {
+  const istiod = applications.find((a) => a.metadata.name === 'istiod');
+  assert.doesNotMatch(istiod.spec.source.helm.values, /DNS_CAPTURE/);
 });

@@ -1,8 +1,8 @@
 # k3s CoreDNS override, applied by the coredns-override Application: resolves
 # the gateway hosts that sign-in redirects use to the Istio ingress gateway for
-# every pod, as /etc/hosts does on the host. Meshed pods resolve keycloak.local through
-# Istio DNS capture instead; pods outside the mesh (Testkube runners) need
-# this to follow the sign-in flow through the same URLs a browser uses.
+# every pod, as /etc/hosts does on the host. Meshed pods and the Testkube
+# runners alike follow the sign-in flow through the same URLs a browser uses;
+# the mesh has no DNS capture or egress route of its own for keycloak.local.
 apiVersion: v1
 kind: ConfigMap
 metadata:
