@@ -47,8 +47,10 @@ spec:
     helm:
       releaseName: istiod
       values: |
-        # Memory requests: what istiod and a sidecar use here, not the chart's
-        # 2 GiB and 128 MiB.
+        # Ambient mode: istiod serves ztunnel and the waypoint of osaan-dev.
+        profile: ambient
+        # Memory requests: what istiod and the ingress gateway use here, not
+        # the chart's 2 GiB and 128 MiB.
         resources:
           requests:
             memory: 160Mi
@@ -57,6 +59,13 @@ spec:
             resources:
               requests:
                 memory: 64Mi
+        pilot:
+          env:
+            # Workload certificates live 7 days, not 24 hours: the cluster
+            # sleeps with the Mac, which stops the renewals but not the clock.
+            # Istiod issues what a proxy asks for up to its maximum of 90 days,
+            # and this is the lifetime of one that asks for none.
+            DEFAULT_WORKLOAD_CERT_TTL: 168h
         meshConfig:
           accessLogFile: /dev/stdout
           accessLogEncoding: JSON
@@ -66,6 +75,10 @@ spec:
               sampling: 100
               zipkin:
                 address: jaeger.istio-system:9411
+            proxyMetadata:
+              # What the waypoint and the ingress gateway ask Istiod for;
+              # ztunnel's own request is its SECRET_TTL.
+              SECRET_TTL: 168h
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-system
@@ -77,6 +90,75 @@ spec:
         - .webhooks[].failurePolicy
         - .webhooks[].matchPolicy
         - .webhooks[].rules[].scope
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-cni
+  namespace: argocd
+  annotations:
+    # Before anything in osaan-dev starts: the node agent enrols the pods.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://blob.istio.io/istio-release/charts
+    chart: cni
+    targetRevision: "1.32.1"
+    helm:
+      releaseName: istio-cni
+      values: |
+        profile: ambient
+        global:
+          # k3d keeps its CNI configuration and binaries in k3s's own folders.
+          platform: k3d
+        # The node agent's own size, not the chart's 100 Mi.
+        resources:
+          requests:
+            memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ztunnel
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://blob.istio.io/istio-release/charts
+    chart: ztunnel
+    targetRevision: "1.32.1"
+    helm:
+      releaseName: ztunnel
+      values: |
+        # The node proxy's own size, not the chart's 512 Mi.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        env:
+          # How long its workload certificates live; istiod issues them that long.
+          SECRET_TTL: 168h
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
   syncPolicy:
     automated:
       prune: true

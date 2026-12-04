@@ -70,7 +70,8 @@ applies the root application. Nothing else: ArgoCD manages itself and installs
 every other component from [argocd/apps](argocd/apps/), one Application each,
 at the version declared there. They converge in the order of their sync waves
 in a few minutes; `make cluster-status` shows every Application Synced and
-Healthy when they have. The script keeps an existing cluster as it is: run
+Healthy when they have, and names any workload whose Istio certificate has
+expired. The script keeps an existing cluster as it is: run
 `make delete-cluster` first to replace it. Add the gateway hosts to
 `/etc/hosts`:
 

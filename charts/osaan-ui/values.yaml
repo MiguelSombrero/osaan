@@ -65,6 +65,8 @@ redis:
   secretName: redis-secret
 
 istio:
+  # The name of the ambient waypoint, in this namespace, that serves the Service.
+  waypoint: ""
   destinationRule:
     enabled: false
 

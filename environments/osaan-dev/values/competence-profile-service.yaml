@@ -16,3 +16,5 @@ configMap:
     ISSUER_URI: https://keycloak.local/realms/osaan
     JAVA_TOOL_OPTIONS: >-
       -Djavax.net.ssl.trustStore=/opt/java/keycloak-truststore.jks -Djavax.net.ssl.trustStorePassword=changeit
+istio:
+  waypoint: waypoint

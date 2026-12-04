@@ -65,7 +65,7 @@ test('Prometheus leaves out the scrape jobs and exporters nothing reads', () => 
   assert.equal(values.extraScrapeConfigs, undefined);
 });
 
-test('Prometheus still scrapes the annotated pods: Istio and the sidecars', () => {
+test('Prometheus still scrapes the annotated pods: Istio, ztunnel, the waypoint and the apps', () => {
   assert.notEqual(prometheusValues().scrapeConfigs?.['kubernetes-pods']?.enabled, false);
 });
 

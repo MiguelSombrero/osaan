@@ -75,6 +75,8 @@ rabbitmq:
   secretName: rabbitmq-default-user
 
 istio:
+  # The name of the ambient waypoint, in this namespace, that serves the Service.
+  waypoint: ""
   destinationRule:
     enabled: true
 

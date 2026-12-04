@@ -3,6 +3,12 @@ kind: Service
 metadata:
   name: {{ include "osaan-ui.svcName" . }}
   namespace: {{ .Values.namespace }}
+  {{- with .Values.istio.waypoint }}
+  labels:
+    # Ambient mode: reach the service through this waypoint, from the mesh and from the ingress gateway.
+    istio.io/use-waypoint: {{ . | quote }}
+    istio.io/ingress-use-waypoint: "true"
+  {{- end }}
 spec:
   selector:
     app: {{ include "osaan-ui.name" . }}

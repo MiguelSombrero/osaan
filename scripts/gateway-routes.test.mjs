@@ -79,11 +79,11 @@ test('every listener has an HTTPRoute for its host that attaches to the Gateway 
   for (const route of routes) for (const h of route.spec.hostnames) assert.ok(hosts.has(h), `${h} has a listener`);
 });
 
-test('no Istio Gateway or VirtualService is left in the repository', () => {
+test('no Istio Gateway, VirtualService or Sidecar is left in the repository', () => {
   const problems = [];
   for (const dir of ['environments', 'charts', 'argocd']) {
     for (const file of filesUnder(dir)) {
-      for (const kind of ['Gateway', 'VirtualService']) {
+      for (const kind of ['Gateway', 'VirtualService', 'Sidecar']) {
         const text = readFileSync(file, 'utf8');
         if (new RegExp(`^apiVersion: networking\\.istio\\.io/\\S+\\s*\\nkind: ${kind}$`, 'm').test(text)) problems.push(`${file} declares an Istio ${kind}`);
       }

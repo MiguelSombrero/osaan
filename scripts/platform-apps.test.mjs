@@ -125,6 +125,8 @@ const MEMORY_REQUESTS = {
     'nats.reloader.merge.resources.requests.memory': '8Mi',
   },
   istiod: { 'resources.requests.memory': '160Mi', 'global.proxy.resources.requests.memory': '64Mi' },
+  'istio-cni': { 'resources.requests.memory': '64Mi' },
+  ztunnel: { 'resources.requests.memory': '64Mi' },
 };
 
 test('the memory requests are declared in each Application\'s values', () => {
