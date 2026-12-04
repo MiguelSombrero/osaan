@@ -71,7 +71,7 @@ test('the probe posts a sign-in start with each value as X-Forwarded-For and pri
     assert.deepEqual(JSON.parse(stdout.trim().split('\n').at(-1)), [200, 200, 429]);
     assert.deepEqual(
       seen.map((r) => [r.method, r.url, r.forwarded]),
-      ['203.0.113.1', '203.0.113.2', '203.0.113.3'].map((v) => ['POST', '/api/auth/sign-in/oauth2', v]),
+      ['203.0.113.1', '203.0.113.2', '203.0.113.3'].map((v) => ['POST', '/api/auth/sign-in/social', v]),
     );
   } finally {
     server.close();

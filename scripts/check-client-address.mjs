@@ -37,11 +37,11 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const [url, ...values] = JSON.parse(process.argv[1]);
 const statuses = [];
 for (const value of values) {
-  const response = await fetch(url + '/api/auth/sign-in/oauth2', {
+  const response = await fetch(url + '/api/auth/sign-in/social', {
     method: 'POST',
     redirect: 'manual',
     headers: { 'content-type': 'application/json', origin: url, 'x-forwarded-for': value },
-    body: JSON.stringify({ providerId: 'keycloak', callbackURL: '/' }),
+    body: JSON.stringify({ provider: 'keycloak', callbackURL: '/' }),
   });
   await response.arrayBuffer();
   statuses.push(response.status);
