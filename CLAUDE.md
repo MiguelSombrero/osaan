@@ -25,7 +25,8 @@ The product owner (PO) decides; agents write all code and docs and advise.
   task's open questions, `implement-task` before writing code for a task,
   `upgrade-component` whenever a version number changes.
 - **Never start a task that is not `refined`**, and only the PO moves a task
-  there. Record the move in its own commit, quoting the PO.
+  there. Record the move in its own commit, quoting the PO. Maintenance the
+  PO asks for directly needs no task file (step 11 of the workflow).
 - **Refinement is its own PR**, on `iteration-N/refinement`, merged before
   any of its tasks is implemented. Then **one task, one PR**, on a branch
   `iteration-N/<topic>` off up-to-date `dev`. Never commit directly to
@@ -55,7 +56,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
 - **On "resume where you left off"**, read `.claude/session-checkpoint.md`
   (gitignored) before exploring.
 - Commit messages: imperative summary line; the body says what and why and
-  names the task file.
+  names the task file (for maintenance, the PO's request).
 
 ## Repository map
 

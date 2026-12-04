@@ -69,6 +69,12 @@ The product owner (PO) decides; agents write all code and docs and advise.
 9. **No backlog.** A finding becomes a task in the current or next iteration,
    or is dropped with a one-line reason when the iteration closes.
 10. **Merging is the PO's.** Agents open PRs; they never merge.
+11. **Maintenance needs no task file when the PO says so.** Work the PO
+    asks for directly, outside the iterations (test clean-up, a convention,
+    a small fix), skips refinement: it runs in its own worktree on a branch
+    off up-to-date `dev`, through `make verify` and a PR like any task, and
+    its commit bodies name the PO's request instead of a task file. Only
+    the PO decides that something is maintenance rather than a task.
 
 An iteration closes when the PO has seen each `Done when` criterion run and
 pass; the agent then sets its status above and writes its closing notes
