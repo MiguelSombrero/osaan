@@ -52,9 +52,11 @@ one version in one Application, verified with `make cluster-verify`.
 | [11](iteration-4/11-memory-budget.md) | A memory budget for the cluster | done |
 | [12](iteration-4/12-client-address-rate-limit.md) | The real client address behind the ingress, and Better Auth's rate limit back on | done |
 | [13](iteration-4/13-postgres-tls-verification.md) | Every PostgreSQL client verifies the server's certificate | done |
+| [14](iteration-4/14-seeded-user-ids.md) | Seeded users keep their Keycloak ids on a fresh cluster | needs-refinement |
 
 Task 01 comes first. Task 04 lands with or before task 03, and task 02
 needs only task 01. The upgrades (05–10) follow on that base: 06 before
 07, and 05 before 10. Task 12 follows 05, and task 13 follows 06 and 08.
-Task 11 runs last. Every task that changes the
+Task 11 runs last. Task 14 was found when the
+iteration's close ran DW-2 on a fresh cluster, and the iteration closes after it. Every task that changes the
 platform takes its turn on the shared k3d cluster.
