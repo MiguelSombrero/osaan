@@ -99,3 +99,11 @@ spec:
             failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: cluster-ca
+              mountPath: {{ .Values.trustBundle.mountPath }}
+              readOnly: true
+      volumes:
+        - name: cluster-ca
+          configMap:
+            name: {{ .Values.trustBundle.configMapName }}

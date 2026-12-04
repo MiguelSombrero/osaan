@@ -67,6 +67,12 @@ redis:
   enabled: false
   secretName: redis-secret
 
+# The cluster CA, which trust-manager's Bundle publishes as a ConfigMap (a PEM
+# and a Java truststore): the apps verify Keycloak's certificate against it.
+trustBundle:
+  configMapName: osaan-ca
+  mountPath: /etc/osaan-ca
+
 istio:
   # The name of the ambient waypoint, in this namespace, that serves the Service.
   waypoint: ""

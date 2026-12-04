@@ -38,7 +38,7 @@ test('no application leaves its project: each source repository and destination 
 
 test('platform allows the cluster-scoped kinds that the environment manifests declare', () => {
   // The cluster-scoped kinds that Kubernetes and the operators here define.
-  const clusterScoped = ['Namespace', 'ClusterIssuer', 'PriorityClass', 'ClusterRole', 'ClusterRoleBinding', 'CustomResourceDefinition'];
+  const clusterScoped = ['Namespace', 'ClusterIssuer', 'Bundle', 'PriorityClass', 'ClusterRole', 'ClusterRoleBinding', 'CustomResourceDefinition'];
   const allowed = projects.platform.spec.clusterResourceWhitelist.map((r) => r.kind);
   const declared = ['platform', 'gateway', 'testkube'].flatMap((dir) => documents(`environments/osaan-dev/${dir}`));
   const needed = [...new Set(declared.map((d) => d.kind).filter((kind) => clusterScoped.includes(kind)))];

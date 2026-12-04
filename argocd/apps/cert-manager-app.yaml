@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://charts.jetstack.io
     chart: cert-manager
-    targetRevision: v1.19.5   # https://github.com/cert-manager/cert-manager/releases
+    targetRevision: v1.21.3   # https://github.com/cert-manager/cert-manager/releases
     helm:
       releaseName: cert-manager
       values: |
@@ -36,6 +36,57 @@ spec:
       kind: MutatingWebhookConfiguration
       jqPathExpressions:
         - .webhooks[].clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+# trust-manager publishes the cluster CA to osaan-dev with a Bundle
+# (environments/osaan-dev/platform/certificate), so no app has to turn off
+# certificate checks. Its webhook certificate comes from cert-manager, which is
+# up before this wave.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trust-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: trust-manager
+    targetRevision: v0.26.0   # https://github.com/cert-manager/trust-manager/releases
+    helm:
+      releaseName: trust-manager
+      values: |
+        # Only the cluster CA is published, so the Debian package of public CAs
+        # (and its image) is left out.
+        defaultPackage:
+          enabled: false
+        resources:
+          requests:
+            memory: 32Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  ignoreDifferences:
+    # cert-manager's cainjector fills in the webhook's CA bundle.
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
       jqPathExpressions:

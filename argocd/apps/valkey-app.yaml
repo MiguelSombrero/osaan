@@ -10,12 +10,12 @@ spec:
   source:
     repoURL: https://valkey.io/valkey-helm/
     chart: valkey
-    targetRevision: "0.9.4"  # https://github.com/valkey-io/valkey-helm/releases
+    targetRevision: "1.1.0"  # https://github.com/valkey-io/valkey-helm/releases
     helm:
       values: |
         # Pinned, with docker-compose.yaml following: not the chart's appVersion.
         image:
-          tag: "9.0.2"
+          tag: "9.2.1"
         resources:
           requests:
             memory: 16Mi

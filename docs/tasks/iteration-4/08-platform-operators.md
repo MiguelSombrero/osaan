@@ -1,6 +1,6 @@
 # Task 08: ArgoCD, cert-manager and the other add-ons on current versions, and a trusted cluster CA
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4
 
@@ -45,11 +45,11 @@ published to `osaan-dev` and both UI backends trust it through
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails when a chart's values set
+- [x] `make verify COMPONENTS=scripts` fails when a chart's values set
       `NODE_TLS_REJECT_UNAUTHORIZED`, and checks that both UI backends
       mount the trust-manager bundle
-- [ ] `make cluster-status` reports every application Synced and Healthy
+- [x] `make cluster-status` reports every application Synced and Healthy
       on the new versions
-- [ ] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-backend,employee-service`
+- [x] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-backend,employee-service`
       passes the smoke and both e2e workflows, with both UI backends
       verifying Keycloak's certificate

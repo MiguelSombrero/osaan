@@ -57,11 +57,11 @@ prometheus:
   scheme: http
   path: /actuator/prometheus
 
-keycloak:
-  truststore:
-    secretName: osaan-truststore
-    mountPath: /opt/java/keycloak-truststore.jks
-    subPath: truststore.jks
+# The cluster CA, which trust-manager's Bundle publishes as a ConfigMap (a PEM
+# and a Java truststore): the apps verify Keycloak's certificate against it.
+trustBundle:
+  configMapName: osaan-ca
+  mountPath: /etc/osaan-ca
 
 # CloudNativePG's read-write service, and the secret that holds the database
 # user's `username` and `password`

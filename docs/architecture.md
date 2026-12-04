@@ -117,7 +117,7 @@ prune and self-heal. Every platform component is one Application in the
 `platform` project that declares its pinned version and memory requests: ArgoCD
 itself (it adopts the release the script installed), cert-manager, Istio's base
 chart, the Gateway API CRDs and the CoreDNS override come first (−2); then
-Istiod, the CNI node agent, ztunnel, the secrets and the
+Istiod, the CNI node agent, ztunnel, trust-manager, the secrets and the
 three operators (−1); followed by the platform resources (the waypoint
 among them), the Gateway and its routes, Testkube, Valkey and observability
 (0); and the UI
@@ -333,3 +333,13 @@ Valkey key per Keycloak subject, and without Valkey it put them in a chunked
 cookie. NextAuth 5 was rejected for being in beta. Keycloak's tokens in an
 encrypted cookie (Better Auth's stateless mode) were rejected: they outgrow
 the cookie limit and cannot be revoked.
+
+**One cluster CA, published by trust-manager.** cert-manager's CA signs the
+gateway certificate that Keycloak is served with. trust-manager copies that CA
+into `osaan-dev` as one ConfigMap (`osaan-ca`): a PEM that both
+UI backends read through `NODE_EXTRA_CA_CERTS`, and a PKCS12 truststore that
+the services read as their Java truststore. Every Keycloak call is verified.
+`NODE_TLS_REJECT_UNAUTHORIZED=0` was rejected, because it turned off
+certificate checks for every outbound call of the process, not for Keycloak
+alone. A fixed CA kept in SOPS was rejected: its private key would sit
+in git, and every namespace that needs it would get a copy by hand.
