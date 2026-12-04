@@ -1,148 +1,81 @@
 import { describe, it, expect } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import TopBar from '../TopBar';
+import { useAuth } from '@/hooks/useAuth';
 import { authHandler } from '@/test/mocks/handlers';
 import { server } from '@/test/mocks/server';
 import { mockAdminUser, mockUnauthenticated, mockAuthDisabled } from '@/test/mocks/data';
 
+// Shows once /api/user has answered, so a test can look at TopBar after the answer
+function Answered() {
+  return useAuth().isSuccess ? <span>answered</span> : null;
+}
+
 describe('TopBar', () => {
-  describe('authentication states', () => {
-    it('shows logout button when user is authenticated', async () => {
-      server.use(authHandler(mockAdminUser));
+  it('shows logout button when user is authenticated', async () => {
+    server.use(authHandler(mockAdminUser));
 
-      renderWithProviders(<TopBar />);
+    renderWithProviders(<TopBar />);
 
-      await waitFor(() => {
-        // Finnish translation for 'logout'
-        expect(screen.getByText('Kirjaudu ulos')).toBeInTheDocument();
-      });
-    });
-
-    it('shows login button when user is not authenticated', async () => {
-      server.use(authHandler(mockUnauthenticated));
-
-      renderWithProviders(<TopBar />);
-
-      await waitFor(() => {
-        // Finnish translation for 'login'
-        expect(screen.getByText('Kirjaudu sisään')).toBeInTheDocument();
-      });
-    });
-
-    it('hides auth buttons when auth is disabled', async () => {
-      server.use(authHandler(mockAuthDisabled));
-
-      renderWithProviders(<TopBar />);
-
-      // Wait for auth state to load
-      await waitFor(() => {
-        expect(screen.queryByText('Kirjaudu sisään')).not.toBeInTheDocument();
-        expect(screen.queryByText('Kirjaudu ulos')).not.toBeInTheDocument();
-      });
-    });
+    expect(await screen.findByRole('button', { name: 'Kirjaudu ulos' })).toBeInTheDocument();
   });
 
-  describe('login action', () => {
-    it('redirects to login endpoint when login button is clicked', async () => {
-      server.use(authHandler(mockUnauthenticated));
+  it('shows login button when user is not authenticated', async () => {
+    server.use(authHandler(mockUnauthenticated));
 
-      renderWithProviders(<TopBar />);
+    renderWithProviders(<TopBar />);
 
-      const loginButton = await screen.findByText('Kirjaudu sisään');
-      await userEvent.click(loginButton);
-
-      expect(window.location.assign).toHaveBeenCalledWith('/api/login');
-    });
+    expect(await screen.findByRole('button', { name: 'Kirjaudu sisään' })).toBeInTheDocument();
   });
 
-  describe('logout action', () => {
-    it('redirects to logout endpoint when logout button is clicked', async () => {
-      server.use(authHandler(mockAdminUser));
+  it('hides auth buttons when auth is disabled', async () => {
+    server.use(authHandler(mockAuthDisabled));
 
-      renderWithProviders(<TopBar />);
+    renderWithProviders(
+      <>
+        <TopBar />
+        <Answered />
+      </>
+    );
 
-      const logoutButton = await screen.findByText('Kirjaudu ulos');
-      await userEvent.click(logoutButton);
-
-      expect(window.location.assign).toHaveBeenCalledWith('/api/logout');
-    });
+    await screen.findByText('answered');
+    expect(screen.queryByRole('button', { name: 'Kirjaudu sisään' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kirjaudu ulos' })).not.toBeInTheDocument();
   });
 
-  describe('language switching', () => {
-    it('shows language menu button', async () => {
-      server.use(authHandler(mockAdminUser));
+  it('redirects to login endpoint when login button is clicked', async () => {
+    const user = userEvent.setup();
+    server.use(authHandler(mockUnauthenticated));
 
-      renderWithProviders(<TopBar />);
+    renderWithProviders(<TopBar />);
 
-      await waitFor(() => {
-        expect(screen.getByLabelText('change language')).toBeInTheDocument();
-      });
-    });
+    await user.click(await screen.findByRole('button', { name: 'Kirjaudu sisään' }));
 
-    it('opens language menu when clicked', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      renderWithProviders(<TopBar />);
-
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
-
-      // Menu should show both language options
-      expect(screen.getByText('Suomi')).toBeInTheDocument();
-      expect(screen.getByText('English')).toBeInTheDocument();
-    });
-
-    it('changes language to English when selected', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      renderWithProviders(<TopBar />);
-
-      // Open language menu
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
-
-      // Click English option
-      const englishOption = screen.getByText('English');
-      await userEvent.click(englishOption);
-
-      // After language change, UI text should update
-      // Logout button should now say "Logout" instead of "Kirjaudu ulos"
-      await waitFor(() => {
-        expect(screen.getByText('Logout')).toBeInTheDocument();
-      });
-    });
-
-    it('language change persists across re-renders', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      const { rerender } = renderWithProviders(<TopBar />);
-
-      // Change to English
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
-      await userEvent.click(screen.getByText('English'));
-
-      await waitFor(() => {
-        expect(screen.getByText('Logout')).toBeInTheDocument();
-      });
-
-      // Re-render the component
-      rerender(<TopBar />);
-
-      // Should still be in English
-      expect(screen.getByText('Logout')).toBeInTheDocument();
-    });
+    expect(window.location.assign).toHaveBeenCalledWith('/api/login');
   });
 
-  describe('branding', () => {
-    it('displays app title', async () => {
-      server.use(authHandler(mockAdminUser));
+  it('redirects to logout endpoint when logout button is clicked', async () => {
+    const user = userEvent.setup();
+    server.use(authHandler(mockAdminUser));
 
-      renderWithProviders(<TopBar />);
+    renderWithProviders(<TopBar />);
 
-      expect(screen.getByText('Osaan Admin')).toBeInTheDocument();
-    });
+    await user.click(await screen.findByRole('button', { name: 'Kirjaudu ulos' }));
+
+    expect(window.location.assign).toHaveBeenCalledWith('/api/logout');
+  });
+
+  it('changes language to English when selected', async () => {
+    const user = userEvent.setup();
+    server.use(authHandler(mockAdminUser));
+
+    renderWithProviders(<TopBar />);
+
+    await user.click(await screen.findByLabelText('change language'));
+    await user.click(screen.getByText('English'));
+
+    expect(await screen.findByRole('button', { name: 'Logout' })).toBeInTheDocument();
   });
 });

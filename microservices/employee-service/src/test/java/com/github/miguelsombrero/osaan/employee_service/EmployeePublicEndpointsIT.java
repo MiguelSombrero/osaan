@@ -26,20 +26,7 @@ class EmployeePublicEndpointsIT {
     private int managementPort;
 
     @Test
-    void openApiDocumentsEmployeeEndpointsWithoutAuthentication() {
-        JsonNode document = RestClient.create("http://localhost:" + port)
-                .get().uri("/v3/api-docs").retrieve().body(JsonNode.class);
-
-        assertThat(document).isNotNull();
-        assertThat(document.at("/info/title").asString()).isEqualTo("Employee Service API");
-        JsonNode employees = document.path("paths").path("/v1/employees");
-        assertThat(employees.has("get")).isTrue();
-        assertThat(employees.has("post")).isTrue();
-        assertThat(document.path("paths").path("/v1/employees/{keycloakId}").has("get")).isTrue();
-    }
-
-    @Test
-    void swaggerUiIsPublic() {
+    void swaggerUi_withoutToken_isServed() {
         String html = RestClient.create("http://localhost:" + port)
                 .get().uri("/swagger-ui/index.html").retrieve().body(String.class);
 
@@ -47,7 +34,7 @@ class EmployeePublicEndpointsIT {
     }
 
     @Test
-    void actuatorHealthIsPublic() {
+    void actuatorHealth_withoutToken_isServed() {
         JsonNode health = RestClient.create("http://localhost:" + managementPort)
                 .get().uri("/actuator/health").retrieve().body(JsonNode.class);
 

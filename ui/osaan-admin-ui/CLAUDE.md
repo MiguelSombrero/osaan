@@ -30,17 +30,27 @@ cd ui/osaan-admin-ui/backend && npm run lint
 
 ## Testing (`frontend/`)
 
-Vitest + Testing Library. Follow `src/skill/components/__tests__/` and
-`src/skill/hooks/__tests__/`.
+Vitest + Testing Library, files in `__tests__/` beside the code they test.
+Every test earns its place ([How we work](../../docs/tasks/README.md#how-we-work),
+step 5). Follow `src/skill/components/__tests__/` and `src/skill/hooks/__tests__/`.
 
-- Render components with `renderWithProviders()` from `src/test/utils/renderWithProviders.tsx`
+- Render components with `renderWithProviders()` from `src/test/utils/renderWithProviders.tsx`; a hook test passes its `Providers` as the `wrapper` of `renderHook`
 - By default the generated MSW handlers answer with random Faker data. A test sets the data it needs with `server.use()` and a generated handler's override: `skillsBackedBy(skills)` from `src/test/mocks/data.ts` for a working list, `get<Operation>MockHandler<status>(problemBody(status, type))` for a declared error, `problemResponse()` only for a status the spec does not declare, and `authHandler(state)` for `/api/user`
-- Test rendering, user interactions, error states, loading states and role-based visibility
-- Use `@testing-library/user-event`, not `fireEvent`
+- Test what a user can see and do: the data shown, each interaction and what it sends, error and loading states, and role-based visibility. Not that an element merely renders, nor what the type check already proves
+- Find elements as a user does: by role and name first, then by label, then by text; never by placeholder, test id or CSS selector. An input a test cannot find by role or label has no accessible name: fix the component
+- Assert on the Finnish text the user sees (Finnish is the default language); English only in the language-switch test
+- Wait with `findBy*` for something that appears, and with `waitFor` only for an assertion that changes; never wait for something already true
+- A request no MSW handler answers fails the test. In one `server.use(...)`, the first matching handler answers, so put an override before `skillsBackedBy`-style lists
+- `src/setupTests.ts` fails a test in which MUI warns
+- Interact through `@testing-library/user-event`, never `fireEvent`: the test's first line is `const user = userEvent.setup()` (`setup({ delay })` to type slowly), then `await user.click(...)`
+- A test file is named after its source file
+- One `describe` per unit, named after it (a file that tests several exports has one each), with its tests directly inside. Group tests in another `describe` only when they share a `beforeEach`/`beforeAll`, fixture or helper
 
 ## Testing (`backend/`)
 
-`node:test`, one file per configuration: `src/config/env.js` reads the
+`node:test`, in `backend/test/`: each file runs the whole Express app in one
+configuration, so the tests sit together rather than beside a module. One
+file per configuration: `src/config/env.js` reads the
 environment once, on import, and each test file runs in its own process.
 
 - `loadApp(targetApi, env)` from `test/helpers.js` imports the app with sign-in and Redis off unless `env` turns them on; `fakeUpstream()` stands in for skill-catalog-service and records what it is sent

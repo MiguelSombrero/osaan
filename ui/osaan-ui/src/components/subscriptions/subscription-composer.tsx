@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ export function SubscriptionComposer({
   submitting = false,
 }: SubscriptionComposerProps) {
   const { t } = useTranslation();
+  const skillInputId = useId();
   const {
     control,
     handleSubmit,
@@ -75,6 +77,7 @@ export function SubscriptionComposer({
         {/* Step 01 — Skill */}
         <ComposerStep
           number="01"
+          htmlFor={skillInputId}
           lead={t('composerStep2', {
             defaultValue: 'When someone adds the skill',
           })}
@@ -84,7 +87,7 @@ export function SubscriptionComposer({
             control={control}
             render={({ field }) => (
               <>
-                <SkillCombobox value={field.value} onChange={field.onChange} />
+                <SkillCombobox id={skillInputId} value={field.value} onChange={field.onChange} />
                 {errors.skill && (
                   <p className="text-xs text-error font-sans mt-1">
                     {getFieldErrorMessage('skill', errors.skill, t)}
@@ -151,21 +154,28 @@ export function SubscriptionComposer({
 function ComposerStep({
   number,
   lead,
+  htmlFor,
   children,
 }: {
   number: string;
   lead: string;
+  /** The id of the input the lead names, if the step has one. */
+  htmlFor?: string;
   children: React.ReactNode;
 }) {
+  const Lead = htmlFor ? 'label' : 'p';
   return (
     <div className="grid grid-cols-[auto_1fr] gap-x-5 sm:gap-x-7 items-start">
       <span className="font-mono text-xs text-stone-400 tabular-nums pt-3 tracking-widest">
         {number}
       </span>
       <div>
-        <p className="font-display text-stone-600 italic text-sm sm:text-base leading-snug sm:leading-normal mb-1.5">
+        <Lead
+          htmlFor={htmlFor}
+          className="block font-display text-stone-600 italic text-sm sm:text-base leading-snug sm:leading-normal mb-1.5"
+        >
           {lead}
-        </p>
+        </Lead>
         {children}
       </div>
     </div>

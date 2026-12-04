@@ -69,6 +69,12 @@ The product owner (PO) decides; agents write all code and docs and advise.
 9. **No backlog.** A finding becomes a task in the current or next iteration,
    or is dropped with a one-line reason when the iteration closes.
 10. **Merging is the PO's.** Agents open PRs; they never merge.
+11. **Maintenance needs no task file when the PO says so.** Work the PO
+    asks for directly, outside the iterations (test clean-up, a convention,
+    a small fix), skips refinement: it runs in its own worktree on a branch
+    off up-to-date `dev`, through `make verify` and a PR like any task, and
+    its commit bodies name the PO's request instead of a task file. Only
+    the PO decides that something is maintenance rather than a task.
 
 An iteration closes when the PO has seen each `Done when` criterion run and
 pass; the agent then sets its status above and writes its closing notes
@@ -80,11 +86,11 @@ Only these are kept up to date, and only with what really matters:
 
 | File | Holds |
 |---|---|
-| `CLAUDE.md` | Rules and commands an agent needs every session; under 150 lines |
+| `CLAUDE.md` | Rules and commands an agent needs every session; under 150 lines. A component's own `CLAUDE.md` holds its test conventions, which load when an agent touches its files |
 | [`AGENTS.md`](../../AGENTS.md) | Entry point to the shared instructions and skills for other agent harnesses |
 | `docs/architecture.md` | The system's shape, and a **Key decisions** section — one paragraph per main decision, with the alternative rejected. No ADRs |
 | `docs/common-failures.md` | Unexpected failures that can happen again: symptom, cause, fix. One row each, added when it happens; the file says what to leave out |
-| `README.md` files | How to run and test each part |
+| `README.md` files | How to run each part and its tests; they link to the test conventions, never repeat them |
 | `docs/tasks/` | Iterations and task files, frozen once done |
 
 A task updates another doc only when it changes how something is run.

@@ -61,7 +61,7 @@ class CompetenceLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void readsTheSeededUsersProfile(boolean sendsBearer) throws Exception {
+    void getProfile_localProfile_readsTheSeededUsersProfile(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(get(COMPETENCES), sendsBearer)).andExpect(status().isOk());
 
         verify(service).getProfile(MIKKO);
@@ -70,7 +70,7 @@ class CompetenceLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void createsForTheSeededUser(boolean sendsBearer) throws Exception {
+    void createCompetences_localProfile_savesForTheSeededUser(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(post(COMPETENCES), sendsBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"skillId\":\"a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5\",\"rating\":3}]"))
@@ -82,7 +82,7 @@ class CompetenceLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void updatesForTheSeededUser(boolean sendsBearer) throws Exception {
+    void updateCompetenceRating_localProfile_updatesTheSeededUsersCompetence(boolean sendsBearer) throws Exception {
         when(service.updateCompetenceRating(MIKKO, ID, 4))
                 .thenReturn(new Competence(ID, UUID.randomUUID(), UUID.randomUUID(), 4));
 
@@ -97,7 +97,7 @@ class CompetenceLocalSecurityTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void deletesForTheSeededUser(boolean sendsBearer) throws Exception {
+    void deleteCompetence_localProfile_deletesTheSeededUsersCompetence(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(delete(COMPETENCES + "/" + ID), sendsBearer))
                 .andExpect(status().isNoContent());
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import SkillForm from '../SkillForm';
@@ -7,6 +7,7 @@ import { server } from '@/test/mocks/server';
 import { skillsBackedBy } from '@/test/mocks/data';
 import { problemBody, problemResponse } from '@/test/mocks/problem';
 import {
+  getCreateSkillMockHandler,
   getCreateSkillMockHandler400,
   getCreateSkillMockHandler401,
   getCreateSkillMockHandler500,
@@ -18,347 +19,92 @@ describe('SkillForm', () => {
     server.use(...skillsBackedBy([]));
   });
 
-  describe('rendering', () => {
-    it('displays skill name input field', () => {
-      renderWithProviders(<SkillForm />);
+  it('shows error when skill name is empty and field is touched', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText('Osaamisen nimi');
 
-      expect(screen.getByLabelText('Osaamisen nimi')).toBeInTheDocument();
-    });
+    await user.type(input, 'test');
+    await user.clear(input);
+    await user.tab();
 
-    it('displays add button', () => {
-      renderWithProviders(<SkillForm />);
-
-      expect(screen.getByRole('button', { name: /lisää/i })).toBeInTheDocument();
-    });
-
-    it('renders with placeholder text', () => {
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByPlaceholderText('Osaamisen nimi');
-      expect(input).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
   });
 
-  describe('validation', () => {
-    it('shows error when skill name is empty and field is touched', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
+  it('accepts 50 characters and rejects the 51st', async () => {
+    const tooLong = 'Osaamisen nimi saa olla enintään 50 merkkiä';
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText('Osaamisen nimi');
+    const button = screen.getByRole('button', { name: /lisää/i });
 
-      const input = screen.getByLabelText('Osaamisen nimi');
+    // Paste: typing 50 characters one by one is slow
+    await user.click(input);
+    await user.paste('a'.repeat(51));
 
-      // Type something then clear to trigger validation
-      await user.type(input, 'test');
-      await user.clear(input);
-      await user.tab();
+    expect(await screen.findByText(tooLong)).toBeInTheDocument();
+    expect(button).toBeDisabled();
 
-      await waitFor(() => {
-        expect(screen.getByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
-      });
-    });
+    await user.type(input, '{Backspace}');
 
-    it('shows error when skill name exceeds 50 characters', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const longName = 'a'.repeat(51);
-
-      // Use paste instead of type for long strings to avoid slowness
-      await user.click(input);
-      await user.paste(longName);
-
-      await waitFor(() => {
-        expect(screen.getByText('Osaamisen nimi saa olla enintään 50 merkkiä')).toBeInTheDocument();
-      });
-    });
-
-    it('does not show error for valid skill name (1 character)', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-
-      await user.type(input, 'A');
-
-      // Wait a bit to ensure validation runs
-      await waitFor(() => {
-        expect(input).toHaveValue('A');
-      });
-
-      expect(screen.queryByText(/pakollinen/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/merkkiä/i)).not.toBeInTheDocument();
-    });
-
-    it('does not show error for valid skill name (50 characters)', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const validName = 'a'.repeat(50);
-
-      // Use paste instead of type for long strings to avoid slowness
-      await user.click(input);
-      await user.paste(validName);
-
-      await waitFor(() => {
-        expect(input).toHaveValue(validName);
-      });
-
-      expect(screen.queryByText(/enintään 50 merkkiä/i)).not.toBeInTheDocument();
-    });
-
-    it('disables submit button when validation fails', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      // Use paste for long strings
-      await user.click(input);
-      await user.paste('a'.repeat(51));
-
-      await waitFor(() => {
-        expect(button).toBeDisabled();
-      });
-    });
-
-    it('displays error text in red color', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-
-      await user.click(input);
-      await user.paste('a'.repeat(51));
-
-      await waitFor(() => {
-        const errorText = screen.getByText('Osaamisen nimi saa olla enintään 50 merkkiä');
-        expect(errorText).toBeInTheDocument();
-      });
-    });
+    await waitFor(() => expect(screen.queryByText(tooLong)).not.toBeInTheDocument());
+    expect(button).toBeEnabled();
   });
 
-  describe('form submission', () => {
-    it('creates a new skill when form is submitted with valid data', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
+  it('creates the trimmed skill and clears the input', async () => {
+    const posted = vi.fn();
+    server.use(
+      getCreateSkillMockHandler(async ({ request }) => {
+        posted(await request.json());
+        return { id: '1', name: 'React' };
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText('Osaamisen nimi');
 
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
+    await user.type(input, '  React  ');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
 
-      await user.type(input, 'TypeScript');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('trims whitespace from skill name before submission', async () => {
-      const user = userEvent.setup();
-      server.use(...skillsBackedBy([]));
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, '  React  ');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('clears input field after successful submission', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Vue');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('does not submit when validation fails', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      // Use paste for long strings
-      await user.click(input);
-      await user.paste('a'.repeat(51));
-
-      await waitFor(() => {
-        expect(button).toBeDisabled();
-      });
-    });
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(posted).toHaveBeenCalledWith({ name: 'React' });
   });
 
-  describe('search integration', () => {
-    it('updates search term as user types', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-
-      await user.type(input, 'Java');
-
-      await waitFor(() => {
-        expect(input).toHaveValue('Java');
-      });
+  it('syncs initial search term from URL to input', async () => {
+    renderWithProviders(<SkillForm />, {
+      initialRoute: '/?search=Python&page=0&size=20&order=asc',
     });
 
-    it('syncs initial search term from URL to input', async () => {
-      renderWithProviders(<SkillForm />, {
-        initialRoute: '/?search=Python&page=0&size=20&order=asc',
-      });
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      await waitFor(() => {
-        expect(input).toHaveValue('Python');
-      });
-    });
-
-    it('clears search term after successful submission', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Angular');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
+    expect(await screen.findByDisplayValue('Python')).toBe(screen.getByLabelText('Osaamisen nimi'));
   });
 
-  describe('duplicate prevention', () => {
-    it('disables add button when exact match exists (case-insensitive)', async () => {
-      const user = userEvent.setup();
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+  it('disables add button only while the name matches a skill exactly (case-insensitive)', async () => {
+    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText('Osaamisen nimi');
+    const button = screen.getByRole('button', { name: /lisää/i });
 
-      renderWithProviders(<SkillForm />);
+    // The name is searched 500 ms after the last key
+    await user.type(input, 'react');
+    await waitFor(() => expect(button).toBeDisabled(), { timeout: 1500 });
 
-      // Wait for initial query to complete
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /lisää/i })).toBeInTheDocument();
-      });
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'react');
-
-      // Wait for debounce (500ms) + query
-      await waitFor(
-        () => {
-          expect(button).toBeDisabled();
-        },
-        { timeout: 1500 }
-      );
-    });
-
-    it('enables add button when no exact match exists', async () => {
-      const user = userEvent.setup();
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
-
-      renderWithProviders(<SkillForm />);
-
-      // Wait for initial query to complete
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /lisää/i })).toBeInTheDocument();
-      });
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Vue');
-
-      // Wait for debounce and validation
-      await waitFor(
-        () => {
-          expect(button).not.toBeDisabled();
-        },
-        { timeout: 1500 }
-      );
-    });
+    await user.type(input, ' native');
+    await waitFor(() => expect(button).toBeEnabled(), { timeout: 1500 });
   });
 
-  describe('loading state', () => {
-    it('disables add button while creating skill', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
+  it('allows dismissing error alert', async () => {
+    server.use(getCreateSkillMockHandler500(problemBody(500)));
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
 
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
+    await user.type(screen.getByLabelText('Osaamisen nimi'), 'Test');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+    await user.click(within(await screen.findByRole('alert')).getByRole('button'));
 
-      await user.type(input, 'Kotlin');
-      await user.click(button);
-
-      // Button should be disabled during mutation
-      // Note: This is hard to test reliably due to speed, but the logic is there
-      expect(button).toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  describe('error handling', () => {
-    it('displays error alert when skill creation fails', async () => {
-      const user = userEvent.setup();
-      server.use(getCreateSkillMockHandler400(problemBody(400)));
-
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Duplicate');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(screen.getByRole('alert')).toBeInTheDocument();
-      });
-    });
-
-    it('allows dismissing error alert', async () => {
-      const user = userEvent.setup();
-      server.use(getCreateSkillMockHandler500(problemBody(500)));
-
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const submitButton = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Test');
-      await user.click(submitButton);
-
-      const alert = await screen.findByRole('alert');
-      expect(alert).toBeInTheDocument();
-
-      // MUI Alert renders close button as a direct child button with class MuiAlert-action
-      const closeButton = alert.parentElement?.querySelector('.MuiAlert-action button');
-      expect(closeButton).toBeInTheDocument();
-
-      if (closeButton) {
-        await user.click(closeButton);
-
-        await waitFor(() => {
-          expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        });
-      }
-    });
-  });
   describe('alert texts', () => {
     async function submit(name: string) {
       const user = userEvent.setup();

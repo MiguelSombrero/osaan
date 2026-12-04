@@ -4,6 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 
 interface SearchInputProps {
+  /** The input's id, for a `<label htmlFor>` that names it. */
+  id?: string;
+  /** Names the input when no visible `<label>` does. */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -12,6 +16,8 @@ interface SearchInputProps {
 }
 
 function SearchInput({
+  id,
+  label,
   value,
   onChange,
   placeholder = 'Search…',
@@ -48,6 +54,8 @@ function SearchInput({
         </svg>
       </span>
       <input
+        id={id}
+        aria-label={label}
         type="search"
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}

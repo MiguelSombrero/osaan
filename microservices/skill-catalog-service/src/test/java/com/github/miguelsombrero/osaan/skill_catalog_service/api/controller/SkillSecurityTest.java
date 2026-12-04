@@ -60,7 +60,7 @@ class SkillSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void skillsAllowUserAndInheritedRoles(String role) throws Exception {
+    void skills_userOrInheritedRole_areAllowed(String role) throws Exception {
         authenticateWithRole(role);
         when(manageSkillsPort.getSkills(any(), any())).thenReturn(Page.empty());
 
@@ -69,7 +69,7 @@ class SkillSecurityTest {
     }
 
     @Test
-    void adminEndpointsAllowAdmin() throws Exception {
+    void adminEndpoints_adminRole_areAllowed() throws Exception {
         authenticateWithRole("ADMIN");
 
         mockMvc.perform(delete(ADMIN_SKILL).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -80,7 +80,7 @@ class SkillSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER", "MANAGER"})
-    void adminEndpointsRejectOtherRoles(String role) throws Exception {
+    void adminEndpoints_otherRole_return403(String role) throws Exception {
         authenticateWithRole(role);
 
         mockMvc.perform(delete(ADMIN_SKILL).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -95,7 +95,7 @@ class SkillSecurityTest {
     }
 
     @Test
-    void skillsRejectAuthenticatedCallerWithoutUserRole() throws Exception {
+    void skills_withoutUserRole_return403() throws Exception {
         authenticateWithRole("OTHER");
 
         mockMvc.perform(get(SKILLS).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -111,7 +111,7 @@ class SkillSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"GET " + SKILLS, "POST /v1/admin/skills", "DELETE " + ADMIN_SKILL})
-    void skillsRequireAuthentication(String endpoint) throws Exception {
+    void skills_withoutToken_return401(String endpoint) throws Exception {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
@@ -125,7 +125,7 @@ class SkillSecurityTest {
     }
 
     @Test
-    void skillsRejectAnInvalidToken() throws Exception {
+    void skills_invalidToken_return401() throws Exception {
         when(jwtDecoder.decode("skill-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(SKILLS).header(HttpHeaders.AUTHORIZATION, BEARER))

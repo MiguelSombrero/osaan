@@ -223,7 +223,7 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_withSkillNameAndRating_returns200WithMatchedSkillAndRating() throws Exception {
+    void search_skillNameAndRating_returns200WithMatchedSkillAndRating() throws Exception {
         when(service.searchBySkillAndRating("Java", Optional.of(3))).thenReturn(List.of(SEARCH_RESULT));
 
         mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "3"))
@@ -237,7 +237,7 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_withSkillNameOnly_delegatesEmptyRatingToService() throws Exception {
+    void search_skillNameOnly_passesNoRatingToService() throws Exception {
         when(service.searchBySkillAndRating("Python", Optional.empty())).thenReturn(List.of(SEARCH_RESULT));
 
         mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Python"))
@@ -246,7 +246,7 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_withNoParams_returns200WithEmptyList() throws Exception {
+    void search_noParams_returns200WithEmptyList() throws Exception {
         when(service.searchBySkillAndRating(null, Optional.empty())).thenReturn(List.of());
 
         mockMvc.perform(get(COMPETENCES + "/search"))

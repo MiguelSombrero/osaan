@@ -40,6 +40,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
         <SearchInput
           value={searchQuery}
           onChange={setSearchQuery}
+          label={t('searchSkills')}
           placeholder={t('searchSkills')}
           className="max-w-md"
         />

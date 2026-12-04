@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -34,8 +35,8 @@ class AdminSkillController {
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Create Skill", description = "Creates new skill and returns created skill with generated ID.")
     public ResponseEntity<SkillDto> createSkill(@RequestBody SkillDto skill) {
-        var created = manageSkillsPort.createSkill(skill.getName());
-        var dto = apiMapper.domainToApi(created);
+        Skill created = manageSkillsPort.createSkill(skill.getName());
+        SkillDto dto = apiMapper.domainToApi(created);
         URI location = URI.create("/v1/admin/skills/" + dto.getId());
         return ResponseEntity.created(location).body(dto);
     }

@@ -1,9 +1,8 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import { SkillBrowser } from '../skill-browser';
-import i18n from '@/i18n';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
@@ -40,21 +39,23 @@ describe('SkillBrowser', () => {
   });
 
   it('pages through the skills', async () => {
+    const user = userEvent.setup();
     respondWithPages(3);
     renderBrowser();
     await screen.findByText('Skill on page 0');
 
-    await userEvent.click(screen.getByRole('button', { name: i18n.t('next') }));
+    await user.click(screen.getByRole('button', { name: 'Seuraava' }));
 
     expect(await screen.findByText('Skill on page 1')).toBeInTheDocument();
   });
 
   it('keeps the page the user chose while nothing is typed', async () => {
+    const user = userEvent.setup();
     respondWithPages(3);
     renderBrowser();
     await screen.findByText('Skill on page 0');
 
-    await userEvent.click(screen.getByRole('button', { name: i18n.t('next') }));
+    await user.click(screen.getByRole('button', { name: 'Seuraava' }));
     await screen.findByText('Skill on page 1');
     // longer than the search box's debounce
     await new Promise((resolve) => setTimeout(resolve, 450));
@@ -63,27 +64,29 @@ describe('SkillBrowser', () => {
   });
 
   it('returns to the first page when the search text changes', async () => {
+    const user = userEvent.setup();
     respondWithPages(3);
     renderBrowser();
     await screen.findByText('Skill on page 0');
-    await userEvent.click(screen.getByRole('button', { name: i18n.t('next') }));
+    await user.click(screen.getByRole('button', { name: 'Seuraava' }));
     await screen.findByText('Skill on page 1');
 
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'java' } });
+    await user.type(screen.getByRole('searchbox', { name: 'Hae osaamisia…' }), 'java');
 
     await waitFor(() => expect(requested).toHaveBeenLastCalledWith('0', 'java'));
     expect(await screen.findByText('Skill on page 0')).toBeInTheDocument();
   });
 
   it('never asks for the old page with the new search text', async () => {
+    const user = userEvent.setup();
     respondWithPages(3);
     renderBrowser();
     await screen.findByText('Skill on page 0');
-    await userEvent.click(screen.getByRole('button', { name: i18n.t('next') }));
+    await user.click(screen.getByRole('button', { name: 'Seuraava' }));
     await screen.findByText('Skill on page 1');
     requested.mockClear();
 
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'java' } });
+    await user.type(screen.getByRole('searchbox', { name: 'Hae osaamisia…' }), 'java');
     await screen.findByText('Skill on page 0');
 
     expect(requested).not.toHaveBeenCalledWith('1', 'java');

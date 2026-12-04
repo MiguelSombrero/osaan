@@ -60,7 +60,7 @@ class SkillDeletedEventProducerIT {
     }
 
     @Test
-    void deletingASkillPublishesTheExampleMessage() {
+    void deleteSkill_publishesTheExampleMessage() {
         // Run inside the trace of the example, as a request carrying its traceparent would
         try (CurrentTraceContext.Scope ignored = tracer.currentTraceContext().newScope(exampleTrace())) {
             skills.deleteSkill(SKILL_ID);
@@ -82,7 +82,7 @@ class SkillDeletedEventProducerIT {
     // A delete whose eviction or publishing failed after the skill was removed is repaired by
     // deleting again
     @Test
-    void deletingASkillThatIsAlreadyGonePublishesAgain() {
+    void deleteSkill_alreadyGone_publishesAgain() {
         UUID skillId = skills.createSkill("deleted twice").id();
 
         skills.deleteSkill(skillId);

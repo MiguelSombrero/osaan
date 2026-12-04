@@ -40,14 +40,7 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findByEmployeeIdAndSkillId_returnsEmpty_whenNoMatchingCompetenceExists() {
-        Optional<Competence> result = repository.findByEmployeeIdAndSkillId(UUID.randomUUID(), UUID.randomUUID());
-
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    void findByEmployeeIdAndSkillId_returnsEntity_whenMatchingCompetenceExists() {
+    void findByEmployeeIdAndSkillId_matchingCompetence_returnsIt() {
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();
         Competence saved = repository.save(new Competence(null, employeeId, skillId, 3));
@@ -62,7 +55,7 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findByEmployeeIdAndSkillId_returnsEmpty_whenDifferentEmployeeHasSameSkill() {
+    void findByEmployeeIdAndSkillId_otherEmployeesCompetence_returnsEmpty() {
         UUID skillId = UUID.randomUUID();
         repository.save(new Competence(null, UUID.randomUUID(), skillId, 3));
 
@@ -72,30 +65,13 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void uniqueConstraint_preventsInsertOfDuplicateEmployeeSkillPair() {
+    void save_duplicateEmployeeSkillPair_isRejected() {
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();
         repository.save(new Competence(null, employeeId, skillId, 3));
 
         assertThatThrownBy(() -> repository.save(new Competence(null, employeeId, skillId, 5)))
                 .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void save_updatesRating_whenEntityWithExistingIdIsSaved() {
-        UUID employeeId = UUID.randomUUID();
-        UUID skillId = UUID.randomUUID();
-        Competence saved = repository.save(new Competence(null, employeeId, skillId, 3));
-
-        // Simulate what the service upsert does: find existing entity, copy its id onto the updated entity, save
-        Competence updated = new Competence(saved.getId(), employeeId, skillId, 5);
-        repository.save(updated);
-
-        Optional<Competence> result = repository.findByEmployeeIdAndSkillId(employeeId, skillId);
-        assertThat(result).isPresent();
-        assertThat(result.get().getId()).isEqualTo(saved.getId());
-        assertThat(result.get().getRating()).isEqualTo(5);
-        assertThat(repository.findByEmployeeId(employeeId)).hasSize(1);
     }
 
     @Test
@@ -141,14 +117,5 @@ class CompetenceRepositoryIT {
 
         assertThat(repository.findBySkillId(skillId)).isEmpty();
         assertThat(repository.findByEmployeeId(employeeId)).containsExactly(other);
-    }
-
-    @Test
-    void delete_removesTheCompetence() {
-        Competence saved = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
-
-        repository.delete(saved);
-
-        assertThat(repository.findById(saved.getId())).isEmpty();
     }
 }

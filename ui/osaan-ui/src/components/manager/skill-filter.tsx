@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ interface SkillFilterProps {
 
 function SkillFilter({ onSearch, isLoading }: SkillFilterProps) {
   const { t } = useTranslation();
+  const skillInputId = useId();
   const {
     control,
     handleSubmit,
@@ -35,7 +37,7 @@ function SkillFilter({ onSearch, isLoading }: SkillFilterProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-stone-800 font-sans mb-1.5">
+        <label htmlFor={skillInputId} className="block text-sm font-medium text-stone-800 font-sans mb-1.5">
           {t('skills')}
         </label>
         <Controller
@@ -44,6 +46,7 @@ function SkillFilter({ onSearch, isLoading }: SkillFilterProps) {
           render={({ field }) => (
             <>
               <SearchInput
+                id={skillInputId}
                 value={field.value}
                 onChange={field.onChange}
                 placeholder={t('searchSkills')}

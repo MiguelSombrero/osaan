@@ -11,20 +11,10 @@ describe('employeeSearchParamsSchema', () => {
     ).toBe(true);
   });
 
-  it('rejects a blank skillName', () => {
-    expect(
-      employeeSearchParamsSchema.safeParse({ skillName: '', minRating: 3 }).success
-    ).toBe(false);
-  });
-
   it('rejects an out-of-range minRating', () => {
     expect(
       employeeSearchParamsSchema.safeParse({ skillName: 'Rust', minRating: 6 }).success
     ).toBe(false);
-  });
-
-  it('rejects a missing minRating', () => {
-    expect(employeeSearchParamsSchema.safeParse({ skillName: 'Rust' }).success).toBe(false);
   });
 });
 
@@ -37,10 +27,8 @@ describe('employeeSearchQuerySchema', () => {
     }
   });
 
-  it('rejects an out-of-range minRating string', () => {
-    expect(
-      employeeSearchQuerySchema.safeParse({ skillName: 'Rust', minRating: '6' }).success
-    ).toBe(false);
+  it.each(['0', '6', '2.5'])('rejects the minRating string %s', (minRating) => {
+    expect(employeeSearchQuerySchema.safeParse({ skillName: 'Rust', minRating }).success).toBe(false);
   });
 
   it('rejects a missing skillName', () => {

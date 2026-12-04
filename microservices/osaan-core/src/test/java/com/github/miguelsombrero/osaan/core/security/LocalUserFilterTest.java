@@ -24,7 +24,7 @@ class LocalUserFilterTest {
     }
 
     @Test
-    void signsTheRequestInAsMikkoOfTheComposeRealm() throws Exception {
+    void doFilter_signsTheRequestInAsMikkoOfTheComposeRealm() throws Exception {
         AtomicReference<JwtAuthenticationToken> seen = new AtomicReference<>();
 
         new LocalUserFilter().doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(),

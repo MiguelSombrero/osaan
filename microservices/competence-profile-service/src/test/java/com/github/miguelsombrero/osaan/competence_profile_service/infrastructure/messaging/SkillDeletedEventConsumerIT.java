@@ -56,7 +56,7 @@ class SkillDeletedEventConsumerIT {
     }
 
     @Test
-    void theExampleMessageRemovesEveryCompetenceOfThatSkillAndNoOther() {
+    void skillDeleted_exampleMessage_removesEveryCompetenceOfThatSkillOnly() {
         UUID otherSkillId = UUID.randomUUID();
         UUID annaId = UUID.randomUUID();
         UUID mikkoId = UUID.randomUUID();
@@ -74,7 +74,7 @@ class SkillDeletedEventConsumerIT {
     }
 
     @Test
-    void anUnreadableMessageLandsInTheDeadLetterQueue() {
+    void skillDeleted_unreadableMessage_landsInTheDeadLetterQueue() {
         amqpAdmin.purgeQueue(DEAD_LETTER_QUEUE);
         byte[] unreadable = "not an event".getBytes(StandardCharsets.UTF_8);
 

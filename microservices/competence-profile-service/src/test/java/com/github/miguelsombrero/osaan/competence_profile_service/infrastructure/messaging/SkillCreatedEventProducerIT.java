@@ -60,7 +60,7 @@ class SkillCreatedEventProducerIT {
     private Tracer tracer;
 
     @Test
-    void addingACompetencePublishesTheExampleMessage() {
+    void saveCompetences_publishesTheExampleMessage() {
         // The data of the example message, as the other services would answer it
         UUID employeeId = UUID.randomUUID();
         UUID skillId = UUID.randomUUID();

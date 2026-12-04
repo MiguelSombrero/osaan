@@ -60,7 +60,7 @@ class CompetenceSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void competencesAllowUserAndInheritedRoles(String role) throws Exception {
+    void competences_userOrInheritedRole_areAllowed(String role) throws Exception {
         authenticateWithRole(role);
 
         mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -75,7 +75,7 @@ class CompetenceSecurityTest {
             "PATCH " + ONE,
             "DELETE " + ONE
     })
-    void competencesRejectAuthenticatedCallerWithoutUserRole(String endpoint) throws Exception {
+    void competences_withoutUserRole_return403(String endpoint) throws Exception {
         authenticateWithRole("OTHER");
         String[] parts = endpoint.split(" ");
 
@@ -98,7 +98,7 @@ class CompetenceSecurityTest {
             "PATCH " + ONE,
             "DELETE " + ONE
     })
-    void competencesRequireAuthentication(String endpoint) throws Exception {
+    void competences_withoutToken_return401(String endpoint) throws Exception {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
@@ -113,7 +113,7 @@ class CompetenceSecurityTest {
     }
 
     @Test
-    void competencesRejectAnInvalidToken() throws Exception {
+    void competences_invalidToken_return401() throws Exception {
         when(jwtDecoder.decode("competence-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(COMPETENCES).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -128,7 +128,7 @@ class CompetenceSecurityTest {
     }
 
     @Test
-    void userSpecificRequestsUseTheTokensSubject() throws Exception {
+    void userRequests_useTheTokensSubject() throws Exception {
         authenticateWithRole("USER");
 
         mockMvc.perform(get(COMPETENCES).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -144,12 +144,12 @@ class CompetenceSecurityTest {
     // No handler is registered for these here, so 404 means security let the request through
     @ParameterizedTest
     @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"})
-    void actuatorAndApiDocsNeedNoAuthentication(String path) throws Exception {
+    void actuatorAndApiDocs_withoutToken_areServed(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
     @Test
-    void otherPathsRequireAuthentication() throws Exception {
+    void otherPaths_withoutToken_return401() throws Exception {
         mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
     }
 

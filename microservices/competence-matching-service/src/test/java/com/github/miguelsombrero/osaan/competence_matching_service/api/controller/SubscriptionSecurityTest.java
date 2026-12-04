@@ -59,7 +59,7 @@ class SubscriptionSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void subscriptionsAllowUserAndInheritedRoles(String role) throws Exception {
+    void subscriptions_userOrInheritedRole_areAllowed(String role) throws Exception {
         authenticateWithRole(role);
 
         mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -68,7 +68,7 @@ class SubscriptionSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"GET " + SUBSCRIPTIONS, "POST " + SUBSCRIPTIONS, "DELETE " + ONE})
-    void subscriptionsRejectAuthenticatedCallerWithoutUserRole(String endpoint) throws Exception {
+    void subscriptions_withoutUserRole_return403(String endpoint) throws Exception {
         authenticateWithRole("OTHER");
         String[] parts = endpoint.split(" ");
 
@@ -85,7 +85,7 @@ class SubscriptionSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"GET " + SUBSCRIPTIONS, "POST " + SUBSCRIPTIONS, "DELETE " + ONE})
-    void subscriptionsRequireAuthentication(String endpoint) throws Exception {
+    void subscriptions_withoutToken_return401(String endpoint) throws Exception {
         String[] parts = endpoint.split(" ");
 
         mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]))
@@ -100,7 +100,7 @@ class SubscriptionSecurityTest {
     }
 
     @Test
-    void subscriptionsRejectAnInvalidToken() throws Exception {
+    void subscriptions_invalidToken_return401() throws Exception {
         when(jwtDecoder.decode("subscription-token")).thenThrow(new BadJwtException("not valid"));
 
         mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -115,7 +115,7 @@ class SubscriptionSecurityTest {
     }
 
     @Test
-    void subscriptionsBelongToTheTokensSubject() throws Exception {
+    void subscriptions_belongToTheTokensSubject() throws Exception {
         authenticateWithRole("USER");
 
         mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -131,12 +131,12 @@ class SubscriptionSecurityTest {
     // No handler is registered for these here, so 404 means security let the request through
     @ParameterizedTest
     @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"})
-    void actuatorAndApiDocsNeedNoAuthentication(String path) throws Exception {
+    void actuatorAndApiDocs_withoutToken_areServed(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
     @Test
-    void otherPathsRequireAuthentication() throws Exception {
+    void otherPaths_withoutToken_return401() throws Exception {
         mockMvc.perform(get("/anything-else")).andExpect(status().isUnauthorized());
     }
 

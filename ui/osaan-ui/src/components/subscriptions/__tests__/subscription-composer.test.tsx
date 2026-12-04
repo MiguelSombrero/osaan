@@ -8,38 +8,34 @@ describe('SubscriptionComposer', () => {
     expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeDisabled();
   });
 
-  it('blocks submit when only skill is filled in', async () => {
-    const onCreate = vi.fn();
-    renderWithProviders(<SubscriptionComposer onCreate={onCreate} />);
-
-    await userEvent.type(screen.getByPlaceholderText(/kirjoita osaamisen nimi/i), 'Java');
-
-    expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeDisabled();
-    expect(onCreate).not.toHaveBeenCalled();
-  });
-
-  it('shows an inline error after the skill field is emptied out', async () => {
+  it('disables submit and says why once the skill is emptied out', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<SubscriptionComposer onCreate={vi.fn()} />);
+    const skillInput = screen.getByRole('textbox', { name: 'Kun joku lisää osaamisen' });
+    const submit = screen.getByRole('button', { name: /avaa vahti/i });
+    await user.type(skillInput, 'Java');
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
+    await waitFor(() => expect(submit).toBeEnabled());
 
-    const skillInput = screen.getByPlaceholderText(/kirjoita osaamisen nimi/i);
-    await userEvent.type(skillInput, 'Java');
-    await userEvent.clear(skillInput);
+    await user.clear(skillInput);
 
     expect(await screen.findByText(/anna osaamisen nimi/i)).toBeInTheDocument();
+    expect(submit).toBeDisabled();
   });
 
   it('submits with valid skill + rating', async () => {
+    const user = userEvent.setup();
     const onCreate = vi.fn();
     renderWithProviders(<SubscriptionComposer onCreate={onCreate} />);
 
-    await userEvent.type(screen.getByPlaceholderText(/kirjoita osaamisen nimi/i), 'Java');
-    await userEvent.click(screen.getByRole('button', { name: /3 — Osaava/i }));
+    await user.type(screen.getByRole('textbox', { name: 'Kun joku lisää osaamisen' }), 'Java');
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeEnabled();
     });
 
-    await userEvent.click(screen.getByRole('button', { name: /avaa vahti/i }));
+    await user.click(screen.getByRole('button', { name: /avaa vahti/i }));
 
     expect(onCreate).toHaveBeenCalledWith({ skill: 'Java', rating: 3 });
   });

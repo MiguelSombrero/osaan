@@ -76,9 +76,7 @@ npm run build
 npm run preview
 ```
 
-Tests live in `__tests__/` beside the code. Use Vitest and Testing Library
-with `renderWithProviders()` from `src/test/utils/` and the MSW handlers
-in `src/test/mocks/`.
+How the tests are written is in [CLAUDE.md](CLAUDE.md#testing-frontend).
 
 ## Test the backend
 

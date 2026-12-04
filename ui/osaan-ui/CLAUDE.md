@@ -71,12 +71,22 @@ npm run build
 
 ## Testing
 
-Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
+Vitest + Testing Library + MSW. Test files live in `__tests__/` beside the
+code they test (`src/**/__tests__/`, `orval/__tests__/`). Every test earns
+its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
 
-- **Custom hooks** — `renderHook` with a real `QueryClient` (no retries, no cache time)
+- **Custom hooks** — `renderHook(..., { wrapper: Providers })` from `src/test/renderWithProviders.tsx`: a real `QueryClient` with no retries and no cache time
 - **Client components** — `renderWithProviders()` from `src/test/renderWithProviders.tsx`
 - **Pure utility functions** — plain unit tests
-- **Zod schemas** — plain unit tests per schema, in `src/lib/validation/__tests__/`
+- **Zod schemas** — plain unit tests, one per rule, at the schema a route or form uses: the adapted ones in `src/lib/validation/__tests__/`, the generated ones the competences routes use directly in `src/api/__tests__/generated-contract.test.ts`
+- Find elements as a user does: by role and name first, then by label, then by text; never by placeholder, test id or CSS selector. An input a test cannot find by role or label has no accessible name: fix the component
+- Assert on the Finnish text the user sees (Finnish is the default language); English only in the language-switch test
+- Wait with `findBy*` for something that appears, and with `waitFor` only for an assertion that changes; never wait for something already true
+- A request no MSW handler answers fails the test. In one `server.use(...)`, the first matching handler answers, so list an override before a handler that would answer the same request
+- `vi.mock` only at a boundary the test cannot run for real: the upstream call (`@/lib/server-api`), the browser's navigation (`next/navigation`, `@/lib/auth/redirect`), the auth client, Next's request (`next/headers`), a database driver (`pg`). A test of server-side code starts with `// @vitest-environment node`
+- Interact through `@testing-library/user-event`, never `fireEvent`: the test's first line is `const user = userEvent.setup()` (`setup({ delay })` to type slowly), then `await user.click(...)`
+- A test file is named after its source file
+- One `describe` per unit, named after it (a file that tests several exports has one each), with its tests directly inside. Group tests in another `describe` only when they share a `beforeEach`/`beforeAll`, fixture or helper
 - Mock HTTP with the generated MSW handlers: `src/test/mocks/server.ts` answers
   every route with random valid data; a test that asserts on data or a failure
   puts its own answer in front with `server.use(getXMockHandler(data))` (data
@@ -128,4 +138,4 @@ their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:
 - Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`
 - Build the request by hand: `new NextRequest(url, { method, body })`
 - Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ employeeId: 'e1' }) }`
-- Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); each invalid input returns 400 **and** leaves `fetchWithAuth` uncalled
+- Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); **one** invalid input returns 400 and leaves `fetchWithAuth` uncalled, proving the schema is wired in. Each validation rule is tested once, at its schema

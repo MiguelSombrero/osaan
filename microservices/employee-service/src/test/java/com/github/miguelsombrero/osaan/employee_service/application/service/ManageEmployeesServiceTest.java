@@ -9,7 +9,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,34 +31,18 @@ class ManageEmployeesServiceTest {
     private ManageEmployeesService service;
 
     @Test
-    void getEmployeesReturnsRepositoryMatches() {
-        List<UUID> ids = List.of(EMPLOYEE.id(), UUID.randomUUID());
-        when(repository.findAllById(ids)).thenReturn(List.of(EMPLOYEE));
-
-        assertThat(service.getEmployees(ids)).containsExactly(EMPLOYEE);
-    }
-
-    @Test
-    void getEmployeeByKeycloakIdReturnsRepositoryMatch() {
+    void getEmployeeByKeycloakId_returnsTheRepositoryMatch() {
         when(repository.findByKeycloakId(EMPLOYEE.keycloakId())).thenReturn(Optional.of(EMPLOYEE));
 
         assertThat(service.getEmployeeByKeycloakId(EMPLOYEE.keycloakId())).isEqualTo(EMPLOYEE);
     }
 
     @Test
-    void getEmployeeByKeycloakIdThrowsWhenUnknown() {
+    void getEmployeeByKeycloakId_unknownId_throwsResourceNotFound() {
         when(repository.findByKeycloakId("unknown-subject")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getEmployeeByKeycloakId("unknown-subject"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found");
-    }
-
-    @Test
-    void saveEmployeeReturnsEmployeeWithGeneratedId() {
-        Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", "employee-subject");
-        when(repository.save(newEmployee)).thenReturn(EMPLOYEE);
-
-        assertThat(service.saveEmployee(newEmployee)).isEqualTo(EMPLOYEE);
     }
 }

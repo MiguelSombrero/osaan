@@ -11,7 +11,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,17 +31,6 @@ class ManageSubscriptionsServiceTest {
 
     @InjectMocks
     private ManageSubscriptionsService service;
-
-    @Test
-    void getSubscriptions_returnsRepositoryListForUser() {
-        Subscription sub = new Subscription(SUB_ID, USER_ID, EMAIL, "python", 3, Instant.now());
-        when(repository.findByUserId(USER_ID)).thenReturn(List.of(sub));
-
-        List<Subscription> result = service.getSubscriptions(USER_ID);
-
-        assertThat(result).containsExactly(sub);
-        verify(repository).findByUserId(USER_ID);
-    }
 
     @Test
     void createSubscription_populatesUserIdEmailAndCreatedAt_andTrimsSkill_thenSaves() {

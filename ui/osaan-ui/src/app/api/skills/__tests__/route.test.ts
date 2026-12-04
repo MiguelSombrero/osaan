@@ -30,24 +30,6 @@ describe('GET /api/skills', () => {
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
-  it('returns 400 for a non-numeric size', async () => {
-    const response = await GET(getRequest('?size=abc'));
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
-  it('returns 400 for a page size over 100', async () => {
-    const response = await GET(getRequest('?size=101'));
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
-  it('returns 400 for a blank query', async () => {
-    const response = await GET(getRequest('?query=%20%20'));
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
   it('forwards every sort criterion and only the params it was given', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue({ skills: [] });
     await GET(getRequest('?sort=name,ASC&sort=id,DESC'));

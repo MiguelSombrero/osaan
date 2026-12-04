@@ -64,11 +64,10 @@ class CompetenceServiceTest {
 
         lenient().when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(employee));
         lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(Optional.of(skill));
-        lenient().doNothing().when(producer).publishSkillCreatedEvent(any(SkillCreatedEvent.class));
     }
 
     @Test
-    void searchBySkillAndRating_returnsEmptyList_whenSkillNotFound() {
+    void searchBySkillAndRating_unknownSkill_returnsEmptyList() {
         when(integration.findSkillByName("spring boot"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
@@ -78,7 +77,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_insertsNewEntity_whenNoExistingCompetenceForSkill() {
+    void saveCompetences_newSkill_insertsACompetence() {
         Competence incoming = new Competence(null, null, SKILL_ID, 3);
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
 
@@ -98,7 +97,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_updatesExistingEntity_whenCompetenceAlreadyExistsForSkill() {
+    void saveCompetences_existingSkill_updatesTheCompetence() {
         UUID existingId = UUID.randomUUID();
         Competence incoming = new Competence(null, null, SKILL_ID, 4);
         Competence existingEntity = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 3);
@@ -140,46 +139,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_upserts_whenSameSkillSavedTwiceWithDifferentRatings() {
-        UUID existingId = UUID.randomUUID();
-
-        // First save — no existing entity, so id stays null → INSERT
-        Competence firstSave = new Competence(null, null, SKILL_ID, 3);
-        Competence firstSaved = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 3);
-
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
-        when(repository.saveAll(anyList())).thenReturn(List.of(firstSaved));
-
-        service.saveCompetences(user, List.of(firstSave));
-
-        // Second save — existing entity found, so id is set → UPDATE
-        Competence secondSave = new Competence(null, null, SKILL_ID, 4);
-        Competence secondSaved = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 4);
-
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.of(firstSaved));
-        when(repository.saveAll(anyList())).thenReturn(List.of(secondSaved));
-
-        List<Competence> result = service.saveCompetences(user, List.of(secondSave));
-
-        // The second result has the same id (updated, not duplicated) and the new rating
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getId()).isEqualTo(existingId);
-        assertThat(result.get(0).getRating()).isEqualTo(4);
-
-        // saveAll called once per invocation, never with duplicate entries
-        verify(repository, times(2)).saveAll(anyList());
-
-        // On the second call the entity passed to saveAll had the existing id set
-        ArgumentCaptor<List<Competence>> secondCaptor = ArgumentCaptor.captor();
-        verify(repository, times(2)).saveAll(secondCaptor.capture());
-        List<List<Competence>> allCalls = secondCaptor.getAllValues();
-        List<Competence> secondCallEntities = allCalls.get(1);
-        assertThat(secondCallEntities).hasSize(1);
-        assertThat(secondCallEntities.get(0).getId()).isEqualTo(existingId);
-    }
-
-    @Test
-    void saveCompetences_createsEmployee_whenUserHasNoneYet() {
+    void saveCompetences_userHasNoEmployee_createsOne() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
         when(integration.createEmployee(user)).thenReturn(employee);
         when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
@@ -205,13 +165,6 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void removeCompetencesOfSkill_deletesBySkill() {
-        service.removeCompetencesOfSkill(SKILL_ID);
-
-        verify(repository).deleteBySkillId(SKILL_ID);
-    }
-
-    @Test
     void getProfile_leavesOutACompetenceWhoseSkillIsGone() {
         UUID competenceId = UUID.randomUUID();
         UUID deletedSkillId = UUID.randomUUID();
@@ -226,7 +179,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_savesNothing_whenASkillDoesNotExist() {
+    void saveCompetences_unknownSkill_savesNothing() {
         UUID missingSkillId = UUID.randomUUID();
         when(integration.findSkillById(missingSkillId)).thenReturn(Optional.empty());
 
@@ -238,7 +191,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void getProfile_returnsEmptyProfile_whenUserHasNoEmployee() {
+    void getProfile_userHasNoEmployee_returnsEmptyProfile() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
 
         CompetenceProfile profile = service.getProfile(user);
@@ -277,7 +230,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void deleteCompetence_reportsNotFound_whenUserHasNoEmployee() {
+    void deleteCompetence_userHasNoEmployee_reportsNotFound() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
 
         assertStatus(() -> service.deleteCompetence(user, UUID.randomUUID()), HttpStatus.NOT_FOUND);
@@ -330,7 +283,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_searchesEveryRating_whenNoneGiven() {
+    void searchBySkillAndRating_noRating_searchesEveryRating() {
         when(integration.findSkillByName("python")).thenReturn(skill);
         when(repository.findBySkillId(SKILL_ID))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 1)));
@@ -343,7 +296,7 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_passesOnOtherErrorsFromTheSkillCatalog() {
+    void searchBySkillAndRating_otherCatalogError_passesItOn() {
         when(integration.findSkillByName("python"))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 

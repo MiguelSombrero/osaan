@@ -24,7 +24,7 @@ class OpenApiContractRulesTest {
             """.formatted(PROBLEM, PROBLEM, PROBLEM);
 
     @Test
-    void aDocumentThatKeepsThePromisesHasNoViolations() {
+    void violations_documentKeepsThePromises_returnsNone() {
         assertThat(violations(VALID)).isEmpty();
     }
 
@@ -42,7 +42,7 @@ class OpenApiContractRulesTest {
             "schema": {"type": "string"}           | "schema": {"$ref": "#/components/schemas/ProblemDetail"} | a success is declared as a ProblemDetail
             "description": "No Content"            | "description": "x", "content": {"application/json": {}} | a 204 declares a body
             """)
-    void aBrokenPromiseIsReported(String from, String to, String expected) {
+    void violations_brokenPromise_reportsIt(String from, String to, String expected) {
         assertThat(VALID).contains(from);
 
         assertThat(violations(VALID.replace(from, to))).anyMatch(violation -> violation.contains(expected));

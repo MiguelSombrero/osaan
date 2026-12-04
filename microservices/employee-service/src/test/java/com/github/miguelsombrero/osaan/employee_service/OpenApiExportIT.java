@@ -21,7 +21,7 @@ import java.util.List;
 class OpenApiExportIT {
 
     @Test
-    void groupedSpecsMatchTheExports(@LocalServerPort int port, @Autowired List<GroupedOpenApi> groups)
+    void groupedSpecs_matchTheCommittedExports(@LocalServerPort int port, @Autowired List<GroupedOpenApi> groups)
             throws IOException {
         OpenApiExport.check(port, groups.stream().map(GroupedOpenApi::getGroup).toList());
     }

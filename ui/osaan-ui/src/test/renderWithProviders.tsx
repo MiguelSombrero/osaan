@@ -2,11 +2,11 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderOptions, type RenderResult } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 
-export function createTestQueryClient() {
+function createTestQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0, staleTime: 0 },
@@ -15,8 +15,10 @@ export function createTestQueryClient() {
   });
 }
 
-function Providers({ children }: { children: ReactNode }) {
-  const queryClient = createTestQueryClient();
+/** The app's providers with a query client of its own; also the `wrapper` of `renderHook`. */
+export function Providers({ children }: { children: ReactNode }) {
+  // One client for the life of the tree, so a re-render keeps the cache
+  const [queryClient] = useState(createTestQueryClient);
   return (
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>{children}</I18nextProvider>

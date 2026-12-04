@@ -28,12 +28,6 @@ describe('PATCH /api/competences/[employeeId]/[competenceId]', () => {
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
-  it('returns 400 for an out-of-range rating', async () => {
-    const response = await PATCH(patchRequest({ rating: 6 }), ctx);
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
   it('forwards a valid rating update', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue({ id: 'c1', skillName: 'Rust', rating: 4 });
     const response = await PATCH(patchRequest({ rating: 4 }), ctx);

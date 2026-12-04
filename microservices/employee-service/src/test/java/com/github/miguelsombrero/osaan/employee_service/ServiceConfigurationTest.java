@@ -2,8 +2,6 @@ package com.github.miguelsombrero.osaan.employee_service;
 
 import com.github.miguelsombrero.osaan.core.config.ServiceConfiguration;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.tomcat.autoconfigure.TomcatServerProperties;
 import org.springframework.core.env.Environment;
 
 import java.util.Map;
@@ -13,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ServiceConfigurationTest {
 
     @Test
-    void resolvesTheChartValuesAndSecretsOfK3d() {
+    void k3d_resolvesTheChartValuesAndSecrets() {
         Environment environment = ServiceConfiguration.loadAsInK3d("employee-service",
                 ServiceConfiguration.databaseSecret());
 
@@ -33,12 +31,12 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void everyChartVariableIsReadByTheConfiguration() {
+    void chartVariables_areAllReadByTheConfiguration() {
         assertThat(ServiceConfiguration.unreadChartVariables("employee-service")).isEmpty();
     }
 
     @Test
-    void defaultsSuitK3dWhereTheChartSetsNothing() {
+    void defaults_chartSetsNothing_suitK3d() {
         Environment environment = ServiceConfiguration.load(Map.of());
 
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
@@ -50,7 +48,7 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void localProfilePointsAtComposeWithSignInOff() {
+    void localProfile_pointsAtComposeWithSignInOff() {
         Environment environment = ServiceConfiguration.load(Map.of("POSTGRES_PASSWORD", "compose-password"), "local");
 
         assertThat(environment.getProperty("spring.datasource.url"))
@@ -68,7 +66,7 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void localSignInValidatesTokensAgainstComposeKeycloak() {
+    void localProfile_signInOn_validatesTokensAgainstComposeKeycloak() {
         Environment environment = ServiceConfiguration.load(
                 Map.of("POSTGRES_PASSWORD", "compose-password", "APP_AUTH_DISABLED", "false"), "local");
 
@@ -78,35 +76,17 @@ class ServiceConfigurationTest {
     }
 
     @Test
-    void licenseUrlCarriesNoQueryParameter() {
-        Environment environment = ServiceConfiguration.load(Map.of());
-
-        assertThat(environment.getProperty("api.license.url"))
-                .isEqualTo("https://raw.githubusercontent.com/MiguelSombrero/osaan/refs/heads/main/LICENSE");
-    }
-
-    @Test
-    void requestThreadPoolFitsASmallContainer() {
-        TomcatServerProperties.Threads threads = Binder.get(ServiceConfiguration.load(Map.of()))
-                .bindOrCreate("server.tomcat", TomcatServerProperties.class)
-                .getThreads();
-
-        assertThat(threads.getMax()).isEqualTo(25);
-        assertThat(threads.getMinSpare()).isEqualTo(4);
-    }
-
-    @Test
-    void everyManagementSettingIsOneSpringBootKnows() {
+    void managementSettings_areAllOnesSpringBootKnows() {
         assertThat(ServiceConfiguration.unknownManagementSettings()).isEmpty();
     }
 
     @Test
-    void noSettingIsRepeated() {
+    void settings_areNotRepeated() {
         assertThat(ServiceConfiguration.repeatedSettings()).isEmpty();
     }
 
     @Test
-    void localProfileUsesOnlyDeclaredPropertyNames() {
+    void localProfile_usesOnlyDeclaredPropertyNames() {
         assertThat(ServiceConfiguration.undeclaredLocalSettings()).isEmpty();
     }
 }

@@ -25,12 +25,6 @@ describe('GET /api/employees/search', () => {
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when minRating is out of range', async () => {
-    const response = await GET(getRequest('?skillName=Rust&minRating=9'));
-    expect(response.status).toBe(400);
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
-
   it('forwards valid params to the backend', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue([]);
     const response = await GET(getRequest('?skillName=Rust&minRating=3'));

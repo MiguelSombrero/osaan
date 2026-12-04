@@ -21,7 +21,7 @@ class OpenApiDocumentsTest {
     private static final Path SERVICES = Path.of("..");
 
     @Test
-    void everyCommittedExportIsAValidOpenApiDocument() throws IOException {
+    void committedExports_areValidOpenApiDocuments() throws IOException {
         List<Path> exports = committedExports();
         assertThat(exports).extracting(path -> SERVICES.relativize(path).toString()).contains(
                 "competence-matching-service/openapi/subscriptions.json",
@@ -36,7 +36,7 @@ class OpenApiDocumentsTest {
     }
 
     @Test
-    void aDocumentWithAMissingSchemaIsRejected() {
+    void document_missingSchema_isRejected() {
         String document = """
                 {"openapi": "3.1.0", "info": {"title": "t", "version": "1"},
                  "paths": {"/a": {"get": {"responses": {"200": {"description": "OK",

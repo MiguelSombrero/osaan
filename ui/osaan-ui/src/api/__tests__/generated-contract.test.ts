@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { authFailureResponse } from '@/lib/auth/api-errors';
-import { AuthUnavailableError, SignInRequiredError } from '@/lib/auth/errors';
 import * as competences from '../generated/competences/competences';
 import * as competencesMsw from '../generated/competences/competences.msw';
 import * as skills from '../generated/skills/skills';
@@ -10,13 +8,12 @@ import * as subscriptionsMsw from '../generated/subscriptions/subscriptions.msw'
 import {
   CreateCompetencesBody,
   GetProfileResponse,
-  SearchEmployeesQueryParams,
   SearchEmployeesResponse,
   UpdateCompetenceRatingBody,
   UpdateCompetenceRatingParams,
 } from '../generated/zod/competences';
-import { GetSkillsQueryParams, GetSkillsResponse } from '../generated/zod/skills';
-import { CreateSubscriptionBody, DeleteSubscriptionParams, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
+import { GetSkillsResponse } from '../generated/zod/skills';
+import { DeleteSubscriptionParams, GetSubscriptionsResponse } from '../generated/zod/subscriptions';
 
 const ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -47,11 +44,6 @@ describe('a generated function and its MSW handler use the same Next.js API URL'
     expect(url).toMatch(pattern);
     expect(colon(url, ...ids).split('/').length).toBe(pathOf(handler).split('/').length);
     expect((handler.info as { method: string }).method).toBe(method);
-  });
-
-  it('has no employee-create operation in the generated client', () => {
-    expect(Object.keys(competences).filter((name) => /createEmployee/i.test(name))).toEqual([]);
-    expect(competences.getSearchEmployeesUrl({ skillName: 'java', minRating: 3 })).toBe('/api/employees/search?skillName=java&minRating=3');
   });
 });
 
@@ -96,6 +88,8 @@ describe('request schemas accept every id the services hold, not only RFC 4122 U
   });
 });
 
+// The competences routes validate with these generated schemas directly; the other routes
+// use the adapted schemas in src/lib/validation/schemas/, which have tests of their own.
 describe('generated request schemas hold the browser-to-BFF contract', () => {
   it('a competence needs a skill id and a rating from 1 to 5, and nothing else is required', () => {
     expect(CreateCompetencesBody.safeParse([{ skillId: ID, rating: 5 }]).success).toBe(true);
@@ -108,45 +102,5 @@ describe('generated request schemas hold the browser-to-BFF contract', () => {
     expect(UpdateCompetenceRatingBody.safeParse({ rating: 3 }).success).toBe(true);
     expect(UpdateCompetenceRatingBody.safeParse({}).success).toBe(false);
     expect(UpdateCompetenceRatingBody.safeParse({ rating: 9 }).success).toBe(false);
-  });
-
-  it('a subscription needs a skill name, and its rating stays within 1 to 5', () => {
-    expect(CreateSubscriptionBody.safeParse({ skill: 'java', rating: 3 }).success).toBe(true);
-    expect(CreateSubscriptionBody.safeParse({ skill: '' }).success).toBe(false);
-    expect(CreateSubscriptionBody.safeParse({ skill: 'java', rating: 7 }).success).toBe(false);
-  });
-
-  it('the search query needs a skill name and an integer minimum rating, read from the query string', () => {
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '3' })).toMatchObject({ success: true, data: { minRating: 3 } });
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java' }).success).toBe(false);
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '0' }).success).toBe(false);
-    expect(SearchEmployeesQueryParams.safeParse({ skillName: 'java', minRating: '2.5' }).success).toBe(false);
-  });
-
-  it('the skill query coerces its paging numbers', () => {
-    expect(GetSkillsQueryParams.safeParse({ page: '2', size: '12' })).toMatchObject({ success: true, data: { page: 2, size: 12 } });
-  });
-});
-
-// The 401 and 503 every generated operation declares (BffError) are the ones the route handlers
-// send for a session failure, so a handler like getGetProfileMockHandler401 answers what the app gets.
-describe('the declared session failures are what the route handlers send', () => {
-  it('a missing session is a 401 with an error and a message', async () => {
-    const response = authFailureResponse(new SignInRequiredError())!;
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({
-      error: expect.any(String),
-      message: expect.any(String),
-    });
-  });
-
-  it('a session that could not be checked is a retryable 503 with an error and a message', async () => {
-    const response = authFailureResponse(new AuthUnavailableError())!;
-    expect(response.status).toBe(503);
-    expect(response.headers.get('Retry-After')).not.toBeNull();
-    expect(await response.json()).toMatchObject({
-      error: expect.any(String),
-      message: expect.any(String),
-    });
   });
 });

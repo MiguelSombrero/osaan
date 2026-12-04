@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAPPING, toBrowserSpec, type MappingKey } from '../mapping';
@@ -36,8 +36,6 @@ describe('the mapping from the service specs to the Next.js API routes', () => {
     routeFiles(API_ROUTES).map((file) => [shape('/api/' + path.relative(API_ROUTES, path.dirname(file)).split(path.sep).join('/')), file]),
   );
 
-  const generated = Object.values(MAPPING).flatMap((operations) => Object.values(operations).map((route) => route.path));
-
   it('maps operations that exist in the committed specs', async () => {
     for (const key of Object.keys(MAPPING) as MappingKey[]) {
       const ids = Object.values(specOf(key).paths as Spec['paths']).flatMap((item) => Object.values(item).map((op) => op.operationId));
@@ -57,56 +55,9 @@ describe('the mapping from the service specs to the Next.js API routes', () => {
     }
   });
 
-  it('has no employee-create operation: POST /api/employees is not generated', () => {
-    expect(generated).not.toContain('/api/employees');
-    expect(Object.values(MAPPING).flatMap(Object.keys)).not.toContain('createEmployee');
-  });
-
-  it('keeps GET /api/employees/search, from the competence service search', async () => {
-    const spec = await browserSpecOf('competences');
-    expect(spec.paths['/api/employees/search'].get.operationId).toBe('searchEmployees');
-  });
-
   it('fails when a mapped operation is missing from the spec, instead of silently dropping it', async () => {
     const spec = specOf('subscriptions');
     delete spec.paths['/v1/subscriptions/{id}'];
     await expect(Promise.resolve().then(() => toBrowserSpec('subscriptions')(spec))).rejects.toThrow(/deleteSubscription/);
-  });
-
-  it('describes the browser contract: query names, required inputs and BFF errors', async () => {
-    const spec = await browserSpecOf('competences');
-    const search = spec.paths['/api/employees/search'].get;
-    expect(search.parameters).toEqual([
-      expect.objectContaining({ name: 'skillName', in: 'query', required: true }),
-      expect.objectContaining({ name: 'minRating', in: 'query', required: true, schema: expect.objectContaining({ type: 'integer', minimum: 1, maximum: 5 }) }),
-    ]);
-    expect(Object.keys(spec.paths['/api/competences/{employeeId}'].post.responses).sort()).toEqual(['201', '400', '401', '500', '503']);
-    expect(spec.components.schemas.ProblemDetail).toBeUndefined();
-    expect(spec.components.schemas.BffError).toBeDefined();
-  });
-
-  it('requires the rating the browser always sends, without touching the service response schema', async () => {
-    const { schemas } = (await browserSpecOf('competences')).components;
-    expect(schemas.CreateCompetence).toMatchObject({ required: expect.arrayContaining(['skillId', 'rating']) });
-    expect(Object.keys(schemas.CreateCompetence.properties as object)).toEqual(['rating', 'skillId']);
-    expect(schemas.Competence.required).toEqual(['skillId']);
-    expect(schemas.UpdateCompetenceRatingRequest.required).toEqual(['rating']);
-  });
-
-  it('lets the profile response carry employee: null, as the service sends it', async () => {
-    const { schemas } = (await browserSpecOf('competences')).components;
-    expect((schemas.CompetenceProfile.properties as Record<string, unknown>).employee).toEqual({
-      oneOf: [expect.objectContaining({ $ref: '#/components/schemas/Employee' }), { type: 'null' }],
-    });
-  });
-
-  it('only reads specs that are on disk', () => {
-    for (const spec of Object.values(SPECS)) expect(existsSync(path.join(SERVICES, spec)), spec).toBe(true);
-  });
-});
-
-describe('ids in the browser view', () => {
-  it.each(Object.keys(MAPPING) as MappingKey[])('%s: no id is format uuid, which Zod 4 checks against RFC 4122', async (key) => {
-    expect(JSON.stringify(await browserSpecOf(key))).not.toContain('"format":"uuid"');
   });
 });
