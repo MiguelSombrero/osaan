@@ -1,6 +1,6 @@
 # Task 03: One owner per component: the setup script only bootstraps
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2
 
@@ -69,8 +69,8 @@ PO asked at iteration 1 refinement.
       installs anything other than the cluster, ArgoCD, the age key and
       the root application, or when two Applications declare the same
       chart or release
-- [ ] On a fresh cluster, `make setup-cluster` followed by
+- [x] On a fresh cluster, `make setup-cluster` followed by
       `make cluster-status` reports every application Synced and Healthy
       without another manual step
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows on that
+- [x] `make cluster-verify` passes the smoke and both e2e workflows on that
       fresh cluster
