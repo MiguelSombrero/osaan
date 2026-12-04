@@ -89,7 +89,7 @@ expired. The script keeps an existing cluster as it is: run
 | Keycloak | [keycloak.local](https://keycloak.local) |
 | ArgoCD | [argocd.local](https://argocd.local) |
 | Kiali | [kiali.local:9080](http://kiali.local:9080) |
-| Grafana | [grafana.local:9080](http://grafana.local:9080) (`admin` / `admin`) |
+| Grafana | [grafana.local:9080](http://grafana.local:9080) (`admin` and the password in `grafana.enc.yaml`: `sops decrypt environments/osaan-dev/secrets/grafana.enc.yaml`) |
 | Jaeger | [jaeger.local:9080](http://jaeger.local:9080) |
 | Prometheus | [prometheus.local:9080](http://prometheus.local:9080) |
 | RabbitMQ | [rabbit.local:9080](http://rabbit.local:9080) |
