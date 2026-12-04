@@ -3,21 +3,10 @@
 apiVersion: networking.istio.io/v1beta1
 kind: DestinationRule
 metadata:
-  name: postgres-primary-dr
+  name: postgres-rw-dr
   namespace: osaan-dev
 spec:
-  host: osaan-db-primary.osaan-dev.svc.cluster.local
-  trafficPolicy:
-    tls:
-      mode: DISABLE
----
-apiVersion: networking.istio.io/v1beta1
-kind: DestinationRule
-metadata:
-  name: postgres-ha-dr
-  namespace: osaan-dev
-spec:
-  host: osaan-db-ha.osaan-dev.svc.cluster.local
+  host: osaan-db-rw.osaan-dev.svc.cluster.local
   trafficPolicy:
     tls:
       mode: DISABLE

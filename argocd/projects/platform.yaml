@@ -19,10 +19,8 @@ spec:
     - https://valkey.io/valkey-helm/
     - https://argoproj.github.io/argo-helm
     - https://charts.jetstack.io
-    - https://charts.external-secrets.io
+    - https://cloudnative-pg.github.io/charts
     - https://kubeshop.github.io/helm-charts
-    # PGO's chart is in an OCI registry.
-    - registry.developers.crunchydata.com/crunchydata
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
@@ -37,9 +35,7 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: testkube
     - server: https://kubernetes.default.svc
-      namespace: external-secrets
-    - server: https://kubernetes.default.svc
-      namespace: postgres-operator
+      namespace: cnpg-system
     - server: https://kubernetes.default.svc
       namespace: rabbitmq-system
     # The CoreDNS override, k3s's own ConfigMap.
