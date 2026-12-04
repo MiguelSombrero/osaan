@@ -12,7 +12,7 @@ describe('SubscriptionComposer', () => {
     const onCreate = vi.fn();
     renderWithProviders(<SubscriptionComposer onCreate={onCreate} />);
 
-    await userEvent.type(screen.getByPlaceholderText(/kirjoita osaamisen nimi/i), 'Java');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Kun joku lisää osaamisen' }), 'Java');
 
     expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeDisabled();
     expect(onCreate).not.toHaveBeenCalled();
@@ -21,7 +21,7 @@ describe('SubscriptionComposer', () => {
   it('shows an inline error after the skill field is emptied out', async () => {
     renderWithProviders(<SubscriptionComposer onCreate={vi.fn()} />);
 
-    const skillInput = screen.getByPlaceholderText(/kirjoita osaamisen nimi/i);
+    const skillInput = screen.getByRole('textbox', { name: 'Kun joku lisää osaamisen' });
     await userEvent.type(skillInput, 'Java');
     await userEvent.clear(skillInput);
 
@@ -32,7 +32,7 @@ describe('SubscriptionComposer', () => {
     const onCreate = vi.fn();
     renderWithProviders(<SubscriptionComposer onCreate={onCreate} />);
 
-    await userEvent.type(screen.getByPlaceholderText(/kirjoita osaamisen nimi/i), 'Java');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Kun joku lisää osaamisen' }), 'Java');
     await userEvent.click(screen.getByRole('button', { name: /3 — Osaava/i }));
 
     await waitFor(() => {

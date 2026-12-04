@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 
 interface SearchInputProps {
+  /** The input's id, for a `<label htmlFor>` that names it. */
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -12,6 +14,7 @@ interface SearchInputProps {
 }
 
 function SearchInput({
+  id,
   value,
   onChange,
   placeholder = 'Search…',
@@ -48,6 +51,7 @@ function SearchInput({
         </svg>
       </span>
       <input
+        id={id}
         type="search"
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}

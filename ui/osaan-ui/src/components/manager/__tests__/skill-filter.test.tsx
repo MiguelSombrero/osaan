@@ -12,7 +12,7 @@ describe('SkillFilter', () => {
     const onSearch = vi.fn();
     renderWithProviders(<SkillFilter onSearch={onSearch} />);
 
-    const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
+    const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
     await userEvent.type(skillInput, 'Java');
 
     expect(screen.getByRole('button', { name: /hae työntekijöitä/i })).toBeDisabled();
@@ -22,7 +22,7 @@ describe('SkillFilter', () => {
   it('shows an inline error after the skill query is emptied out', async () => {
     renderWithProviders(<SkillFilter onSearch={vi.fn()} />);
 
-    const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
+    const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
     await userEvent.type(skillInput, 'Java');
     await userEvent.clear(skillInput);
 
@@ -33,7 +33,7 @@ describe('SkillFilter', () => {
     const onSearch = vi.fn();
     renderWithProviders(<SkillFilter onSearch={onSearch} />);
 
-    const skillInput = screen.getByPlaceholderText(/hae osaamisia/i);
+    const skillInput = screen.getByRole('searchbox', { name: 'Osaamiset' });
     await userEvent.type(skillInput, 'Java');
 
     await userEvent.click(screen.getByRole('button', { name: /3 — Osaava/i }));

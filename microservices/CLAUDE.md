@@ -40,9 +40,11 @@ above is fine. Re-laying out a whole service is a separate task.
 ## Testing
 
 Every test earns its place: it catches a mistake nothing cheaper would
-([How we work](../docs/tasks/README.md#how-we-work), step 5). Unit tests run
-with `./mvnw test`; `*IT.java` run in `verify` through Failsafe and start
-containers, so they need Docker.
+([How we work](../docs/tasks/README.md#how-we-work), step 5). A test sits in
+`src/test/java` in the package of the class it tests: `<Class>Test` for a
+unit or slice test (`./mvnw test`), `<Class>IT` when it starts containers
+(Failsafe runs it in `verify`; it needs Docker). Test classes and methods
+are package-private.
 
 | What | How | Example |
 |---|---|---|
@@ -61,6 +63,13 @@ committed OpenAPI export. The real slice runs the real mapper, error
 handling and security; never mock a mapper or write an error handler in a
 test.
 
+**Integration tests:** each test creates rows only it can see (random
+UUIDs, unique names and emails) and commits them; no rolled-back
+`@Transactional` and no cleanup, so constraints and commits run as in
+production. Containers run the images `docker-compose.yaml` runs. Wait for
+asynchronous work with Awaitility's `untilAsserted` or a receive with a
+timeout, never `Thread.sleep`.
+
 **Events:** a producer IT and a consumer IT meet at the example message in
 `osaan-core/src/test/resources/messages/`; change it with the event.
 
@@ -77,3 +86,8 @@ already proves.
 - Stub only what the test needs: Mockito's strict stubs fail on unused ones,
   and a `void` mock already does nothing
 - `ArgumentCaptor` when the test is about what a collaborator received
+- AssertJ for every assertion; Hamcrest only inside MockMvc matchers
+- Fixtures are `private static final` constants with fixed UUIDs; request
+  bodies are text blocks
+- A blank line separates arrange, act and assert; a comment only says why,
+  for a rule the code cannot show

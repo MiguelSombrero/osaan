@@ -3,55 +3,48 @@ package com.github.miguelsombrero.osaan.employee_service.infrastructure.persiste
 import com.github.miguelsombrero.osaan.employee_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.employee_service.domain.entity.Employee;
 import com.github.miguelsombrero.osaan.employee_service.domain.repository.EmployeeRepository;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// Each test saves rows of its own, so tests share the database without cleaning it
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-@Transactional
 class EmployeeRepositoryIT {
 
     @Autowired
     private EmployeeRepository repository;
 
-    @Autowired
-    private EntityManager entityManager;
-
     @Test
     void saveAndFindByKeycloakIdRoundTripsEmployeeFields() {
-        Employee employee = new Employee(null, "Ada", "Lovelace", "ada@example.com", "employee-ada");
-        Employee saved = repository.save(employee);
+        Employee unsaved = employee("Ada", "Lovelace");
+        Employee saved = repository.save(unsaved);
 
+        Employee expected = new Employee(saved.id(), "Ada", "Lovelace", unsaved.email(), unsaved.keycloakId());
         assertThat(saved.id()).isNotNull();
-        flushAndClear();
-
-        Employee expected = new Employee(saved.id(), "Ada", "Lovelace", "ada@example.com", "employee-ada");
         assertThat(saved).isEqualTo(expected);
-        assertThat(repository.findByKeycloakId("employee-ada")).contains(expected);
+        assertThat(repository.findByKeycloakId(unsaved.keycloakId())).contains(expected);
     }
 
     @Test
     void findAllByIdReturnsOnlyMatchingEmployees() {
-        Employee ada = repository.save(new Employee(null, "Ada", "Lovelace", "ada@example.com", "employee-ada"));
-        Employee grace = repository.save(new Employee(null, "Grace", "Hopper", "grace@example.com", "employee-grace"));
-        repository.save(new Employee(null, "Katherine", "Johnson", "katherine@example.com", "employee-katherine"));
-        flushAndClear();
+        Employee ada = repository.save(employee("Ada", "Lovelace"));
+        Employee grace = repository.save(employee("Grace", "Hopper"));
+        repository.save(employee("Katherine", "Johnson"));
 
         assertThat(repository.findAllById(List.of(ada.id(), UUID.randomUUID(), grace.id())))
                 .containsExactlyInAnyOrder(ada, grace);
     }
 
-    private void flushAndClear() {
-        entityManager.flush();
-        entityManager.clear();
+    /** An unsaved employee whose email and subject, both unique columns, no other test uses. */
+    private static Employee employee(String firstName, String lastName) {
+        String unique = UUID.randomUUID().toString();
+        return new Employee(null, firstName, lastName, unique + "@example.com", "employee-" + unique);
     }
 }
