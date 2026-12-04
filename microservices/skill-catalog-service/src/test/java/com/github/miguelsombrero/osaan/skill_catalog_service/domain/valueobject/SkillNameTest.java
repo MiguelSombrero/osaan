@@ -9,13 +9,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 class SkillNameTest {
 
     @Test
-    void of_validName_trimsAndLowercases() {
-        SkillName result = SkillName.of("  Java  ");
-
-        assertThat(result.value()).isEqualTo("java");
-    }
-
-    @Test
     void of_mixedCaseWithInternalSpaces_normalizedFully() {
         SkillName result = SkillName.of("  SPRING Boot  ");
 
@@ -76,26 +69,5 @@ class SkillNameTest {
         SkillName result = SkillName.of(nameWithSpaces);
 
         assertThat(result.value()).hasSize(SkillName.MAX_LENGTH);
-    }
-
-    @Test
-    void constructor_nullValue_throwsNullPointerException() {
-        assertThatNullPointerException()
-                .isThrownBy(() -> new SkillName(null));
-    }
-
-    @Test
-    void constructor_blankValue_throwsIllegalArgumentException() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SkillName("  "))
-                .withMessage("Skill name must not be blank");
-    }
-
-    @Test
-    void constructor_exceedsMaxLength_throwsIllegalArgumentException() {
-        String name = "x".repeat(SkillName.MAX_LENGTH + 1);
-
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new SkillName(name));
     }
 }

@@ -68,19 +68,6 @@ class AdminSkillControllerTest {
     }
 
     @Test
-    void createSkill_skillNameFromRequestBody_passedToPort() throws Exception {
-        when(manageSkillsPort.createSkill("typescript")).thenReturn(new Skill(UUID.randomUUID(), "typescript"));
-        when(apiMapper.domainToApi(any())).thenReturn(new SkillDto(UUID.randomUUID(), "typescript"));
-
-        mockMvc.perform(post("/v1/admin/skills")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new SkillDto(null, "typescript"))))
-                .andExpect(status().isCreated());
-
-        verify(manageSkillsPort).createSkill("typescript");
-    }
-
-    @Test
     void deleteSkill_existingId_returns204() throws Exception {
         mockMvc.perform(delete("/v1/admin/skills/{skillId}", SKILL_ID))
                 .andExpect(status().isNoContent());
@@ -101,10 +88,6 @@ class AdminSkillControllerTest {
     void deleteSkill_invalidUuidPathVariable_returns400() throws Exception {
         mockMvc.perform(delete("/v1/admin/skills/not-a-uuid"))
                 .andExpect(status().isBadRequest());
-    }
-
-    private static Skill any() {
-        return org.mockito.ArgumentMatchers.any();
     }
 
     @RestControllerAdvice

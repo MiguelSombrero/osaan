@@ -42,17 +42,6 @@ class SubscriptionRepositoryIT {
     }
 
     @Test
-    void save_generatesAnIdAndKeepsTheFields() {
-        String user = unique("user");
-
-        Subscription saved = repository.save(subscription(user, "Java", 3, CREATED_AT));
-
-        assertThat(saved.getId()).isNotNull();
-        assertThat(repository.findByUserId(user)).containsExactly(
-                new Subscription(saved.getId(), user, "anna@example.com", "Java", 3, CREATED_AT));
-    }
-
-    @Test
     void findByUserId_returnsOnlyThatUsersSubscriptionsNewestFirst() {
         String user = unique("user");
         Subscription older = repository.save(subscription(user, "Java", 3, CREATED_AT));

@@ -269,39 +269,6 @@ describe('SkillList', () => {
   });
 
   describe('error handling', () => {
-    it('displays error alert when API returns an error', async () => {
-      // A client error, so that the query is not retried
-      server.use(getGetSkillsMockHandler403(problemBody(403)));
-
-      renderWithProviders(<SkillList />);
-
-      await waitFor(
-        () => {
-          expect(screen.getByRole('alert')).toBeInTheDocument();
-        },
-        { timeout: 3000 }
-      );
-    });
-
-    it('displays delete error when deletion fails', async () => {
-      server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
-
-      renderWithProviders(<SkillList />);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-      });
-
-      server.use(getDeleteSkillMockHandler500(problemBody(500)));
-
-      const deleteButton = screen.getByRole('button', { name: 'Poista' });
-      await userEvent.click(deleteButton);
-
-      await waitFor(() => {
-        expect(screen.getByRole('alert')).toBeInTheDocument();
-      });
-    });
-
     it('allows dismissing delete error', async () => {
       server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
 

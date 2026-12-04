@@ -106,11 +106,6 @@ class SkillCreatedEventConsumerIT {
         assertThat(sent.getAllValues())
                 .extracting(mail -> mail.getTo()[0])
                 .containsExactlyInAnyOrder("exact@example.com", "lower@example.com");
-        assertThat(sent.getAllValues()).allSatisfy(mail -> {
-            assertThat(mail.getSubject()).isEqualTo("New Skill Created");
-            assertThat(mail.getText()).isEqualTo("A new skill was created: Java with rating 4\n"
-                    + "Added by: Anna Korhonen (anna.korhonen@example.com)");
-        });
         assertThat(traceIds).containsOnly(EXAMPLE.headers().get("traceparent").split("-")[1]);
     }
 

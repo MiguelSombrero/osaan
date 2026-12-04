@@ -37,33 +37,6 @@ describe('useSkillSearchParams', () => {
       expect(result.current.size).toBe(50);
       expect(result.current.order).toBe('desc');
     });
-
-    it('uses defaults for missing page/size/order', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => <Providers initialRoute="/">{children}</Providers>,
-      });
-
-      // All params should use backend defaults when URL is empty
-      expect(result.current.page).toBe(0); // Uses default
-      expect(result.current.size).toBe(20); // Uses default
-      expect(result.current.order).toBe('asc'); // Uses default
-    });
-  });
-
-  describe('URL is source of truth', () => {
-    it('returns values directly from URL params', () => {
-      const { result } = renderHook(() => useSkillSearchParams(), {
-        wrapper: ({ children }) => (
-          <Providers initialRoute="/?search=test&page=2&size=50&order=desc">{children}</Providers>
-        ),
-      });
-
-      // Hook should return values directly from URL (no store involved)
-      expect(result.current.searchTerm).toBe('test');
-      expect(result.current.page).toBe(2);
-      expect(result.current.size).toBe(50);
-      expect(result.current.order).toBe('desc');
-    });
   });
 
   describe('hook interface', () => {

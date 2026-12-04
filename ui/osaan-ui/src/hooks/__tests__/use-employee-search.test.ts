@@ -28,8 +28,14 @@ describe('useEmployeeSearch', () => {
     expect(result.current.hasSearched).toBe(false);
   });
 
-  it('fetches employees when search is called with skillName and minRating', async () => {
-    server.use(getSearchEmployeesMockHandler(mockEmployeeSearchResults));
+  it('searches by skill name and minimum rating when search is called', async () => {
+    let requested: URL | undefined;
+    server.use(
+      getSearchEmployeesMockHandler(({ request }) => {
+        requested = new URL(request.url);
+        return mockEmployeeSearchResults;
+      })
+    );
     const { result } = renderHook(() => useEmployeeSearch(), { wrapper: createWrapper() });
 
     act(() => {
@@ -41,28 +47,7 @@ describe('useEmployeeSearch', () => {
     expect(result.current.hasSearched).toBe(true);
     expect(result.current.data).toHaveLength(mockEmployeeSearchResults.length);
     expect(result.current.data![0].firstName).toBe('Jane');
-  });
-
-  it('sends skillName as the query parameter', async () => {
-    let capturedUrl: string | undefined;
-    server.use(
-      getSearchEmployeesMockHandler(({ request }) => {
-        capturedUrl = request.url;
-        return [];
-      })
-    );
-
-    const { result } = renderHook(() => useEmployeeSearch(), { wrapper: createWrapper() });
-
-    act(() => {
-      result.current.search({ skillName: 'TypeScript', minRating: 2 });
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(capturedUrl).toContain('skillName=TypeScript');
-    expect(capturedUrl).toContain('minRating=2');
-    expect(capturedUrl).not.toContain('skillId=');
+    expect(Object.fromEntries(requested!.searchParams)).toEqual({ skillName: 'Java', minRating: '3' });
   });
 
   it('reports error when the search request fails', async () => {

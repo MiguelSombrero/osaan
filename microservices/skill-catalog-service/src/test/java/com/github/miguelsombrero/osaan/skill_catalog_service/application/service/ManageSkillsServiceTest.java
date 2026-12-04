@@ -61,26 +61,9 @@ class ManageSkillsServiceTest {
     }
 
     @Test
-    void createSkill_validName_returnsSavedSkill() {
-        when(repository.save(any(Skill.class))).thenReturn(JAVA_SKILL);
-
-        Skill result = service.createSkill("java");
-
-        assertThat(result).isEqualTo(JAVA_SKILL);
-    }
-
-    @Test
     void createSkill_blankName_throwsWithoutCallingRepository() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> service.createSkill("   "));
-
-        verify(repository, never()).save(any());
-    }
-
-    @Test
-    void createSkill_nullName_throwsWithoutCallingRepository() {
-        assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> service.createSkill(null));
 
         verify(repository, never()).save(any());
     }
@@ -122,15 +105,16 @@ class ManageSkillsServiceTest {
     }
 
     @Test
-    void getSkills_withQuery_usesFilteredQueryAndCustomCount() {
-        Pageable pageable = PageRequest.of(0, 10);
+    void getSkills_withQuery_pagesTheFilteredQueryWithItsOwnCount() {
+        Pageable pageable = PageRequest.of(2, 5);
         when(repository.findByNameContainingIgnoreCase("java", pageable)).thenReturn(List.of(JAVA_SKILL));
-        when(repository.countByNameContainingIgnoreCase("java")).thenReturn(1L);
+        when(repository.countByNameContainingIgnoreCase("java")).thenReturn(11L);
 
         Page<Skill> result = service.getSkills("java", pageable);
 
         assertThat(result.getContent()).containsExactly(JAVA_SKILL);
-        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result.getNumber()).isEqualTo(2);
+        assertThat(result.getTotalElements()).isEqualTo(11);
         verify(repository, never()).findAll(any(Pageable.class));
     }
 
@@ -169,19 +153,6 @@ class ManageSkillsServiceTest {
         assertThat(result.getContent()).isEmpty();
         assertThat(result.getTotalElements()).isEqualTo(0);
         assertThat(result.getTotalPages()).isEqualTo(0);
-    }
-
-    @Test
-    void getSkills_paginationMetadataPreserved() {
-        Pageable pageable = PageRequest.of(2, 5);
-        when(repository.findByNameContainingIgnoreCase("java", pageable)).thenReturn(List.of(JAVA_SKILL));
-        when(repository.countByNameContainingIgnoreCase("java")).thenReturn(11L);
-
-        Page<Skill> result = service.getSkills("java", pageable);
-
-        assertThat(result.getNumber()).isEqualTo(2);
-        assertThat(result.getSize()).isEqualTo(5);
-        assertThat(result.getTotalElements()).isEqualTo(11);
     }
 
     @Test

@@ -107,7 +107,8 @@ Skill-catalog-service is the reference suite.
 | Application | JUnit 5, Mockito | `ManageSkillsServiceTest` |
 | Controller | Spring MVC Test, Mockito | `SkillControllerTest`, `AdminSkillControllerTest` |
 | Security | Spring Security Test | `SecurityConfigTest` |
-| Repository | Testcontainers, `@ServiceConnection` | `CachingSkillRepositoryIntegrationIT` |
+| Repository | Testcontainers, `@ServiceConnection` | `CompetenceRepositoryIT` |
+| Cache | Valkey in Testcontainers | `RedisSkillCacheIT` |
 | REST client | Stub HTTP server | `CompetenceIntegrationIT` |
 | Event flow | RabbitMQ in Testcontainers | `SkillCreatedEventProducerIT`, `SkillCreatedEventConsumerIT` |
 

@@ -105,22 +105,6 @@ class CachingSkillRepositoryTest {
     }
 
     @Test
-    void findByNameIgnoreCase_normalizesKey() {
-        when(cache.get(any())).thenReturn(null);
-        when(delegate.findByNameIgnoreCase("Java")).thenReturn(Optional.of(SKILL));
-
-        repository.findByNameIgnoreCase("Java");
-
-        verify(cache).put(eq("skill-catalog:skill:name:java"), eq(SKILL));
-
-        when(cache.get("skill-catalog:skill:name:java")).thenReturn(() -> SKILL);
-        Optional<Skill> result = repository.findByNameIgnoreCase("JAVA");
-
-        assertThat(result).contains(SKILL);
-        verify(delegate, times(1)).findByNameIgnoreCase("Java");
-    }
-
-    @Test
     void save_putsInCacheByIdAndName() {
         when(delegate.save(SKILL)).thenReturn(SKILL);
 

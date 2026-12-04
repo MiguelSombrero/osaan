@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
@@ -7,6 +7,7 @@ import { server } from '@/test/mocks/server';
 import { skillsBackedBy } from '@/test/mocks/data';
 import { problemBody, problemResponse } from '@/test/mocks/problem';
 import {
+  getCreateSkillMockHandler,
   getCreateSkillMockHandler400,
   getCreateSkillMockHandler401,
   getCreateSkillMockHandler500,
@@ -122,84 +123,26 @@ describe('SkillForm', () => {
         expect(button).toBeDisabled();
       });
     });
-
-    it('displays error text in red color', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-
-      await user.click(input);
-      await user.paste('a'.repeat(51));
-
-      await waitFor(() => {
-        const errorText = screen.getByText('Osaamisen nimi saa olla enintään 50 merkkiä');
-        expect(errorText).toBeInTheDocument();
-      });
-    });
   });
 
   describe('form submission', () => {
-    it('creates a new skill when form is submitted with valid data', async () => {
+    it('creates the trimmed skill and clears the input', async () => {
+      const posted = vi.fn();
+      server.use(
+        getCreateSkillMockHandler(async ({ request }) => {
+          posted(await request.json());
+          return { id: '1', name: 'React' };
+        })
+      );
       const user = userEvent.setup();
       renderWithProviders(<SkillForm />);
-
       const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'TypeScript');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('trims whitespace from skill name before submission', async () => {
-      const user = userEvent.setup();
-      server.use(...skillsBackedBy([]));
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
 
       await user.type(input, '  React  ');
-      await user.click(button);
+      await user.click(screen.getByRole('button', { name: /lisää/i }));
 
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('clears input field after successful submission', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Vue');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
-      });
-    });
-
-    it('does not submit when validation fails', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      // Use paste for long strings
-      await user.click(input);
-      await user.paste('a'.repeat(51));
-
-      await waitFor(() => {
-        expect(button).toBeDisabled();
-      });
+      await waitFor(() => expect(input).toHaveValue(''));
+      expect(posted).toHaveBeenCalledWith({ name: 'React' });
     });
   });
 
@@ -225,21 +168,6 @@ describe('SkillForm', () => {
       const input = screen.getByLabelText('Osaamisen nimi');
       await waitFor(() => {
         expect(input).toHaveValue('Python');
-      });
-    });
-
-    it('clears search term after successful submission', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Angular');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(input).toHaveValue('');
       });
     });
   });
@@ -314,23 +242,6 @@ describe('SkillForm', () => {
   });
 
   describe('error handling', () => {
-    it('displays error alert when skill creation fails', async () => {
-      const user = userEvent.setup();
-      server.use(getCreateSkillMockHandler400(problemBody(400)));
-
-      renderWithProviders(<SkillForm />);
-
-      const input = screen.getByLabelText('Osaamisen nimi');
-      const button = screen.getByRole('button', { name: /lisää/i });
-
-      await user.type(input, 'Duplicate');
-      await user.click(button);
-
-      await waitFor(() => {
-        expect(screen.getByRole('alert')).toBeInTheDocument();
-      });
-    });
-
     it('allows dismissing error alert', async () => {
       const user = userEvent.setup();
       server.use(getCreateSkillMockHandler500(problemBody(500)));

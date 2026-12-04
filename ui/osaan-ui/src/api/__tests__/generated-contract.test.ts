@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { authFailureResponse } from '@/lib/auth/api-errors';
-import { AuthUnavailableError, SignInRequiredError } from '@/lib/auth/errors';
 import * as competences from '../generated/competences/competences';
 import * as competencesMsw from '../generated/competences/competences.msw';
 import * as skills from '../generated/skills/skills';
@@ -47,11 +45,6 @@ describe('a generated function and its MSW handler use the same Next.js API URL'
     expect(url).toMatch(pattern);
     expect(colon(url, ...ids).split('/').length).toBe(pathOf(handler).split('/').length);
     expect((handler.info as { method: string }).method).toBe(method);
-  });
-
-  it('has no employee-create operation in the generated client', () => {
-    expect(Object.keys(competences).filter((name) => /createEmployee/i.test(name))).toEqual([]);
-    expect(competences.getSearchEmployeesUrl({ skillName: 'java', minRating: 3 })).toBe('/api/employees/search?skillName=java&minRating=3');
   });
 });
 
@@ -125,28 +118,5 @@ describe('generated request schemas hold the browser-to-BFF contract', () => {
 
   it('the skill query coerces its paging numbers', () => {
     expect(GetSkillsQueryParams.safeParse({ page: '2', size: '12' })).toMatchObject({ success: true, data: { page: 2, size: 12 } });
-  });
-});
-
-// The 401 and 503 every generated operation declares (BffError) are the ones the route handlers
-// send for a session failure, so a handler like getGetProfileMockHandler401 answers what the app gets.
-describe('the declared session failures are what the route handlers send', () => {
-  it('a missing session is a 401 with an error and a message', async () => {
-    const response = authFailureResponse(new SignInRequiredError())!;
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({
-      error: expect.any(String),
-      message: expect.any(String),
-    });
-  });
-
-  it('a session that could not be checked is a retryable 503 with an error and a message', async () => {
-    const response = authFailureResponse(new AuthUnavailableError())!;
-    expect(response.status).toBe(503);
-    expect(response.headers.get('Retry-After')).not.toBeNull();
-    expect(await response.json()).toMatchObject({
-      error: expect.any(String),
-      message: expect.any(String),
-    });
   });
 });

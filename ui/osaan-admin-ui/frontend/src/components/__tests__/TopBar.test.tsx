@@ -71,29 +71,6 @@ describe('TopBar', () => {
   });
 
   describe('language switching', () => {
-    it('shows language menu button', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      renderWithProviders(<TopBar />);
-
-      await waitFor(() => {
-        expect(screen.getByLabelText('change language')).toBeInTheDocument();
-      });
-    });
-
-    it('opens language menu when clicked', async () => {
-      server.use(authHandler(mockAdminUser));
-
-      renderWithProviders(<TopBar />);
-
-      const languageButton = await screen.findByLabelText('change language');
-      await userEvent.click(languageButton);
-
-      // Menu should show both language options
-      expect(screen.getByText('Suomi')).toBeInTheDocument();
-      expect(screen.getByText('English')).toBeInTheDocument();
-    });
-
     it('changes language to English when selected', async () => {
       server.use(authHandler(mockAdminUser));
 

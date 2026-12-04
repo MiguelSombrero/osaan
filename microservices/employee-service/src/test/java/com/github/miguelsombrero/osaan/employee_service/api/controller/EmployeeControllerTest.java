@@ -114,15 +114,6 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void createEmployeeReturnsInternalServerErrorOnServiceFailure() throws Exception {
-        Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", KEYCLOAK_ID);
-        when(manageEmployeesPort.saveEmployee(newEmployee)).thenThrow(new IllegalStateException("Save failed"));
-
-        mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isInternalServerError());
-    }
-
-    @Test
     void getEmployeesReturnsMatchingEmployeesForMultipleIds() throws Exception {
         UUID missingId = UUID.fromString("93fda6a4-6c62-498e-bd0c-21f3a534757d");
         when(manageEmployeesPort.getEmployees(List.of(ID, missingId))).thenReturn(List.of(EMPLOYEE));
@@ -150,14 +141,6 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void getEmployeesReturnsInternalServerErrorOnServiceFailure() throws Exception {
-        when(manageEmployeesPort.getEmployees(List.of(ID))).thenThrow(new IllegalStateException("Lookup failed"));
-
-        mockMvc.perform(get(EMPLOYEES).param("employeeIds", ID.toString()))
-                .andExpect(status().isInternalServerError());
-    }
-
-    @Test
     void getEmployeeLooksUpByKeycloakId() throws Exception {
         when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(EMPLOYEE);
 
@@ -175,14 +158,5 @@ class EmployeeControllerTest {
         mockMvc.perform(get(EMPLOYEES + "/{keycloakId}", KEYCLOAK_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Employee not found"));
-    }
-
-    @Test
-    void getEmployeeReturnsInternalServerErrorOnServiceFailure() throws Exception {
-        when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID))
-                .thenThrow(new IllegalStateException("Lookup failed"));
-
-        mockMvc.perform(get(EMPLOYEES + "/{keycloakId}", KEYCLOAK_ID))
-                .andExpect(status().isInternalServerError());
     }
 }

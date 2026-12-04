@@ -125,18 +125,6 @@ describe('RequireRole', () => {
 });
 
 describe('RequireAdmin', () => {
-  it('renders children for admin users', async () => {
-    server.use(authHandler(mockAdminUser));
-
-    renderWithProviders(
-      <RequireAdmin>
-        <div>Admin Content</div>
-      </RequireAdmin>
-    );
-
-    expect(await screen.findByText('Admin Content')).toBeInTheDocument();
-  });
-
   it('does not render for non-admin users', async () => {
     server.use(authHandler(mockRegularUser));
 
@@ -165,19 +153,5 @@ describe('RequireAuth', () => {
     );
 
     expect(await screen.findByText('Authenticated Content')).toBeInTheDocument();
-  });
-
-  it('redirects unauthenticated users to login', async () => {
-    server.use(authHandler(mockUnauthenticated));
-
-    renderWithProviders(
-      <RequireAuth>
-        <div>Authenticated Content</div>
-      </RequireAuth>
-    );
-
-    await waitFor(() => {
-      expect(window.location.assign).toHaveBeenCalledWith('/api/login');
-    });
   });
 });

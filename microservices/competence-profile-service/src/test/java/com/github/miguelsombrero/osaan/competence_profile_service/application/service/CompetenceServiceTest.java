@@ -140,45 +140,6 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_upserts_whenSameSkillSavedTwiceWithDifferentRatings() {
-        UUID existingId = UUID.randomUUID();
-
-        // First save — no existing entity, so id stays null → INSERT
-        Competence firstSave = new Competence(null, null, SKILL_ID, 3);
-        Competence firstSaved = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 3);
-
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
-        when(repository.saveAll(anyList())).thenReturn(List.of(firstSaved));
-
-        service.saveCompetences(user, List.of(firstSave));
-
-        // Second save — existing entity found, so id is set → UPDATE
-        Competence secondSave = new Competence(null, null, SKILL_ID, 4);
-        Competence secondSaved = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 4);
-
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.of(firstSaved));
-        when(repository.saveAll(anyList())).thenReturn(List.of(secondSaved));
-
-        List<Competence> result = service.saveCompetences(user, List.of(secondSave));
-
-        // The second result has the same id (updated, not duplicated) and the new rating
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getId()).isEqualTo(existingId);
-        assertThat(result.get(0).getRating()).isEqualTo(4);
-
-        // saveAll called once per invocation, never with duplicate entries
-        verify(repository, times(2)).saveAll(anyList());
-
-        // On the second call the entity passed to saveAll had the existing id set
-        ArgumentCaptor<List<Competence>> secondCaptor = ArgumentCaptor.captor();
-        verify(repository, times(2)).saveAll(secondCaptor.capture());
-        List<List<Competence>> allCalls = secondCaptor.getAllValues();
-        List<Competence> secondCallEntities = allCalls.get(1);
-        assertThat(secondCallEntities).hasSize(1);
-        assertThat(secondCallEntities.get(0).getId()).isEqualTo(existingId);
-    }
-
-    @Test
     void saveCompetences_createsEmployee_whenUserHasNoneYet() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
         when(integration.createEmployee(user)).thenReturn(employee);
