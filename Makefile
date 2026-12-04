@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status cluster-verify cluster-reset build-services up down clean restart
+.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report cluster-verify cluster-reset build-services up down clean restart
 
 # The local gate, the same checks CI runs on every pull request.
 # make verify COMPONENTS=osaan-ui,e2e  runs only those components.
@@ -23,6 +23,11 @@ delete-cluster:
 
 cluster-status:
 	@node scripts/cluster-status.mjs
+
+# Opens the Playwright report of a Testkube workflow's latest execution, the one
+# cluster-status names when a run failed: make test-report WORKFLOW=osaan-ui-e2e
+test-report:
+	@node scripts/test-report.mjs $(if $(WORKFLOW),--workflow $(WORKFLOW),)
 
 # Deploys the working tree's changed apps to k3d with locally built images and
 # runs the Testkube workflows; ArgoCD auto-sync is paused for those apps only
