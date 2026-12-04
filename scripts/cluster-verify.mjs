@@ -2,7 +2,9 @@
 // Verifies the working tree in k3d-osaan-dev before it merges: builds the
 // changed apps' images locally, imports them into k3d, pauses ArgoCD auto-sync
 // for those apps only, deploys the branch's chart and values with the local
-// images, waits for the rollout, runs the cluster-smoke, osaan-ui-e2e and
+// images, waits for the rollout, checks through the gateway that the User UI
+// limits sign-ins per client address (check-client-address.mjs), runs the
+// cluster-smoke, osaan-ui-e2e and
 // osaan-admin-ui-e2e Testkube workflows with the working tree's e2e/ tests, and
 // restores auto-sync, also when a step fails or the run is interrupted. ArgoCD
 // then returns the apps to what dev declares, and the images the run imported
@@ -22,6 +24,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
 import { changedFiles, MAVEN_SHARED_PATHS } from './verify.mjs';
 
@@ -154,6 +157,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       for (const app of apps) await step(`wait for ${app} to roll out`, () => ops.waitForRollout(app));
     }
     if (tests) {
+      await step('check the client address through the gateway', ops.checkClientAddress);
       for (const workflow of WORKFLOWS) {
         const copy = await step(`create ${workflow} with the working tree's e2e/`, async () => {
           const created = await ops.createWorkflowCopy(workflow);
@@ -608,6 +612,10 @@ function clusterOps({ runId }) {
         if (/is not installed/.test(err.message)) throw err;
         return false;
       }
+    },
+
+    async checkClientAddress() {
+      await verifyClientAddress();
     },
 
     async waitForSync(apps) {

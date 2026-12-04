@@ -1,10 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
+import {
+  authFile,
+  signIn,
+  signInWithKeycloak,
+  signOut,
+  waitForSignInSlot,
+} from "./support/sign-in";
 
 // osaan-ui renders in Finnish or English depending on the saved language,
 // so every text match accepts both.
-const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
 const mySkills = /^(my skills|osaamiseni)$/i;
-const signOut = /^(sign out|kirjaudu ulos)$/i;
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
 const yourProfile = /^(your profile|osaamisprofiilisi)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
@@ -34,18 +39,9 @@ const testCompetenceSkills: Record<string, string> = {
 // Subscriptions: a skill is free text, so mikko watches one that does not exist.
 const testSubscriptionPrefix = "e2e-ui-";
 
-async function signIn(page: Page, user: string) {
-  await page.goto("/");
-  await page.getByRole("button", { name: signInWithKeycloak }).first().click();
-
-  // Seeded user: the username is also the password.
-  const username = page.locator("input#username");
-  await expect(username).toBeVisible({ timeout: 30_000 });
-  await username.fill(user);
-  await page.locator("input#password").fill(user);
-  await page.locator("#kc-login").click();
-
-  await expect(page).toHaveURL(/\/competences/, { timeout: 30_000 });
+// The session of a user that osaan-ui.setup.ts signed in, opened on its start page
+async function openSignedIn(page: Page) {
+  await page.goto("/competences");
   await expect(page.getByRole("button", { name: signOut })).toBeVisible();
 }
 
@@ -138,6 +134,7 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   });
 
   // A protected page asks for credentials, as Keycloak's session ended too
+  await waitForSignInSlot();
   await page.goto("/competences");
   await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
 
@@ -148,129 +145,138 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   expect((await page.request.get("/api/competences/me")).status(), "signed in again").toBe(200);
 });
 
-test("the session cookie carries no Keycloak token", async ({ page, context }) => {
-  await signIn(page, "liisa");
+// The tests below reuse the sessions that osaan-ui.setup.ts signed in.
+test.describe("signed in as mikko", () => {
+  test.use({ storageState: authFile("mikko") });
 
-  // The app's own cookies: Keycloak's, on its own host, are its business
-  const cookies = await context.cookies(new URL(page.url()).origin);
-  const session = cookies.find((cookie) => cookie.name.endsWith("session_token"));
-  expect(session, "a session cookie").toBeDefined();
-  expect(session!.httpOnly).toBe(true);
-  for (const cookie of cookies) {
-    expect(cookie.value, `${cookie.name} is not a JWT`).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
-  }
-  const body = await (await page.request.get("/api/auth/get-session")).text();
-  expect(body).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
-});
+  test("the session cookie carries no Keycloak token", async ({ page, context }) => {
+    await openSignedIn(page);
 
-test("a user can sign in and search the skill catalog", async ({ page }) => {
-  await signIn(page, "mikko");
-  await expect(page.getByRole("heading", { name: mySkills })).toBeVisible();
-
-  await page.getByPlaceholder(searchSkills).fill("java");
-
-  await expect(skillCard(page, "java")).toBeVisible();
-  await expect(skillCard(page, "javascript")).toBeVisible();
-  // The search left the rest of the catalog out.
-  await expect(page.getByRole("checkbox").filter({ hasNotText: "java" })).toHaveCount(0);
-});
-
-test.describe("competence profile", () => {
-  const testSkill = () => {
-    const skill = testCompetenceSkills[test.info().project.name];
-    expect(skill, "a test skill for this browser project").toBeTruthy();
-    return skill;
-  };
-
-  test.afterEach(async ({ page }) => {
-    await removeCompetence(page, testSkill());
+    // The app's own cookies: Keycloak's, on its own host, are its business
+    const cookies = await context.cookies(new URL(page.url()).origin);
+    const session = cookies.find((cookie) => cookie.name.endsWith("session_token"));
+    expect(session, "a session cookie").toBeDefined();
+    expect(session!.httpOnly).toBe(true);
+    for (const cookie of cookies) {
+      expect(cookie.value, `${cookie.name} is not a JWT`).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
+    }
+    const body = await (await page.request.get("/api/auth/get-session")).text();
+    expect(body).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
   });
 
-  test("a saved competence and its new rating survive a reload", async ({ page }) => {
-    const skill = testSkill();
-    await signIn(page, "petri");
-    await removeCompetence(page, skill);
-    const before = await otherCompetences(page);
-    expect(before.map((c) => c.skillName), "the seeded profile").toContain("java");
+  test("a signed-in user can search the skill catalog", async ({ page }) => {
+    await openSignedIn(page);
+    await expect(page.getByRole("heading", { name: mySkills })).toBeVisible();
 
-    await page.getByPlaceholder(searchSkills).fill(skill);
-    const card = skillCard(page, skill);
-    await card.click();
-    await card.getByRole("button", { name: rate(2) }).click();
-    await page.getByRole("button", { name: saveProfile }).click();
-    await page.getByRole("dialog").getByRole("button", { name: saveProfile }).click();
-    await expect(page.getByText(profileSaved)).toBeVisible();
+    await page.getByPlaceholder(searchSkills).fill("java");
 
-    await page.reload();
-    const row = page
-      .getByRole("region", { name: yourProfile })
-      .getByRole("listitem")
-      .filter({ has: page.getByText(skill, { exact: true }) });
-    await expect(row.getByText(familiar)).toBeVisible();
-
-    await row.getByRole("button", { name: advanced }).click();
-    await expect(page.getByText(ratingUpdated)).toBeVisible();
-
-    // A rating dot under the pointer previews its rating, saved or not.
-    await page.mouse.move(0, 0);
-    await page.reload();
-    await expect(row.getByText(advanced)).toBeVisible();
-    expect(await competences(page)).toContainEqual(
-      expect.objectContaining({ skillName: skill, rating: 4 })
-    );
-
-    await removeCompetence(page, skill);
-    expect((await competences(page)).map((c) => c.skillName)).not.toContain(skill);
-    expect(await otherCompetences(page), "the rest of the profile").toEqual(before);
-  });
-});
-
-test.describe("subscriptions", () => {
-  const ownPrefix = () => `${testSubscriptionPrefix}${test.info().project.name}-`;
-
-  test.afterEach(async ({ page }) => {
-    await removeSubscriptions(page, ownPrefix());
+    await expect(skillCard(page, "java")).toBeVisible();
+    await expect(skillCard(page, "javascript")).toBeVisible();
+    // The search left the rest of the catalog out.
+    await expect(page.getByRole("checkbox").filter({ hasNotText: "java" })).toHaveCount(0);
   });
 
-  test("a created subscription survives a reload", async ({ page }) => {
-    const skill = `${ownPrefix()}${Date.now()}`;
-    await signIn(page, "mikko");
-    await removeSubscriptions(page, ownPrefix());
-    const before = await otherSubscriptions(page);
+  test.describe("subscriptions", () => {
+    const ownPrefix = () => `${testSubscriptionPrefix}${test.info().project.name}-`;
 
-    await page.goto("/subscriptions");
-    await page.getByPlaceholder(skillComboPlaceholder).fill(skill);
+    test.afterEach(async ({ page }) => {
+      await removeSubscriptions(page, ownPrefix());
+    });
+
+    test("a created subscription survives a reload", async ({ page }) => {
+      const skill = `${ownPrefix()}${Date.now()}`;
+      await openSignedIn(page);
+      await removeSubscriptions(page, ownPrefix());
+      const before = await otherSubscriptions(page);
+
+      await page.goto("/subscriptions");
+      await page.getByPlaceholder(skillComboPlaceholder).fill(skill);
+      await page.getByRole("button", { name: rate(4) }).click();
+      await page.getByRole("button", { name: openWatch }).click();
+      const card = page
+        .getByRole("article")
+        .filter({ has: page.getByRole("heading", { name: skill, exact: true }) });
+      await expect(card).toBeVisible();
+
+      await page.reload();
+      await expect(card).toContainText(advancedOrHigher);
+      await expect(card).toContainText("mikko.virtanen@example.com");
+
+      await removeSubscriptions(page, ownPrefix());
+      expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
+    });
+  });
+
+  test("a manager finds employees by skill and minimum rating", async ({ page }) => {
+    await openSignedIn(page);
+    await page.getByRole("link", { name: findTalent }).click();
+    await expect(page).toHaveURL(/\/manager$/);
+
+    await page.getByPlaceholder(searchSkills).fill("java");
     await page.getByRole("button", { name: rate(4) }).click();
-    await page.getByRole("button", { name: openWatch }).click();
-    const card = page
-      .getByRole("article")
-      .filter({ has: page.getByRole("heading", { name: skill, exact: true }) });
-    await expect(card).toBeVisible();
+    await page.getByRole("button", { name: searchEmployees }).click();
 
-    await page.reload();
-    await expect(card).toContainText(advancedOrHigher);
-    await expect(card).toContainText("mikko.virtanen@example.com");
-
-    await removeSubscriptions(page, ownPrefix());
-    expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
+    // The seeded profiles with java rated 4 or 5.
+    for (const name of ["Aleksi Järvinen", "Emilia Salonen", "Jari Mäkinen", "Petri Leinonen"]) {
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+    }
+    // And those below it: java 3, 2 and 1.
+    for (const name of ["Anna Korhonen", "Timo Heikkinen", "Liisa Laine"]) {
+      await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+    }
   });
 });
 
-test("a manager finds employees by skill and minimum rating", async ({ page }) => {
-  await signIn(page, "mikko");
-  await page.getByRole("link", { name: findTalent }).click();
-  await expect(page).toHaveURL(/\/manager$/);
+test.describe("signed in as petri", () => {
+  test.use({ storageState: authFile("petri") });
 
-  await page.getByPlaceholder(searchSkills).fill("java");
-  await page.getByRole("button", { name: rate(4) }).click();
-  await page.getByRole("button", { name: searchEmployees }).click();
+  test.describe("competence profile", () => {
+    const testSkill = () => {
+      const skill = testCompetenceSkills[test.info().project.name];
+      expect(skill, "a test skill for this browser project").toBeTruthy();
+      return skill;
+    };
 
-  // The seeded profiles with java rated 4 or 5.
-  for (const name of ["Aleksi Järvinen", "Emilia Salonen", "Jari Mäkinen", "Petri Leinonen"]) {
-    await expect(page.getByText(name, { exact: true })).toBeVisible();
-  }
-  // And those below it: java 3, 2 and 1.
-  for (const name of ["Anna Korhonen", "Timo Heikkinen", "Liisa Laine"]) {
-    await expect(page.getByText(name, { exact: true })).toHaveCount(0);
-  }
+    test.afterEach(async ({ page }) => {
+      await removeCompetence(page, testSkill());
+    });
+
+    test("a saved competence and its new rating survive a reload", async ({ page }) => {
+      const skill = testSkill();
+      await openSignedIn(page);
+      await removeCompetence(page, skill);
+      const before = await otherCompetences(page);
+      expect(before.map((c) => c.skillName), "the seeded profile").toContain("java");
+
+      await page.getByPlaceholder(searchSkills).fill(skill);
+      const card = skillCard(page, skill);
+      await card.click();
+      await card.getByRole("button", { name: rate(2) }).click();
+      await page.getByRole("button", { name: saveProfile }).click();
+      await page.getByRole("dialog").getByRole("button", { name: saveProfile }).click();
+      await expect(page.getByText(profileSaved)).toBeVisible();
+
+      await page.reload();
+      const row = page
+        .getByRole("region", { name: yourProfile })
+        .getByRole("listitem")
+        .filter({ has: page.getByText(skill, { exact: true }) });
+      await expect(row.getByText(familiar)).toBeVisible();
+
+      await row.getByRole("button", { name: advanced }).click();
+      await expect(page.getByText(ratingUpdated)).toBeVisible();
+
+      // A rating dot under the pointer previews its rating, saved or not.
+      await page.mouse.move(0, 0);
+      await page.reload();
+      await expect(row.getByText(advanced)).toBeVisible();
+      expect(await competences(page)).toContainEqual(
+        expect.objectContaining({ skillName: skill, rating: 4 })
+      );
+
+      await removeCompetence(page, skill);
+      expect((await competences(page)).map((c) => c.skillName)).not.toContain(skill);
+      expect(await otherCompetences(page), "the rest of the profile").toEqual(before);
+    });
+  });
 });

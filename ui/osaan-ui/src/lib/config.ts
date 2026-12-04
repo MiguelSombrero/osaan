@@ -9,6 +9,13 @@ const number = (value: string | undefined, fallback: number): number => {
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+/** A comma-separated list, as an array without the blanks */
+const list = (value: string | undefined): string[] =>
+  (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 const nodeEnv = process.env.NODE_ENV || 'development';
 
 export const config = {
@@ -33,6 +40,10 @@ export const config = {
   auth: {
     url: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
     secret: process.env.BETTER_AUTH_SECRET || '',
+    // Addresses and ranges of the proxies in front of the app (the mesh's pods).
+    // The client's address is the last one in X-Forwarded-For that is not theirs;
+    // with none listed only a header holding one address is believed.
+    trustedProxies: list(process.env.AUTH_TRUSTED_PROXIES),
   },
 
   // Keycloak
