@@ -15,7 +15,7 @@ metadata:
   name: osaan-dev
   labels:
     name: osaan-dev
-    istio-injection: enabled
+    istio.io/dataplane-mode: ambient
 ---
 kind: Namespace
 apiVersion: v1

@@ -1,0 +1,15 @@
+# The waypoint of osaan-dev: the L7 proxy in front of the Osaan services (they
+# carry the istio.io/use-waypoint label), which keeps the HTTP telemetry, the
+# traces and the services' DestinationRules that sidecars gave. The database,
+# the cache and the broker stay on ztunnel's L4 path.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: osaan-dev
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
