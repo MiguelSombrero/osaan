@@ -1,0 +1,15 @@
+# Every proxy of the mesh that routes HTTP (the waypoint of osaan-dev and the
+# ingress gateway) exports its spans through the `otel-collector` provider that
+# istiod's mesh configuration names, and samples every request. A trace started
+# at the gateway continues through the Osaan services, which read W3C trace
+# context, and ends in Jaeger.
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  tracing:
+    - providers:
+        - name: otel-collector
+      randomSamplingPercentage: 100

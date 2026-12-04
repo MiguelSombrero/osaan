@@ -124,7 +124,7 @@ spec:
       releaseName: jaeger
       values: |
         jaeger:
-          # Override the built-in all-in-one store and keep its Zipkin receiver.
+          # Override the built-in all-in-one store, which keeps its traces in memory.
           args:
             - --set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=10000
           resources:
