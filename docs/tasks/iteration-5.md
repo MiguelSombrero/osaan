@@ -34,7 +34,7 @@ project.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-5/01-node-26.md) | Node 26 everywhere, and tracing on `registerHooks()` | refined |
+| [01](iteration-5/01-node-26.md) | Node 26 everywhere, and tracing on `registerHooks()` | done |
 | [02](iteration-5/02-typescript-6.md) | TypeScript 6 in both UIs and `e2e/`, ready for 7 | refined |
 | [03](iteration-5/03-playwright.md) | Playwright 1.65 and a runner image that cannot drift from it | refined |
 | [04](iteration-5/04-pinned-actions.md) | GitHub Actions on current majors, pinned to commit SHAs | refined |
