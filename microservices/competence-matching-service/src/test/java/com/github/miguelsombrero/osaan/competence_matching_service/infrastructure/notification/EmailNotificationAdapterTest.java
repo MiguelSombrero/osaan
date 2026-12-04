@@ -33,6 +33,8 @@ class EmailNotificationAdapterTest {
 
         SimpleMailMessage sent = captor.getValue();
         assertThat(sent.getTo()).containsExactly("subscriber@example.com");
+        // Mailpit answers 553 to a sender without a domain, where Mailhog took any text.
+        assertThat(sent.getFrom()).matches("[^@\\s]+@[^@\\s]+");
         assertThat(sent.getSubject()).isEqualTo("New Skill Created");
         assertThat(sent.getText()).isEqualTo(
                 "A new skill was created: Python with rating 3\n"

@@ -175,10 +175,10 @@ spec:
           tracing:
             enabled: true
             # Jaeger 2.21 removed the HTTP search endpoints Kiali's HTTP
-            # client calls (/api/traces, /api/services), so it asks over gRPC.
-            in_cluster_url: http://jaeger.istio-system:16686
+            # client calls (/api/traces, /api/services), so it asks over gRPC,
+            # on the port of this URL (grpc_port is for Tempo only).
+            internal_url: http://jaeger.istio-system:16685
             use_grpc: true
-            grpc_port: 16685
           grafana:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80
