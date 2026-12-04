@@ -1,6 +1,6 @@
 # Task 06: CloudNativePG and PostgreSQL 18
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2, DW-4
 
@@ -44,12 +44,12 @@ backups and left the choice of operator to this task.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` checks the `Cluster` resource:
+- [x] `make verify COMPONENTS=scripts` checks the `Cluster` resource:
       databases, roles with SOPS password secrets, PostgreSQL 18 image and
       no backups, and that Compose runs the same PostgreSQL version
-- [ ] `(cd microservices && ./mvnw verify)` passes with the services'
+- [x] `(cd microservices && ./mvnw verify)` passes with the services'
       Testcontainers on PostgreSQL 18
-- [ ] On a fresh cluster, every service and Keycloak connect, and
+- [x] On a fresh cluster, every service and Keycloak connect, and
       `make cluster-verify` passes the smoke and both e2e workflows
-- [ ] PGO, External Secrets and their CRDs are gone from the cluster, and
+- [x] PGO, External Secrets and their CRDs are gone from the cluster, and
       `make cluster-status` reports every application Synced and Healthy
