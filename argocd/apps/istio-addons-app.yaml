@@ -154,7 +154,7 @@ spec:
   source:
     repoURL: https://kiali.org/helm-charts
     chart: kiali-server
-    targetRevision: "2.25.0"   # https://kiali.org/helm-charts
+    targetRevision: "2.35.0"   # https://kiali.org/helm-charts
     helm:
       releaseName: kiali
       values: |
@@ -165,8 +165,11 @@ spec:
             url: http://prometheus-server.istio-system:80
           tracing:
             enabled: true
+            # Jaeger 2.21 removed the HTTP search endpoints Kiali's HTTP
+            # client calls (/api/traces, /api/services), so it asks over gRPC.
             in_cluster_url: http://jaeger.istio-system:16686
-            use_grpc: false
+            use_grpc: true
+            grpc_port: 16685
           grafana:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80
