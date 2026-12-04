@@ -41,7 +41,7 @@ services:
 
   # One DB for all microservices for simplicity in development
   osaan-db:
-    image: postgres:17.11-alpine
+    image: postgres:18.7-alpine
     container_name: osaan-db
     restart: always
     environment:
@@ -49,8 +49,8 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      # Where PostgreSQL 17 keeps its data; 18 moves it to /var/lib/postgresql.
-      - osaan-db-data:/var/lib/postgresql/data
+      # PostgreSQL 18's image keeps its data in a version-named folder below this one.
+      - osaan-db-data:/var/lib/postgresql
 
   osaan-valkey:
     image: valkey/valkey:9.0.2-alpine

@@ -38,20 +38,14 @@ spec:
                 name: {{ include "osaan-microservice.configMapName" . }}
           env:
             - name: POSTGRESQL_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.postgres.secretName }}
-                  key: host
+              value: {{ .Values.postgres.host | quote }}
             - name: POSTGRES_DB
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.postgres.secretName }}
-                  key: dbname
+              value: {{ .Values.postgres.database | quote }}
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.postgres.secretName }}
-                  key: user
+                  key: username
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:

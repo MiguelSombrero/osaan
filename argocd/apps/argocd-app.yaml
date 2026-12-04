@@ -48,13 +48,6 @@ spec:
             # password's bcrypt hash; setup-cluster.sh creates it empty, because
             # the server does not start without it.
             createSecret: false
-          repositories:
-            # PGO's chart is published to an OCI registry.
-            crunchydata:
-              name: crunchydata
-              type: helm
-              url: registry.developers.crunchydata.com/crunchydata
-              enableOCI: "true"
         controller:
           resources:
             requests:

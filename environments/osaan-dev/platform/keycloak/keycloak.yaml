@@ -23,13 +23,13 @@ spec:
       value: "-Xms64m -Xmx384m"
   db:
     vendor: postgres
-    host: osaan-db-primary.osaan-dev.svc
+    host: osaan-db-rw.osaan-dev.svc
     port: 5432
     usernameSecret:
-      name: osaan-db-pguser-keycloakuser
-      key: user
+      name: osaan-db-keycloakuser
+      key: username
     passwordSecret:
-      name: osaan-db-pguser-keycloakuser
+      name: osaan-db-keycloakuser
       key: password
     database: keycloakdb
   hostname:

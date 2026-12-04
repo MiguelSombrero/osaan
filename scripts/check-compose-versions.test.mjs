@@ -5,8 +5,7 @@ import { findProblems } from './check-compose-versions.mjs';
 const FILES = {
   'environments/osaan-dev/platform/postgres/postgres.yaml': [
     'spec:',
-    '  postgresVersion: 17',
-    '  image: registry.example.com/crunchydata/crunchy-postgres:ubi9-17.2-1',
+    '  imageName: ghcr.io/cloudnative-pg/postgresql:17.2-minimal-trixie',
   ].join('\n'),
   'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml': 'spec:\n  image: rabbitmq:4.1.2-management\n',
   'environments/osaan-dev/operators/keycloak/kustomization.yaml':
@@ -67,10 +66,4 @@ test('a k3d file that stops declaring an exact version fails rather than passing
   assert.match(problems({}, untagged)[0], /^mailhog: .*mailhog\.yaml declares no exact version/);
   const commented = { 'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml': '  # image: rabbitmq:4.1.2-management\n' };
   assert.match(problems({}, commented)[0], /^rabbitmq: .*declares no exact version/);
-});
-
-test('the PostgreSQL image must be the major that postgresVersion names', () => {
-  const file = 'environments/osaan-dev/platform/postgres/postgres.yaml';
-  const found = problems({}, { [file]: FILES[file].replace('postgresVersion: 17', 'postgresVersion: 18') });
-  assert.match(found[0], /^osaan-db: .*postgresVersion 18.*image is 17\.2/);
 });

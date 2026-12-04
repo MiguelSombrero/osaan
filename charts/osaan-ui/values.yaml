@@ -55,10 +55,13 @@ appSecret:
 betterAuth:
   secretKey: ""
 
-# The PostgreSQL the app keeps its accounts in, from the operator's secret
+# The PostgreSQL the app keeps its accounts in: CloudNativePG's read-write
+# service, and the secret that holds the database user's `username` and `password`
 postgres:
   enabled: false
-  secretName: osaan-db-pguser-osaan-user
+  host: osaan-db-rw
+  database: osaan-db
+  secretName: osaan-db-osaan-user
 
 redis:
   enabled: false
