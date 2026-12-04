@@ -107,7 +107,7 @@ Vitest + Testing Library + MSW. Test files live in `src/**/__tests__/`.
 
 **Rate limit and client address** — Better Auth's rate limit is on with its
 defaults, counted in Valkey. Its client address is read from `X-Forwarded-For`:
-`AUTH_TRUSTED_PROXIES` (the mesh's pod range, set in the environment's values)
+`AUTH_TRUSTED_PROXIES` (the mesh pods' addresses, set in the environment's values)
 lists the proxies whose entries are taken off from the right, so the address is
 the last one outside them and nothing a client wrote in front of it counts;
 unset, only a header with one address is believed. `rate limiting` in
