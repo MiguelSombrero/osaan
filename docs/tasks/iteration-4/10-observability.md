@@ -62,14 +62,3 @@ by pod; log aggregation is an old TODO
       service it called, and Loki returns that service's log lines for
       the same minute
 - [x] A subscription match sends an email that Mailpit's API lists
-
-## Findings
-
-- Mailpit rejects a sender without a domain (`553`), which Mailhog took:
-  the competence-matching service now sends from
-  `competence-matching-service@osaan.local`, and its test asserts it.
-- Kiali reaches Jaeger over gRPC on the port of `internal_url`
-  (`grpc_port` is for Tempo only), but its Traces tab finds nothing: Kiali
-  looks for `<app>.<namespace>` and the ambient waypoint's
-  `<service>.<namespace>.svc.cluster.local`, while the apps' spans carry
-  their plain `service.name`. Jaeger's own UI and Grafana show the traces.
