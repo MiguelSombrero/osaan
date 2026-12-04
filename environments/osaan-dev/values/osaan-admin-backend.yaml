@@ -37,7 +37,7 @@ configMap:
   data:
     NODE_ENV: production
     PORT: "3001"
-    NODE_TLS_REJECT_UNAUTHORIZED: "0"
+    NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
     TARGET_API: http://skill-catalog-svc:80
     SESSION_COOKIE_SECURE: "true"
     CORS_ENABLED: "true"

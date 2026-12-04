@@ -106,11 +106,10 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
-            - name: keycloak-truststore
-              mountPath: {{ .Values.keycloak.truststore.mountPath }}
-              subPath: {{ .Values.keycloak.truststore.subPath }}
+            - name: cluster-ca
+              mountPath: {{ .Values.trustBundle.mountPath }}
               readOnly: true
       volumes:
-        - name: keycloak-truststore
-          secret:
-            secretName: {{ .Values.keycloak.truststore.secretName }}
+        - name: cluster-ca
+          configMap:
+            name: {{ .Values.trustBundle.configMapName }}

@@ -79,7 +79,7 @@ test('the Keycloak operator and its CRDs come from one release tag', () => {
 // resource or runs in the mesh, then the workflows that need Testkube's CRDs.
 const LAYERS = [
   ['argocd', 'cert-manager', 'istio-base', 'gateway-api-crds', 'coredns-override'],
-  ['istiod', 'istio-cni', 'ztunnel', 'cloudnative-pg', 'keycloak-operator', 'rabbitmq-operator', 'secrets'],
+  ['istiod', 'istio-cni', 'ztunnel', 'trust-manager', 'cloudnative-pg', 'keycloak-operator', 'rabbitmq-operator', 'secrets'],
   ['argocd-platform', 'argocd-gateways', 'testkube', 'valkey'],
   ['argocd-testkube'],
 ];
@@ -116,17 +116,4 @@ test('ArgoCD manages itself with KSOPS and the age key, and leaves argocd-secret
   assert.equal(key.readOnly, true);
   assert.equal(volumes.find((v) => v.name === 'sops-age').secret.secretName, 'sops-age');
   assert.deepEqual(env, [{ name: 'SOPS_AGE_KEY_FILE', value: `${key.mountPath}/keys.txt` }]);
-});
-
-test('the Java truststore is issued by cert-manager from the cluster CA, with no keytool', () => {
-  const [certificate] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/certificate/osaan-truststore.yaml'));
-  assert.equal(certificate.kind, 'Certificate');
-  assert.equal(certificate.metadata.namespace, 'osaan-dev');
-  assert.deepEqual(certificate.spec.issuerRef, { name: 'ca-issuer', kind: 'ClusterIssuer' });
-  assert.equal(certificate.spec.keystores.jks.create, true);
-  const chart = readYaml(join(ROOT, 'charts/osaan-microservice/values.yaml'));
-  assert.equal(chart.keycloak.truststore.secretName, certificate.spec.secretName);
-  assert.equal(chart.keycloak.truststore.subPath, 'truststore.jks', 'the key cert-manager writes the CA into');
-  const secrets = readFileSync(join(ROOT, ENVIRONMENT, 'secrets/ksops-generator.yaml'), 'utf8');
-  assert.match(secrets, /truststore\.enc\.yaml/, 'the keystore password is a SOPS secret');
 });
