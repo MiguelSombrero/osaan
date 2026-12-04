@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Prints every ArgoCD application's sync and health status in k3d-osaan-dev, then
-// each Testkube workflow's latest execution. Exits non-zero unless every
-// application is Synced and Healthy and no workflow's latest execution failed.
+// Prints every ArgoCD application's sync and health status in k3d-osaan-dev,
+// then each Testkube workflow's latest execution, and names every workload whose
+// Istio certificate has expired and how to recreate it. Exits non-zero unless
+// every application is Synced and Healthy, no workflow's latest execution
+// failed and no certificate has expired.
 // Usage: node scripts/cluster-status.mjs [--context <kube-context>]
 import { execFileSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { declaredWorkflows, latestExecution, readExecutions } from './testkube-api.mjs';
 
@@ -28,6 +31,98 @@ export function summarize(list) {
       .map((c) => ({ name: item.metadata.name, type: c.type, message: c.message })),
   );
   return { rows, notReady, errors, ok: rows.length > 0 && notReady.length === 0 };
+}
+
+// Istio's workload certificates stop renewing while the Mac sleeps and the
+// cluster's VM with it (docs/common-failures.md); the pods then answer 503 until
+// they are recreated.
+
+// ztunnel's certificates for the workloads on its node (`istioctl
+// ztunnel-config certificate -o json`): the ones whose leaf is past its end.
+export function expiredZtunnelCertificates(certificates, now = new Date()) {
+  return certificates.flatMap((certificate) => {
+    const match = /^spiffe:\/\/[^/]+\/ns\/([^/]+)\/sa\/([^/]+)$/.exec(certificate.identity ?? '');
+    const expires = certificate.certChain?.[0]?.expirationTime;
+    if (!match || !expires || new Date(expires) > now) return [];
+    return [{ namespace: match[1], serviceAccount: match[2], expires }];
+  });
+}
+
+// The workload certificate of an Envoy proxy (a waypoint, the ingress gateway)
+// from `istioctl proxy-config secret -o json`, when it has expired.
+export function expiredProxyCertificate(dump, now = new Date()) {
+  const secret = (dump.dynamicActiveSecrets ?? []).find((s) => s.name === 'default');
+  const encoded = secret?.secret?.tlsCertificate?.certificateChain?.inlineBytes;
+  if (!encoded) return null;
+  const expires = new Date(new X509Certificate(Buffer.from(encoded, 'base64')).validTo);
+  return expires > now ? null : expires.toISOString();
+}
+
+// What to recreate for a pod: its Deployment (a ReplicaSet's name ends in a hash),
+// or the pod itself when an operator or a StatefulSet owns it.
+export function recreation(pod, context) {
+  const owner = pod.metadata.ownerReferences?.[0];
+  const { name, namespace } = pod.metadata;
+  const kubectl = `kubectl --context ${context} -n ${namespace}`;
+  if (owner?.kind === 'ReplicaSet') {
+    const deployment = owner.name.replace(/-[a-z0-9]+$/, '');
+    return { workload: `deploy/${deployment}`, command: `${kubectl} rollout restart deploy/${deployment}` };
+  }
+  return { workload: `pod/${name}`, command: `${kubectl} delete pod ${name}` };
+}
+
+// One entry per workload with an expired certificate: the pods that run it and
+// the command that recreates it. Identities are service accounts; the pods that
+// use one are its workloads.
+export function expiredWorkloads(expired, pods, context) {
+  const found = new Map();
+  for (const { namespace, serviceAccount, expires } of expired) {
+    for (const pod of pods.items.filter((p) => p.metadata.namespace === namespace && (p.spec.serviceAccountName ?? 'default') === serviceAccount)) {
+      const { workload, command } = recreation(pod, context);
+      found.set(`${namespace}/${workload}`, { name: `${namespace}/${workload}`, expires, command });
+    }
+  }
+  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function formatExpired(workloads) {
+  if (workloads.length === 0) return [];
+  return [
+    'Expired Istio workload certificates (recreate the workload to get a new one):',
+    ...workloads.map((w) => `  ${w.name} (expired ${w.expires}): ${w.command}`),
+  ];
+}
+
+const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+
+// Asks every ztunnel and every Gateway API proxy for its certificates. A proxy
+// that cannot be asked is returned, not hidden: an unchecked certificate is not a good one.
+function checkCertificates(context) {
+  const kubectl = (...args) => JSON.parse(run('kubectl', ['--context', context, ...args, '-o', 'json']));
+  const ztunnels = kubectl('get', 'pods', '-n', 'istio-system', '-l', 'app=ztunnel');
+  const proxies = kubectl('get', 'pods', '-A', '-l', 'gateway.istio.io/managed');
+  const expired = [];
+  const unchecked = [];
+  const istioctl = (pod, namespace, ...args) =>
+    JSON.parse(run('istioctl', ['--context', context, ...args, `${pod}.${namespace}`, '-o', 'json']));
+  for (const { metadata } of ztunnels.items) {
+    try {
+      expired.push(...expiredZtunnelCertificates(istioctl(metadata.name, metadata.namespace, 'ztunnel-config', 'certificate')));
+    } catch (error) {
+      unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
+    }
+  }
+  const proxyExpired = [];
+  for (const { metadata, spec } of proxies.items) {
+    try {
+      const expires = expiredProxyCertificate(istioctl(metadata.name, metadata.namespace, 'proxy-config', 'secret'));
+      if (expires) proxyExpired.push({ namespace: metadata.namespace, serviceAccount: spec.serviceAccountName ?? 'default', expires });
+    } catch (error) {
+      unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
+    }
+  }
+  const pods = kubectl('get', 'pods', '-A');
+  return { workloads: expiredWorkloads([...expired, ...proxyExpired], pods, context), unchecked };
 }
 
 // entries: { workflow, response } as Testkube's API answered, or { workflow, error }.
@@ -100,5 +195,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const r of runs.rows) console.log(`${r.workflow.padEnd(w)}  ${r.status.padEnd(s)}  ${r.execution}`);
   }
   for (const f of runs.failed) console.error(f.message);
-  process.exit(ok && runs.ok ? 0 : 1);
+  let certificates = { workloads: [], unchecked: [] };
+  try {
+    certificates = checkCertificates(context);
+  } catch (error) {
+    console.error(`\nCould not check the workload certificates: ${error.message.split('\n')[0]}`);
+  }
+  const lines = formatExpired(certificates.workloads);
+  if (lines.length > 0) console.error(`\n${lines.join('\n')}`);
+  for (const line of certificates.unchecked) console.error(`Could not read the certificates of ${line}`);
+  process.exit(ok && runs.ok && certificates.workloads.length === 0 ? 0 : 1);
 }

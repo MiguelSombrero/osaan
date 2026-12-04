@@ -84,7 +84,7 @@ output to a file and read that, rather than piping to `tail`.
 make verify                       # every component (scripts/verify.mjs)
 make verify COMPONENTS=osaan-ui   # named components only
 make verify-changed               # only what differs from origin/dev
-make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run
+make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate
 make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright report
 make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored
 make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only
@@ -114,7 +114,7 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
   both UIs; sessions live in Redis/Valkey.
 - `docker-compose.yaml` holds only shared infrastructure, at k3d's versions;
   `make verify` fails when they differ, so upgrade both together.
-- k3d runs the full stack: Istio service mesh, ArgoCD (app-of-apps watching
+- k3d runs the full stack: Istio service mesh (ambient mode), ArgoCD (app-of-apps watching
   `dev`), Helm charts per workload, SOPS + age secrets that ArgoCD decrypts
   with KSOPS, Testkube, Prometheus, Grafana, Jaeger and Kiali. The setup script
   only bootstraps ArgoCD; every component, ArgoCD itself included, is one

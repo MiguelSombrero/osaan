@@ -30,6 +30,7 @@ appSecret:
 redis:
   enabled: true
 istio:
+  waypoint: waypoint
   destinationRule:
     enabled: true
 configMap:

@@ -78,9 +78,9 @@ test('the Keycloak operator and its CRDs come from one release tag', () => {
 // plane and the operators that need them, then everything that declares a custom
 // resource or runs in the mesh, then the workflows that need Testkube's CRDs.
 const LAYERS = [
-  ['argocd', 'cert-manager', 'istio-base', 'coredns-override'],
-  ['istiod', 'cloudnative-pg', 'keycloak-operator', 'rabbitmq-operator', 'secrets'],
-  ['istio-ingressgateway', 'argocd-platform', 'argocd-gateways', 'testkube', 'valkey'],
+  ['argocd', 'cert-manager', 'istio-base', 'gateway-api-crds', 'coredns-override'],
+  ['istiod', 'istio-cni', 'ztunnel', 'cloudnative-pg', 'keycloak-operator', 'rabbitmq-operator', 'secrets'],
+  ['argocd-platform', 'argocd-gateways', 'testkube', 'valkey'],
   ['argocd-testkube'],
 ];
 

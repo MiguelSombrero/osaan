@@ -12,11 +12,11 @@ spec:
   # Pinned, with docker-compose.yaml and the services' Testcontainers following
   # the same PostgreSQL version: https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
-  # The database pods stay outside the mesh: the sidecar would hold their
-  # initdb job open, and the operator talks to them directly.
+  # The database pods stay outside the ambient mesh: the operator talks to them
+  # directly, over its own TLS.
   inheritedMetadata:
     labels:
-      sidecar.istio.io/inject: "false"
+      istio.io/dataplane-mode: none
   bootstrap:
     initdb:
       database: osaan-db # one DB for all microservices in development for simplicity

@@ -87,7 +87,7 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 | PostgreSQL 18 | Persistent storage (one database shared by the services; the User UI's accounts in the `auth` schema) |
 | RabbitMQ 4 | Domain event messaging (Spring Cloud Stream) |
 | Redis / Valkey | Session storage (both UIs) |
-| Istio | Service mesh (Kubernetes only) |
+| Istio 1.32, ambient mode | Service mesh and Gateway API ingress (Kubernetes only) |
 | Jaeger | Distributed tracing (Kubernetes only) |
 | Prometheus + Grafana | Metrics and monitoring (Kubernetes only) |
 
@@ -116,10 +116,11 @@ The root application watches [argocd](../argocd/) on `dev` (its
 prune and self-heal. Every platform component is one Application in the
 `platform` project that declares its pinned version and memory requests: ArgoCD
 itself (it adopts the release the script installed), cert-manager, Istio's base
-chart and the CoreDNS override come first (−2); then Istiod, the gateway, the
-secrets and the three operators (−1); followed by the
-ingress gateway (0, once Istiod's webhook can inject it), the platform
-resources, gateways, Testkube, Valkey and observability (0); and the UI
+chart, the Gateway API CRDs and the CoreDNS override come first (−2); then
+Istiod, the CNI node agent, ztunnel, the secrets and the
+three operators (−1); followed by the platform resources (the waypoint
+among them), the Gateway and its routes, Testkube, Valkey and observability
+(0); and the UI
 and microservice ApplicationSets and Testkube workflows (1). The root
 application only waits for a wave when a child Application's health is its
 own, which the ArgoCD Application's values set. The Istiod application's Helm
@@ -293,6 +294,19 @@ kernel killed processes at random.
 and service telemetry using a shared configuration. A standalone ingress
 controller was rejected because mesh traffic policy and service-level
 tracing would then require separate mechanisms.
+
+**Istio in ambient mode, with the Gateway API.** The pods of `osaan-dev` are
+in the ambient mesh: istio-cni and ztunnel give them mTLS at L4, and one
+waypoint serves the Osaan services (their Services carry
+`istio.io/use-waypoint`) for HTTP telemetry, traces and the charts'
+DestinationRules, while the database, cache and broker stay on ztunnel. Ingress
+is one Gateway API `Gateway` with a listener and an `HTTPRoute` per host, which
+Istio provisions into the `istio-ingressgateway` Deployment. Sidecars were
+rejected: they cost 64 Mi per pod and a `Sidecar` resource to keep that down,
+and their 24-hour certificates stopped renewing while the Mac slept. Istio's
+own `Gateway` and `VirtualService` were rejected because Istio now documents
+the Gateway API as its preferred way. Workload certificates live seven days,
+and `make cluster-status` names the workload of any that has expired.
 
 **Better Auth with Valkey sessions and PostgreSQL accounts.** The User UI
 signs in through Keycloak with Better Auth's Generic OAuth plugin. The

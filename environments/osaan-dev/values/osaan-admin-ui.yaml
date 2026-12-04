@@ -25,3 +25,5 @@ configMap:
 resources:
   requests:
     memory: "16Mi"
+istio:
+  waypoint: waypoint

@@ -1,0 +1,150 @@
+# The one ingress of the cluster. Istio provisions its Deployment and Service from
+# this Gateway; the name override keeps the names the smoke tests, the CoreDNS
+# override and docs/common-failures.md use. Each route lives beside its backend, so
+# a listener lets in the namespaces below, and no ReferenceGrant is needed.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ingress
+  namespace: istio-system
+  annotations:
+    gateway.istio.io/name-override: istio-ingressgateway
+spec:
+  gatewayClassName: istio
+  listeners:
+    - name: https-keycloak
+      hostname: keycloak.local
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: https-osaan
+      hostname: osaan.local
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: https-osaan-admin
+      hostname: osaan.admin.local
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: https-argocd
+      hostname: argocd.local
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-kiali
+      hostname: kiali.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-grafana
+      hostname: grafana.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-jaeger
+      hostname: jaeger.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-prometheus
+      hostname: prometheus.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-rabbit
+      hostname: rabbit.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: http-mail
+      hostname: mail.local
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-system, argocd, keycloak, osaan-dev]

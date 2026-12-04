@@ -1,0 +1,26 @@
+# The Kubernetes Gateway API CRDs, standard channel. Istio reads them to serve
+# the Gateway, HTTPRoute and their kin, and k3s does not ship them. The release
+# is the one Istio's own docs and tests use for the version in istio-app.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api-crds
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/kubernetes-sigs/gateway-api.git
+    targetRevision: v1.7.0   # https://github.com/kubernetes-sigs/gateway-api/releases
+    path: config/crd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The CRDs are larger than the annotation that client-side apply keeps.
+      - ServerSideApply=true
