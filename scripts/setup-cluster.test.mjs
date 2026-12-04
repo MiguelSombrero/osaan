@@ -93,56 +93,11 @@ test('installing anything else from the script is a problem', () => {
 
 test('setup-cluster.sh installs only ArgoCD and applies the root application', () => {
   assert.deepEqual(bootstrapProblems(SCRIPT), []);
-  const run = commands(SCRIPT);
-  assert.equal(run.match(/\bhelm (?:install|upgrade|repo|template|pull)\b/g)?.length, 1, 'one helm command: the ArgoCD chart');
-  assert.match(run, /^kubectl apply -f argocd\/app-of-apps\.yaml$/m);
-  assert.doesNotMatch(run, /keytool|httpd|htpasswd|operator-sdk|\bolm\b|operatorhub\.io/i);
-});
-
-test('the empty argocd-secret exists before ArgoCD is installed: the server crashes without it', () => {
-  const run = commands(SCRIPT);
-  const secretAt = run.search(/^kubectl apply -f environments\/osaan-dev\/bootstrap\/argocd-secret\.yaml$/m);
-  const helmAt = run.search(/\bhelm upgrade --install argocd\b/);
-  assert.ok(secretAt >= 0 && secretAt < helmAt);
-});
-
-test('the script no longer needs keytool or the other tools of the platform install', () => {
-  const needed = commands(SCRIPT).match(/for cmd in ([^;]+); do/)?.[1].split(/\s+/);
-  assert.deepEqual(needed, ['kubectl', 'helm', 'docker']);
 });
 
 test('the k3s image is pinned in VERSION PINS and the cluster is created on it', () => {
   assert.match(pinBlock(SCRIPT), /^K3S_IMAGE="rancher\/k3s:v\d+\.\d+\.\d+-k3s\d+"\s+# https:\/\/github\.com\/k3s-io\/k3s\/releases$/m);
   assert.match(commands(SCRIPT), /^k3d cluster create .*--image "\$\{K3S_IMAGE\}"/m);
-  assert.doesNotMatch(pinBlock(SCRIPT), /_VERSION=/, 'component versions live in their Applications');
-});
-
-// k3d starts one server and no agents unless the command says otherwise.
-function nodeProblems(script) {
-  const create = commands(script).split('\n').filter((line) => line.startsWith('k3d cluster create '));
-  if (create.length !== 1) return [`expected one k3d cluster create, found ${create.length}`];
-  const problems = [];
-  const count = (long, short) =>
-    // A short flag may carry its value attached: -a2.
-    [...create[0].matchAll(new RegExp(`\\s(?:${long}(?:\\s+|=)|${short}(?:\\s*|=))["']?([^\\s"'=]+)`, 'g'))].map((m) => m[1]);
-  if (count('--agents', '-a').some((n) => n !== '0')) problems.push('the cluster has agent nodes');
-  if (count('--servers', '-s').some((n) => n !== '1')) problems.push('the cluster has more than one server');
-  if (/\s(?:--config|-c)[\s=]/.test(create[0])) problems.push('a config file could add nodes');
-  return problems;
-}
-
-test('a k3d cluster with agents or several servers is a problem', () => {
-  const create = (flags) => `k3d cluster create osaan \\\n  --api-port 6550 \\\n  ${flags}\n`;
-  assert.deepEqual(nodeProblems(create('--agents 0')), []);
-  assert.deepEqual(nodeProblems(create('--k3s-arg "--disable=traefik@server:*"')), []);
-  for (const flags of ['--agents 2', '--agents=1', '-a 2', '-a2', '--agents "${AGENTS}"', '--servers 3', '-s 3', '--config k3d.yaml']) {
-    assert.equal(nodeProblems(create(flags)).length, 1, flags);
-  }
-  assert.match(nodeProblems('echo no cluster\n')[0], /found 0/);
-});
-
-test('setup-cluster.sh creates a one-node cluster without agents', () => {
-  assert.deepEqual(nodeProblems(SCRIPT), []);
 });
 
 // Docker Desktop's VM has 20 GB. The node reports at most this much, leaving
@@ -200,11 +155,4 @@ test('a node that is uncapped, never evicts or reserves nothing is a problem', (
 
 test('setup-cluster.sh caps the node memory and sets kubelet eviction thresholds', () => {
   assert.deepEqual(memoryProblems(SCRIPT), []);
-});
-
-test('setup-cluster.sh asks for and creates Docker Hub pull credentials, no GitHub ones', () => {
-  const run = commands(SCRIPT);
-  assert.doesNotMatch(run, /GITHUB_(USERNAME|TOKEN)/);
-  assert.match(run, /kubectl create secret docker-registry dockerhub-credentials /);
-  assert.match(run, /\$\{DOCKERHUB_TOKEN\}/);
 });

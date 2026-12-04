@@ -35,8 +35,11 @@ The product owner (PO) decides; agents write all code and docs and advise.
   that branch (the image tags the cluster runs); the PO owns its ruleset.
   Test the tag-writing script (`scripts/record-image-tags.mjs`) against a
   throwaway bare repository, never against `origin`.
-- **Every task adds or strengthens a test.** Verify by running the change,
-  not only by compiling it.
+- **Every task is proven by a test, and every test earns its place:** it
+  catches a mistake nothing cheaper would. No test that only restates a
+  config value, guards a removal or repeats another check (the rule in
+  [docs/tasks/README.md](docs/tasks/README.md#how-we-work)). Verify by
+  running the change, not only by compiling it.
 - **No backlog.** A finding becomes a task in the current or next iteration,
   or is dropped with a reason when the iteration closes.
 - **Docs stay light.** Update only `CLAUDE.md` files and READMEs (when how to

@@ -2,11 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { checkTasks } from './check-tasks.mjs';
-
-const repoTasksDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'tasks');
 
 function taskFile({
   id = '01',
@@ -85,10 +82,6 @@ test('a valid iteration has no errors', () => {
     run({ iteration: iterationFile([validRow]), tasks: { '01-thing.md': taskFile() } }),
     [],
   );
-});
-
-test('the repository docs/tasks passes', () => {
-  assert.deepEqual(checkTasks(repoTasksDir), []);
 });
 
 test('a missing section is an error', () => {

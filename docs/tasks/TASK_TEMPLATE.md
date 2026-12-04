@@ -77,8 +77,10 @@ Questions for the product owner. `**None.**` only once they are answered.
 - **Acceptance criteria** must each be checkable on the task's own branch,
   before merge. Prefer one that fails today.
 - **Every task adds or strengthens a test** that would catch a regression in
-  what it touched. An upgrade task proves the system still works with a test
-  that ran before and after the upgrade.
+  what it touched, and every test earns its place (see
+  [How we work](README.md#how-we-work)): no test that only restates a value,
+  guards a removal or repeats another check. An upgrade task proves the
+  system still works with a test that ran before and after the upgrade.
 - **No backlog.** A finding made during a task either becomes a task in the
   current or next iteration, or is dropped with a one-line reason in the
   iteration's closing notes. IDs are never reused; a dropped task keeps its
