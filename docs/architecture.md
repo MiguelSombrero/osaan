@@ -117,7 +117,7 @@ prune and self-heal. Every platform component is one Application in the
 `platform` project that declares its pinned version and memory requests: ArgoCD
 itself (it adopts the release the script installed), cert-manager, Istio's base
 chart, the Gateway API CRDs and the CoreDNS override come first (−2); then
-Istiod, the CNI node agent, ztunnel, the secrets, External Secrets and the
+Istiod, the CNI node agent, ztunnel, the secrets and the
 three operators (−1); followed by the platform resources (the waypoint
 among them), the Gateway and its routes, Testkube, Valkey and observability
 (0); and the UI

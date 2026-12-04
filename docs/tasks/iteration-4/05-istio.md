@@ -1,6 +1,6 @@
 # Task 05: Istio 1.32 in ambient mode, and a mesh that survives a day
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-4, DW-5
 
@@ -59,13 +59,13 @@ iteration 3 (see [common failures](../../common-failures.md)).
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` checks a Gateway API route for every
+- [x] `make verify COMPONENTS=scripts` checks a Gateway API route for every
       gateway host, that `osaan-dev` is in ambient mode with a waypoint,
       and that no Istio `Gateway`, `VirtualService` or `Sidecar` is left
-- [ ] `make verify COMPONENTS=scripts` tests `cluster-status.mjs`'s
+- [x] `make verify COMPONENTS=scripts` tests `cluster-status.mjs`'s
       expired-certificate report against sample output
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows after
+- [x] `make cluster-verify` passes the smoke and both e2e workflows after
       each minor version, and again after the move to ambient
-- [ ] Kiali's graph API shows L7 (HTTP) edges between the `osaan-dev`
+- [x] Kiali's graph API shows L7 (HTTP) edges between the `osaan-dev`
       services after an e2e run in ambient mode
-- [ ] `istioctl ztunnel-config certificate` shows the longer lifetime
+- [x] `istioctl ztunnel-config certificate` shows the longer lifetime
