@@ -1,6 +1,6 @@
 # Task 14: Seeded users keep their Keycloak ids on a fresh cluster
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2, DW-4
 
