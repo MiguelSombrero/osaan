@@ -1,6 +1,6 @@
 # Task 08: Manager-only features enforced, from one shared security configuration
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
