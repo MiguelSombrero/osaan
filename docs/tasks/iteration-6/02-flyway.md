@@ -1,6 +1,6 @@
 # Task 02: Flyway migrations per service, seeds applied once
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -78,8 +78,8 @@ indexes, and required ones lack `NOT NULL`:
       deletes a seeded competence, saves the same skill again under a new
       id, then runs Flyway again: it starts cleanly and the user's row is
       kept. It fails today against `data.sql`
-- [ ] Every service's ITs pass on the migrations
+- [x] Every service's ITs pass on the migrations
       (`(cd microservices && ./mvnw verify)`), and `make verify` passes
-- [ ] On k3d, after the database reset, `make cluster-verify` passes the
+- [x] On k3d, after the database reset, `make cluster-verify` passes the
       smoke and both e2e workflows. A second rollout of every service
       leaves each `flyway_*` history table unchanged
