@@ -375,6 +375,11 @@ the services read as their Java truststore. Every Keycloak call is verified.
 certificate checks for every outbound call of the process, not for Keycloak
 alone. A fixed CA kept in SOPS was rejected: its private key would sit
 in git, and every namespace that needs it would get a copy by hand.
+The CA lives 10 years and keeps its private key when it is re-issued
+(`rotationPolicy: Never`): the services read their truststore once, at startup,
+and nothing reloads it, so a CA with a new key would split the cluster into
+pods that trust the old one and pods that trust the new one. cert-manager's
+default 90-day CA with a new key at each renewal was rejected for that reason.
 
 **PostgreSQL's certificate comes from the same CA, and every client verifies
 it.** cert-manager issues `osaan-db`'s server certificate (`osaan-db-server-cert`)

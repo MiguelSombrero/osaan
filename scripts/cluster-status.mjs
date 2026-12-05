@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Prints every ArgoCD application's sync and health status in k3d-osaan-dev,
-// then each Testkube workflow's latest execution, and names every workload whose
-// Istio certificate has expired and how to recreate it. Exits non-zero unless
-// every application is Synced and Healthy, no workflow's latest execution
-// failed and no certificate has expired.
+// then each Testkube workflow's latest execution, names every workload whose
+// Istio certificate has expired and how to recreate it, and names every
+// cert-manager Certificate that is not Ready or ends within 30 days. Exits
+// non-zero unless every application is Synced and Healthy, no workflow's latest
+// execution failed, no Istio certificate has expired and every Certificate is
+// Ready and in date.
 // Usage: node scripts/cluster-status.mjs [--context <kube-context>]
 import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
@@ -91,6 +93,28 @@ export function formatExpired(workloads) {
     'Expired Istio workload certificates (recreate the workload to get a new one):',
     ...workloads.map((w) => `  ${w.name} (expired ${w.expires}): ${w.command}`),
   ];
+}
+
+// cert-manager renews its Certificates (the cluster CA, the gateway, Keycloak and
+// database certificates) on its own, and a renewal that fails stays invisible until
+// a handshake does. A Certificate renews long before 30 days are left, so one that
+// is that close to its end, or not Ready, has a renewal that is not working.
+const CERTIFICATE_WARNING_DAYS = 30;
+
+// The problems with the Certificates of `kubectl get certificates -A -o json`, one
+// line each, naming the Certificate. Empty when every one is Ready and in date.
+export function certificateProblems(list, now = new Date()) {
+  const limit = new Date(now.getTime() + CERTIFICATE_WARNING_DAYS * 24 * 60 * 60 * 1000);
+  return list.items.flatMap((item) => {
+    const name = `${item.metadata.namespace}/${item.metadata.name}`;
+    const ready = (item.status?.conditions ?? []).find((c) => c.type === 'Ready');
+    if (ready?.status !== 'True') return [`${name}: not Ready${ready?.message ? ` (${ready.message})` : ''}`];
+    const notAfter = item.status?.notAfter;
+    if (notAfter && new Date(notAfter) < limit) {
+      return [`${name}: ends ${notAfter}, within ${CERTIFICATE_WARNING_DAYS} days`];
+    }
+    return [];
+  });
 }
 
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -201,8 +225,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } catch (error) {
     console.error(`\nCould not check the workload certificates: ${error.message.split('\n')[0]}`);
   }
+  let certManager = [];
+  try {
+    certManager = certificateProblems(JSON.parse(run('kubectl', ['--context', context, 'get', 'certificates.cert-manager.io', '-A', '-o', 'json'])));
+  } catch (error) {
+    certManager = [`could not read the cert-manager Certificates: ${error.message.split('\n')[0]}`];
+  }
+  if (certManager.length > 0) console.error(`\ncert-manager Certificates to fix:\n${certManager.map((l) => `  ${l}`).join('\n')}`);
   const lines = formatExpired(certificates.workloads);
   if (lines.length > 0) console.error(`\n${lines.join('\n')}`);
   for (const line of certificates.unchecked) console.error(`Could not read the certificates of ${line}`);
-  process.exit(ok && runs.ok && certificates.workloads.length === 0 ? 0 : 1);
+  process.exit(ok && runs.ok && certificates.workloads.length === 0 && certManager.length === 0 ? 0 : 1);
 }
