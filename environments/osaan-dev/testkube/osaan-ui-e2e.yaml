@@ -18,7 +18,7 @@ spec:
     priorityClassName: osaan-test
 
   container:
-    image: mcr.microsoft.com/playwright:v1.57.0-noble
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
     workingDir: /data/repo/e2e
     env:
       - name: NODE_ENV

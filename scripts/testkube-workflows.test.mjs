@@ -14,6 +14,28 @@ const playwrightRun = (name) =>
   readManifest(name).spec.steps.map((s) => s.shell ?? '').find((s) => s.includes('playwright test'));
 const e2eSource = (file) => readFileSync(new URL(`../e2e/${file}`, import.meta.url), 'utf8');
 
+const playwrightPackage = '@playwright/test';
+const lockedPlaywright = () =>
+  JSON.parse(e2eSource('package-lock.json')).packages[`node_modules/${playwrightPackage}`]?.version;
+
+test('e2e pins Playwright to the exact locked version', () => {
+  const declared = JSON.parse(e2eSource('package.json')).devDependencies[playwrightPackage];
+  assert.match(declared, /^\d+\.\d+\.\d+$/, 'e2e/package.json must pin an exact Playwright version');
+  assert.equal(declared, lockedPlaywright(), 'e2e/package.json must agree with e2e/package-lock.json');
+});
+
+for (const name of WORKFLOWS) {
+  test(`${name} uses the browsers for the locked Playwright version`, () => {
+    const version = lockedPlaywright();
+    assert.ok(version, 'e2e/package-lock.json must lock @playwright/test');
+    assert.equal(
+      readManifest(name).spec.container.image,
+      `mcr.microsoft.com/playwright:v${version}-noble`,
+      `${name}'s image must match @playwright/test in e2e/package-lock.json`,
+    );
+  });
+}
+
 test('the admin specs stay out of osaan-ui-e2e', () => {
   assert.doesNotMatch(playwrightRun('osaan-ui-e2e'), /--config/);
   const [, ignored] = e2eSource('playwright.config.ts').match(/testIgnore: \[([^\]]*)\]/) ?? [];

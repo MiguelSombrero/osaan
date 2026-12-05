@@ -59,7 +59,8 @@ export const COMPONENTS = [
       'ui/osaan-ui/package.json',
       'ui/osaan-admin-ui/frontend/package.json',
       'e2e/package.json',
-      // What testkube-workflows.test.mjs and verify.test.mjs read.
+      // What the Playwright workflow and test-listing checks read.
+      'e2e/package-lock.json',
       'e2e/playwright',
       // What check-compose-versions reads.
       'docker-compose.yaml',

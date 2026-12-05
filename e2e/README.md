@@ -79,8 +79,7 @@ npx playwright test --workers=1
 ```
 
 `--workers=1` runs them one at a time, as Testkube does. Add
-`--project=chromium` (or `firefox`, `webkit`) to run one browser. On macOS 27 the bundled Firefox does not start
-([common failures](../docs/common-failures.md)); Testkube runs it.
+`--project=chromium` (or `firefox`, `webkit`) to run one browser.
 
 ## Run admin UI tests from the host
 
