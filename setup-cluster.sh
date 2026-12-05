@@ -54,15 +54,17 @@ check_prereqs
 #   is left, which is about 1.1 GiB below the real limit;
 # - it keeps 2 GiB for k3s and containerd, which no pod requests. Setting
 #   eviction-hard replaces k3s's own list, so its disk thresholds are repeated.
-# An existing cluster keeps its settings: delete it first to change them.
+# The ports bind loopback only: the gateway behind them serves every UI to
+# whoever reaches them. An existing cluster keeps its settings: delete it first
+# to change them.
 if ! k3d cluster list | grep -q "${CLUSTER_NAME}"; then
   echo "==> Cluster '${CLUSTER_NAME}' not found. Creating it..."
   mkdir -p "${K3D_STORAGE_DIR}"
   k3d cluster create "${CLUSTER_NAME}" \
     --image "${K3S_IMAGE}" \
     --api-port 6550 \
-    -p '9080:80@loadbalancer' \
-    -p '443:443@loadbalancer' \
+    -p '127.0.0.1:9080:80@loadbalancer' \
+    -p '127.0.0.1:443:443@loadbalancer' \
     --servers-memory 16896m \
     --k3s-arg '--kubelet-arg=eviction-hard=memory.available<1536Mi,imagefs.available<5%,nodefs.available<5%@server:*' \
     --k3s-arg '--kubelet-arg=system-reserved=memory=2Gi@server:*' \

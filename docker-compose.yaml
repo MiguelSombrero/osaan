@@ -7,15 +7,15 @@ services:
     image: axllent/mailpit:v1.34.1
     container_name: osaan-mailpit
     ports:
-      - "1025:1025" # SMTP port
-      - "8025:8025" # Web UI and API port
+      - "127.0.0.1:1025:1025" # SMTP port
+      - "127.0.0.1:8025:8025" # Web UI and API port
 
   rabbitmq:
     image: rabbitmq:4.4.1-management
     container_name: osaan-rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672" # Management UI
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672" # Management UI
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
@@ -42,7 +42,7 @@ services:
     environment:
       POSTGRES_PASSWORD: osaan_pass
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       # PostgreSQL 18's image keeps its data in a version-named folder below this one.
       - osaan-db-data:/var/lib/postgresql
@@ -51,7 +51,7 @@ services:
     image: valkey/valkey:9.2.1-alpine
     container_name: osaan-valkey
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - valkey-data:/data
 

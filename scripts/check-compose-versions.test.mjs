@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findProblems } from './check-compose-versions.mjs';
+import { composeServices, findProblems } from './check-compose-versions.mjs';
 
 const FILES = {
   'environments/osaan-dev/platform/postgres/postgres.yaml': [
@@ -66,4 +66,20 @@ test('a k3d file that stops declaring an exact version fails rather than passing
   assert.match(problems({}, untagged)[0], /^mailpit: .*mailpit\.yaml declares no exact version/);
   const commented = { 'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml': '  # image: rabbitmq:4.1.2-management\n' };
   assert.match(problems({}, commented)[0], /^rabbitmq: .*declares no exact version/);
+});
+
+const LOOPBACK_PORT = { mode: 'ingress', host_ip: '127.0.0.1', target: 5432, published: '5432', protocol: 'tcp' };
+
+test('a port published on loopback passes, one without a host address or on 0.0.0.0 is reported', () => {
+  assert.deepEqual(problems({ 'osaan-db': { ...SERVICES['osaan-db'], ports: [LOOPBACK_PORT] } }), []);
+  for (const host_ip of [undefined, '0.0.0.0', '::']) {
+    const found = problems({ 'osaan-db': { ...SERVICES['osaan-db'], ports: [{ ...LOOPBACK_PORT, host_ip }] } });
+    assert.equal(found.length, 1, String(host_ip));
+    assert.match(found[0], /^osaan-db: port 5432:5432 is published on /);
+  }
+});
+
+test('docker-compose.yaml publishes every port on 127.0.0.1 only', () => {
+  const exposed = findProblems(composeServices(), () => '').filter((problem) => problem.includes(' is published on '));
+  assert.deepEqual(exposed, []);
 });
