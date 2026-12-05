@@ -232,8 +232,9 @@ test.describe("signed in as petri", () => {
 
   for (const route of ["/manager", "/subscriptions"]) {
     test("a plain user sees a 404 for " + route, async ({ page }) => {
-      await page.goto(route);
+      const response = await page.goto(route);
 
+      expect(response?.status()).toBe(404);
       await expect(page.getByRole("heading", { name: "404", exact: true })).toBeVisible();
     });
   }

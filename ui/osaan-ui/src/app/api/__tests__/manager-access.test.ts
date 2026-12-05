@@ -33,6 +33,7 @@ describe('manager-only BFF routes', () => {
 
   it.each([
     ['talent search', () => search(searchRequest())],
+    ['talent search with missing parameters', () => search(new NextRequest('http://localhost/api/employees/search'))],
     ['subscription list', () => listSubscriptions(new NextRequest('http://localhost/api/subscriptions'))],
     ['subscription create', () => createSubscription(new NextRequest('http://localhost/api/subscriptions', {
       method: 'POST',
