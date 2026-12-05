@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,7 +38,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -77,14 +77,19 @@ class CompetenceControllerTest {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
+        Jwt token = Jwt.withTokenValue("controller-token")
+                .header("alg", "RS256")
+                .subject(USER.keycloakId())
+                .claim("given_name", USER.firstName())
+                .claim("family_name", USER.lastName())
+                .claim("email", USER.email())
+                .claim("realm_access", Map.of("roles", List.of("MANAGER")))
+                .build();
+        when(jwtDecoder.decode(token.getTokenValue())).thenReturn(token);
+
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
-                .defaultRequest(get("/").with(jwt()
-                        .jwt(token -> token.subject(USER.keycloakId())
-                                .claim("given_name", USER.firstName())
-                                .claim("family_name", USER.lastName())
-                                .claim("email", USER.email()))
-                        .authorities(new SimpleGrantedAuthority("ROLE_MANAGER"))))
+                .defaultRequest(get("/").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.getTokenValue()))
                 .build();
     }
 

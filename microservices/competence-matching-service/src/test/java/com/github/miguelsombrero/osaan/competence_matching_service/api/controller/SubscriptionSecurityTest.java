@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -118,7 +119,8 @@ class SubscriptionSecurityTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(matchesExport("openapi/subscriptions.json", template(parts[1])));
+                .andExpect(matchesExport("openapi/subscriptions.json", template(parts[1])))
+                .andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
 
         verifyNoInteractions(manageSubscriptionsPort);
     }
