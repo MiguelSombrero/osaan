@@ -22,6 +22,7 @@ const filesUnder = (dir, pattern) =>
 const APPLICATION_FILES = filesUnder('argocd', /\.ya?ml$/);
 const VALUES_FILES = [...filesUnder('environments/osaan-dev/values', /\.ya?ml$/), 'charts/osaan-microservice/values.yaml', 'charts/osaan-ui/values.yaml'];
 const BUILD = '.github/workflows/build.yml';
+const UI_BUILD_FILE = '.github/workflows/build-ui-image.yml';
 const REPOSITORY = 'https://github.com/MiguelSombrero/osaan.git';
 
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
@@ -62,7 +63,7 @@ test('a commit tag, an empty tag and a comment about latest are not a latest tag
   }
 });
 
-for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD]) {
+for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, UI_BUILD_FILE]) {
   test(`${file} uses no latest tag`, () => {
     assert.ok(!usesLatest(read(file)), `${file} pins an image to latest`);
   });
@@ -150,10 +151,12 @@ test('an app that has no tag fails to render instead of falling back to latest',
 
 const workflow = read(BUILD);
 const job = (name) => workflow.match(new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)+`, 'm'))?.[0];
-const BUILD_JOBS = ['build-and-push-services', 'build-and-push-admin-ui', 'build-and-push-osaan-ui'];
+const BUILD_JOBS = ['build-and-push-services', 'build-and-push-admin-backend', 'build-and-push-admin-ui', 'build-and-push-osaan-ui'];
+const UI_BUILD = read(UI_BUILD_FILE);
 
 test('only the job that records the tags may write to the repository, and it does not build', () => {
   assert.equal([...workflow.matchAll(/contents: write/g)].length, 1);
+  assert.doesNotMatch(UI_BUILD, /contents: write/);
   assert.doesNotMatch(workflow.split(/^jobs:/m)[0], /permissions:/, 'no workflow-wide permissions');
   const record = job('record-image-tags');
   assert.ok(record, 'there is a record-image-tags job');
@@ -179,6 +182,11 @@ test('every image a leg pushes is marked under the name of the app the record jo
     if (name === '${{ matrix.service }}') SERVICES.forEach((service) => marked.add(service));
     else marked.add(name);
   }
-  assert.deepEqual([...marked].sort(), [...IMAGE_APPS].sort());
   assert.match(workflow, /touch "pushed\/\$\{\{ matrix\.service \}\}"/);
+
+  // The UI images are marked by the workflow they call, under the app they name.
+  assert.match(UI_BUILD, /name: pushed-\$\{\{ inputs\.app \}\}\n\s+path: pushed\/\$\{\{ inputs\.app \}\}\n/);
+  assert.match(UI_BUILD, /touch "pushed\/\$\{\{ inputs\.app \}\}"/);
+  for (const [, app] of workflow.matchAll(/^ {6}app: (.+)$/gm)) marked.add(app);
+  assert.deepEqual([...marked].sort(), [...IMAGE_APPS].sort());
 });
