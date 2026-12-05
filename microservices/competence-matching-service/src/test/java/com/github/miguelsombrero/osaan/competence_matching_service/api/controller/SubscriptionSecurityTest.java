@@ -45,8 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SubscriptionSecurityTest {
 
     private static final String SUBSCRIPTIONS = "/v1/subscriptions";
-    private static final UUID ID = UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8");
-    private static final String ONE = SUBSCRIPTIONS + "/" + ID;
+    private static final String ID_TEXT = "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String ONE = SUBSCRIPTIONS + "/" + ID_TEXT;
+    private static final UUID ID = UUID.fromString(ID_TEXT);
     private static final String BEARER = "Bearer subscription-token";
     private static final String SUBJECT = "subscription-subject";
     private static final String EMAIL = "subscriber@example.com";
