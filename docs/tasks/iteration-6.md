@@ -47,7 +47,7 @@ then starts from a codebase that behaves as its docs say.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-6/01-merge-gate.md) | `verify-passed` required on `dev`, and the images branch protected | in-progress |
+| [01](iteration-6/01-merge-gate.md) | `verify-passed` required on `dev`, and the images branch protected | done |
 | [02](iteration-6/02-flyway.md) | Flyway migrations per service, seeds applied once | refined |
 | [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | done |
 | [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | refined |
