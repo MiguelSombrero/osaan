@@ -1,6 +1,6 @@
 # Task 01: `verify-passed` required on `dev`, and the images branch protected
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
@@ -54,7 +54,7 @@ cluster runs can be force-pushed or deleted.
 
 ## Acceptance criteria
 
-- [ ] `gh api repos/MiguelSombrero/osaan/rules/branches/dev` lists a
+- [x] `gh api repos/MiguelSombrero/osaan/rules/branches/dev` lists a
       `required_status_checks` rule for `verify-passed` with strict
       (up-to-date) policy, and the `osaan-dev-images` ruleset reads
       `"enforcement": "active"`
