@@ -1,0 +1,62 @@
+# Task 05: A cluster CA that outlives the cluster
+
+- **Status:** refined
+- **Iteration:** [6](../iteration-6.md)
+- **Covers:** DW-6
+
+## Why
+
+The `ca-cert` Certificate in
+`environments/osaan-dev/platform/certificate/selfsigned-issuer.yaml:8-19`
+sets no `duration` and no `privateKey`. It therefore gets cert-manager's
+defaults: 90 days, renewed at two thirds of its life, which is around day
+60. Since cert-manager 1.18 the default `rotationPolicy` is `Always`, so the
+renewed CA has a new key. `osaan-ca-bundle.yaml` publishes only
+`ca-secret`'s current `tls.crt`.
+
+The JVMs read their trust store and Node reads `NODE_EXTRA_CA_CERTS` once,
+at startup, and no reloader exists. The leaf certificates
+(`osaan-certificate`, `keycloak-cert`, `osaan-db-server-cert`) renew on
+schedules of their own.
+
+So about 60 days after `make setup-cluster`, the old and new CAs mix:
+
+- running services reject a gateway certificate re-issued under the new CA,
+  so JWKS fetches fail and every call answers 401;
+- pods restarted after the rotation reject the database's certificate if it
+  is still signed by the old CA, so `sslmode=verify-full` fails and they
+  crash-loop.
+
+`make cluster-status` checks only the Istio workload certificates, so it
+reports nothing.
+
+## Scope
+
+- The cluster CA lives 10 years and keeps its private key when it is
+  re-issued, so a re-issue never invalidates the certificates it signed.
+- `make cluster-status` fails, naming the certificate, when any cert-manager
+  `Certificate` is not Ready or expires within 30 days.
+
+## Constraints
+
+- On the running cluster, changing `ca-cert`'s spec makes cert-manager
+  re-issue it. Because `rotationPolicy: Never` keeps the key and the subject,
+  certificates signed by the old CA stay valid. Check that on k3d, not only
+  in theory.
+- The certificate check reuses `cluster-status.mjs`'s injected `kubectl`
+  runner, so its unit tests need no cluster.
+
+## Open questions
+
+**None.**
+
+## Acceptance criteria
+
+- [ ] Unit tests of `cluster-status.mjs`: a Certificate with
+      `Ready=False`, and one whose `notAfter` is 10 days away, each make it
+      exit non-zero, naming the certificate. They fail today.
+      `node --test scripts/cluster-status.test.mjs`
+- [ ] With ArgoCD pointed at the branch on k3d, `ca-cert` shows a 10-year
+      `notAfter`, its public key is unchanged from before the sync, the
+      pods keep serving, and `make cluster-status` passes
+- [ ] `make verify` passes
