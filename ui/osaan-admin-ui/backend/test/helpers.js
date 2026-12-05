@@ -26,9 +26,13 @@ export async function fakeUpstream() {
         url: req.url,
         headers: req.headers,
         body: raw ? JSON.parse(raw) : undefined,
+        raw,
       });
-      const { status, body } = upstream.reply;
-      res.writeHead(status, body === undefined ? {} : { 'Content-Type': 'application/json' });
+      const { status, body, headers } = upstream.reply;
+      res.writeHead(
+        status,
+        body === undefined ? headers : { 'Content-Type': 'application/json', ...headers }
+      );
       res.end(body === undefined ? undefined : JSON.stringify(body));
     });
   });

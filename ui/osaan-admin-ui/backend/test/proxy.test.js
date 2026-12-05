@@ -29,33 +29,46 @@ test('GET /health answers ok', async () => {
 test('GET /api/v1/skills forwards the query to the skill catalog and returns its answer', async () => {
   upstream.reply = { status: 200, body: { content: [{ name: 'java' }], totalElements: 1 } };
 
-  const res = await fetch(`${app.url}/api/v1/skills?query=ja&page=1`);
+  const res = await fetch(`${app.url}/api/v1/skills?query=ja&page=1&sort=name,desc&sort=id,asc`);
 
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { content: [{ name: 'java' }], totalElements: 1 });
   assert.equal(upstream.requests.length, 1);
   assert.equal(upstream.requests[0].method, 'GET');
-  assert.equal(upstream.requests[0].url, '/v1/skills?query=ja&page=1');
+  const url = new URL(upstream.requests[0].url, upstream.url);
+  assert.equal(url.pathname, '/v1/skills');
+  assert.equal(url.search, '?query=ja&page=1&sort=name,desc&sort=id,asc');
+  assert.deepEqual(url.searchParams.getAll('sort'), ['name,desc', 'id,asc']);
 });
 
 test('POST /api/v1/admin/skills forwards the body and passes the status through', async () => {
-  upstream.reply = { status: 201, body: { id: 's1', name: 'kotlin' } };
+  upstream.reply = {
+    status: 201,
+    body: { id: 's1', name: 'kotlin' },
+    headers: { Location: '/v1/skills/s1' },
+  };
+  const raw = '{ "name": "kotlin" }';
 
   const res = await fetch(`${app.url}/api/v1/admin/skills`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'kotlin' }),
+    body: raw,
   });
 
   assert.equal(res.status, 201);
+  assert.equal(res.headers.get('location'), '/v1/skills/s1');
   assert.deepEqual(await res.json(), { id: 's1', name: 'kotlin' });
   assert.equal(upstream.requests[0].method, 'POST');
   assert.equal(upstream.requests[0].url, '/v1/admin/skills');
-  assert.deepEqual(upstream.requests[0].body, { name: 'kotlin' });
+  assert.equal(upstream.requests[0].raw, raw);
 });
 
 test('a downstream error status reaches the client unchanged', async () => {
-  upstream.reply = { status: 409, body: { title: 'Conflict' } };
+  upstream.reply = {
+    status: 409,
+    body: { title: 'Conflict' },
+    headers: { 'Content-Type': 'application/problem+json' },
+  };
 
   const res = await fetch(`${app.url}/api/v1/admin/skills`, {
     method: 'POST',
@@ -64,6 +77,7 @@ test('a downstream error status reaches the client unchanged', async () => {
   });
 
   assert.equal(res.status, 409);
+  assert.equal(res.headers.get('content-type'), 'application/problem+json');
   assert.deepEqual(await res.json(), { title: 'Conflict' });
 });
 
@@ -101,19 +115,12 @@ test('GET /metrics serves Prometheus text with the default process metrics', asy
   assert.match(body, /^nodejs_heap_size_used_bytes \d+/m);
 });
 
-test('a malformed JSON body answers 400 problem+json without the parser’s message', async () => {
-  const res = await fetch(`${app.url}/api/v1/admin/skills`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{"name": ',
-  });
+test('an unlisted API path answers 404 problem+json without calling the catalog', async () => {
+  const res = await fetch(app.url + '/api/v1/employees');
 
-  assert.equal(res.status, 400);
+  assert.equal(res.status, 404);
   assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
-  const problem = await res.json();
-  assert.equal(problem.status, 400);
-  assert.equal(problem.detail, 'An unexpected error occurred');
-  assert.equal(problem.instance, '/api/v1/admin/skills');
+  assert.equal((await res.json()).type, 'https://problems.osaan.fi/not-found');
   assert.equal(upstream.requests.length, 0);
 });
 

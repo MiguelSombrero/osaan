@@ -1,5 +1,3 @@
-// Test setup runs in Node: it handles process-level unhandled rejections below.
-/// <reference types="node" />
 import '@testing-library/jest-dom/vitest';
 import { setupMswServer } from './test/mocks/server';
 
@@ -84,23 +82,4 @@ Object.defineProperty(window, 'localStorage', {
 // Clear localStorage before each test
 beforeEach(() => {
   localStorage.clear();
-});
-
-// Suppress unhandled rejection warnings for expected errors in tests
-// This prevents test output pollution when intentionally testing error scenarios
-const originalUnhandledRejection = process.listeners('unhandledRejection');
-process.removeAllListeners('unhandledRejection');
-process.on('unhandledRejection', (reason: unknown) => {
-  // Ignore ApiError rejections from React Query mutations in tests
-  // These are intentional and handled by the components
-  const error = reason as { name?: string; constructor?: { name?: string } } | undefined;
-  if (error?.name === 'ApiError' || error?.constructor?.name === 'ApiError') {
-    return;
-  }
-  // Re-throw other unhandled rejections
-  originalUnhandledRejection.forEach(listener => {
-    if (typeof listener === 'function') {
-      listener(reason, Promise.reject(reason));
-    }
-  });
 });
