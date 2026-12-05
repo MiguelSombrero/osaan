@@ -1,29 +1,23 @@
-import cookieParser from 'cookie-parser';
 import express from 'express';
-import morgan from 'morgan';
 import { register } from './metrics.js';
 import { adminMiddleware } from './middleware/admin.js';
 import { authMiddleware, setupAuth } from './middleware/auth.js';
-import { corsMiddleware } from './middleware/cors.js';
 import { tokenMiddleware } from './middleware/token.js';
-import adminSkillsRoutes from './routes/adminSkills.js';
-import skillsRoutes from './routes/skills.js';
 import loginRoutes from './routes/login.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { requestLog } from './middleware/requestLog.js';
+import { proxy } from './services/proxyService.js';
 
 export const app = express();
 
-app.use(morgan('dev'));
-app.use(express.json());
-app.use(cookieParser());
-app.use(corsMiddleware());
+app.use(requestLog);
 
 setupAuth(app);
 
 app.use('/api', loginRoutes);
 
 // Everything else under /api is for a signed-in admin
-app.use('/api', authMiddleware, tokenMiddleware, adminMiddleware, skillsRoutes, adminSkillsRoutes);
+app.use('/api', authMiddleware, tokenMiddleware, adminMiddleware, proxy);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 

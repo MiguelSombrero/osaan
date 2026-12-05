@@ -19,9 +19,6 @@ securityContext:
   allowPrivilegeEscalation: false
   capabilities:
     drop: [ALL]
-configMap:
-  data:
-    API_URL: http://osaan-admin-backend-svc
 resources:
   requests:
     memory: "16Mi"
