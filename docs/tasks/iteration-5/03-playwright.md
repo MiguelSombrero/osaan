@@ -1,6 +1,6 @@
 # Task 03: Playwright 1.65 and a runner image that cannot drift from it
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-3
 
@@ -55,15 +55,15 @@ e2e pods are the one place where Node is not chosen by this repository.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs a test that fails when any of
+- [x] `make verify COMPONENTS=scripts` runs a test that fails when any of
       the three Testkube workflows names a Playwright image tag other than
       the version `e2e/package-lock.json` locks, and when `e2e/package.json`
       uses a range instead of an exact version
-- [ ] `make verify COMPONENTS=e2e` passes, listing the tests of all three
+- [x] `make verify COMPONENTS=e2e` passes, listing the tests of all three
       Playwright configs with type-check on Playwright 1.65
-- [ ] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-ui` passes the
+- [x] `make cluster-verify COMPONENTS=osaan-ui,osaan-admin-ui` passes the
       smoke and both e2e workflows on the new image in Chromium, Firefox
       and WebKit, within the e2e pod's memory limit
-- [ ] `npx playwright test --project=firefox` on the Mac either passes, or
+- [x] `npx playwright test --project=firefox` on the Mac either passes, or
       its failure is recorded again in the common-failures row with the
       date
