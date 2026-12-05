@@ -32,6 +32,7 @@ beforeEach(() => {
   upstream.requests.length = 0;
   upstream.reply = { status: 200, body: { content: [] } };
   provider.refreshSucceeds = true;
+  provider.roles = ['ADMIN'];
   provider.grants.length = 0;
   provider.issuedAccessTokens.length = 0;
 });
@@ -107,6 +108,17 @@ test('a failed refresh answers 401 problem+json and reaches no service', async t
   assert.equal(upstream.requests.length, 0);
 });
 
+test('GET /api/user reports signed out when the tokens can no longer be renewed', async t => {
+  const cookies = await signIn(app.url, provider);
+  expireAccessToken(t);
+  provider.refreshSucceeds = false;
+
+  const res = await cookies.fetch(`${app.url}/api/user`);
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { authenticated: false });
+});
+
 test('GET /api/user without a session reports signed out', async () => {
   const res = await cookieJar().fetch(`${app.url}/api/user`);
 
@@ -125,6 +137,41 @@ test('GET /api/user with a session reports the user and their realm roles', asyn
   assert.equal(body.user.username, 'anna');
   assert.deepEqual(body.roles, ['ADMIN']);
 });
+
+// The SPA needs the roles of a non-admin to show its 404 page
+test('GET /api/user still reports a user without the ADMIN role', async () => {
+  provider.roles = ['USER'];
+  const cookies = await signIn(app.url, provider);
+
+  const body = await (await cookies.fetch(`${app.url}/api/user`)).json();
+
+  assert.equal(body.authenticated, true);
+  assert.deepEqual(body.roles, ['USER']);
+});
+
+for (const [method, path] of [
+  ['GET', '/api/v1/skills'],
+  ['POST', '/api/v1/admin/skills'],
+  ['DELETE', '/api/v1/admin/skills/6d5f1c1e-5b0a-4f55-9d0b-0a3a8f3b0f11'],
+]) {
+  test(`signed in without the ADMIN role, ${method} ${path} answers 404 problem+json and reaches no service`, async () => {
+    provider.roles = ['USER'];
+    const cookies = await signIn(app.url, provider);
+
+    const res = await cookies.fetch(`${app.url}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      ...(method === 'POST' && { body: JSON.stringify({ name: 'kotlin' }) }),
+    });
+
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
+    const problem = await res.json();
+    assert.equal(problem.type, 'https://problems.osaan.fi/not-found');
+    assert.equal(problem.instance, path);
+    assert.equal(upstream.requests.length, 0);
+  });
+}
 
 test('GET /api/logout ends the Keycloak session and the backend’s', async () => {
   const cookies = await signIn(app.url, provider);

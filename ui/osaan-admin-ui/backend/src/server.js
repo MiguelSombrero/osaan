@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import morgan from 'morgan';
 import { register } from './metrics.js';
+import { adminMiddleware } from './middleware/admin.js';
 import { authMiddleware, setupAuth } from './middleware/auth.js';
 import { corsMiddleware } from './middleware/cors.js';
 import { tokenMiddleware } from './middleware/token.js';
@@ -21,9 +22,8 @@ setupAuth(app);
 
 app.use('/api', loginRoutes);
 
-app.use('/api', authMiddleware, tokenMiddleware, skillsRoutes);
-
-app.use('/api', authMiddleware, tokenMiddleware, adminSkillsRoutes);
+// Everything else under /api is for a signed-in admin
+app.use('/api', authMiddleware, tokenMiddleware, adminMiddleware, skillsRoutes, adminSkillsRoutes);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 

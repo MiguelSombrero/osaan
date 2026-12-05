@@ -15,6 +15,8 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
     nonce: undefined,
     // When false, a refresh_token grant answers 400 invalid_grant
     refreshSucceeds: true,
+    // The realm roles in every access token issued from now on
+    roles: ['ADMIN'],
     // Every token request's grant_type, in order
     grants: [],
     issuedAccessTokens: [],
@@ -34,7 +36,7 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
   };
 
   const tokens = grant => {
-    const accessToken = jwt({ jti: randomUUID(), realm_access: { roles: ['ADMIN'] } });
+    const accessToken = jwt({ jti: randomUUID(), realm_access: { roles: provider.roles } });
     provider.issuedAccessTokens.push(accessToken);
     return {
       token_type: 'Bearer',
