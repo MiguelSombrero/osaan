@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
-import { UpdateCompetenceRatingBody } from '@/api/generated/zod/competences';
+import { parsePathParams } from '@/lib/validation/path-params';
+import {
+  DeleteCompetenceParams,
+  UpdateCompetenceRatingBody,
+  UpdateCompetenceRatingParams,
+} from '@/api/generated/zod/competences';
 
 type Context = { params: Promise<{ employeeId: string; competenceId: string }> };
 
@@ -11,11 +16,13 @@ export async function DELETE(
   _request: NextRequest,
   context: Context
 ) {
+  const { employeeId, competenceId } = await context.params;
+  const validated = parsePathParams(DeleteCompetenceParams, { employeeId, id: competenceId });
+  if ('response' in validated) return validated.response;
   try {
-    const { competenceId } = await context.params;
     await fetchWithAuth(
       config.competenceProfileApiUrl,
-      `/v1/competences/${competenceId}`,
+      `/v1/competences/${encodeURIComponent(validated.data.id)}`,
       { method: 'DELETE' }
     );
     return new NextResponse(null, { status: 204 });
@@ -35,6 +42,10 @@ export async function PATCH(
   request: NextRequest,
   context: Context
 ) {
+  const { employeeId, competenceId } = await context.params;
+  const validated = parsePathParams(UpdateCompetenceRatingParams, { employeeId, id: competenceId });
+  if ('response' in validated) return validated.response;
+
   const rawBody = await request.json().catch(() => null);
   const parsed = UpdateCompetenceRatingBody.safeParse(rawBody);
 
@@ -46,10 +57,9 @@ export async function PATCH(
   }
 
   try {
-    const { competenceId } = await context.params;
     const data = await fetchWithAuth(
       config.competenceProfileApiUrl,
-      `/v1/competences/${competenceId}`,
+      `/v1/competences/${encodeURIComponent(validated.data.id)}`,
       { method: 'PATCH', body: JSON.stringify(parsed.data) }
     );
     return NextResponse.json(data);
