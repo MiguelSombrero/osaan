@@ -64,7 +64,7 @@ then starts from a codebase that behaves as its docs say.
 | [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | refined |
 | [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | refined |
 | [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | refined |
-| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | in-progress |
+| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | done |
 | [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | refined |
 | [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | refined |
 

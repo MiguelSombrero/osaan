@@ -1,6 +1,6 @@
 # Task 18: Image builds on native runners with a layer cache
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
@@ -47,10 +47,10 @@ ordering race that [task 06](06-image-tag-order.md) closes.
 
 ## Acceptance criteria
 
-- [ ] A Build run dispatched on the branch builds every image, and the
+- [x] A Build run dispatched on the branch builds every image, and the
       osaan-ui job takes under 5 minutes on a warm cache. Both timings go
       in the PR
-- [ ] `docker buildx imagetools inspect` on a pushed osaan-ui tag lists
+- [x] `docker buildx imagetools inspect` on a pushed osaan-ui tag lists
       `linux/amd64` and `linux/arm64`
-- [ ] `make verify` passes, including `action-pins.test.mjs` on any new
+- [x] `make verify` passes, including `action-pins.test.mjs` on any new
       action
