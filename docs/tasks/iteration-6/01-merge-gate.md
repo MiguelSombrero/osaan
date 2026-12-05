@@ -1,6 +1,6 @@
 # Task 01: `verify-passed` required on `dev`, and the images branch protected
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
@@ -58,10 +58,10 @@ cluster runs can be force-pushed or deleted.
       `required_status_checks` rule for `verify-passed` with strict
       (up-to-date) policy, and the `osaan-dev-images` ruleset reads
       `"enforcement": "active"`
-- [ ] A throwaway PR whose `verify-passed` is red shows "Merging is blocked"
+- [x] A throwaway PR whose `verify-passed` is red shows "Merging is blocked"
       (seen by the PO), and is closed unmerged
-- [ ] `make verify` passes on the branch, and the Verify workflow runs on
+- [x] `make verify` passes on the branch, and the Verify workflow runs on
       the task's own merge to `dev`, planning its components from the pushed
       range
-- [ ] The first Build run after the ruleset change records its image tags on
+- [x] The first Build run after the ruleset change records its image tags on
       `osaan-dev-images`
