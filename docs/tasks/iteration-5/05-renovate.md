@@ -1,8 +1,9 @@
 # Task 05: Renovate keeps every dependency current
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-5
+- **PR:** [#91](https://github.com/MiguelSombrero/osaan/pull/91)
 
 ## Why
 
@@ -57,7 +58,8 @@ pinned platform versions would go unwatched.
 - **Rhythm.** Decided by the PO at refinement: one run a week, Monday
   morning Helsinki time; at most 5 open PRs; a version must be 3 days old
   before a PR opens, so a pulled or compromised release is caught first. A
-  major is its own PR and never rides along with minors.
+  major is its own PR and never rides along with minors. The PO confirmed
+  that a release with no verifiable timestamp stays pending.
 - **Never merged by the bot.** `automerge` stays off: merging is the PO's
   ([workflow](../README.md#how-we-work), rule 10). Its PRs target `dev`.
 - Runs last in the iteration, so the bot does not compete with the manual
@@ -72,17 +74,17 @@ pinned platform versions would go unwatched.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs `renovate-config-validator` on
+- [x] `make verify COMPONENTS=scripts` runs `renovate-config-validator` on
       the configuration, at a pinned Renovate version, and fails on an
       invalid one
-- [ ] A test in `scripts` runs Renovate in local extract mode on the
+- [x] A test in `scripts` runs Renovate in local extract mode on the
       checkout and asserts it finds dependencies in each npm package,
       the Maven modules, each Dockerfile, `docker-compose.yaml`, a workflow,
       an ArgoCD Application's chart and the Testkube workflows' Playwright
       image. It fails today: there is no
       configuration, and Renovate does not read ArgoCD or the Testkube
       image by default
-- [ ] A test in `scripts` asserts the configuration's schedule, the cap of
+- [x] A test in `scripts` asserts the configuration's schedule, the cap of
       5 open PRs, the 3-day release age, no `automerge`, and that majors
       are separate PRs
-- [ ] `make verify` passes on the configuration PR itself
+- [x] `make verify` passes on the configuration PR itself

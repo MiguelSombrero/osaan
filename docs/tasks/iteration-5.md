@@ -38,7 +38,7 @@ project.
 | [02](iteration-5/02-typescript-6.md) | TypeScript 6 in both UIs and `e2e/`, ready for 7 | done |
 | [03](iteration-5/03-playwright.md) | Playwright 1.65 and a runner image that cannot drift from it | done |
 | [04](iteration-5/04-pinned-actions.md) | GitHub Actions on current majors, pinned to commit SHAs | done |
-| [05](iteration-5/05-renovate.md) | Renovate keeps every dependency current | refined |
+| [05](iteration-5/05-renovate.md) | Renovate keeps every dependency current | done |
 
 Task 01 comes first, and task 04 follows it because both edit the same
 workflow lines. Task 02 comes before task 03, so the type-check it adds to
