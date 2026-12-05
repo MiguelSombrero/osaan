@@ -22,6 +22,8 @@ cd ui/osaan-admin-ui/backend && npm run lint
 - Route-level screens in `src/pages/`; domain areas under `src/<domain>/`; shared UI in `src/components/`
 - Orval (`orval.config.ts`) generates `src/api/generated/` from skill-catalog-service's specs: types, `fetch` functions, TanStack Query hooks (`useGetSkills`, `useCreateSkill`, `useDeleteSkill`) and MSW handlers. It is committed: after a spec change run `npm run generate:client` and commit the result; never hand-edit it (`make verify` fails on any drift)
 - Every generated call goes through `src/api/fetcher.ts` (`customFetch`): it prefixes `/api` and rejects a non-2xx response with an `ApiError` (`src/api/errors.ts`), which `ApiErrorAlert` shows. No axios
+- `src/api/queryClient.ts` builds the one QueryClient (tests build theirs through it too): a 401 from any query or mutation sends the user to `/api/login`
+- Every route sits behind `RequireAdmin`: a signed-in user without the ADMIN role sees `NotFoundPage`, the page an unknown route shows, because the backend answers them 404 (below)
 - After a create or delete, invalidate `getGetSkillsQueryKey()`: it prefixes every skills list query
 - TanStack Query for server state; UI state lives in the URL (React Router search params, see `useSkillSearchParams`) and component state
 - MUI + Emotion for components; theme in `src/theme.ts`
@@ -59,3 +61,4 @@ environment once, on import, and each test file runs in its own process.
 - Expire a token with `t.mock.timers.enable({ apis: ['Date'], ... })`, never a negative `expires_in`: openid-client rejects it
 - A route with a path parameter registers `router.param('id', uuidParam)` (`src/middleware/pathParams.js`: 400 problem+json for a non-UUID) and puts the value into the downstream URL through `encodeURIComponent`: Express decodes `%2F`, so an unchecked id climbs out of its route
 - Signed out, every `/api/*` route but `/api/login`, `/api/logout` and `/api/user` answers 401 problem+json with type `https://problems.osaan.fi/unauthorized`; keep it that way
+- Every `/api/*` route but `/api/login`, `/api/logout` and `/api/user` sits behind one chain in `src/server.js`: `authMiddleware` (401), `tokenMiddleware` (refresh), `adminMiddleware` (a signed-in user without the ADMIN role in the access token gets 404 problem+json, so they cannot tell the API exists). `/api/user` renews the tokens first and reports `authenticated: false` when it cannot; it still reports a non-admin's roles, which the SPA needs for its 404 page. A test signs in as a non-admin with `provider.roles = ['USER']`

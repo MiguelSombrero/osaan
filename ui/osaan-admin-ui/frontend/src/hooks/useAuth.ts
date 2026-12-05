@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ApiError } from '@/api/errors';
 import { customFetch } from '@/api/fetcher';
 
 const AUTH_QUERY_KEY = ['auth', 'me'] as const;
+export const ADMIN_ROLE = 'ADMIN';
 const LOGIN_ENDPOINT = '/api/login';
 const LOGOUT_ENDPOINT = '/api/logout';
 
@@ -29,7 +31,7 @@ export function logout() {
 }
 
 export function useAuth() {
-  return useQuery<AuthState>({
+  return useQuery<AuthState, ApiError>({
     queryKey: AUTH_QUERY_KEY,
     // The admin backend's own endpoint, not in skill-catalog-service's specs
     queryFn: ({ signal }) => customFetch<AuthState>('/user', { signal }),
@@ -37,9 +39,10 @@ export function useAuth() {
   });
 }
 
-export function useHasRole(role: string): boolean {
+/** Whether the user may use the admin UI: an admin, or anyone when sign-in is off (local development). */
+export function useIsAdmin(): boolean {
   const { data } = useAuth();
-  return data?.roles?.includes(role) ?? false;
+  return !!data?.authDisabled || (data?.roles?.includes(ADMIN_ROLE) ?? false);
 }
 
 export { AUTH_QUERY_KEY };

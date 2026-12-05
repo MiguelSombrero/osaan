@@ -50,7 +50,7 @@ then starts from a codebase that behaves as its docs say.
 | [01](iteration-6/01-merge-gate.md) | `verify-passed` required on `dev`, and the images branch protected | done |
 | [02](iteration-6/02-flyway.md) | Flyway migrations per service, seeds applied once | done |
 | [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | done |
-| [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | refined |
+| [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | done |
 | [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | done |
 | [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | done |
 | [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | done |
