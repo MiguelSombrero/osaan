@@ -200,6 +200,17 @@ export function changedFiles(base) {
   ];
 }
 
+// A base the clone does not have (the all-zero id of a first push, a history
+// rewritten away) cannot be diffed; the safe plan is every component.
+export function baseExists(base) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`], { cwd: ROOT, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function mtime(path) {
   return existsSync(path) ? statSync(path).mtimeMs : null;
 }
@@ -243,6 +254,10 @@ function runStep(step, component) {
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
+  if (options.changed && !baseExists(options.changed)) {
+    console.error(`verify: ${options.changed} is not a commit here; planning every component`);
+    options.changed = null;
+  }
   const names = options.only ?? (options.changed ? selectComponents(changedFiles(options.changed)) : NAMES);
   if (options.list) {
     console.log(JSON.stringify(names));
