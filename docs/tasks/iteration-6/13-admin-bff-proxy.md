@@ -1,6 +1,6 @@
 # Task 13: Admin backend as one allowlisted streaming proxy
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -80,7 +80,7 @@ The process around the proxy has gaps too:
 
 ## Acceptance criteria
 
-- [ ] `npm test` in `ui/osaan-admin-ui/backend`: against the stand-in
+- [x] `npm test` in `ui/osaan-admin-ui/backend`: against the stand-in
       upstream,
       - `?sort=name,desc&sort=id,asc` arrives as two `sort` parameters;
       - a 201's `Location` and a problem+json `Content-Type` come through
@@ -88,12 +88,12 @@ The process around the proxy has gaps too:
       - an unlisted `/api/v1/employees` answers 404 problem+json.
 
       They fail today
-- [ ] A backend test: SIGTERM ends the process within a few seconds, after
+- [x] A backend test: SIGTERM ends the process within a few seconds, after
       an in-flight request completes. It fails today. Same command
-- [ ] A backend test: production start-up without `SESSION_SECRET` exits
+- [x] A backend test: production start-up without `SESSION_SECRET` exits
       with an error. It fails today. Same command
-- [ ] Frontend tests pass with the `unhandledRejection` override removed.
+- [x] Frontend tests pass with the `unhandledRejection` override removed.
       `npm test` in `ui/osaan-admin-ui/frontend`
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
       passes the admin e2e workflow, and a rollout of the backend completes
       without waiting out the grace period
