@@ -138,4 +138,5 @@ their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:
 - Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`
 - Build the request by hand: `new NextRequest(url, { method, body })`
 - Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ employeeId: 'e1' }) }`
+- A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; 400 `Validation failed` on a bad one), and the value goes into the URL through `encodeURIComponent`: Next decodes `%2F`, so an unchecked id climbs out of its route
 - Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); **one** invalid input returns 400 and leaves `fetchWithAuth` uncalled, proving the schema is wired in. Each validation rule is tested once, at its schema

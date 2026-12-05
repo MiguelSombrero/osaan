@@ -57,4 +57,5 @@ environment once, on import, and each test file runs in its own process.
 - `fakeKeycloak()` and `signIn()` from `test/fake-keycloak.js` stand in for Keycloak and sign a cookie jar in through `/api/login` and `/callback`
 - `valkey-sessions.test.js` starts the Valkey image Compose runs with Testcontainers, so `npm test` needs Docker
 - Expire a token with `t.mock.timers.enable({ apis: ['Date'], ... })`, never a negative `expires_in`: openid-client rejects it
+- A route with a path parameter registers `router.param('id', uuidParam)` (`src/middleware/pathParams.js`: 400 problem+json for a non-UUID) and puts the value into the downstream URL through `encodeURIComponent`: Express decodes `%2F`, so an unchecked id climbs out of its route
 - Signed out, every `/api/*` route but `/api/login`, `/api/logout` and `/api/user` answers 401 problem+json with type `https://problems.osaan.fi/unauthorized`; keep it that way
