@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { IMAGE_APPS, IMAGES_BRANCH, parseImages, recordImageTags, withTags } from './record-image-tags.mjs';
+import { IMAGE_APPS, IMAGES_BRANCH, parseImages, pushedApps, recordImageTags, withTags } from './record-image-tags.mjs';
 
 const exec = promisify(execFile);
 const SCRIPT = fileURLToPath(new URL('./record-image-tags.mjs', import.meta.url));
@@ -52,6 +52,19 @@ function clone(remote) {
   git(dir, 'config', 'user.name', 'tester');
   git(dir, 'config', 'user.email', 'tester@example.com');
   return dir;
+}
+
+// Commits on dev, oldest first, as the SHAs a build would carry. Make them
+// before cloning, or fetch them into a clone that is already there.
+function commitsOnDev(remote, count) {
+  const work = clone(remote);
+  const shas = [];
+  for (let i = 0; i < count; i++) {
+    git(work, 'commit', '--quiet', '--allow-empty', '-m', `change ${i}`);
+    shas.push(git(work, 'rev-parse', 'HEAD'));
+  }
+  git(work, 'push', '--quiet', 'origin', 'dev');
+  return shas;
 }
 
 const branchFile = (remote) => git(remote, 'show', `${IMAGES_BRANCH}:images.yaml`);
@@ -202,6 +215,144 @@ test('a push that keeps being rejected gives up with an error instead of overwri
     /could not push osaan-dev-images after 3 attempts/,
   );
   assert.equal(tagsOn(remote)['osaan-ui'], sha(1), 'the losing build changed nothing');
+});
+
+// --- tags never go backwards ---------------------------------------------------
+
+const everyAppAt = (tag) => seeded(tag);
+
+test('a build that finishes late records nothing over a newer commit, and says which tag it kept', () => {
+  const remote = origin({ seed: null });
+  const [, older, newer] = commitsOnDev(remote, 3);
+  const work = clone(remote);
+  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+  writeFileSync(join(work, 'images.yaml'), everyAppAt(newer));
+  git(work, 'add', 'images.yaml');
+  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
+  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+
+  const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': older } });
+  assert.equal(result.pushed, false);
+  assert.deepEqual(result.kept, { 'osaan-ui': newer });
+  assert.equal(tagsOn(remote)['osaan-ui'], newer);
+  assert.equal(git(remote, 'rev-list', '--count', IMAGES_BRANCH), '1');
+});
+
+test('a build records the apps whose tag it moves forward and keeps the ones it would move back', () => {
+  const remote = origin({ seed: null });
+  const [first, second, third] = commitsOnDev(remote, 3);
+  const work = clone(remote);
+  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+  writeFileSync(join(work, 'images.yaml'), withTags(everyAppAt(first), { 'osaan-ui': third }));
+  git(work, 'add', 'images.yaml');
+  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
+  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+
+  const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': second, 'osaan-admin-ui': second } });
+  assert.equal(result.pushed, true);
+  assert.deepEqual(result.kept, { 'osaan-ui': third });
+  assert.equal(tagsOn(remote)['osaan-ui'], third);
+  assert.equal(tagsOn(remote)['osaan-admin-ui'], second);
+  assert.match(git(remote, 'log', '-1', '--format=%s', IMAGES_BRANCH), /osaan-admin-ui/);
+  assert.doesNotMatch(git(remote, 'log', '-1', '--format=%s', IMAGES_BRANCH), /osaan-ui/);
+});
+
+test('the slower of two builds of the same app loses even when it pushes second', () => {
+  // The build of the older commit has read the branch and is about to push
+  // when the build of the newer commit records its tag.
+  const remote = origin();
+  const [, older, newer] = commitsOnDev(remote, 3);
+  let interleaved = false;
+  const result = recordImageTags({
+    cwd: clone(remote),
+    tags: { 'osaan-ui': older },
+    beforePush: () => {
+      if (interleaved) return;
+      interleaved = true;
+      recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': newer } });
+    },
+  });
+  assert.equal(result.attempts, 2);
+  assert.equal(result.pushed, false);
+  assert.equal(tagsOn(remote)['osaan-ui'], newer);
+});
+
+test('a recorded commit that landed on dev after the checkout was made still counts as newer', () => {
+  const remote = origin({ seed: null });
+  const [first, second] = commitsOnDev(remote, 2);
+  const cwd = clone(remote); // the CI job's checkout: dev as of `second`
+  const [third] = commitsOnDev(remote, 1); // a later push, built and recorded meanwhile
+  const work = clone(remote);
+  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+  writeFileSync(join(work, 'images.yaml'), withTags(everyAppAt(first), { 'osaan-ui': third }));
+  git(work, 'add', 'images.yaml');
+  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
+  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+
+  const result = recordImageTags({ cwd, tags: { 'osaan-ui': second } });
+  assert.deepEqual(result.kept, { 'osaan-ui': third });
+  assert.equal(tagsOn(remote)['osaan-ui'], third);
+});
+
+test('a recorded commit that no longer exists is replaced, as it cannot be compared', () => {
+  const remote = origin();
+  const [, newer] = commitsOnDev(remote, 2);
+  const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': newer } });
+  assert.equal(result.pushed, true);
+  assert.deepEqual(result.kept, {});
+  assert.equal(tagsOn(remote)['osaan-ui'], newer);
+});
+
+test('the command says which apps it kept at a newer commit', () => {
+  const remote = origin({ seed: null });
+  const [, older, newer] = commitsOnDev(remote, 3);
+  const work = clone(remote);
+  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+  writeFileSync(join(work, 'images.yaml'), everyAppAt(newer));
+  git(work, 'add', 'images.yaml');
+  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
+  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+
+  const out = execFileSync('node', [SCRIPT, '--sha', older, 'osaan-ui'], { cwd: clone(remote), encoding: 'utf8' });
+  assert.match(out, new RegExp(`keeping osaan-ui at ${newer}.*${older.slice(0, 7)}`));
+});
+
+// --- which apps to record ------------------------------------------------------
+
+test('the apps to record are the ones whose image a build leg pushed, whatever happened to the other legs', () => {
+  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  // The services matrix ran four legs and competence-matching-service failed:
+  // it left no marker, the other three did.
+  for (const app of ['skill-catalog-service', 'employee-service', 'competence-profile-service', 'osaan-ui']) writeFileSync(join(dir, app), '');
+  assert.deepEqual(pushedApps(dir), ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'osaan-ui']);
+});
+
+test('no marker, or no directory because no leg ran, means nothing to record', () => {
+  assert.deepEqual(pushedApps(mkdtempSync(join(scratch, 'pushed-'))), []);
+  assert.deepEqual(pushedApps(join(scratch, 'never-downloaded')), []);
+});
+
+test('a marker for an app that no ArgoCD application deploys is refused', () => {
+  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  writeFileSync(join(dir, 'osaan-ui-e2e'), '');
+  assert.throws(() => pushedApps(dir), /unknown app "osaan-ui-e2e"/);
+});
+
+test('the command records the apps in the pushed directory, and nothing when there are none', () => {
+  const remote = origin();
+  const cwd = clone(remote);
+  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  const empty = execFileSync('node', [SCRIPT, '--sha', sha(4), '--pushed', dir], { cwd, encoding: 'utf8' });
+  assert.match(empty, /no image to record/i);
+  assert.equal(git(remote, 'rev-list', '--count', IMAGES_BRANCH), '1');
+
+  writeFileSync(join(dir, 'employee-service'), '');
+  writeFileSync(join(dir, 'osaan-ui'), '');
+  execFileSync('node', [SCRIPT, '--sha', sha(4), '--pushed', dir], { cwd });
+  const tags = tagsOn(remote);
+  assert.equal(tags['employee-service'], sha(4));
+  assert.equal(tags['osaan-ui'], sha(4));
+  assert.equal(tags['skill-catalog-service'], sha(1));
 });
 
 test('the script never force-pushes', () => {

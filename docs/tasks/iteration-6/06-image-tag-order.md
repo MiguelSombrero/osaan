@@ -1,6 +1,6 @@
 # Task 06: Image tags never go backwards and are never lost
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
