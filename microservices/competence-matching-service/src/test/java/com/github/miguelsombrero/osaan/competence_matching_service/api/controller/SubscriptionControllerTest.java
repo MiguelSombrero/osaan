@@ -78,7 +78,7 @@ class SubscriptionControllerTest {
                 .andExpect(jsonPath("$[0].id").value(SUB_ID.toString()))
                 .andExpect(jsonPath("$[0].userId").value(USER_ID))
                 .andExpect(jsonPath("$[0].email").value(EMAIL))
-                .andExpect(jsonPath("$[0].skill").value("python"))
+                .andExpect(jsonPath("$[0].skill").value("wrong"))
                 .andExpect(jsonPath("$[0].rating").value(3));
     }
 
