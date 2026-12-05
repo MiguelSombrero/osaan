@@ -65,14 +65,14 @@ import, so no earlier check saw it.
 
 ## Acceptance criteria
 
-- [ ] A test fails today and passes after: every seeded employee in
-      `employee-service`'s `data.sql` has a user with that `keycloak_id`,
-      username and email in the file the realm-sync Job imports
-      (`make verify COMPONENTS=scripts`)
-- [ ] A test with a fake `kcadm.sh`: a missing realm is created with the
-      seeded users, a second run changes nothing, and a seeded user with
-      another id is recreated with the seed's id
-      (`make verify COMPONENTS=scripts`)
+- [ ] `make verify COMPONENTS=scripts` fails today and passes after:
+      every seeded employee in `employee-service`'s `data.sql` has a user
+      with that `keycloak_id`, username and email in the file the
+      realm-sync Job imports
+- [ ] `make verify COMPONENTS=scripts` runs the Job's kcadm step against
+      a fake `kcadm.sh`: a missing realm is created with the seeded users,
+      a second run changes nothing, and a seeded user with another id is
+      recreated with the seed's id
 - [ ] With the `keycloak-realm` Application pointed at the branch on the
       shared cluster, `kcadm.sh get users -r osaan` shows the seed's ids,
       and `make cluster-verify` passes the smoke, User UI and admin UI
