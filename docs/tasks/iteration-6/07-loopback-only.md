@@ -1,6 +1,6 @@
 # Task 07: Nothing on the workstation listens beyond loopback
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 
@@ -57,7 +57,7 @@ database.
 - [x] `node --test scripts/*.test.mjs`: A test in `scripts` fails when
       any k3d `-p` or Compose `ports:` entry lacks a `127.0.0.1:` host
       address. It fails today
-- [ ] On a re-created cluster, `lsof -iTCP -sTCP:LISTEN -P` shows 9080 and
+- [x] On a re-created cluster, `lsof -iTCP -sTCP:LISTEN -P` shows 9080 and
       the API port 6550 on `127.0.0.1` only and `docker ps` shows 443 bound
       to `127.0.0.1` (the macOS exception in Constraints), Kiali offers no
       edit actions, and the smoke workflow passes
