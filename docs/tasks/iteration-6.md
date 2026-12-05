@@ -52,7 +52,7 @@ then starts from a codebase that behaves as its docs say.
 | [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | refined |
 | [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | refined |
 | [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | refined |
-| [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | in-progress |
+| [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | done |
 | [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | refined |
 | [08](iteration-6/08-manager-roles.md) | Manager-only features enforced, from one shared security configuration | refined |
 | [09](iteration-6/09-exact-skill-search.md) | Talent search finds the exact skill | refined |
