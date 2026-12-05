@@ -7,7 +7,8 @@ import { isKeycloakEnabled } from './config';
  * With sign-in on, the bearer token is the signed-in user's Keycloak access
  * token, renewed when it has run out; no session or a rejected refresh throws
  * SignInRequiredError and an unavailable one AuthUnavailableError (see
- * `authFailureResponse`).
+ * `authFailureResponse`). A manager route supplies the same token it used
+ * for its role check.
  */
 export async function fetchWithAuth<T>(
   serviceUrl: string,
