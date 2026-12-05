@@ -1,6 +1,6 @@
 # Task 02: TypeScript 6 in both UIs and `e2e/`, ready for 7
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-2
 
@@ -65,12 +65,12 @@ type error in a spec or a Playwright API change shows up at run time.
 
 ## Acceptance criteria
 
-- [ ] A test in `scripts` (`make verify COMPONENTS=scripts`) asserts that
+- [x] A test in `scripts` (`make verify COMPONENTS=scripts`) asserts that
       the admin frontend, the User UI and `e2e/` each pin `typescript` to
       6.0, each has a `type-check` script, and no tsconfig in the
       repository sets `ignoreDeprecations`. It fails today: `e2e/` has no
       `typescript`, and the admin frontend would need `ignoreDeprecations`
-- [ ] `make verify COMPONENTS=admin-frontend,osaan-ui,e2e` passes, with
+- [x] `make verify COMPONENTS=admin-frontend,osaan-ui,e2e` passes, with
       `e2e` running `tsc --noEmit`
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-ui` passes the
+- [x] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-ui` passes the
       smoke and both e2e workflows on the images built with TypeScript 6
