@@ -51,6 +51,13 @@ Not yet refined. One line each:
   and CRITICAL findings only. Open for refinement: the gate threshold,
   whether Helm and Kubernetes misconfiguration scanning is in scope, and
   whether a scheduled scan of the images the cluster runs is wanted.
+- **Rate limiting on the admin backend** (CodeQL `js/missing-rate-limiting`,
+  open alerts #3 to #6, raised again on iteration 6's task 04): the sign-in
+  and API routes in `login.js` and `server.js` have no limiter. The PO moved
+  it here from iteration 6 ("Rate limit fix to iteration 7"). Open for
+  refinement: the limiter (`express-rate-limit` is a new dependency, so the
+  PO approves it first), its limits, and whether it sits in front of task
+  13's proxy instead of on each route.
 - **Kiali finds the mesh's traces** (iteration 4 finding, not a review
   finding): Kiali's Traces tab finds no traces because the spans carry
   `service.name` and Kiali looks them up by `app.namespace`. The PO moved it
