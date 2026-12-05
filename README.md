@@ -167,6 +167,18 @@ The Job therefore creates the realm and imports the users of
 with their ids before keycloak-config-cli runs, and on every sync a seeded user
 with another id is deleted and imported again (its open sessions end once).
 Add a seeded employee to `data.sql` and to that file together.
+keycloak-config-cli applies the realm file on every run (its checksum cache is
+off), because a user imported again has none of the file's password, names and
+roles until it does; it sets the seeded passwords again each time.
+
+A cluster that ran before the ids matched keeps what the User UI stored under
+the old ids. Better Auth holds an account per Keycloak id, and for a user who
+signed in before it keeps using the old one, whose refresh token is dead: that
+user's `/api/*` calls answer 401 right after signing in. Remove the old
+accounts once (the seeded ids all start `a1b2c3d4-`):
+`kubectl -n osaan-dev exec osaan-db-1 -c postgres -- psql -U postgres -d osaan-db -c "delete from auth.account where \"accountId\" not like 'a1b2c3d4-%'"`.
+An `employees.keycloak_id` that no longer matches the seed's shows an empty
+profile; set it back to `data.sql`'s value the same way.
 
 The same Job replaces the operator's temporary admin with a permanent one.
 Sign in to the [Keycloak console](https://keycloak.local) as `admin` with the
