@@ -60,3 +60,33 @@ needs only task 01. The upgrades (05–10) follow on that base: 06 before
 Task 11 runs last. Task 14 was found when the
 iteration's close ran DW-2 on a fresh cluster, and the iteration closes after it. Every task that changes the
 platform takes its turn on the shared k3d cluster.
+
+## Closing notes
+
+The `Done when` criteria were run on `dev` (`4d76198`) on 2026-12-04, after
+task 13 and the memory budget. DW-1, DW-3, DW-4 and DW-8 passed with the
+checks broken on purpose: a `values-dev.yaml` in a chart, an Application
+under `environments/`, `project: default`, `tag: latest` and a 2000 Mi
+request each made `make verify` fail. DW-5, DW-6 and DW-7 passed on the
+cluster: mesh certificates valid for 7 days, a Testkube run with no
+`cluster-verify` label, and one Jaeger trace per UI across its backend and
+the services it called. DW-2 and DW-4 found a bug on a freshly created
+cluster, where `make cluster-verify` failed three osaan-ui tests because
+keycloak-config-cli gave the seeded users random ids. The PO added
+[task 14](iteration-4/14-seeded-user-ids.md), which fixed it, and the
+iteration stayed open until it was done. On 2026-12-05 the PO asked for the
+iteration to be marked done on that evidence.
+
+These findings were decided at the first close attempt:
+
+- Kiali's Traces tab finds no traces, because the spans carry `service.name`
+  and Kiali looks for `app.namespace`. The PO first sent it to iteration 5,
+  which had no room for it; it is now a task in
+  [iteration 7](iteration-7.md).
+- Keycloak's own database connection still uses pgjdbc's `prefer`. It is
+  part of the Keycloak task in [iteration 7](iteration-7.md).
+- Task 13's `hostnossl all all all reject` rule in `pg_hba` goes beyond its
+  task file. The PO decided to keep it.
+- The e2e run that failed while PR #81's rollout restarted the pods was
+  dropped: the trigger reran green and `cluster-status` reported the
+  failure as designed.
