@@ -3,7 +3,7 @@
 # makes the permanent admin, removes the temporary one and creates the seeded
 # users with the ids the services' seed data names (a missing realm first);
 # keycloak-config-cli then applies osaan-realm.yaml. Running it again with nothing changed changes
-# nothing: the tool skips an unchanged file, and only deletes what it created.
+# nothing: it updates only what differs, and only deletes what it created.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -78,6 +78,11 @@ spec:
                 secretKeyRef: { name: keycloak-admin, key: password }
             - name: IMPORT_FILES_LOCATIONS
               value: /config/*
+            # The tool skips a file whose checksum it stored last time, but the init
+            # container recreates a seeded user that had another id without the
+            # password, names and roles of the file: the file must apply on every run.
+            - name: IMPORT_CACHE_ENABLED
+              value: "false"
             # Fills $(env:NAME) in the realm file; a name that is not set fails the run.
             - name: IMPORT_VARSUBSTITUTION_ENABLED
               value: "true"
