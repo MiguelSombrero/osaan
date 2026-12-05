@@ -1,6 +1,6 @@
 # Task 05: A cluster CA that outlives the cluster
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 

@@ -1,6 +1,6 @@
 # Task 04: Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -67,10 +67,10 @@ Four defects in the admin UI each lose data or leave the admin stuck:
 
 ## Acceptance criteria
 
-- [ ] Frontend tests: the trash icon opens a dialog naming the skill;
-      cancel sends no request; confirm sends one DELETE even on a double
-      click. Deleting the last row on page 2 shows page 1's skills. They
-      fail today. `npm test` in `ui/osaan-admin-ui/frontend`
+- [ ] `npm test` in `ui/osaan-admin-ui/frontend`: Frontend tests: the
+      trash icon opens a dialog naming the skill; cancel sends no
+      request; confirm sends one DELETE even on a double click. Deleting
+      the last row on page 2 shows page 1's skills. They fail today
 - [ ] Backend tests: after a failed refresh, `/api/user` reports
       `authenticated: false`; a signed-in non-admin gets 404 from
       `/api/v1/skills` and the upstream receives nothing. They fail today.

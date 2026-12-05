@@ -1,6 +1,6 @@
 # Task 18: Image builds on native runners with a layer cache
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 

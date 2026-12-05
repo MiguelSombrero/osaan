@@ -1,6 +1,6 @@
 # Task 19: osaan-ui's calls to the services checked against their specs
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -45,9 +45,9 @@ manager search returns everyone regardless of rating, and no check fails.
 
 ## Acceptance criteria
 
-- [ ] Renaming a query parameter in a committed service spec (tried on the
-      branch, then reverted) makes `make verify COMPONENTS=osaan-ui` fail,
-      naming the route handler's call. Today it passes
+- [ ] `make verify COMPONENTS=osaan-ui` fails, naming the route handler's
+      call, when a query parameter is renamed in a committed service spec
+      (tried on the branch, then reverted). Today it passes
 - [ ] Every route handler's upstream call goes through the checked contract.
       `npm test` and `npm run generate:client` with no drift, in
       `ui/osaan-ui`

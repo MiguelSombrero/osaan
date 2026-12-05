@@ -1,6 +1,6 @@
 # Task 17: One hardened app chart that restarts pods on configuration change
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 

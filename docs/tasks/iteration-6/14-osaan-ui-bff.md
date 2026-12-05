@@ -1,6 +1,6 @@
 # Task 14: osaan-ui routes without a fake employee id, and complete translations
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -61,9 +61,9 @@ next feature, "a manager views an employee's profile", would call
 
 ## Acceptance criteria
 
-- [ ] A test asserts that every literal `t()` key in `src/` exists in both
-      the Finnish and English locale files. It fails today on the three
-      missing keys. `npm test` in `ui/osaan-ui`
+- [ ] `npm test` in `ui/osaan-ui`: A test asserts that every literal
+      `t()` key in `src/` exists in both the Finnish and English locale
+      files. It fails today on the three missing keys
 - [ ] Route-handler and hook tests use the new competence routes, with no
       employee id anywhere in the browser contract. `npm test` and
       `npm run generate:client` with no drift, in `ui/osaan-ui`

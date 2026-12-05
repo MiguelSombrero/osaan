@@ -1,6 +1,6 @@
 # Task 03: BFF path parameters cannot escape their route
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 

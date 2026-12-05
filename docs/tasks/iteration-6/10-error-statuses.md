@@ -1,6 +1,6 @@
 # Task 10: Errors keep their status and meaning end to end
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 
@@ -81,10 +81,10 @@
 
 ## Acceptance criteria
 
-- [ ] Route-handler tests in osaan-ui: a service 404 answers 404, a 401
+- [ ] `npm test` in `ui/osaan-ui`: route-handler tests show that a service 404 answers 404, a 401
       answers the sign-in response, an unreachable service answers 503,
       each as problem+json. `auth-failures.test.ts`'s test pinning 500 is
-      replaced. They fail today. `npm test` in `ui/osaan-ui`
+      replaced. They fail today
 - [ ] A component test: a failed competence delete shows the translated
       Finnish error. It fails today. `npm test` in `ui/osaan-ui`
 - [ ] Service tests: `POST /v1/admin/skills {"name":""}` answers 400; a

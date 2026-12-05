@@ -1,6 +1,6 @@
 # Task 15: Subscriptions refer to catalog skills, and follow deletions and identity changes
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -64,11 +64,11 @@ again if a skill of that name is created later.
 
 ## Acceptance criteria
 
-- [ ] Tests in competence-matching-service: creating a subscription for an
+- [ ] `./mvnw -pl competence-matching-service -am verify` in `microservices`:
+      creating a subscription for an
       unknown skill id is refused; a `SkillDeletedEvent` removes that
       skill's subscriptions, and handling it twice is harmless; a
-      notification goes to the subscriber's current email. They fail today.
-      `(cd microservices && ./mvnw -pl competence-matching-service -am verify)`
+      notification goes to the subscriber's current email. They fail today
 - [ ] A consumer IT handles osaan-core's `SkillDeletedEvent` example message.
       `(cd microservices && ./mvnw verify)`
 - [ ] An employee-service test: a request whose token carries a changed

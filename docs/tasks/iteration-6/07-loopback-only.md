@@ -1,6 +1,6 @@
 # Task 07: Nothing on the workstation listens beyond loopback
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 
@@ -46,9 +46,9 @@ database.
 
 ## Acceptance criteria
 
-- [ ] A test in `scripts` fails when any k3d `-p` or Compose `ports:` entry
-      lacks a `127.0.0.1:` host address. It fails today.
-      `node --test scripts/*.test.mjs`
+- [ ] `node --test scripts/*.test.mjs`: A test in `scripts` fails when
+      any k3d `-p` or Compose `ports:` entry lacks a `127.0.0.1:` host
+      address. It fails today
 - [ ] On a re-created cluster, `lsof -iTCP -sTCP:LISTEN -P` shows 9080 and
       443 on `127.0.0.1` only, Kiali offers no edit actions, and
       `make cluster-verify` passes the smoke workflow

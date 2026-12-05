@@ -1,6 +1,6 @@
 # Task 11: Subscribers notified exactly when a competence newly meets their minimum
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -77,11 +77,11 @@ subscription appears. In competence-profile-service's
 
 ## Acceptance criteria
 
-- [ ] Service tests in competence-profile-service: a PATCH from 2 to 5
+- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+      a PATCH from 2 to 5
       publishes one event with previous 2 and new 5; a POST that re-saves
       an unchanged rating publishes none; a failed publish still answers
-      success and logs the loss. The first two fail today.
-      `(cd microservices && ./mvnw -pl competence-profile-service -am verify)`
+      success and logs the loss. The first two fail today
 - [ ] Tests in competence-matching-service: with subscriptions Java ≥ 1,
       ≥ 4 and ≥ 6, a change from 2 to 5 notifies only ≥ 4; the owner's own
       subscription is skipped. They fail today.

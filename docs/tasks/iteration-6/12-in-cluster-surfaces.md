@@ -1,6 +1,6 @@
 # Task 12: Actuator, employee creation and token audience locked down
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -63,10 +63,11 @@ email.
 
 ## Acceptance criteria
 
-- [ ] Each service's public-endpoint IT asserts that `/actuator/health` and
+- [ ] `(cd microservices && ./mvnw verify)`: Each service's
+      public-endpoint IT asserts that `/actuator/health` and
       `/actuator/prometheus` answer without a token, and that
       `/actuator/heapdump` and `/actuator/env` are not exposed. It fails
-      today. `(cd microservices && ./mvnw verify)`
+      today
 - [ ] An employee-service test: a POST whose body names another
       `keycloakId` creates the caller's own row. A security test: a token
       without the services' audience gets 401. They fail today. Same command

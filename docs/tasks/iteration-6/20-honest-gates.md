@@ -1,6 +1,6 @@
 # Task 20: Gates and tests that catch what they claim
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 

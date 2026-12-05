@@ -1,6 +1,6 @@
 # Task 02: Flyway migrations per service, seeds applied once
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -65,11 +65,11 @@ indexes, and required ones lack `NOT NULL`:
 
 ## Acceptance criteria
 
-- [ ] A repository IT in competence-profile-service applies the migrations,
+- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+      a repository IT applies the migrations,
       deletes a seeded competence, saves the same skill again under a new
       id, then runs Flyway again: it starts cleanly and the user's row is
-      kept. It fails today against `data.sql`. Runs in
-      `(cd microservices && ./mvnw -pl competence-profile-service -am verify)`
+      kept. It fails today against `data.sql`
 - [ ] Every service's ITs pass on the migrations
       (`(cd microservices && ./mvnw verify)`), and `make verify` passes
 - [ ] On k3d, after the database reset, `make cluster-verify` passes the

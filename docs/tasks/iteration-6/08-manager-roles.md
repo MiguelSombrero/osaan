@@ -1,6 +1,6 @@
 # Task 08: Manager-only features enforced, from one shared security configuration
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -80,10 +80,10 @@ subscribe to skills. Neither rule is enforced:
 
 ## Acceptance criteria
 
-- [ ] The security tests in competence-profile-service and
-      competence-matching-service assert 403 for USER, and 200/201 for
-      MANAGER and ADMIN, on search and subscriptions. They fail today.
-      `(cd microservices && ./mvnw verify)`
+- [ ] `(cd microservices && ./mvnw verify)`: The security tests in
+      competence-profile-service and competence-matching-service assert
+      403 for USER, and 200/201 for MANAGER and ADMIN, on search and
+      subscriptions. They fail today
 - [ ] osaan-core tests the shared converter and hierarchy, and every
       service's existing security tests pass on the shared configuration.
       `(cd microservices && ./mvnw verify)`

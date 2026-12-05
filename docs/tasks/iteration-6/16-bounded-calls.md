@@ -1,6 +1,6 @@
 # Task 16: Service calls bounded in time and batched
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 
@@ -67,10 +67,10 @@ employee-service even when nothing matched. A 10-competence profile costs
 
 ## Acceptance criteria
 
-- [ ] An IT in competence-profile-service, against a stand-in skill-catalog
+- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+      an IT, against a stand-in skill-catalog
       that never answers, asserts that a profile read fails with 503 within
-      the read timeout. It fails today (it hangs).
-      `(cd microservices && ./mvnw -pl competence-profile-service -am verify)`
+      the read timeout. It fails today (it hangs)
 - [ ] An IT: with employee-service unreachable and the breaker open, a
       search answers 503, not 200 with an empty list. A profile with 10
       competences makes one catalog request. They fail today. Same command

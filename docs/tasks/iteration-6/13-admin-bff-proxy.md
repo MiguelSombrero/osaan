@@ -1,6 +1,6 @@
 # Task 13: Admin backend as one allowlisted streaming proxy
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -80,13 +80,14 @@ The process around the proxy has gaps too:
 
 ## Acceptance criteria
 
-- [ ] Backend tests against the stand-in upstream:
+- [ ] `npm test` in `ui/osaan-admin-ui/backend`: against the stand-in
+      upstream,
       - `?sort=name,desc&sort=id,asc` arrives as two `sort` parameters;
       - a 201's `Location` and a problem+json `Content-Type` come through
         unchanged;
       - an unlisted `/api/v1/employees` answers 404 problem+json.
 
-      They fail today. `npm test` in `ui/osaan-admin-ui/backend`
+      They fail today
 - [ ] A backend test: SIGTERM ends the process within a few seconds, after
       an in-flight request completes. It fails today. Same command
 - [ ] A backend test: production start-up without `SESSION_SECRET` exits

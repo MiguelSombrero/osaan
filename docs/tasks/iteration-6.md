@@ -47,26 +47,26 @@ then starts from a codebase that behaves as its docs say.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-6/01-merge-gate.md) | `verify-passed` required on `dev`, and the images branch protected | needs-refinement |
-| [02](iteration-6/02-flyway.md) | Flyway migrations per service, seeds applied once | needs-refinement |
-| [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | needs-refinement |
-| [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | needs-refinement |
-| [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | needs-refinement |
-| [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | needs-refinement |
-| [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | needs-refinement |
-| [08](iteration-6/08-manager-roles.md) | Manager-only features enforced, from one shared security configuration | needs-refinement |
-| [09](iteration-6/09-exact-skill-search.md) | Talent search finds the exact skill | needs-refinement |
-| [10](iteration-6/10-error-statuses.md) | Errors keep their status and meaning end to end | needs-refinement |
-| [11](iteration-6/11-competence-notifications.md) | Subscribers notified exactly when a competence newly meets their minimum | needs-refinement |
-| [12](iteration-6/12-in-cluster-surfaces.md) | Actuator, employee creation and token audience locked down | needs-refinement |
-| [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | needs-refinement |
-| [14](iteration-6/14-osaan-ui-bff.md) | osaan-ui routes without a fake employee id, and complete translations | needs-refinement |
-| [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | needs-refinement |
-| [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | needs-refinement |
-| [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | needs-refinement |
-| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | needs-refinement |
-| [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | needs-refinement |
-| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | needs-refinement |
+| [01](iteration-6/01-merge-gate.md) | `verify-passed` required on `dev`, and the images branch protected | refined |
+| [02](iteration-6/02-flyway.md) | Flyway migrations per service, seeds applied once | refined |
+| [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | refined |
+| [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | refined |
+| [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | refined |
+| [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | refined |
+| [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | refined |
+| [08](iteration-6/08-manager-roles.md) | Manager-only features enforced, from one shared security configuration | refined |
+| [09](iteration-6/09-exact-skill-search.md) | Talent search finds the exact skill | refined |
+| [10](iteration-6/10-error-statuses.md) | Errors keep their status and meaning end to end | refined |
+| [11](iteration-6/11-competence-notifications.md) | Subscribers notified exactly when a competence newly meets their minimum | refined |
+| [12](iteration-6/12-in-cluster-surfaces.md) | Actuator, employee creation and token audience locked down | refined |
+| [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | refined |
+| [14](iteration-6/14-osaan-ui-bff.md) | osaan-ui routes without a fake employee id, and complete translations | refined |
+| [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | refined |
+| [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | refined |
+| [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | refined |
+| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | refined |
+| [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | refined |
+| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | refined |
 
 The review classified the tasks with MoSCoW. MUST (a vulnerability, data
 loss, a broken feature, or a defect the first feature would hit): 01–06
