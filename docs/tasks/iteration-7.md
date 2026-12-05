@@ -40,6 +40,17 @@ Not yet refined. One line each:
   charts; a stale realm URI; Dex and ArgoCD notifications off (144 Mi);
   README corrections (the ID token, Server Components); an ArchUnit rule
   banning web types from the application layer.
+- **Vulnerability scanning** (added by the PO after Renovate landed, not a
+  review finding): Renovate only proposes newer versions, and
+  `vulnerabilityAlerts` is disabled in `renovate.json`. Turn it on, with
+  Dependabot alerts enabled in the repository settings, so a security fix
+  skips the Monday window and the release-age delay. Add Trivy (or an
+  equivalent) to CI to scan the images `build.yml` builds, which is where
+  OS-layer CVEs in the Node, nginx and JRE bases show up, plus the lockfiles
+  and `pom.xml`, with results in the Security tab and a gate on fixable HIGH
+  and CRITICAL findings only. Open for refinement: the gate threshold,
+  whether Helm and Kubernetes misconfiguration scanning is in scope, and
+  whether a scheduled scan of the images the cluster runs is wanted.
 - **Platform small fixes** (PL-18, PL-20, PL-22, PL-23, PL-25, PL-26, UI-9,
   AR-12, MS-17):
   - a retry on the `secrets` Application;
