@@ -39,10 +39,13 @@ reports nothing.
 
 ## Constraints
 
-- On the running cluster, changing `ca-cert`'s spec makes cert-manager
-  re-issue it. Because `rotationPolicy: Never` keeps the key and the subject,
-  certificates signed by the old CA stay valid. Check that on k3d, not only
-  in theory.
+- Changing `ca-cert`'s `duration` or `rotationPolicy` does not make
+  cert-manager re-issue it: the spec change shows only at the next renewal.
+  On k3d a re-issue was triggered by hand (the `Issuing` condition, which
+  `cmctl renew` sets). Because `rotationPolicy: Never` keeps the key and the
+  subject, certificates signed by the old CA stay valid; this was checked on
+  k3d, not only in theory. A cluster that already runs gets its 10-year CA
+  at its next renewal, with the key kept, so nothing has to be done by hand.
 - The certificate check reuses `cluster-status.mjs`'s injected `kubectl`
   runner, so its unit tests need no cluster.
 
@@ -56,7 +59,7 @@ reports nothing.
       `Ready=False`, and one whose `notAfter` is 10 days away, each make it
       exit non-zero, naming the certificate. They fail today.
       `node --test scripts/cluster-status.test.mjs`
-- [ ] With ArgoCD pointed at the branch on k3d, `ca-cert` shows a 10-year
+- [x] With ArgoCD pointed at the branch on k3d, `ca-cert` shows a 10-year
       `notAfter`, its public key is unchanged from before the sync, the
       pods keep serving, and `make cluster-status` passes
 - [ ] `make verify` passes
