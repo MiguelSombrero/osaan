@@ -65,7 +65,7 @@ indexes, and required ones lack `NOT NULL`:
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
       a repository IT applies the migrations,
       deletes a seeded competence, saves the same skill again under a new
       id, then runs Flyway again: it starts cleanly and the user's row is
