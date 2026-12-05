@@ -2,16 +2,20 @@ import { NextResponse } from 'next/server';
 import { fetchWithAuth } from '@/lib/server-api';
 import { authFailureResponse } from '@/lib/auth/api-errors';
 import { config } from '@/lib/config';
+import { parsePathParams } from '@/lib/validation/path-params';
+import { DeleteSubscriptionParams } from '@/api/generated/zod/subscriptions';
 
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params;
+  const validated = parsePathParams(DeleteSubscriptionParams, await params);
+  if ('response' in validated) return validated.response;
+  const { id } = validated.data;
   try {
     await fetchWithAuth<void>(
       config.competenceMatchingApiUrl,
-      `/v1/subscriptions/${id}`,
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
       { method: 'DELETE' }
     );
     return new NextResponse(null, { status: 204 });

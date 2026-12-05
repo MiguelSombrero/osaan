@@ -178,6 +178,12 @@ test('parseArgs reads --only, --changed and --list', () => {
   assert.deepEqual(parseArgs(['--changed', 'origin/dev', '--list']), { only: null, changed: 'origin/dev', list: true });
 });
 
+test('a base commit the clone does not have plans every component instead of failing', () => {
+  // A push to dev plans from the commit before it; a first push has the all-zero id.
+  const out = execFileSync('node', ['scripts/verify.mjs', '--changed', '0'.repeat(40), '--list'], { cwd: ROOT, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(out), ALL);
+});
+
 test('parseArgs rejects an unknown component, an unknown flag and a missing value', () => {
   assert.throws(() => parseArgs(['--only', 'frontend']), /unknown component "frontend"/);
   assert.throws(() => parseArgs(['--fast']), /unknown argument "--fast"/);
