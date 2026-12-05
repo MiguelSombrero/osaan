@@ -1,0 +1,53 @@
+# Iteration 7 — Code review polish
+
+Goal: the COULD findings of the code review of 2026-12-05 are fixed or
+dropped with a reason, so nothing from that review is left undecided.
+
+The PO held these for this iteration at iteration 6's refinement ("Hold for
+iteration 7"). The finding IDs (AR = across components, MS = microservices,
+AU = admin UI, UI = osaan-ui, PL = platform) refer to the review report,
+whose details are restated in each task file when this iteration is
+refined.
+
+## Tasks
+
+Not yet refined. One line each:
+
+- **Security headers and static delivery** (AU-16, AU-17, UI-14): CSP
+  `frame-ancestors`, `X-Content-Type-Options` and `Referrer-Policy` in both
+  UIs, no `X-Powered-By`, self-hosted fonts; gzip and cache headers for the
+  admin UI's nginx, and route-level splitting of its 696 kB chunk.
+- **Keycloak traffic verified and off the public gateway** (PL-17, PL-19):
+  Keycloak's database connection with `sslmode=verify-full`, the keycloak
+  namespace in the mesh or served on 8443, the unused certificate removed;
+  in-cluster JWKS and token calls to Keycloak's service, not through the
+  ingress gateway.
+- **Logging that helps** (MS-18, PL-27): the controller aspect stops
+  logging every 4xx at ERROR with a stack trace; the exception handler
+  logs a 5xx with its stack; no TRACE logging in the cluster.
+- **Accessibility and translation polish** (UI-15, AU-15, AU-21): no
+  nested interactive controls in the skill card, a delete button visible
+  on keyboard focus, combobox roles; MUI's Finnish locale; the
+  ErrorBoundary translated; navigation as links; the chosen language
+  remembered.
+- **Admin skill list details** (AU-11, AU-18, AU-19, AU-20): keep the
+  previous page while loading, one request per search change, a check on
+  the trimmed name, a duplicate check beyond the current page, validated
+  URL state, and a redirect instead of JSON on a sign-in callback error.
+- **Dead code and doc drift** (UI-12, UI-13, UI-17, AU-14, MS-14, MS-19,
+  AR-11, PL-21, PL-27): unused components, config and dependencies in both
+  UIs and in osaan-core and the services; `appVersion: latest` in the
+  charts; a stale realm URI; Dex and ArgoCD notifications off (144 Mi);
+  README corrections (the ID token, Server Components); an ArchUnit rule
+  banning web types from the application layer.
+- **Platform small fixes** (PL-18, PL-20, PL-22, PL-23, PL-25, PL-26, UI-9,
+  AR-12, MS-17):
+  - a retry on the `secrets` Application;
+  - a rule that values needing a new image ship after it;
+  - a Valkey ACL user per app;
+  - `make delete-cluster` leaving volumes behind;
+  - one app registry instead of 8 hand-kept lists;
+  - a YAML parser in `check-secrets`;
+  - fewer session lookups in osaan-ui;
+  - one error and token-renewal contract for both BFFs;
+  - the cache and skill-delete races.
