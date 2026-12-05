@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { expiredProxyCertificate, expiredWorkloads, expiredZtunnelCertificates, formatExpired, summarize, summarizeExecutions } from './cluster-status.mjs';
+import { certificateProblems, expiredProxyCertificate, expiredWorkloads, expiredZtunnelCertificates, formatExpired, summarize, summarizeExecutions } from './cluster-status.mjs';
 
 function app(name, sync, health) {
   const status = {};
@@ -201,4 +201,41 @@ test('the report lists each workload with its recreate command, and says nothing
   const lines = formatExpired([{ name: 'osaan-dev/deploy/x', expires: '2026-12-02T08:00:00Z', command: 'kubectl rollout restart deploy/x' }]);
   assert.match(lines[0], /Expired Istio workload certificates/);
   assert.equal(lines[1], '  osaan-dev/deploy/x (expired 2026-12-02T08:00:00Z): kubectl rollout restart deploy/x');
+});
+
+// --- cert-manager Certificates ---
+// One item of `kubectl get certificates -A -o json`.
+function certificate(name, { ready = 'True', notAfter, namespace = 'osaan-dev' } = {}) {
+  const status = { conditions: [{ type: 'Ready', status: ready }] };
+  if (notAfter) status.notAfter = notAfter;
+  return { metadata: { name, namespace }, status };
+}
+
+test('Certificates that are Ready and have more than 30 days left are fine', () => {
+  const list = { items: [certificate('osaan-certificate', { notAfter: '2027-01-10T00:00:00Z' }), certificate('ca-cert', { namespace: 'cert-manager', notAfter: '2036-12-01T00:00:00Z' })] };
+  assert.deepEqual(certificateProblems(list, NOW), []);
+});
+
+test('a Certificate that is not Ready is named, with its namespace', () => {
+  const list = { items: [certificate('ok', { notAfter: '2027-06-01T00:00:00Z' }), certificate('keycloak-cert', { ready: 'False' })] };
+  const problems = certificateProblems(list, NOW);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /osaan-dev\/keycloak-cert/);
+  assert.match(problems[0], /not Ready/);
+});
+
+test('a Certificate that expires in 10 days is named with its end date, one with 31 days left is not', () => {
+  const list = { items: [certificate('osaan-db-server-cert', { notAfter: '2026-12-14T12:00:00Z' }), certificate('later', { notAfter: '2027-01-04T12:00:00Z' })] };
+  const problems = certificateProblems(list, NOW);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /osaan-dev\/osaan-db-server-cert/);
+  assert.match(problems[0], /2026-12-14T12:00:00Z/);
+});
+
+test('a Certificate that is neither Ready nor in date is named once; one with no status yet is not Ready', () => {
+  const list = { items: [certificate('both', { ready: 'False', notAfter: '2026-12-05T00:00:00Z' }), { metadata: { name: 'new', namespace: 'osaan-dev' } }] };
+  const problems = certificateProblems(list, NOW);
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /osaan-dev\/both/);
+  assert.match(problems[1], /osaan-dev\/new/);
 });

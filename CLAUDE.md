@@ -85,7 +85,7 @@ output to a file and read that, rather than piping to `tail`.
 make verify                       # every component (scripts/verify.mjs)
 make verify COMPONENTS=osaan-ui   # named components only
 make verify-changed               # only what differs from origin/dev
-make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate
+make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate, every cert-manager Certificate Ready with 30+ days left
 make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright report
 make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored
 make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only

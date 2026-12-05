@@ -1,6 +1,6 @@
 # Task 05: A cluster CA that outlives the cluster
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 
@@ -52,7 +52,7 @@ reports nothing.
 
 ## Acceptance criteria
 
-- [ ] Unit tests of `cluster-status.mjs`: a Certificate with
+- [x] Unit tests of `cluster-status.mjs`: a Certificate with
       `Ready=False`, and one whose `notAfter` is 10 days away, each make it
       exit non-zero, naming the certificate. They fail today.
       `node --test scripts/cluster-status.test.mjs`
