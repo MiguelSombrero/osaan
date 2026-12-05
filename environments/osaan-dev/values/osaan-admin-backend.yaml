@@ -40,8 +40,6 @@ configMap:
     NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
     TARGET_API: http://skill-catalog-svc:80
     SESSION_COOKIE_SECURE: "true"
-    CORS_ENABLED: "true"
-    CORS_ORIGIN: https://osaan.admin.local
     REDIS_ENABLED: "true"
     REDIS_HOST: valkey.osaan-dev.svc.cluster.local
     REDIS_PORT: "6379"

@@ -44,12 +44,18 @@ export default function SkillForm() {
     setValue('name', searchTerm);
   }, [searchTerm, setValue]);
 
-  const onSubmit = async (formData: FormData) => {
+  const onSubmit = (formData: FormData) => {
     const trimmedName = formData.name.trim();
     if (trimmedName) {
-      await create.mutateAsync({ data: { name: trimmedName } });
-      reset();
-      updateSearch('');
+      create.mutate(
+        { data: { name: trimmedName } },
+        {
+          onSuccess: () => {
+            reset();
+            updateSearch('');
+          },
+        }
+      );
     }
   };
 

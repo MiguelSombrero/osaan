@@ -140,7 +140,7 @@ for (const { app, dockerfile } of UI_APPS) {
 }
 
 test('the admin frontend listens on unprivileged port 8080, and the chart follows it', () => {
-  const listens = [...read('ui/osaan-admin-ui/frontend/nginx.conf.template').matchAll(/^\s*listen\s+(\S+?);/gm)].map((m) => m[1]);
+  const listens = [...read('ui/osaan-admin-ui/frontend/default.conf').matchAll(/^\s*listen\s+(\S+?);/gm)].map((m) => m[1]);
   assert.deepEqual(listens, ['8080']);
   assert.match(read('ui/osaan-admin-ui/frontend/Dockerfile'), /^EXPOSE 8080$/m);
   const container = renderDeployment('osaan-admin-ui', { chart: 'osaan-ui' }).spec.template.spec.containers[0];

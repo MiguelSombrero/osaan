@@ -1,6 +1,7 @@
 import { AppError } from '../utils/errors.js';
 
-export function errorHandler(err, req, res, _next) {
+export function errorHandler(err, req, res, next) {
+  if (res.headersSent || res.destroyed) return next(err);
   console.error('[Error]', err);
 
   // If it's our custom AppError, use its ProblemDetail

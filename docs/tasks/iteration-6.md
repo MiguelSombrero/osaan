@@ -59,7 +59,7 @@ then starts from a codebase that behaves as its docs say.
 | [10](iteration-6/10-error-statuses.md) | Errors keep their status and meaning end to end | refined |
 | [11](iteration-6/11-competence-notifications.md) | Subscribers notified exactly when a competence newly meets their minimum | refined |
 | [12](iteration-6/12-in-cluster-surfaces.md) | Actuator, employee creation and token audience locked down | refined |
-| [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | refined |
+| [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | done |
 | [14](iteration-6/14-osaan-ui-bff.md) | osaan-ui routes without a fake employee id, and complete translations | refined |
 | [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | refined |
 | [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | refined |

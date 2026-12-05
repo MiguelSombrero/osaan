@@ -13,6 +13,7 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
   const provider = {
     nonce: undefined,
+    subject: 'a1b2c3d4-0001-4000-a000-000000000001',
     // When false, a refresh_token grant answers 400 invalid_grant
     refreshSucceeds: true,
     // The realm roles in every access token issued from now on
@@ -27,7 +28,7 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
     const encode = part => Buffer.from(JSON.stringify(part)).toString('base64url');
     const unsigned = `${encode({ alg: 'RS256', kid: 'test-key' })}.${encode({
       iss: provider.issuer,
-      sub: 'a1b2c3d4-0001-4000-a000-000000000001',
+      sub: provider.subject,
       iat: now,
       exp: now + ACCESS_TOKEN_LIFETIME,
       ...claims,

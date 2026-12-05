@@ -24,6 +24,7 @@ export function setupAuth(app) {
 
   const config = {
     authRequired: false,
+    routes: { login: false, logout: false },
     auth0Logout: false,
     idpLogout: true,
     issuerBaseURL: keycloak.issuerBaseUrl,

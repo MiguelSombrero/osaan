@@ -11,18 +11,20 @@ const number = (value, fallback) => {
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const port = number(process.env.PORT, 3000);
+const adminApiRateLimit = Number(process.env.ADMIN_API_RATE_LIMIT ?? 120);
+
+if (!Number.isSafeInteger(adminApiRateLimit) || adminApiRateLimit < 1) {
+  throw new Error('ADMIN_API_RATE_LIMIT must be a positive integer');
+}
 
 export const appConfig = {
   env: nodeEnv,
   port,
+  adminApiRateLimit,
   baseUrl: process.env.BASE_URL || `http://localhost:${port}`,
   loginRedirectUrl: process.env.LOGIN_REDIRECT_URL || '/',
   logoutRedirectUrl: process.env.LOGOUT_REDIRECT_URL || process.env.LOGIN_REDIRECT_URL || '/',
   targetApi: process.env.TARGET_API || 'http://localhost:8092',
-  cors: {
-    enabled: bool(process.env.CORS_ENABLED, true),
-    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-  },
   redis: {
     enabled: bool(process.env.REDIS_ENABLED, false),
     host: process.env.REDIS_HOST || 'localhost',
@@ -45,5 +47,9 @@ export const appConfig = {
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || undefined,
   },
 };
+
+if (appConfig.env === 'production' && !appConfig.session.secret?.trim()) {
+  throw new Error('SESSION_SECRET is required in production');
+}
 
 export const isKeycloakEnabled = appConfig.keycloak.enabled;

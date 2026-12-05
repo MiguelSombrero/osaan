@@ -57,9 +57,18 @@ in the Compose Valkey.
 
 ## Run in Kubernetes
 
+Set `SESSION_SECRET` when running the backend in production. In k3d it comes
+from the environment's encrypted Secret.
+
 After [cluster setup](../../README.md#kubernetes), ArgoCD syncs the app.
 Open [osaan.admin.local](https://osaan.admin.local) and sign in as `anna` with
 the matching [test password](../../README.md#test-data).
+
+The protected API allows 120 requests per minute per signed-in account.
+Anonymous requests use their network peer's budget, so requests arriving
+from the same gateway share it. Set `ADMIN_API_RATE_LIMIT` to a positive
+integer to adjust the budget. The single backend replica keeps the counters
+in memory.
 
 ## Test and build the frontend
 
