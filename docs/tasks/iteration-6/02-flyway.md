@@ -1,6 +1,6 @@
 # Task 02: Flyway migrations per service, seeds applied once
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -57,6 +57,14 @@ indexes, and required ones lack `NOT NULL`:
   the osaan-dev database is reset once when this lands, so `V1` runs on an
   empty schema. No `baseline-on-migrate`.
 - A schema per service with its own role was offered and not chosen.
+- **Implementation note (baseline).** The four histories share `public`, so
+  every service but the first one to start finds tables that are not its own
+  and Flyway refuses them without a baseline (seen on k3d: three of four
+  services crash-looped). `osaan-defaults.yaml` therefore sets
+  `baseline-on-migrate` with `baseline-version: 0`: version 0 sits before `V1`,
+  so nothing is skipped and an old database still fails on `V1`. This departs
+  from "no baseline-on-migrate" in the letter, not in the intent; the PO
+  confirms it in review.
 - The migrations are plain SQL under `db/migration`. No Java migrations.
 
 ## Open questions
@@ -65,13 +73,13 @@ indexes, and required ones lack `NOT NULL`:
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
       a repository IT applies the migrations,
       deletes a seeded competence, saves the same skill again under a new
       id, then runs Flyway again: it starts cleanly and the user's row is
       kept. It fails today against `data.sql`
-- [ ] Every service's ITs pass on the migrations
+- [x] Every service's ITs pass on the migrations
       (`(cd microservices && ./mvnw verify)`), and `make verify` passes
-- [ ] On k3d, after the database reset, `make cluster-verify` passes the
+- [x] On k3d, after the database reset, `make cluster-verify` passes the
       smoke and both e2e workflows. A second rollout of every service
       leaves each `flyway_*` history table unchanged

@@ -7,7 +7,7 @@
 ## Why
 
 **Subscriptions are free text.**
-`competence-matching-service/src/main/resources/schema.sql:7` stores
+`competence-matching-service`'s `V1__create_subscriptions.sql` stores
 `skill TEXT`, and `CreateSubscriptionRequest.java:10-12` only checks
 `@NotBlank`. The e2e suite even relies on that ("a skill is free text",
 `e2e/tests/osaan-ui.spec.ts:39`). A subscription to "pyhton" is accepted

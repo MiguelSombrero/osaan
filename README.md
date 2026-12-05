@@ -28,7 +28,9 @@ The apps run on the host from an IDE or with `npm run dev`. The infrastructure
 versions match k3d and `make verify` checks the pins. The services share
 PostgreSQL at `localhost:5432`, database `postgres`, user `postgres`, password
 `osaan_pass`. A PostgreSQL 17 volume from an earlier checkout does not start under
-18: run `make clean` once.
+18: run `make clean` once. The services create their tables with Flyway migrations
+(`db/migration` in each service, the seed data in `V2`) and refuse a database whose
+tables an earlier checkout made with `schema.sql`: run `make clean` once there too.
 
 | Management UI | Address | Development login |
 |---|---|---|
@@ -161,12 +163,14 @@ UI that uses the new value (a changed Secret does not restart a pod).
 
 Keycloak's admin API gives a created user a random id, but the services find
 a user's profile by the id the seed data names (`keycloak_id` in
-[employee-service's data.sql](microservices/employee-service/src/main/resources/data.sql)).
+[employee-service's seed migration](microservices/employee-service/src/main/resources/db/migration/V2__seed_employees.sql)).
 The Job therefore creates the realm and imports the users of
 [seeded-users.txt](environments/osaan-dev/keycloak-realm/seeded-users.txt)
 with their ids before keycloak-config-cli runs, and on every sync a seeded user
 with another id is deleted and imported again (its open sessions end once).
-Add a seeded employee to `data.sql` and to that file together.
+Add a seeded employee to that migration and to that file together. A migration
+that Flyway has applied is never edited, so the new employee goes in a new
+migration, and a cluster gets it on the next rollout.
 keycloak-config-cli applies the realm file on every run (its checksum cache is
 off), because a user imported again has none of the file's password, names and
 roles until it does; it sets the seeded passwords again each time.
@@ -178,7 +182,7 @@ user's `/api/*` calls answer 401 right after signing in. Remove the old
 accounts once (the seeded ids all start `a1b2c3d4-`):
 `kubectl -n osaan-dev exec osaan-db-1 -c postgres -- psql -U postgres -d osaan-db -c "delete from auth.account where \"accountId\" not like 'a1b2c3d4-%'"`.
 An `employees.keycloak_id` that no longer matches the seed's shows an empty
-profile; set it back to `data.sql`'s value the same way.
+profile; set it back to the seed migration's value the same way.
 
 The same Job replaces the operator's temporary admin with a permanent one.
 Sign in to the [Keycloak console](https://keycloak.local) as `admin` with the

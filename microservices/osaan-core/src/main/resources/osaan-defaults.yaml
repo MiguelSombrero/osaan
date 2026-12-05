@@ -54,6 +54,13 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${ISSUER_URI:https://keycloak.local/realms/osaan}
+  flyway:
+    # The services share the public schema, so every one but the first finds
+    # tables that are not its own and refuses them without a baseline. Version 0
+    # sits before V1: no migration is skipped, and a database that already holds
+    # a service's own tables still fails on V1.
+    baseline-on-migrate: true
+    baseline-version: "0"
   datasource:
     # The URL's parameters: k3d verifies the server's certificate, see
     # environments/osaan-dev/values
@@ -68,9 +75,6 @@ spring:
       keepalive-time: 60000            # 60s TCP keepalive to detect stale connections
       minimum-idle: 2                  # Keep 2 connections ready
       maximum-pool-size: 10            # Max 10 connections
-  sql:
-    init:
-      mode: always
 
 springdoc:
   # What the controllers answer with, so that the exports do not say */*
