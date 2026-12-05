@@ -10,12 +10,13 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
 
-test('the e2e check lists the tests of every Playwright config, and a config change checks the workflows', () => {
+test('the e2e check lists every Playwright config, and config or pin changes check the workflows', () => {
   const configs = readdirSync(new URL('../e2e', import.meta.url)).filter((f) => /^playwright.*config\.ts$/.test(f));
   const lists = COMPONENTS.find((c) => c.name === 'e2e').steps.filter((s) => s.args?.includes('--list'));
   const listed = lists.map((s) => (s.args.includes('--config') ? s.args[s.args.indexOf('--config') + 1] : 'playwright.config.ts'));
   assert.deepEqual(listed.sort(), configs.sort());
   for (const config of configs) assert.deepEqual(selectComponents([`e2e/${config}`]), ['scripts', 'e2e'], config);
+  assert.deepEqual(selectComponents(['e2e/package-lock.json']), ['scripts', 'e2e']);
 });
 
 test('a change inside one service selects only that service', () => {
