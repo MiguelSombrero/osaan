@@ -100,7 +100,12 @@ as `make verify` on PRs to `dev`. On push to `dev`, the
 and UI images of every app whose last change is newer than the commit
 recorded for it (below), and a manual run builds all. Java services and UI
 frontends run their tests before publication. Images
-target amd64 and arm64 and carry the commit SHA as their only tag.
+target amd64 and arm64 and carry the commit SHA as their only tag. Each UI
+image is built for each architecture on a runner of that architecture
+(`ubuntu-24.04-arm` for arm64, free for a public repository), so nothing runs
+under an emulator, with its layers cached in the GitHub Actions cache; a last
+job joins the two into one manifest under the tag. The service images need no
+emulator either: their Dockerfile has no `RUN` in the final stage.
 Publication uses `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A last job then
 commits each pushed image's tag to `images.yaml` on the `osaan-dev-images`
 branch with `GITHUB_TOKEN`; it is the only job with write access. Each build
@@ -370,6 +375,11 @@ the services read as their Java truststore. Every Keycloak call is verified.
 certificate checks for every outbound call of the process, not for Keycloak
 alone. A fixed CA kept in SOPS was rejected: its private key would sit
 in git, and every namespace that needs it would get a copy by hand.
+The CA lives 10 years and keeps its private key when it is re-issued
+(`rotationPolicy: Never`): the services read their truststore once, at startup,
+and nothing reloads it, so a CA with a new key would split the cluster into
+pods that trust the old one and pods that trust the new one. cert-manager's
+default 90-day CA with a new key at each renewal was rejected for that reason.
 
 **PostgreSQL's certificate comes from the same CA, and every client verifies
 it.** cert-manager issues `osaan-db`'s server certificate (`osaan-db-server-cert`)

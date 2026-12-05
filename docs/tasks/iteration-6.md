@@ -51,7 +51,7 @@ then starts from a codebase that behaves as its docs say.
 | [02](iteration-6/02-flyway.md) | Flyway migrations per service, seeds applied once | done |
 | [03](iteration-6/03-bff-path-parameters.md) | BFF path parameters cannot escape their route | done |
 | [04](iteration-6/04-admin-ui-safety.md) | Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins | refined |
-| [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | refined |
+| [05](iteration-6/05-cluster-ca.md) | A cluster CA that outlives the cluster | done |
 | [06](iteration-6/06-image-tag-order.md) | Image tags never go backwards and are never lost | done |
 | [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | in-progress |
 | [08](iteration-6/08-manager-roles.md) | Manager-only features enforced, from one shared security configuration | refined |
@@ -64,7 +64,7 @@ then starts from a codebase that behaves as its docs say.
 | [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | refined |
 | [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | refined |
 | [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | refined |
-| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | refined |
+| [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | done |
 | [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | refined |
 | [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | refined |
 

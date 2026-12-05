@@ -1,0 +1,150 @@
+name: Build a UI image
+
+# Called by build.yml once for each UI image. Each architecture is built on a
+# runner of its own architecture, so nothing runs under an emulator, and the
+# layers of each build are kept between runs. The two builds push their image
+# by digest only; once both have, one manifest list ties them together under
+# the commit's tag, which is the only tag the image ever has.
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The app's name in images.yaml, which the mark for the record job carries.
+        required: true
+        type: string
+      image:
+        description: The Docker Hub repository, without the user.
+        required: true
+        type: string
+      context:
+        description: The build context, which holds the Dockerfile.
+        required: true
+        type: string
+      test-directory:
+        description: Where `npm ci` and `npm test` run before the image is published; none when empty.
+        required: false
+        default: ""
+        type: string
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: true
+      DOCKERHUB_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    if: inputs.test-directory != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install and test
+        working-directory: ${{ inputs.test-directory }}
+        run: |
+          npm ci
+          npm test -- --run
+
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker-container
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # The cache is kept per app and architecture, so one build never reads
+      # the layers of another's. A layer is reused until its inputs change:
+      # `npm ci` until the lockfile does, the application build until the
+      # source does.
+      - name: Build and push the image by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ inputs.app }}-${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ inputs.app }}-${{ matrix.arch }},mode=max
+
+      - name: Keep the digest for the manifest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: mkdir -p digests && touch "digests/${DIGEST#sha256:}"
+
+      - name: Upload the digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ inputs.app }}-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  # Only when every architecture is built and the tests passed: until then the
+  # commit's tag does not exist.
+  publish:
+    name: Publish the manifest
+    needs:
+      - test
+      - build
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.test.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Collect the digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-${{ inputs.app }}-*
+          merge-multiple: true
+          path: digests
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create the manifest under the commit tag
+        working-directory: digests
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }}
+        run: |
+          docker buildx imagetools create -t "$IMAGE:$GITHUB_SHA" \
+            $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA"
+
+      - name: Mark the image as pushed
+        run: mkdir -p pushed && touch "pushed/${{ inputs.app }}"
+
+      - name: Keep the mark for the record job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pushed-${{ inputs.app }}
+          path: pushed/${{ inputs.app }}
+          retention-days: 1
+          overwrite: true
