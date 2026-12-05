@@ -1,0 +1,204 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "baseBranchPatterns": ["dev"],
+  "timezone": "Europe/Helsinki",
+  "schedule": ["* 6-11 * * 1"],
+  "updateNotScheduled": false,
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "dependencyDashboard": { "enabled": true },
+  "dependencyDashboardApproval": false,
+  "automerge": false,
+  "separateMajorMinor": true,
+  "separateMultipleMajor": true,
+  "vulnerabilityAlerts": { "enabled": false },
+  "enabledManagers": [
+    "npm", "maven", "maven-wrapper", "dockerfile", "docker-compose", "github-actions",
+    "nodenv", "argocd", "kubernetes", "custom.regex"
+  ],
+  "argocd": {
+    "managerFilePatterns": ["argocd/apps/*.yaml"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["environments/osaan-dev/platform/**/*.yaml", "environments/osaan-dev/keycloak-realm/sync-job.yaml", "argocd/apps/argocd-app.yaml"]
+  },
+  "customManagers": [
+    {
+      "description": "Use the npm release to advance Playwright's Testkube images with the test package",
+      "customType": "regex",
+      "managerFilePatterns": ["environments/osaan-dev/testkube/*.yaml"],
+      "matchStrings": ["(?m)^ +image: (?<depName>mcr\\.microsoft\\.com/playwright):v(?<currentValue>\\d+\\.\\d+\\.\\d+)-noble[ \\t]*$"],
+      "packageNameTemplate": "@playwright/test",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "Read the operator's versioned remote Kustomize resources",
+      "customType": "regex",
+      "managerFilePatterns": ["environments/osaan-dev/operators/*/kustomization.yaml"],
+      "matchStrings": [
+        "(?m)^ +-[ \\t]+https://raw\\.githubusercontent\\.com/(?<depName>keycloak/keycloak-k8s-resources)/(?<currentValue>\\d+\\.\\d+\\.\\d+)/kubernetes/[^\\s]+",
+        "(?m)^ +-[ \\t]+https://github\\.com/(?<depName>rabbitmq/cluster-operator)/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/[^\\s]+"
+      ],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "description": "Read the CloudNativePG imageName and k3s bootstrap image",
+      "customType": "regex",
+      "managerFilePatterns": ["environments/osaan-dev/platform/postgres/postgres.yaml", "setup-cluster.sh"],
+      "matchStrings": [
+        "(?m)^ +imageName: (?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[^\\s]+)",
+        "(?m)^K3S_IMAGE=\"(?<depName>rancher/k3s):(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Use the same Valkey release as Compose and preserve the chart's bare tag",
+      "customType": "regex",
+      "managerFilePatterns": ["argocd/apps/valkey-app.yaml"],
+      "matchStrings": ["(?m)^ +image:[ \\t]*\\n +tag: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "valkey/valkey",
+      "datasourceTemplate": "docker",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$"
+    },
+    {
+      "description": "Read the image tag override in the Loki chart's inline Helm values",
+      "customType": "regex",
+      "managerFilePatterns": ["argocd/apps/loki-app.yaml"],
+      "matchStrings": ["(?m)^ +loki:[ \\t]*\\n +image:[ \\t]*\\n +tag: (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "grafana/loki",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Keep the verification CLI eligible for its own updates",
+      "customType": "regex",
+      "managerFilePatterns": ["scripts/renovate.test.mjs"],
+      "matchStrings": ["const RENOVATE = '(?<depName>renovate)@(?<currentValue>\\d+\\.\\d+\\.\\d+)';"],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["maven"],
+      "matchPackageNames": ["com.github.miguelsombrero.osaan:*"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["maven", "maven-wrapper", "dockerfile"],
+      "matchFileNames": ["microservices/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "Maven and service image dependencies"
+    },
+    {
+      "matchManagers": ["npm", "dockerfile"],
+      "matchFileNames": ["ui/osaan-admin-ui/backend/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "Admin backend dependencies"
+    },
+    {
+      "matchManagers": ["npm", "dockerfile"],
+      "matchFileNames": ["ui/osaan-admin-ui/frontend/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "Admin frontend dependencies"
+    },
+    {
+      "matchManagers": ["npm", "dockerfile"],
+      "matchFileNames": ["ui/osaan-ui/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "User UI dependencies"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchFileNames": ["e2e/package.json"],
+      "matchPackageNames": ["!@playwright/test"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "E2E dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow", "docker"],
+      "pinDigests": true
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "GitHub Actions dependencies"
+    },
+    {
+      "description": "The workflow runtime and all three UI images must change Node major together",
+      "matchManagers": ["nodenv", "dockerfile"],
+      "matchDepNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node.js runtime",
+      "minimumGroupSize": 4
+    },
+    {
+      "matchManagers": ["npm", "custom.regex"],
+      "matchPackageNames": ["@playwright/test"],
+      "groupName": "Playwright package and Testkube images",
+      "minimumGroupSize": 4
+    },
+    {
+      "matchManagers": ["argocd"],
+      "matchDepNames": ["https://github.com/MiguelSombrero/osaan.git"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["argocd"],
+      "matchDepNames": ["https://github.com/kubernetes-sigs/gateway-api.git"],
+      "overrideDatasource": "github-tags",
+      "overridePackageName": "kubernetes-sigs/gateway-api",
+      "versioning": "semver-coerced"
+    },
+    {
+      "matchManagers": ["argocd"],
+      "matchFileNames": ["argocd/apps/istio-app.yaml"],
+      "matchDatasources": ["helm"],
+      "groupName": "Istio Helm charts",
+      "groupSlug": "istio-{{{newVersion}}}",
+      "minimumGroupSize": 4
+    },
+    {
+      "description": "The Keycloak image and its operator publish the same version",
+      "matchDepNames": ["quay.io/keycloak/keycloak"],
+      "overrideDatasource": "github-tags",
+      "overridePackageName": "keycloak/keycloak-k8s-resources",
+      "versioning": "semver-coerced"
+    },
+    {
+      "matchPackageNames": ["keycloak/keycloak-k8s-resources"],
+      "groupName": "Keycloak server and operator"
+    },
+    {
+      "matchDepNames": ["rancher/k3s"],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$"
+    },
+    {
+      "matchDepNames": ["axllent/mailpit"],
+      "groupName": "Mailpit"
+    },
+    {
+      "matchDepNames": ["rabbitmq"],
+      "groupName": "RabbitMQ"
+    },
+    {
+      "matchDepNames": ["loki", "grafana/loki"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "Loki"
+    },
+    {
+      "matchDepNames": ["valkey/valkey"],
+      "groupName": "Valkey server",
+      "groupSlug": "valkey-{{{newMajor}}}.{{{newMinor}}}.{{{newPatch}}}",
+      "minimumGroupSize": 2
+    },
+    {
+      "description": "Require matching PostgreSQL versions from both image publishers",
+      "matchDepNames": ["postgres", "ghcr.io/cloudnative-pg/postgresql"],
+      "groupName": "PostgreSQL server",
+      "groupSlug": "postgresql-{{{newMajor}}}.{{{newMinor}}}",
+      "minimumGroupSize": 2
+    }
+  ]
+}

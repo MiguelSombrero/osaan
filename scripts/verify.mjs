@@ -47,6 +47,7 @@ export const COMPONENTS = [
       '.claude/',
       'AGENTS.md',
       '.agents/',
+      'renovate.json',
       // What service-images.test.mjs reads, besides .github/workflows/.
       'charts/osaan-microservice/',
       // What deployment-rollout.test.mjs renders, with the chart above.

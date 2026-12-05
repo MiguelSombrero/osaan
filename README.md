@@ -188,13 +188,22 @@ in the console first, or the Job cannot sign in and fails.
 
 ### Verify
 
-Run `make verify` from the repository root with Node.js 26 (see
-[`.node-version`](.node-version)), Java 25, Docker and Helm available.
+Run `make verify` from the repository root with Node.js 26.13.1 or later in
+the [Node 26 line](.node-version), Java 25, Docker and Helm available.
 The Maven Wrapper supplies Maven. The gate runs
 the local checks used in PR CI, including link validation for tracked,
 hand-maintained Markdown. `make verify-changed`
 checks the affected components. `make verify COMPONENTS=scripts` runs the
 repository script, documentation, Helm chart and GitOps layout checks.
+
+Renovate opens dependency PRs against `dev` on Monday mornings Helsinki
+time, with at most five open. It groups related updates and waits at least
+three days after publication. Releases without a timestamp stay pending.
+The scripts check validates `renovate.json` and runs a local extraction
+with the pinned CLI.
+Run `make cluster-verify` on platform PRs and follow the
+[upgrade procedure](.claude/skills/upgrade-component/SKILL.md) for major
+updates. The maintainer reviews and merges the PRs.
 
 Run `make cluster-verify` to test changed application images against k3d.
 It removes superseded verification image tags from the host and checks for

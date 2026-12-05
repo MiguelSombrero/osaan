@@ -93,6 +93,10 @@ test('Markdown changes select the scripts component for the repository link chec
   assert.ok(scripts.steps.some((step) => step.args?.includes('scripts/check-markdown-links.mjs')));
 });
 
+test('a Renovate config-only change runs the scripts gate', () => {
+  assert.deepEqual(selectComponents(['renovate.json']), ['scripts']);
+});
+
 test('a change to Compose or to a file that declares a k3d version selects the version check', () => {
   const files = [
     'docker-compose.yaml',

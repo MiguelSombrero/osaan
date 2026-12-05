@@ -1,6 +1,6 @@
 # Task 05: Renovate keeps every dependency current
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-5
 
@@ -57,7 +57,8 @@ pinned platform versions would go unwatched.
 - **Rhythm.** Decided by the PO at refinement: one run a week, Monday
   morning Helsinki time; at most 5 open PRs; a version must be 3 days old
   before a PR opens, so a pulled or compromised release is caught first. A
-  major is its own PR and never rides along with minors.
+  major is its own PR and never rides along with minors. The PO confirmed
+  that a release with no verifiable timestamp stays pending.
 - **Never merged by the bot.** `automerge` stays off: merging is the PO's
   ([workflow](../README.md#how-we-work), rule 10). Its PRs target `dev`.
 - Runs last in the iteration, so the bot does not compete with the manual
