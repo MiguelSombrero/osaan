@@ -1,6 +1,6 @@
 # Task 13: Admin backend as one allowlisted streaming proxy
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
