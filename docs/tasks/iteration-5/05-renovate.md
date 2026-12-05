@@ -1,6 +1,6 @@
 # Task 05: Renovate keeps every dependency current
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [5](../iteration-5.md)
 - **Covers:** DW-5
 
@@ -73,17 +73,17 @@ pinned platform versions would go unwatched.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs `renovate-config-validator` on
+- [x] `make verify COMPONENTS=scripts` runs `renovate-config-validator` on
       the configuration, at a pinned Renovate version, and fails on an
       invalid one
-- [ ] A test in `scripts` runs Renovate in local extract mode on the
+- [x] A test in `scripts` runs Renovate in local extract mode on the
       checkout and asserts it finds dependencies in each npm package,
       the Maven modules, each Dockerfile, `docker-compose.yaml`, a workflow,
       an ArgoCD Application's chart and the Testkube workflows' Playwright
       image. It fails today: there is no
       configuration, and Renovate does not read ArgoCD or the Testkube
       image by default
-- [ ] A test in `scripts` asserts the configuration's schedule, the cap of
+- [x] A test in `scripts` asserts the configuration's schedule, the cap of
       5 open PRs, the 3-day release age, no `automerge`, and that majors
       are separate PRs
-- [ ] `make verify` passes on the configuration PR itself
+- [x] `make verify` passes on the configuration PR itself
