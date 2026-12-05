@@ -1,10 +1,8 @@
 import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
-import { decryptOAuthToken } from 'better-auth/oauth2';
 import { genericOAuth } from 'better-auth/plugins';
 import type { Pool } from 'pg';
 import { config } from '../config';
 import { PROVIDER_ID } from './provider';
-import { realmRolesFromAccessToken } from './roles';
 
 export const SESSION_SECONDS = 24 * 60 * 60;
 
@@ -47,26 +45,6 @@ export function createAuthOptions(
       expiresIn: SESSION_SECONDS,
       // Using the app slides the expiry, at most once an hour
       updateAge: 60 * 60,
-      additionalFields: {
-        // The Keycloak realm roles, read from the access token when the session
-        // is made. Server-owned: nothing a request sends can set them.
-        roles: { type: 'string[]', required: false, input: false },
-      },
-    },
-    databaseHooks: {
-      session: {
-        create: {
-          before: async (session, ctx) => {
-            const accounts = (await ctx?.context.internalAdapter.findAccounts(session.userId)) ?? [];
-            const account = accounts.find((candidate) => candidate.providerId === PROVIDER_ID);
-            const accessToken =
-              account?.accessToken && ctx
-                ? await decryptOAuthToken(account.accessToken, ctx.context)
-                : undefined;
-            return { data: { ...session, roles: realmRolesFromAccessToken(accessToken) } };
-          },
-        },
-      },
     },
     account: {
       // The refresh and access tokens are encrypted with the secret in PostgreSQL

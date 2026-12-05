@@ -27,7 +27,10 @@ npm run build
   `client.ts` (browser side). `src/app/api/auth/[...all]/route.ts` serves it,
   `src/proxy.ts` is the route guard (Next 16's renamed `middleware`),
   `src/instrumentation.ts` provisions the schema at startup. Keycloak tokens
-  never leave the server
+  never leave the server. The manager pages, manager BFF handlers and
+  navigation check MANAGER or ADMIN against the current access token.
+  Manager BFF handlers forward the token they checked. The navigation reads
+  permissions through `/api/auth/manager`.
 - Shared components in `src/components/`; hooks in `src/hooks/`
 - Orval generates the browser's API code in `src/api/generated/` from the
   service specs (`microservices/*/openapi/`): types, `fetch` functions,

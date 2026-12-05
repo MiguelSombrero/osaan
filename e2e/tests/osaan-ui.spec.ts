@@ -230,6 +230,14 @@ test.describe("signed in as mikko", () => {
 test.describe("signed in as petri", () => {
   test.use({ storageState: authFile("petri") });
 
+  for (const route of ["/manager", "/subscriptions"]) {
+    test("a plain user sees a 404 for " + route, async ({ page }) => {
+      await page.goto(route);
+
+      await expect(page.getByRole("heading", { name: "404", exact: true })).toBeVisible();
+    });
+  }
+
   test.describe("competence profile", () => {
     const testSkill = () => {
       const skill = testCompetenceSkills[test.info().project.name];

@@ -68,13 +68,13 @@ export const MAPPING = {
       operationId: 'searchEmployees',
       renameQuery: { rating: 'minRating' },
       requireQuery: ['skillName', 'minRating'],
-      errors: WRITE_ERRORS,
+      errors: [404, ...WRITE_ERRORS],
     },
   },
   subscriptions: {
-    getSubscriptions: { path: '/api/subscriptions', errors: READ_ERRORS },
-    createSubscription: { path: '/api/subscriptions', errors: WRITE_ERRORS },
-    deleteSubscription: { path: '/api/subscriptions/{id}', errors: READ_ERRORS },
+    getSubscriptions: { path: '/api/subscriptions', errors: [404, ...READ_ERRORS] },
+    createSubscription: { path: '/api/subscriptions', errors: [404, ...WRITE_ERRORS] },
+    deleteSubscription: { path: '/api/subscriptions/{id}', errors: [404, ...READ_ERRORS] },
   },
 } satisfies Mapping;
 
@@ -93,13 +93,16 @@ const BFF_ERROR = {
 const ERROR_DESCRIPTIONS: Record<number, string> = {
   400: 'The request was rejected before it reached the service',
   401: 'The session has ended',
+  404: 'The resource was not found',
   500: 'The service call failed',
   503: 'The session could not be checked right now; retry',
 };
 
 const errorResponse = (status: number) => ({
   description: ERROR_DESCRIPTIONS[status],
-  content: { 'application/json': { schema: { $ref: '#/components/schemas/BffError' } } },
+  content: status === 404
+    ? { 'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
+    : { 'application/json': { schema: { $ref: '#/components/schemas/BffError' } } },
 });
 
 const refName = (schema: Json | undefined) => String(schema?.$ref ?? '').replace('#/components/schemas/', '');
@@ -113,7 +116,7 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
   return (spec) => {
     const source = spec as unknown as { paths: Record<string, Record<string, Json>>; components?: { schemas?: Record<string, Json> } };
     const schemas: Record<string, Json> = { ...source.components?.schemas, BffError: BFF_ERROR };
-    delete schemas.ProblemDetail;
+    if (!Object.values(routes).some((route) => route.errors.includes(404))) delete schemas.ProblemDetail;
     const paths: Record<string, Record<string, unknown>> = {};
     const mapped = new Set<string>();
 

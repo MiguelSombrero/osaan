@@ -16,6 +16,7 @@ import { USERS } from '@/test/fake-keycloak';
 let stack: AuthStack;
 let loaded: Awaited<ReturnType<AuthStack['load']>>;
 let auth: Awaited<ReturnType<typeof loaded.getAuth>>;
+let managerAccess: typeof import('@/app/api/auth/manager/route').GET;
 
 const getSession = async (jar: CookieJar) => {
   const response = await auth.handler(
@@ -24,11 +25,20 @@ const getSession = async (jar: CookieJar) => {
   return { status: response.status, text: await response.text() };
 };
 
+async function isManager(jar: CookieJar): Promise<boolean> {
+  const response = await managerAccess(
+    new Request(`${BASE_URL}/api/auth/manager`, { headers: { cookie: jar.header } })
+  );
+  expect(response.status).toBe(200);
+  return (await response.json()).isManager;
+}
+
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   stack = await startAuthStack();
   loaded = await stack.load();
   auth = await loaded.getAuth();
+  managerAccess = (await import('@/app/api/auth/manager/route')).GET;
 }, 180_000);
 
 afterAll(async () => {
@@ -73,25 +83,28 @@ describe('Keycloak callback', () => {
     expect(table.rows[0].name).toBeNull();
   });
 
-  it('maps the realm roles of a manager and of a plain user', async () => {
-    const manager = await signIn(auth, stack.idp, USERS.mikko);
-    const user = await signIn(auth, stack.idp, USERS.liisa);
+  it.each([
+    [USERS.anna, true],
+    [USERS.mikko, true],
+    [USERS.liisa, false],
+  ])('reports manager access for the current token of $0.username', async (user, canManage) => {
+    const { jar } = await signIn(auth, stack.idp, user);
 
-    const asManager = JSON.parse((await getSession(manager.jar)).text);
-    const asUser = JSON.parse((await getSession(user.jar)).text);
-
-    expect(asManager.user).toMatchObject({ name: 'Mikko Virtanen', email: 'mikko@example.com' });
-    expect(asManager.session.roles).toEqual(expect.arrayContaining(['MANAGER', 'USER']));
-    expect(asUser.session.roles).toEqual(expect.arrayContaining(['USER']));
-    expect(asUser.session.roles).not.toContain('MANAGER');
+    expect(await isManager(jar)).toBe(canManage);
   });
 
-  it('takes the roles Keycloak gives at each sign-in, not the ones of the first', async () => {
-    const promoted = { ...USERS.liisa, roles: ['MANAGER', 'USER'] };
+  it('uses the roles renewed by Keycloak within the same session', async () => {
+    const user = { ...USERS.liisa, roles: ['MANAGER', 'USER'] };
+    const { jar } = await signIn(auth, stack.idp, user);
+    expect(await isManager(jar)).toBe(true);
 
-    const { jar } = await signIn(auth, stack.idp, promoted);
+    user.roles = ['USER'];
+    await stack.admin.query(
+      'UPDATE auth.account SET "accessTokenExpiresAt" = to_timestamp(0) WHERE "accountId" = $1',
+      [user.sub]
+    );
 
-    expect(JSON.parse((await getSession(jar)).text).session.roles).toContain('MANAGER');
+    expect(await isManager(jar)).toBe(false);
   });
 
   it('cannot be given roles by a request', async () => {
@@ -106,7 +119,7 @@ describe('Keycloak callback', () => {
     );
     await response.text();
 
-    expect(JSON.parse((await getSession(jar)).text).session.roles).not.toContain('MANAGER');
+    expect(await isManager(jar)).toBe(false);
   });
 
   it('keeps the Keycloak tokens in PostgreSQL, encrypted, and out of every browser response', async () => {

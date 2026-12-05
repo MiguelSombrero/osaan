@@ -19,7 +19,7 @@ describe('a route when the session cannot give a token', () => {
   it('answers 401 when sign-in is required', async () => {
     vi.mocked(fetchWithAuth).mockRejectedValue(new SignInRequiredError());
 
-    const response = await GET();
+    const response = await GET(new NextRequest('http://localhost/api/subscriptions'));
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: 'Unauthorized', message: 'Authentication required' });
@@ -42,6 +42,6 @@ describe('a route when the session cannot give a token', () => {
   it('still answers 500 for a failed upstream call', async () => {
     vi.mocked(fetchWithAuth).mockRejectedValue(new Error('upstream down'));
 
-    expect((await GET()).status).toBe(500);
+    expect((await GET(new NextRequest('http://localhost/api/subscriptions'))).status).toBe(500);
   });
 });

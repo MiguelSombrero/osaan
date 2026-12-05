@@ -84,7 +84,7 @@ class CompetenceControllerTest {
                                 .claim("given_name", USER.firstName())
                                 .claim("family_name", USER.lastName())
                                 .claim("email", USER.email()))
-                        .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                        .authorities(new SimpleGrantedAuthority("ROLE_MANAGER"))))
                 .build();
     }
 

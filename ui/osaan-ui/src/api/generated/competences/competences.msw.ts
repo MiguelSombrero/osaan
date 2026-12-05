@@ -25,6 +25,7 @@ import type {
   CreateCompetence,
   Employee,
   EmployeeSearchResult,
+  ProblemDetail,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
 
@@ -72,6 +73,9 @@ export const getSearchEmployeesResponseMock400 = (overrideResponse: Partial<Extr
 
 
 export const getSearchEmployeesResponseMock401 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+
+
+export const getSearchEmployeesResponseMock404 = (overrideResponse: Partial<Extract<ProblemDetail, object>> = {}): ProblemDetail => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), instance: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z', title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
 export const getSearchEmployeesResponseMock500 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
@@ -295,6 +299,19 @@ export const getSearchEmployeesMockHandler401 = (overrideResponse?: BffError | (
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getSearchEmployeesResponseMock401(),
       { status: 401
+      })
+  }, options)
+}
+
+
+export const getSearchEmployeesMockHandler404 = (overrideResponse?: ProblemDetail | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail), options?: RequestHandlerOptions) => {
+  return http.get('*/api/employees/search', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSearchEmployeesResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
