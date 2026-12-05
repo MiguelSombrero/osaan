@@ -7,6 +7,16 @@
   "delete": "Poista",
   "noSkills": "Ei osaamisia",
   "noMatch": "Ei vastaavia osaamisia",
+  "cancel": "Peruuta",
+  "retry": "Yritä uudelleen",
+  "deleteSkill": {
+    "title": "Poistetaanko osaaminen?",
+    "message": "Osaaminen \"{{name}}\" poistetaan kaikilta profiileilta. Toimintoa ei voi perua."
+  },
+  "pageNotFound": {
+    "title": "Sivua ei löytynyt",
+    "text": "Etsimääsi sivua ei ole olemassa."
+  },
   "search": "Hae",
   "login": "Kirjaudu sisään",
   "logout": "Kirjaudu ulos",

@@ -1,5 +1,8 @@
 import express from 'express';
 import { appConfig } from '../config/env.js';
+import { renewAccessToken } from '../middleware/token.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { realmRoles } from '../utils/roles.js';
 
 const router = express.Router();
 
@@ -17,40 +20,34 @@ router.get('/logout', (_req, res) => {
   return res.oidc?.logout({ returnTo: appConfig.logoutRedirectUrl });
 });
 
-router.get('/user', (req, res) => {
-  if (!appConfig.keycloak.enabled) {
-    return res.status(200).json({ authenticated: false, user: null, authDisabled: true });
-  }
+router.get(
+  '/user',
+  asyncHandler(async (req, res) => {
+    if (!appConfig.keycloak.enabled) {
+      return res.status(200).json({ authenticated: false, user: null, authDisabled: true });
+    }
 
-  const isAuth = req.oidc?.isAuthenticated?.() || false;
-  if (!isAuth) return res.status(200).json({ authenticated: false });
+    // isAuthenticated() only looks at the ID token's claims. A session whose
+    // tokens can no longer be renewed is signed out: every API call would be 401.
+    if (!req.oidc?.isAuthenticated?.()) return res.status(200).json({ authenticated: false });
+    try {
+      await renewAccessToken(req);
+    } catch (err) {
+      console.error('[User] Token refresh failed:', err.message);
+      return res.status(200).json({ authenticated: false });
+    }
 
-  const accessToken = req.oidc.accessToken;
-  const tokenString = accessToken?.access_token || accessToken;
-  const decoded = decodeToken(tokenString);
-  
-  const roles = decoded?.realm_access?.roles || [];
-  const userInfo = req.oidc?.user || {};
+    const userInfo = req.oidc.user || {};
+    const user = {
+      name: userInfo.name,
+      email: userInfo.email,
+      username: userInfo.preferred_username,
+      firstName: userInfo.given_name,
+      lastName: userInfo.family_name,
+    };
 
-  const user = {
-    name: userInfo.name,
-    email: userInfo.email,
-    username: userInfo.preferred_username,
-    firstName: userInfo.given_name,
-    lastName: userInfo.family_name,
-  };
-
-  res.json({ authenticated: true, user, roles });
-});
-
-function decodeToken(token) {
-  if (!token) return null;
-  try {
-    return JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString());
-  } catch (e) {
-    console.error('Failed to decode token', e);
-    return null;
-  }
-}
+    res.json({ authenticated: true, user, roles: realmRoles(req.oidc.accessToken) });
+  })
+);
 
 export default router;

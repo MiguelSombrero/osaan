@@ -78,16 +78,20 @@ export const useSkillSearchParams = () => {
     );
   };
 
-  const updatePage = (newPage: number) => {
-    setSearchParams(prev => {
-      // Only add page to URL if it's not the default
-      if (newPage === DEFAULT_PAGE) {
-        prev.delete('page');
-      } else {
-        prev.set('page', String(newPage));
-      }
-      return prev;
-    });
+  // `replace` for a move the user did not make, so Back does not return to the page that was left
+  const updatePage = (newPage: number, { replace = false } = {}) => {
+    setSearchParams(
+      prev => {
+        // Only add page to URL if it's not the default
+        if (newPage === DEFAULT_PAGE) {
+          prev.delete('page');
+        } else {
+          prev.set('page', String(newPage));
+        }
+        return prev;
+      },
+      { replace }
+    );
   };
 
   const updateSize = (newSize: number) => {
