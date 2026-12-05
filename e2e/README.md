@@ -35,6 +35,9 @@ earlier, interrupted run of it left behind:
 - The admin tests have their own config, `playwright.admin.config.ts`. Their
   skills are named `e2e-admin-…`.
 
+Run `make verify COMPONENTS=e2e` from the repository root to type-check the
+specs and list the tests in each Playwright configuration.
+
 ## Run in Testkube
 
 Use the `k3d-osaan-dev` kubectl context and the Testkube CLI.

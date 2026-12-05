@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { COMPONENTS, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { COMPONENTS, TSCONFIG_FILE, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
 
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
 
@@ -186,18 +190,37 @@ test('a change to the Compose realm verifies the components whose tests read it'
   assert.deepEqual(selectComponents(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
 });
 
-test('every TypeScript npm component that builds also type-checks, since a Vite build does not', () => {
-  const isBuild = (s) => s.cmd === 'npm' && s.args.join(' ') === 'run build';
-  for (const component of COMPONENTS) {
-    const dir = new URL(`../${component.dir}/`, import.meta.url);
-    if (!existsSync(new URL('tsconfig.json', dir)) || !component.steps.some(isBuild)) continue;
-    const scripts = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8')).scripts ?? {};
-    assert.equal(scripts['type-check'], 'tsc --noEmit', component.name);
+for (const name of ['admin-frontend', 'osaan-ui', 'e2e']) {
+  test(`${name} pins TypeScript 6.0 and make verify type-checks it`, () => {
+    const component = COMPONENTS.find((entry) => entry.name === name);
+    const manifest = `${component.dir}/package.json`;
+    const { scripts, devDependencies } = JSON.parse(readFileSync(join(ROOT, manifest), 'utf8'));
+    assert.match(devDependencies?.typescript ?? '', /^6\.0\.\d+$/, `${manifest} must pin TypeScript 6.0`);
+    assert.equal(scripts?.['type-check'], 'tsc --noEmit');
     assert.ok(
       component.steps.some((s) => s.cmd === 'npm' && s.args.join(' ') === 'run type-check'),
-      `${component.name} runs npm run type-check`,
+      `${name} runs npm run type-check`,
     );
+    assert.ok(selectComponents([manifest]).includes('scripts'), `${manifest} selects the pin check`);
+  });
+}
+
+test('repository tsconfigs do not suppress TypeScript deprecations', () => {
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
+  for (const file of files.split('\0').filter((file) => TSCONFIG_FILE.test(file))) {
+    const path = join(ROOT, file);
+    if (!existsSync(path)) continue;
+    // tsconfig supports comments. Keep quoted strings intact when removing them.
+    const source = readFileSync(path, 'utf8').replace(/"(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+      (token) => token.startsWith('/') ? ' ' : token);
+    for (const [, key, colon] of source.matchAll(/("(?:\\.|[^"\\])*")(\s*:)?/g)) {
+      if (colon) assert.notEqual(JSON.parse(key), 'ignoreDeprecations', file);
+    }
   }
+});
+
+test('a tsconfig change selects the shared deprecation check', () => {
+  assert.deepEqual(selectComponents(['tsconfig.build.json']), ['scripts']);
 });
 
 test('a change to the secrets, or to the rule that encrypts them, selects the secrets check', () => {
