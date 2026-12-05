@@ -51,6 +51,10 @@ Not yet refined. One line each:
   and CRITICAL findings only. Open for refinement: the gate threshold,
   whether Helm and Kubernetes misconfiguration scanning is in scope, and
   whether a scheduled scan of the images the cluster runs is wanted.
+- **Kiali finds the mesh's traces** (iteration 4 finding, not a review
+  finding): Kiali's Traces tab finds no traces because the spans carry
+  `service.name` and Kiali looks them up by `app.namespace`. The PO moved it
+  here from iteration 5 when iteration 4 closed.
 - **Platform small fixes** (PL-18, PL-20, PL-22, PL-23, PL-25, PL-26, UI-9,
   AR-12, MS-17):
   - a retry on the `secrets` Application;
