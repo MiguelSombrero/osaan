@@ -23,6 +23,18 @@ export interface CreateSubscriptionRequest {
 }
 
 /**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
+/**
  * Subscription to a skill and rating threshold for matching notifications
  */
 export interface SubscriptionDto {

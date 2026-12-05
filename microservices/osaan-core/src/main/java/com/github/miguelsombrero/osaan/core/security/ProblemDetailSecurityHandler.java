@@ -23,7 +23,7 @@ import java.time.ZonedDateTime;
  * Answers a security filter chain's 401 and 403 with the status and WWW-Authenticate challenge
  * of Spring Security's bearer token handlers, and a ProblemDetail body like every other error.
  *
- * <p>Not a bean: each service gives it to its sign-in security chain.
+ * <p>The shared service security configuration creates it for the sign-in chain.
  */
 public class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 

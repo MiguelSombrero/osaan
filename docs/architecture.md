@@ -187,7 +187,9 @@ settings the services share, each service imports them, and environment
 variables set what differs between environments, with defaults that suit
 k3d. One `local` profile covers IDE runs against Compose. Env files and a
 copy of the shared settings in each service were rejected: the first adds a
-second way to set a value, and the copies drift apart.
+second way to set a value, and the copies drift apart. The same arrangement applies
+to service security. osaan-core configures the filter chains and role
+hierarchy while each service declares its own route rules.
 
 **Images are tagged with the commit and the tags live on a branch of their
 own.** CI commits each image's commit-SHA tag to `images.yaml` on

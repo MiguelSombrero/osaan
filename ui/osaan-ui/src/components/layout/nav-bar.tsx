@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from '@/components/language-selector';
 import { Button } from '@/components/ui/button';
@@ -13,9 +14,25 @@ interface NavLink {
   label: string;
 }
 
+async function readManagerAccess({ signal }: { signal: AbortSignal }): Promise<boolean> {
+  const response = await fetch('/api/auth/manager', { signal });
+  if (!response.ok) return false;
+  const permissions = (await response.json()) as { isManager: boolean };
+  return permissions.isManager === true;
+}
+
 function NavBar() {
   const { t } = useTranslation();
-  const { isAuthenticated, isLoading, isManager, signIn, signOut } = useAppSession();
+  const { isAuthenticated, isLoading, userId, signIn, signOut } = useAppSession();
+  const { data: isManager } = useQuery({
+    queryKey: ['manager-access', userId],
+    queryFn: readManagerAccess,
+    enabled: isAuthenticated,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
   const pathname = usePathname();
 
   const links: NavLink[] = [

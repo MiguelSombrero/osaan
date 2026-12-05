@@ -3,7 +3,6 @@
 import { authClient } from '@/lib/auth/client';
 import { PROVIDER_ID } from '@/lib/auth/provider';
 import { setSigningOut } from '@/lib/auth/redirect';
-import { isManagerRole } from '@/lib/auth/roles';
 
 export interface AppSession {
   status: 'loading' | 'authenticated' | 'unauthenticated';
@@ -12,7 +11,6 @@ export interface AppSession {
   userId: string | null;
   userName: string | null;
   userEmail: string | null;
-  isManager: boolean;
   signIn: (callbackUrl?: string) => void;
   signOut: () => void;
 }
@@ -29,7 +27,6 @@ export function useAppSession(): AppSession {
     userId: data?.user.id ?? null,
     userName: data?.user.name ?? null,
     userEmail: data?.user.email ?? null,
-    isManager: isManagerRole(data?.session.roles),
     signIn: (callbackUrl = '/competences') => {
       void authClient.signIn.social({ provider: PROVIDER_ID, callbackURL: callbackUrl });
     },

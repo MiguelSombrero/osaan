@@ -64,7 +64,7 @@ class SubscriptionControllerTest {
                 .apply(springSecurity())
                 .defaultRequest(get("/").with(jwt()
                         .jwt(token -> token.subject(USER_ID).claim("email", EMAIL))
-                        .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                        .authorities(new SimpleGrantedAuthority("ROLE_MANAGER"))))
                 .build();
     }
 

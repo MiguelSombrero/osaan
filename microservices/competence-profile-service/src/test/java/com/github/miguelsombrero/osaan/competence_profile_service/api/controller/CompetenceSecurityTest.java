@@ -59,12 +59,24 @@ class CompetenceSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void competences_userOrInheritedRole_areAllowed(String role) throws Exception {
+    @ValueSource(strings = {"MANAGER", "ADMIN"})
+    void search_managerOrAdmin_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
 
         mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void search_withoutManagerRole_returns403() throws Exception {
+        authenticateWithRole("USER");
+
+        mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES + "/search"));
+
+        verifyNoInteractions(service);
     }
 
     @ParameterizedTest

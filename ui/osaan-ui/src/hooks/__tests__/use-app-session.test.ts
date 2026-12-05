@@ -19,10 +19,9 @@ vi.mock('@/lib/auth/client', () => ({
   },
 }));
 
-const signedIn = (roles: string[] | undefined) => ({
+const signedIn = () => ({
   data: {
     user: { id: 'u1', name: 'Mikko Virtanen', email: 'mikko@example.com' },
-    session: { roles },
   },
   isPending: false,
 });
@@ -42,7 +41,7 @@ describe('useAppSession', () => {
     expect(result.current).toMatchObject({ status: 'loading', isLoading: true, isAuthenticated: false });
   });
 
-  it('reports nobody signed in, and nobody a manager', () => {
+  it('reports nobody signed in', () => {
     client.session = { data: null, isPending: false };
 
     const { result } = renderHook(() => useAppSession());
@@ -51,12 +50,11 @@ describe('useAppSession', () => {
       status: 'unauthenticated',
       isAuthenticated: false,
       userId: null,
-      isManager: false,
     });
   });
 
   it('gives the signed-in user', () => {
-    client.session = signedIn(['USER']);
+    client.session = signedIn();
 
     const { result } = renderHook(() => useAppSession());
 
@@ -66,22 +64,6 @@ describe('useAppSession', () => {
       userName: 'Mikko Virtanen',
       userEmail: 'mikko@example.com',
     });
-  });
-
-  it.each([
-    [['MANAGER', 'USER'], true],
-    [['manager'], true],
-    [['osaan_manager'], true],
-    [['USER'], false],
-    [['ADMIN'], false],
-    [[], false],
-    [undefined, false],
-  ])('maps the roles %j to manager: %s', (roles, isManager) => {
-    client.session = signedIn(roles);
-
-    const { result } = renderHook(() => useAppSession());
-
-    expect(result.current.isManager).toBe(isManager);
   });
 
   it('signs in through Keycloak and comes back to the page asked for', () => {
@@ -96,7 +78,7 @@ describe('useAppSession', () => {
   });
 
   it('signs out', () => {
-    client.session = signedIn(['USER']);
+    client.session = signedIn();
     const { result } = renderHook(() => useAppSession());
 
     result.current.signOut();
@@ -107,7 +89,7 @@ describe('useAppSession', () => {
   });
 
   it('lets the page send the user to sign in again when sign-out failed', async () => {
-    client.session = signedIn(['USER']);
+    client.session = signedIn();
     client.signOut.mockResolvedValue({ data: null, error: { status: 500 } });
     const { result } = renderHook(() => useAppSession());
 
