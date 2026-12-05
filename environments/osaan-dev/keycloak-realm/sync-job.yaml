@@ -1,7 +1,8 @@
 # Brings Keycloak to what git declares, after every sync of this Application
 # (a PostSync hook, deleted again before the next run). The init container
-# makes the permanent admin and removes the temporary one; keycloak-config-cli
-# then applies osaan-realm.yaml. Running it again with nothing changed changes
+# makes the permanent admin, removes the temporary one and creates the seeded
+# users with the ids the services' seed data names (a missing realm first);
+# keycloak-config-cli then applies osaan-realm.yaml. Running it again with nothing changed changes
 # nothing: the tool skips an unchanged file, and only deletes what it created.
 apiVersion: batch/v1
 kind: Job
@@ -26,7 +27,7 @@ spec:
         - name: ensure-admin
           # The server's own image, for kcadm.sh; the operator and the server share a version.
           image: quay.io/keycloak/keycloak:26.8.2
-          command: ["/bin/sh", "/scripts/ensure-admin.sh"]
+          command: ["/bin/sh", "-c", "/bin/sh /scripts/ensure-admin.sh && /bin/sh /scripts/seed-users.sh"]
           env:
             - name: KEYCLOAK_URL
               value: http://osaan-keycloak-service.keycloak.svc:8080

@@ -159,6 +159,15 @@ UIs' `KEYCLOAK_CLIENT_SECRET`: change both
 [secret files](environments/osaan-dev/secrets/) together, then restart the
 UI that uses the new value (a changed Secret does not restart a pod).
 
+Keycloak's admin API gives a created user a random id, but the services find
+a user's profile by the id the seed data names (`keycloak_id` in
+[employee-service's data.sql](microservices/employee-service/src/main/resources/data.sql)).
+The Job therefore creates the realm and imports the users of
+[seeded-users.txt](environments/osaan-dev/keycloak-realm/seeded-users.txt)
+with their ids before keycloak-config-cli runs, and on every sync a seeded user
+with another id is deleted and imported again (its open sessions end once).
+Add a seeded employee to `data.sql` and to that file together.
+
 The same Job replaces the operator's temporary admin with a permanent one.
 Sign in to the [Keycloak console](https://keycloak.local) as `admin` with the
 password in `keycloak.enc.yaml` (`sops decrypt environments/osaan-dev/secrets/keycloak.enc.yaml`).
