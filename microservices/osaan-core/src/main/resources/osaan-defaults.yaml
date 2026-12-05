@@ -68,9 +68,6 @@ spring:
       keepalive-time: 60000            # 60s TCP keepalive to detect stale connections
       minimum-idle: 2                  # Keep 2 connections ready
       maximum-pool-size: 10            # Max 10 connections
-  sql:
-    init:
-      mode: always
 
 springdoc:
   # What the controllers answer with, so that the exports do not say */*

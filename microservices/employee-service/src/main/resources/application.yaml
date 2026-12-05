@@ -7,6 +7,9 @@ spring:
 spring:
   application:
     name: employee-service
+  flyway:
+    # Every service keeps its own history in the shared public schema
+    table: flyway_employee_service
 
 api:
   title: Employee Service API

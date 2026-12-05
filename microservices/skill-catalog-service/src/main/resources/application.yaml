@@ -7,6 +7,9 @@ spring:
 spring:
   application:
     name: skill-catalog-service
+  flyway:
+    # Every service keeps its own history in the shared public schema
+    table: flyway_skill_catalog_service
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:valkey.osaan-dev.svc.cluster.local}

@@ -199,9 +199,13 @@ const seededUsers = () =>
     });
 
 test('every seeded employee has a user with that keycloak_id, username and email in the file the Job imports', () => {
-  const dataSql = readFileSync(join(ROOT, 'microservices/employee-service/src/main/resources/data.sql'), 'utf8');
+  const migrations = join(ROOT, 'microservices/employee-service/src/main/resources/db/migration');
+  const dataSql = readdirSync(migrations)
+    .filter((name) => /^V\d+__seed_/.test(name))
+    .map((name) => readFileSync(join(migrations, name), 'utf8'))
+    .join('\n');
   const employees = [...dataSql.matchAll(/\('[^']+', '[^']+', '[^']+', '([^']+)', '([^']+)'\)/g)].map((m) => ({ email: m[1], keycloakId: m[2] }));
-  assert.ok(employees.length >= 10, 'data.sql seeds the employees');
+  assert.ok(employees.length >= 10, 'the seed migration seeds the employees');
   const seeded = seededUsers();
   assert.deepEqual(seeded.map((u) => u.id).sort(), employees.map((e) => e.keycloakId).sort());
   for (const { email, keycloakId } of employees) {

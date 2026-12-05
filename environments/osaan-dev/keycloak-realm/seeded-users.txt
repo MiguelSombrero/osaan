@@ -1,4 +1,4 @@
-# The users the services' seed data names (employee-service data.sql keeps the
+# The users the services' seed data names (employee-service's seed migration keeps the
 # same ids as keycloak_id), read by seed-users.sh: id, username, email.
 # keycloak-config-cli then finds each one by username and sets password, names
 # and roles from osaan-realm.yaml.

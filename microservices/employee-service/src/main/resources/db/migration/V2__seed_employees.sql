@@ -8,5 +8,4 @@ INSERT INTO employees (id, first_name, last_name, email, keycloak_id) VALUES
     ('f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', 'Kaisa', 'Hautamäki', 'kaisa.hautamaki@example.com', 'a1b2c3d4-0007-4000-a000-000000000007'),
     ('a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', 'Timo', 'Heikkinen', 'timo.heikkinen@example.com', 'a1b2c3d4-0008-4000-a000-000000000008'),
     ('b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', 'Emilia', 'Salonen', 'emilia.salonen@example.com', 'a1b2c3d4-0009-4000-a000-000000000009'),
-    ('c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', 'Petri', 'Leinonen', 'petri.leinonen@example.com', 'a1b2c3d4-0010-4000-a000-000000000010')
-    ON CONFLICT (id) DO UPDATE SET keycloak_id = EXCLUDED.keycloak_id;
+    ('c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', 'Petri', 'Leinonen', 'petri.leinonen@example.com', 'a1b2c3d4-0010-4000-a000-000000000010');

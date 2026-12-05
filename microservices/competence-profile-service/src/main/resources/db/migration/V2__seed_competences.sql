@@ -6,8 +6,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a1000001-0000-4000-8000-000000000003', 'f3c2aab1-5e72-4bfa-b6d2-9c1f5e8b32d1', '1e2f3a4b-5c6d-7e8f-9a0b-2c3d4e5f6a7b', 2),
     ('a1000001-0000-4000-8000-000000000004', 'f3c2aab1-5e72-4bfa-b6d2-9c1f5e8b32d1', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 4),
     ('a1000001-0000-4000-8000-000000000005', 'f3c2aab1-5e72-4bfa-b6d2-9c1f5e8b32d1', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 3),
-    ('a1000001-0000-4000-8000-000000000006', 'f3c2aab1-5e72-4bfa-b6d2-9c1f5e8b32d1', '0d1e2f3a-4b5c-6d7e-8f9a-2b3c4d5e6f7a', 2)
-    ON CONFLICT (id) DO NOTHING;
+    ('a1000001-0000-4000-8000-000000000006', 'f3c2aab1-5e72-4bfa-b6d2-9c1f5e8b32d1', '0d1e2f3a-4b5c-6d7e-8f9a-2b3c4d5e6f7a', 2);
 
 -- 2) Mikko Virtanen: Python, JavaScript, UX Design, React, TypeScript, CSS, HTML, Tailwind CSS, Communication, Mentoring
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -20,8 +19,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a2000002-0000-4000-8000-000000000004', '8a1b3f2d-6c9f-4db3-a13b-72f5c1e9a8d7', '6d7e8f9a-0b1c-2d3e-4f5a-6b7c8d9e0f1a', 5),
     ('a2000002-0000-4000-8000-000000000005', '8a1b3f2d-6c9f-4db3-a13b-72f5c1e9a8d7', '9a0b1c2d-3e4f-5a6b-7c8d-9e0f1a2b3c4d', 3),
     ('a2000002-0000-4000-8000-000000000006', '8a1b3f2d-6c9f-4db3-a13b-72f5c1e9a8d7', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 4),
-    ('a2000002-0000-4000-8000-000000000007', '8a1b3f2d-6c9f-4db3-a13b-72f5c1e9a8d7', '6d7e8f9a-0b1c-2d3e-4f5a-8b9c0d1e2f3a', 3)
-    ON CONFLICT (id) DO NOTHING;
+    ('a2000002-0000-4000-8000-000000000007', '8a1b3f2d-6c9f-4db3-a13b-72f5c1e9a8d7', '6d7e8f9a-0b1c-2d3e-4f5a-8b9c0d1e2f3a', 3);
 
 -- 3) Liisa Laine: Java, Python, JavaScript, UX Design, React, TypeScript, CSS, HTML, Tailwind CSS, Jest, Cypress, Agile
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -36,8 +34,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a3000003-0000-4000-8000-000000000004', '7c0e21b4-9f2a-47a6-bf11-1dbe5a8472f9', '9a0b1c2d-3e4f-5a6b-7c8d-9e0f1a2b3c4d', 4),
     ('a3000003-0000-4000-8000-000000000005', '7c0e21b4-9f2a-47a6-bf11-1dbe5a8472f9', '5a6b7c8d-9e0f-1a2b-3c4d-5e6f7a8b9c0d', 3),
     ('a3000003-0000-4000-8000-000000000006', '7c0e21b4-9f2a-47a6-bf11-1dbe5a8472f9', '7c8d9e0f-1a2b-3c4d-5e6f-7a8b9c0d1e2f', 3),
-    ('a3000003-0000-4000-8000-000000000007', '7c0e21b4-9f2a-47a6-bf11-1dbe5a8472f9', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 4)
-    ON CONFLICT (id) DO NOTHING;
+    ('a3000003-0000-4000-8000-000000000007', '7c0e21b4-9f2a-47a6-bf11-1dbe5a8472f9', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 4);
 
 -- 4) Jari Mäkinen: Java, Python, SQL, PostgreSQL, Redis, Docker, Kubernetes, Agile, Scrum, TDD, Code Review, Problem Solving
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -52,8 +49,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a4000004-0000-4000-8000-000000000009', 'b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4', '9e0f1a2b-3c4d-5e6f-7a8b-0c1d2e3f4a5b', 4),
     ('a4000004-0000-4000-8000-00000000000a', 'b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4', '5e6f7a8b-9c0d-1e2f-3a4b-7c8d9e0f1a2b', 3),
     ('a4000004-0000-4000-8000-00000000000b', 'b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4', '8b9c0d1e-2f3a-4b5c-6d7e-0f1a2b3c4d5e', 4),
-    ('a4000004-0000-4000-8000-00000000000c', 'b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 5)
-    ON CONFLICT (id) DO NOTHING;
+    ('a4000004-0000-4000-8000-00000000000c', 'b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 5);
 
 -- 5) Sari Niemi: Python, R, SQL, PostgreSQL, Elasticsearch, Docker, Agile, Communication, Leadership, Critical Thinking, Problem Solving, Adaptability
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -68,8 +64,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a5000005-0000-4000-8000-000000000009', 'd8f1a6c4-75e2-49b7-a3f1-8e7c2d49f3b2', '0d1e2f3a-4b5c-6d7e-8f9a-2b3c4d5e6f7a', 3),
     ('a5000005-0000-4000-8000-00000000000a', 'd8f1a6c4-75e2-49b7-a3f1-8e7c2d49f3b2', '4b5c6d7e-8f9a-0b1c-2d3e-6f7a8b9c0d1e', 5),
     ('a5000005-0000-4000-8000-00000000000b', 'd8f1a6c4-75e2-49b7-a3f1-8e7c2d49f3b2', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 4),
-    ('a5000005-0000-4000-8000-00000000000c', 'd8f1a6c4-75e2-49b7-a3f1-8e7c2d49f3b2', '5c6d7e8f-9a0b-1c2d-3e4f-7a8b9c0d1e2f', 3)
-    ON CONFLICT (id) DO NOTHING;
+    ('a5000005-0000-4000-8000-00000000000c', 'd8f1a6c4-75e2-49b7-a3f1-8e7c2d49f3b2', '5c6d7e8f-9a0b-1c2d-3e4f-7a8b9c0d1e2f', 3);
 
 -- 6) Aleksi Järvinen: Java, JavaScript, TypeScript, React, Node.js, SQL, PostgreSQL, Docker, Kubernetes, GitHub Actions, Agile, TDD, Code Review, Teamwork, Problem Solving
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -87,8 +82,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a6000006-0000-4000-8000-00000000000c', 'e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6', '5e6f7a8b-9c0d-1e2f-3a4b-7c8d9e0f1a2b', 4),
     ('a6000006-0000-4000-8000-00000000000d', 'e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6', '8b9c0d1e-2f3a-4b5c-6d7e-0f1a2b3c4d5e', 3),
     ('a6000006-0000-4000-8000-00000000000e', 'e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6', '2f3a4b5c-6d7e-8f9a-0b1c-4d5e6f7a8b9c', 4),
-    ('a6000006-0000-4000-8000-00000000000f', 'e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 4)
-    ON CONFLICT (id) DO NOTHING;
+    ('a6000006-0000-4000-8000-00000000000f', 'e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 4);
 
 -- 7) Kaisa Hautamäki: JavaScript, TypeScript, React, Vue.js, CSS, HTML, Sass, Tailwind CSS, Jest, Cypress, Webpack, Vite, UX Design, Agile, Communication
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -106,8 +100,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a7000007-0000-4000-8000-00000000000c', 'f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', '1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f', 4),
     ('a7000007-0000-4000-8000-00000000000d', 'f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', 'f9d5e1a7-61b4-42af-8f19-7c2a8e4d9b33', 4),
     ('a7000007-0000-4000-8000-00000000000e', 'f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 3),
-    ('a7000007-0000-4000-8000-00000000000f', 'f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 5)
-    ON CONFLICT (id) DO NOTHING;
+    ('a7000007-0000-4000-8000-00000000000f', 'f2b3c4d5-e6f7-48a9-b0c1-d2e3f4a5b6c7', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 5);
 
 -- 8) Timo Heikkinen: Java, Docker, Kubernetes, Helm, Terraform, Ansible, Jenkins, GitLab CI, GitHub Actions, ArgoCD, Prometheus, Grafana, AWS, Azure, Agile
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -125,8 +118,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a8000008-0000-4000-8000-00000000000c', 'a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', '2d3e4f5a-6b7c-8d9e-0f1a-3b4c5d6e7f8a', 4),
     ('a8000008-0000-4000-8000-00000000000d', 'a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', 'd2c3b4a5-6e7f-8a9b-0c1d-2e3f4a5b6c7d', 4),
     ('a8000008-0000-4000-8000-00000000000e', 'a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', '4f5a6b7c-8d9e-0f1a-2b3c-5d6e7f8a9b0c', 3),
-    ('a8000008-0000-4000-8000-00000000000f', 'a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 3)
-    ON CONFLICT (id) DO NOTHING;
+    ('a8000008-0000-4000-8000-00000000000f', 'a3c4d5e6-f7a8-49b0-c1d2-e3f4a5b6c7d8', '8d9e0f1a-2b3c-4d5e-6f7a-9b0c1d2e3f4a', 3);
 
 -- 9) Emilia Salonen: Java, Kotlin, SQL, PostgreSQL, Redis, Kafka, RabbitMQ, Docker, Agile, Scrum, TDD, JUnit, Mockito, Problem Solving, Communication
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -144,8 +136,7 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('a9000009-0000-4000-8000-00000000000c', 'b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', '2d3e4f5a-6b7c-8d9e-0f1a-2b3c4d5e6f7a', 5),
     ('a9000009-0000-4000-8000-00000000000d', 'b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', '2b3c4d5e-6f7a-8b9c-0d1e-3f4a5b6c7d8e', 4),
     ('a9000009-0000-4000-8000-00000000000e', 'b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', '1e2f3a4b-5c6d-7e8f-9a0b-3c4d5e6f7a8b', 5),
-    ('a9000009-0000-4000-8000-00000000000f', 'b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 3)
-    ON CONFLICT (id) DO NOTHING;
+    ('a9000009-0000-4000-8000-00000000000f', 'b4d5e6f7-a8b9-40c1-d2e3-f4a5b6c7d8e9', '9c0d1e2f-3a4b-5c6d-7e8f-1a2b3c4d5e6f', 3);
 
 -- 10) Petri Leinonen: Java, JavaScript, Python, TypeScript, SQL, Docker, Kubernetes, AWS, Agile, Scrum, Leadership, Mentoring, Code Review, Pair Programming, Critical Thinking
 INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
@@ -163,5 +154,4 @@ INSERT INTO competences (id, employee_id, skill_id, rating) VALUES
     ('aa000010-0000-4000-8000-00000000000c', 'c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', '6d7e8f9a-0b1c-2d3e-4f5a-8b9c0d1e2f3a', 5),
     ('aa000010-0000-4000-8000-00000000000d', 'c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', '8b9c0d1e-2f3a-4b5c-6d7e-0f1a2b3c4d5e', 5),
     ('aa000010-0000-4000-8000-00000000000e', 'c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', '7a8b9c0d-1e2f-3a4b-5c6d-9e0f1a2b3c4d', 4),
-    ('aa000010-0000-4000-8000-00000000000f', 'c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', '4b5c6d7e-8f9a-0b1c-2d3e-6f7a8b9c0d1e', 4)
-    ON CONFLICT (id) DO NOTHING;
+    ('aa000010-0000-4000-8000-00000000000f', 'c5e6f7a8-b9c0-41d2-e3f4-a5b6c7d8e9f0', '4b5c6d7e-8f9a-0b1c-2d3e-6f7a8b9c0d1e', 4);

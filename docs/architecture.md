@@ -159,6 +159,15 @@ the k3d files declare, which `scripts/check-compose-versions.mjs` enforces.
 A second full deployment in Compose had drifted from k3d and doubled
 upgrade work, so it was removed.
 
+**Each service migrates its own tables with Flyway.** A service's
+`db/migration` holds plain SQL: `V1` creates its tables and a later version
+seeds the test data once, so a restart never brings back a row a user
+deleted. Every service keeps its history in its own table
+(`flyway_<service>`) in the shared `public` schema, so the histories never see
+each other and one service's rollout never waits on another's. A schema per
+service with its own database role was rejected as more setup than a hobby
+project's one database needs.
+
 **Hexagonal services.** Ports keep domain logic independent of Spring,
 database, HTTP and messaging adapters. A conventional layered design with
 the business logic calling framework and persistence types directly was

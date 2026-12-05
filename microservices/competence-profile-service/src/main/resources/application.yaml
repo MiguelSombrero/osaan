@@ -7,6 +7,9 @@ spring:
 spring:
   application:
     name: competence-profile-service
+  flyway:
+    # Every service keeps its own history in the shared public schema
+    table: flyway_competence_profile_service
   cloud:
     function:
       definition: skillDeleted

@@ -1,6 +1,6 @@
 # Task 02: Flyway migrations per service, seeds applied once
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
