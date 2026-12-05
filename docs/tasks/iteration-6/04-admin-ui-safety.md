@@ -1,6 +1,6 @@
 # Task 04: Admin UI: confirmed deletes, recovery from an expired sign-in, 404 for non-admins
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -77,6 +77,6 @@ Four defects in the admin UI each lose data or leave the admin stuck:
       `npm test` in `ui/osaan-admin-ui/backend`
 - [x] A frontend test: a 401 from a skills query sends the user to sign in.
       `npm test` in `ui/osaan-admin-ui/frontend`
-- [ ] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
+- [x] `make cluster-verify COMPONENTS=osaan-admin-ui,osaan-admin-backend`
       passes the admin e2e workflow, whose non-admin test now expects the
       404 page
