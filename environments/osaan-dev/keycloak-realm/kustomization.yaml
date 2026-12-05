@@ -12,3 +12,5 @@ configMapGenerator:
   - name: keycloak-realm-sync-script
     files:
       - ensure-admin.sh
+      - seed-users.sh
+      - seeded-users.txt

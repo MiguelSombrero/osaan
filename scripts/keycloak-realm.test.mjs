@@ -94,7 +94,8 @@ test('the Job runs after every sync, from an Application that follows Keycloak, 
   assert.deepEqual([...mounted].sort(), [...generated].sort(), 'the hash in a generated name is what makes an edit reach the Job');
   const files = Object.fromEntries(kustomization.configMapGenerator.map((g) => [g.name, g.files]));
   assert.deepEqual(files['keycloak-realm'], ['osaan-realm.yaml']);
-  assert.deepEqual(files['keycloak-realm-sync-script'], ['ensure-admin.sh']);
+  assert.deepEqual(files['keycloak-realm-sync-script'], ['ensure-admin.sh', 'seed-users.sh', 'seeded-users.txt']);
+  assert.match(adminContainer.command.join(' '), /ensure-admin\.sh.*seed-users\.sh/, 'the init container runs both scripts, the admin first');
 });
 
 test('the Compose realm has the users and roles of the cluster realm', () => {
@@ -182,4 +183,125 @@ test('no admin can sign in: the Job fails and says which secret to check', () =>
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /keycloak-admin Secret differs from the live password/);
   assert.deepEqual(result.calls, []);
+});
+
+// The seeded users: the ids the services' seed data names. Keycloak's admin API
+// gives a user created through it a random id, so the Job's first container
+// imports these with their ids before keycloak-config-cli finds them by name.
+const seededUsersFile = join(REALM_DIR, 'seeded-users.txt');
+const seededUsers = () =>
+  readFileSync(seededUsersFile, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '' && !line.startsWith('#'))
+    .map((line) => {
+      const [id, username, email] = line.trim().split(/\s+/);
+      return { id, username, email };
+    });
+
+test('every seeded employee has a user with that keycloak_id, username and email in the file the Job imports', () => {
+  const dataSql = readFileSync(join(ROOT, 'microservices/employee-service/src/main/resources/data.sql'), 'utf8');
+  const employees = [...dataSql.matchAll(/\('[^']+', '[^']+', '[^']+', '([^']+)', '([^']+)'\)/g)].map((m) => ({ email: m[1], keycloakId: m[2] }));
+  assert.ok(employees.length >= 10, 'data.sql seeds the employees');
+  const seeded = seededUsers();
+  assert.deepEqual(seeded.map((u) => u.id).sort(), employees.map((e) => e.keycloakId).sort());
+  for (const { email, keycloakId } of employees) {
+    const user = seeded.find((u) => u.id === keycloakId);
+    assert.equal(user.email, email);
+    // keycloak-config-cli finds the imported user by this username, so the realm file must agree.
+    const declared = realm.users.find((u) => u.username === user.username);
+    assert.ok(declared, `${user.username} is a user in the realm file`);
+    assert.equal(declared.email, email);
+  }
+});
+
+// seed-users.sh against a stand-in for kcadm.sh that keeps one realm's users in
+// a JSON file. As in Keycloak 26.8, a partial import keeps a user's id, an
+// existing username is skipped, and a missing realm answers an error.
+const SEEDED_IDS = Object.fromEntries(seededUsers().map((u) => [u.username, u.id]));
+
+function seedUsers(state, check) {
+  const dir = mkdtempSync(join(tmpdir(), 'seed-users-'));
+  try {
+    const stateFile = join(dir, 'state.json');
+    writeFileSync(stateFile, JSON.stringify({ calls: [], ...state }));
+    const kcadm = join(dir, 'kcadm.mjs');
+    writeFileSync(
+      kcadm,
+      `#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+const state = JSON.parse(readFileSync(${JSON.stringify(stateFile)}, 'utf8'));
+const args = process.argv.slice(2);
+const option = (flag) => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
+const [verb, what] = args;
+const realm = option('-r')[0];
+state.calls.push([verb, what].join(' '));
+const fail = (message) => { process.stderr.write(message + '\\n'); process.exit(1); };
+if (verb === 'get' && what === 'realms') console.log(Object.keys(state.realms).join('\\n'));
+else if (verb === 'create' && what === 'realms') {
+  const name = option('-s').find((s) => s.startsWith('realm=')).slice(6);
+  state.realms[name] = [];
+} else if (verb === 'get' && what === 'users') {
+  const username = option('-q').find((q) => q.startsWith('username=')).slice(9);
+  for (const u of state.realms[realm].filter((u) => u.username === username)) console.log(u.id);
+} else if (verb === 'delete') {
+  state.realms[realm] = state.realms[realm].filter((u) => 'users/' + u.id !== what);
+} else if (verb === 'create' && what === 'partialImport') {
+  if (!state.realms[realm]) fail('Realm not found');
+  const body = JSON.parse(readFileSync(option('-f')[0], 'utf8'));
+  if (body.ifResourceExists !== 'SKIP') fail('would overwrite');
+  for (const u of body.users) if (!state.realms[realm].some((e) => e.username === u.username)) state.realms[realm].push(u);
+} else if (verb !== 'config') fail('unexpected kcadm call: ' + args.join(' '));
+writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify(state));
+`,
+    );
+    chmodSync(kcadm, 0o755);
+    const run = () => {
+      let status = 0;
+      let stderr = '';
+      try {
+        execFileSync('sh', [join(REALM_DIR, 'seed-users.sh')], {
+          env: { PATH: process.env.PATH, KCADM: kcadm, SEEDED_USERS: seededUsersFile, KEYCLOAK_URL: 'http://keycloak', ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'permanent' },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      } catch (error) {
+        status = error.status;
+        stderr = String(error.stderr);
+      }
+      const after = JSON.parse(readFileSync(stateFile, 'utf8'));
+      return { status, stderr, realms: after.realms, calls: after.calls };
+    };
+    return check(run);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const idsIn = (users) => Object.fromEntries(users.map((u) => [u.username, u.id]));
+const mutations = (calls) => calls.filter((c) => /^(delete|create realms)/.test(c));
+
+test('a missing osaan realm is created with the seeded users and their ids, and a second run changes nothing', () => {
+  seedUsers({ realms: { master: [] } }, (run) => {
+    const first = run();
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(idsIn(first.realms.osaan), SEEDED_IDS);
+
+    const second = run();
+    assert.equal(second.status, 0, second.stderr);
+    assert.deepEqual(second.realms, first.realms);
+    assert.deepEqual(mutations(second.calls.slice(first.calls.length)), []);
+  });
+});
+
+test('a seeded user with another id is recreated with the seed\'s id, and every other user is left alone', () => {
+  const kept = { id: SEEDED_IDS.anna, username: 'anna', email: 'anna.korhonen@example.com', marker: 'not recreated' };
+  const madeInConsole = { id: 'ffffffff-0000-4000-a000-000000000001', username: 'made-in-console' };
+  const wrong = { id: 'deadbeef-0000-4000-a000-000000000002', username: 'mikko' };
+  seedUsers({ realms: { master: [], osaan: [kept, wrong, madeInConsole] } }, (run) => {
+    const result = run();
+    assert.equal(result.status, 0, result.stderr);
+    const users = result.realms.osaan;
+    assert.deepEqual(idsIn(users), { ...SEEDED_IDS, 'made-in-console': madeInConsole.id });
+    assert.deepEqual(users.find((u) => u.username === 'anna'), kept);
+    assert.deepEqual(result.calls.filter((c) => c.startsWith('delete')), [`delete users/${wrong.id}`]);
+  });
 });

@@ -1,6 +1,6 @@
 # Task 14: Seeded users keep their Keycloak ids on a fresh cluster
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [4](../iteration-4.md)
 - **Covers:** DW-2, DW-4
 
@@ -52,6 +52,14 @@ import, so no earlier check saw it.
   is deleted and imported again with the seed's id; a user whose id is
   already right is left alone, so a second run changes nothing. That
   user's open sessions end once. Decided by the PO at refinement.
+- **Found when verifying in k3d:** keycloak-config-cli skips a realm file
+  whose checksum it stored, so a user the init container had imported again
+  stayed without password, names and roles; the Job turns its checksum cache
+  off (`IMPORT_CACHE_ENABLED=false`) and the file applies on every run, which
+  sets the seeded passwords again each time. On a cluster that ran before,
+  Better Auth keeps an account under each old Keycloak id and uses it for
+  users who signed in before: their calls answer 401 until the old accounts
+  are deleted (the [README](../../../README.md) gives the command).
 - **Dropped finding:** when an employee row with the user's email has
   another `keycloak_id`, competence-profile-service shows an empty profile
   and adding a competence fails on the unique email. Outside the seed this
@@ -65,15 +73,15 @@ import, so no earlier check saw it.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` fails today and passes after:
+- [x] `make verify COMPONENTS=scripts` fails today and passes after:
       every seeded employee in `employee-service`'s `data.sql` has a user
       with that `keycloak_id`, username and email in the file the
       realm-sync Job imports
-- [ ] `make verify COMPONENTS=scripts` runs the Job's kcadm step against
+- [x] `make verify COMPONENTS=scripts` runs the Job's kcadm step against
       a fake `kcadm.sh`: a missing realm is created with the seeded users,
       a second run changes nothing, and a seeded user with another id is
       recreated with the seed's id
-- [ ] With the `keycloak-realm` Application pointed at the branch on the
+- [x] With the `keycloak-realm` Application pointed at the branch on the
       shared cluster, `kcadm.sh get users -r osaan` shows the seed's ids,
       and `make cluster-verify` passes the smoke, User UI and admin UI
       workflows

@@ -749,7 +749,7 @@ test("workflowCopy runs the working tree's files under its own name, untracked b
     },
     spec: {
       content: { git: { uri: 'https://github.com/MiguelSombrero/osaan', revision: 'dev', paths: ['e2e'] } },
-      container: { image: 'mcr.microsoft.com/playwright:v1.57.0-noble', workingDir: '/data/repo/e2e' },
+      container: { image: 'example.test/test-runner:1.0', workingDir: '/data/repo/e2e' },
       steps: [{ name: 'Run smoke tests', shell: 'npx playwright test' }],
     },
   };
