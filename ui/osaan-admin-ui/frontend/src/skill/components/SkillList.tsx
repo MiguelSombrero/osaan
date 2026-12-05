@@ -1,6 +1,12 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
   Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   IconButton,
   Paper,
   Table,
@@ -13,6 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import TablePagination from '@mui/material/TablePagination';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
@@ -20,6 +27,7 @@ import { useDeleteSkill } from '@/api/generated/admin-skills/admin-skills';
 import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
 import { Loading } from '@/components/Loading';
+import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 
 export const SkillList: React.FC = () => {
   const { t } = useTranslation();
@@ -34,15 +42,36 @@ export const SkillList: React.FC = () => {
     },
   });
 
-  const skills = data?.skills ?? [];
+  // The skill whose delete the admin is asked to confirm. It stays set while the dialog fades
+  // out, so the dialog keeps its text.
+  const [skillToDelete, setSkillToDelete] = useState<SkillDto | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-  if (isLoading) return <Loading />;
+  const skills = data?.skills ?? [];
+  const totalElements = data?.totalElements ?? 0;
+  const lastPage = Math.max(Math.ceil(totalElements / size) - 1, 0);
+
+  // A page past the end (deleting the last skill of the last page, or a stale ?page=) has no
+  // rows but the list is not empty: move to the last page that has skills
+  const pastTheEnd = !!data && skills.length === 0 && totalElements > 0 && page > lastPage;
+  useEffect(() => {
+    if (pastTheEnd) updatePage(lastPage, { replace: true });
+    // updatePage is a new function on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastTheEnd, lastPage]);
+
+  const confirmDelete = () => {
+    if (!skillToDelete || remove.isPending) return;
+    remove.mutate({ skillId: skillToDelete.id! }, { onSettled: () => setConfirmOpen(false) });
+  };
+
+  if (isLoading || pastTheEnd) return <Loading />;
 
   if (error) {
     return <ApiErrorAlert error={error} />;
   }
 
-  if (skills.length === 0 && !searchTerm) return <div>{t('noSkills')}</div>;
+  if (totalElements === 0 && !searchTerm) return <div>{t('noSkills')}</div>;
 
   return (
     <>
@@ -87,7 +116,10 @@ export const SkillList: React.FC = () => {
                 </TableCell>
                 <TableCell align="right">
                   <IconButton
-                    onClick={() => remove.mutate({ skillId: s.id! })}
+                    onClick={() => {
+                      setSkillToDelete(s);
+                      setConfirmOpen(true);
+                    }}
                     color="default"
                     size="small"
                     aria-label={t('delete')}
@@ -118,6 +150,26 @@ export const SkillList: React.FC = () => {
           rowsPerPageOptions={[10, 20, 50]}
         />
       </TableContainer>
+      <Dialog
+        open={confirmOpen}
+        onClose={() => !remove.isPending && setConfirmOpen(false)}
+        aria-labelledby="delete-skill-title"
+      >
+        <DialogTitle id="delete-skill-title">{t('deleteSkill.title')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('deleteSkill.message', { name: skillToDelete?.name })}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmOpen(false)} disabled={remove.isPending}>
+            {t('cancel')}
+          </Button>
+          <Button onClick={confirmDelete} color="error" disabled={remove.isPending}>
+            {t('delete')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

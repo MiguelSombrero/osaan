@@ -7,7 +7,10 @@ import { server } from '@/test/mocks/server';
 import { mockSkills, skillsBackedBy } from '@/test/mocks/data';
 import { problemBody, problemResponse } from '@/test/mocks/problem';
 import { getGetSkillsMockHandler403 } from '@/api/generated/skills/skills.msw';
-import { getDeleteSkillMockHandler500 } from '@/api/generated/admin-skills/admin-skills.msw';
+import {
+  getDeleteSkillMockHandler,
+  getDeleteSkillMockHandler500,
+} from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
 import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 
@@ -17,6 +20,15 @@ const rowNames = () =>
     .getAllByRole('row')
     .slice(1)
     .map(row => within(row).getAllByRole('cell')[0].textContent);
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** Clicks the trash icon in the skill's row and returns the confirmation dialog it opens. */
+async function openDeleteDialog(user: User, name: string) {
+  const row = (await screen.findByText(name)).closest('tr')!;
+  await user.click(within(row).getByRole('button', { name: 'Poista' }));
+  return screen.findByRole('dialog', { name: 'Poistetaanko osaaminen?' });
+}
 
 describe('SkillList', () => {
   it('displays all skills from the API', async () => {
@@ -121,6 +133,19 @@ describe('SkillList', () => {
       expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
     });
 
+    it('moves to the last page when deleting its only skill', async () => {
+      const user = userEvent.setup();
+      server.use(...skillsBackedBy(manySkills.slice(0, 21)));
+
+      renderWithProviders(<SkillList />, { initialRoute: '/skills?page=1' });
+
+      const dialog = await openDeleteDialog(user, 'Skill 21');
+      await user.click(within(dialog).getByRole('button', { name: 'Poista' }));
+
+      expect(await screen.findByText('1–20 of 20')).toBeInTheDocument();
+      expect(rowNames()).toEqual(manySkills.slice(0, 20).map(s => s.name));
+    });
+
     it('changes the number of rows per page', async () => {
       const user = userEvent.setup();
       server.use(...skillsBackedBy(manySkills));
@@ -146,10 +171,56 @@ describe('SkillList', () => {
 
     renderWithProviders(<SkillList />);
 
-    const reactRow = (await screen.findByText('React')).closest('tr')!;
-    await user.click(within(reactRow).getByRole('button', { name: 'Poista' }));
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(within(dialog).getByRole('button', { name: 'Poista' }));
 
     await waitFor(() => expect(rowNames()).toEqual(['Vue']));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks which skill is deleted and that every profile loses it', async () => {
+    const user = userEvent.setup();
+    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+
+    renderWithProviders(<SkillList />);
+
+    const dialog = await openDeleteDialog(user, 'React');
+    expect(dialog).toHaveTextContent('Osaaminen "React" poistetaan kaikilta profiileilta.');
+  });
+
+  it('sends no request when the delete is cancelled', async () => {
+    const user = userEvent.setup();
+    const deleted: unknown[] = [];
+    server.use(
+      getDeleteSkillMockHandler(({ params }) => void deleted.push(params.skillId)),
+      ...skillsBackedBy([{ id: '1', name: 'React' }])
+    );
+
+    renderWithProviders(<SkillList />);
+
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(within(dialog).getByRole('button', { name: 'Peruuta' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(deleted).toEqual([]);
+    expect(rowNames()).toEqual(['React']);
+  });
+
+  it('sends one delete when the confirmation is clicked twice', async () => {
+    const user = userEvent.setup();
+    const deleted: unknown[] = [];
+    server.use(
+      getDeleteSkillMockHandler(({ params }) => void deleted.push(params.skillId)),
+      ...skillsBackedBy([{ id: '1', name: 'React' }])
+    );
+
+    renderWithProviders(<SkillList />);
+
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Poista' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(deleted).toEqual(['1']);
   });
 
   it('allows dismissing delete error', async () => {
@@ -162,19 +233,35 @@ describe('SkillList', () => {
 
     renderWithProviders(<SkillList />);
 
-    await user.click(await screen.findByRole('button', { name: 'Poista' }));
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(within(dialog).getByRole('button', { name: 'Poista' }));
     await user.click(within(await screen.findByRole('alert')).getByRole('button'));
 
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   // The spec declares no 401 for GET /v1/skills, so no generated handler answers it
-  it('asks a signed-out user to sign in when the backend answers 401', async () => {
+  it('sends a user whose session has expired to sign in when a list call answers 401', async () => {
     server.use(http.get('*/v1/skills', () => problemResponse(401, 'unauthorized')));
 
     renderWithProviders(<SkillList />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Kirjaudu sisään jatkaaksesi.');
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/api/login'));
+  });
+
+  it('sends a user whose session has expired to sign in when a delete answers 401', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete('*/v1/admin/skills/:id', () => problemResponse(401, 'unauthorized')),
+      ...skillsBackedBy([{ id: '1', name: 'React' }])
+    );
+
+    renderWithProviders(<SkillList />);
+
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(within(dialog).getByRole('button', { name: 'Poista' }));
+
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/api/login'));
   });
 
   it('says the resource was not found on a 404 problem', async () => {
@@ -182,9 +269,7 @@ describe('SkillList', () => {
 
     renderWithProviders(<SkillList />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Pyydettyä resurssia ei löytynyt.'
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pyydettyä resurssia ei löytynyt.');
   });
 
   it('shows the generic text for a 4xx problem without a known type', async () => {
@@ -206,7 +291,8 @@ describe('SkillList', () => {
 
     renderWithProviders(<SkillList />);
 
-    await user.click(await screen.findByRole('button', { name: 'Poista' }));
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(within(dialog).getByRole('button', { name: 'Poista' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Palvelinvirhe. Yritä myöhemmin uudelleen.'

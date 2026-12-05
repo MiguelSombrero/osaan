@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderOptions, type RenderResult } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
+import { createQueryClient } from '@/api/queryClient';
 import i18n from '../i18n';
 
 export interface ProvidersProps {
@@ -11,16 +12,14 @@ export interface ProvidersProps {
 }
 
 function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        gcTime: 0,
-        staleTime: 0,
-      },
-      mutations: {
-        retry: false,
-      },
+  return createQueryClient({
+    queries: {
+      retry: false,
+      gcTime: 0,
+      staleTime: 0,
+    },
+    mutations: {
+      retry: false,
     },
   });
 }

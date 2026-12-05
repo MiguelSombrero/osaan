@@ -16,8 +16,7 @@ import {
 import type { SxProps, Theme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
-import { RequireAdmin } from './RequireAdmin';
-import { RequireAuth } from './RequireAuth';
+import { useIsAdmin } from '@/hooks/useAuth';
 
 const drawerWidth = 260;
 
@@ -41,6 +40,7 @@ export default function LeftNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
+  const isAdmin = useIsAdmin();
 
   const isSelected = (path: string) => location.pathname.startsWith(path);
 
@@ -75,44 +75,47 @@ export default function LeftNav() {
       </Toolbar>
       <Divider />
       <List component="nav" sx={{ pt: 2 }}>
-        <RequireAdmin>
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={() => navigate('/skills')}
-              selected={isSelected('/skills')}
-              sx={navItemSx}
-            >
-              <ListItemIcon
-                sx={{ minWidth: 40, color: isSelected('/skills') ? 'inherit' : 'primary.main' }}
+        {isAdmin && (
+          <>
+            <ListItem disablePadding>
+              <ListItemButton
+                onClick={() => navigate('/skills')}
+                selected={isSelected('/skills')}
+                sx={navItemSx}
               >
-                <SchoolIcon />
-              </ListItemIcon>
-              <ListItemText
-                primary={t('skills')}
-                slotProps={{ primary: { sx: { fontWeight: 500 } } }}
-              />
-            </ListItemButton>
-          </ListItem>
-        </RequireAdmin>
-        <RequireAuth>
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={() => navigate('/employees')}
-              selected={isSelected('/employees')}
-              sx={navItemSx}
-            >
-              <ListItemIcon
-                sx={{ minWidth: 40, color: isSelected('/employees') ? 'inherit' : 'primary.main' }}
+                <ListItemIcon
+                  sx={{ minWidth: 40, color: isSelected('/skills') ? 'inherit' : 'primary.main' }}
+                >
+                  <SchoolIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary={t('skills')}
+                  slotProps={{ primary: { sx: { fontWeight: 500 } } }}
+                />
+              </ListItemButton>
+            </ListItem>
+            <ListItem disablePadding>
+              <ListItemButton
+                onClick={() => navigate('/employees')}
+                selected={isSelected('/employees')}
+                sx={navItemSx}
               >
-                <PeopleIcon />
-              </ListItemIcon>
-              <ListItemText
-                primary={t('employees')}
-                slotProps={{ primary: { sx: { fontWeight: 500 } } }}
-              />
-            </ListItemButton>
-          </ListItem>
-        </RequireAuth>
+                <ListItemIcon
+                  sx={{
+                    minWidth: 40,
+                    color: isSelected('/employees') ? 'inherit' : 'primary.main',
+                  }}
+                >
+                  <PeopleIcon />
+                </ListItemIcon>
+                <ListItemText
+                  primary={t('employees')}
+                  slotProps={{ primary: { sx: { fontWeight: 500 } } }}
+                />
+              </ListItemButton>
+            </ListItem>
+          </>
+        )}
       </List>
     </Drawer>
   );

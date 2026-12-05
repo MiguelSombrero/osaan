@@ -8,6 +8,7 @@ const remove = /^(delete|poista)$/i;
 const logout = /^(logout|kirjaudu ulos)$/i;
 const skills = /^(skills|osaamiset)$/i;
 const employees = /^(employees|työntekijät)$/i;
+const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
 
 // Every skill a test creates starts with this, so that a later run can remove
@@ -79,12 +80,18 @@ test.describe("as an admin", () => {
   });
 });
 
-test("a user without the admin role is refused the skills page", async ({ page }) => {
+test("a user without the admin role sees the 404 page", async ({ page }) => {
   await signIn(page, "liisa");
 
-  // Employees shows once the roles are known, so what is missing now stays so.
-  await expect(page.getByRole("button", { name: employees })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
+  // Nothing of the admin UI shows, and no page of it is a route for this user
   await expect(page.getByRole("button", { name: skills })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: skills })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: employees })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: skillName })).toHaveCount(0);
+  await page.goto("/employees");
+  await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
+
+  // The backend answers 404 too, so the 404 page is not only the SPA's doing
+  const response = await page.request.get("/api/v1/skills");
+  expect(response.status()).toBe(404);
 });

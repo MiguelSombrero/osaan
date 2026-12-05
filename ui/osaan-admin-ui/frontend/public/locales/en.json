@@ -7,6 +7,16 @@
   "delete": "Delete",
   "noSkills": "No skills",
   "noMatch": "No matching skills",
+  "cancel": "Cancel",
+  "retry": "Try again",
+  "deleteSkill": {
+    "title": "Delete skill?",
+    "message": "The skill \"{{name}}\" will be removed from every profile. This cannot be undone."
+  },
+  "pageNotFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist."
+  },
   "search": "Search",
   "login": "Login",
   "logout": "Logout",
