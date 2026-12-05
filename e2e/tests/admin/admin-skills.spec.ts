@@ -5,6 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 const skillName = /^(skill name|osaamisen nimi)$/i;
 const add = /^(add|lisää)$/i;
 const remove = /^(delete|poista)$/i;
+const cancel = /^(cancel|peruuta)$/i;
 const logout = /^(logout|kirjaudu ulos)$/i;
 const skills = /^(skills|osaamiset)$/i;
 const employees = /^(employees|työntekijät)$/i;
@@ -70,7 +71,16 @@ test.describe("as an admin", () => {
     // The header and the match: the search left every other skill out.
     await expect(page.getByRole("row")).toHaveCount(2);
 
+    // The trash icon asks first: cancelling keeps the skill, confirming deletes it.
     await row.getByRole("button", { name: remove }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(name);
+    await dialog.getByRole("button", { name: cancel }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+
+    await row.getByRole("button", { name: remove }).click();
+    await dialog.getByRole("button", { name: remove }).click();
     await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
 
     // Gone from the service, not only from this page's cache.
