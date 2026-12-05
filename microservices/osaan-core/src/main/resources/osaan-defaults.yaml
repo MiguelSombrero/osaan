@@ -54,6 +54,13 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${ISSUER_URI:https://keycloak.local/realms/osaan}
+  flyway:
+    # The services share the public schema, so every one but the first finds
+    # tables that are not its own and refuses them without a baseline. Version 0
+    # sits before V1: no migration is skipped, and a database that already holds
+    # a service's own tables still fails on V1.
+    baseline-on-migrate: true
+    baseline-version: "0"
   datasource:
     # The URL's parameters: k3d verifies the server's certificate, see
     # environments/osaan-dev/values

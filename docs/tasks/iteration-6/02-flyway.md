@@ -57,6 +57,14 @@ indexes, and required ones lack `NOT NULL`:
   the osaan-dev database is reset once when this lands, so `V1` runs on an
   empty schema. No `baseline-on-migrate`.
 - A schema per service with its own role was offered and not chosen.
+- **Implementation note (baseline).** The four histories share `public`, so
+  every service but the first one to start finds tables that are not its own
+  and Flyway refuses them without a baseline (seen on k3d: three of four
+  services crash-looped). `osaan-defaults.yaml` therefore sets
+  `baseline-on-migrate` with `baseline-version: 0`: version 0 sits before `V1`,
+  so nothing is skipped and an old database still fails on `V1`. This departs
+  from "no baseline-on-migrate" in the letter, not in the intent; the PO
+  confirms it in review.
 - The migrations are plain SQL under `db/migration`. No Java migrations.
 
 ## Open questions
