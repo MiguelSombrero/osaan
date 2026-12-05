@@ -156,3 +156,27 @@ test('a node that is uncapped, never evicts or reserves nothing is a problem', (
 test('setup-cluster.sh caps the node memory and sets kubelet eviction thresholds', () => {
   assert.deepEqual(memoryProblems(SCRIPT), []);
 });
+
+// k3d binds a published port, and the API port, to every interface unless it
+// names a host address. The gateway behind the ports serves Kiali, Mailpit and
+// both UIs to the Wi-Fi.
+const unboundPorts = (script) =>
+  [...(commands(script).split('\n').find((line) => line.startsWith('k3d cluster create ')) ?? '').matchAll(/\s(?:-p|--port|--api-port)[\s=]+["']?([^\s"']+)/g)]
+    .map((m) => m[1])
+    .filter((spec) => !spec.startsWith('127.0.0.1:'));
+
+test('a published port without the 127.0.0.1 host address is a problem', () => {
+  assert.deepEqual(unboundPorts("k3d cluster create osaan -p '127.0.0.1:9080:80@loadbalancer'"), []);
+  assert.deepEqual(unboundPorts("k3d cluster create osaan -p '9080:80@loadbalancer' --port 443:443@loadbalancer --api-port 6550"), [
+    '9080:80@loadbalancer',
+    '443:443@loadbalancer',
+    '6550',
+  ]);
+});
+
+test('setup-cluster.sh publishes the load balancer and the API on 127.0.0.1 only', () => {
+  const create = commands(SCRIPT).split('\n').find((line) => line.startsWith('k3d cluster create ')) ?? '';
+  assert.match(create, /\s-p\s/, 'the script publishes no port at all');
+  assert.match(create, /\s--api-port\s/, 'the script leaves the API port to k3d\'s default');
+  assert.deepEqual(unboundPorts(SCRIPT), []);
+});

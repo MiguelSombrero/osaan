@@ -183,6 +183,9 @@ spec:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80
         deployment:
+          # Anonymous sign-in must not be able to edit the mesh (the chart
+          # gives the Kiali service account a read-only role).
+          view_only_mode: true
           resources:
             requests:
               memory: 80Mi
