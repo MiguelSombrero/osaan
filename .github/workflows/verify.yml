@@ -1,15 +1,21 @@
 name: Verify
 
-# The same gate as `make verify`, on every pull request to dev: scripts/verify.mjs
-# picks the components the pull request touches and runs each one's checks.
-# Branch protection requires the single `verify-passed` check.
+# The same gate as `make verify`, on every pull request to dev and on every push
+# to dev: scripts/verify.mjs picks the components the pull request, or the pushed
+# range, touches and runs each one's checks. The ruleset on dev requires the
+# single `verify-passed` check on an up-to-date branch; the run on dev shows a
+# breakage that slipped past it at once.
 on:
   pull_request:
     branches: [dev]
+  push:
+    branches: [dev]
 
+# A newer push to a pull request makes the older run pointless; runs on dev each
+# check their own pushed range, so none is cancelled.
 concurrency:
-  group: verify-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: verify-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -31,8 +37,12 @@ jobs:
         with:
           node-version-file: .node-version
       - id: plan
+        env:
+          # A pull request is planned against its base branch, a push against
+          # the commit before it. An unusable commit plans every component.
+          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
         run: |
-          components=$(node scripts/verify.mjs --changed "origin/${{ github.base_ref }}" --list)
+          components=$(node scripts/verify.mjs --changed "$BASE" --list)
           echo "Components to verify: ${components}"
           echo "components=${components}" >> "$GITHUB_OUTPUT"
 

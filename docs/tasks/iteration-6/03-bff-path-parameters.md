@@ -1,6 +1,6 @@
 # Task 03: BFF path parameters cannot escape their route
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -56,12 +56,12 @@ validate their requests.
 
 ## Acceptance criteria
 
-- [ ] Route-handler tests in osaan-ui send an encoded `../` and a non-UUID
+- [x] Route-handler tests in osaan-ui send an encoded `../` and a non-UUID
       id to `subscriptions/[id]` (DELETE) and `competences/…/[competenceId]`
       (DELETE, PATCH), and assert 400 with no upstream call. They fail
       today. `npm test` in `ui/osaan-ui`
-- [ ] A backend test in the admin UI asserts that
+- [x] A backend test in the admin UI asserts that
       `DELETE /api/v1/admin/skills/..%2F..%2Factuator%2Fhealth` answers 400
       and the stand-in upstream receives nothing. It fails today. `npm test`
       in `ui/osaan-admin-ui/backend`
-- [ ] `make verify` passes
+- [x] `make verify` passes

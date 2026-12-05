@@ -70,11 +70,12 @@ test('a downstream error status reaches the client unchanged', async () => {
 test('DELETE /api/v1/admin/skills/:id answers 204 with no body when the catalog does', async () => {
   upstream.reply = { status: 204, body: undefined };
 
-  const res = await fetch(`${app.url}/api/v1/admin/skills/s1`, { method: 'DELETE' });
+  const id = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
+  const res = await fetch(`${app.url}/api/v1/admin/skills/${id}`, { method: 'DELETE' });
 
   assert.equal(res.status, 204);
   assert.equal(await res.text(), '');
-  assert.equal(upstream.requests[0].url, '/v1/admin/skills/s1');
+  assert.equal(upstream.requests[0].url, `/v1/admin/skills/${id}`);
 });
 
 test('with auth disabled, no bearer token is sent downstream', async () => {
@@ -115,3 +116,18 @@ test('a malformed JSON body answers 400 problem+json without the parser’s mess
   assert.equal(problem.instance, '/api/v1/admin/skills');
   assert.equal(upstream.requests.length, 0);
 });
+
+for (const [name, segment] of [
+  ['an encoded ../', '..%2F..%2Factuator%2Fhealth'],
+  ['a non-UUID', 's1'],
+]) {
+  test(`DELETE /api/v1/admin/skills/:id with ${name} answers 400 and reaches no service`, async () => {
+    const res = await fetch(`${app.url}/api/v1/admin/skills/${segment}`, { method: 'DELETE' });
+
+    assert.equal(res.status, 400);
+    assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
+    const problem = await res.json();
+    assert.equal(problem.type, 'https://problems.osaan.fi/validation-error');
+    assert.equal(upstream.requests.length, 0);
+  });
+}
