@@ -1,6 +1,6 @@
 # Task 08: Manager-only features enforced, from one shared security configuration
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -80,16 +80,16 @@ subscribe to skills. Neither rule is enforced:
 
 ## Acceptance criteria
 
-- [ ] `(cd microservices && ./mvnw verify)`: The security tests in
+- [x] `(cd microservices && ./mvnw verify)`: The security tests in
       competence-profile-service and competence-matching-service assert
       403 for USER, and 200/201 for MANAGER and ADMIN, on search and
       subscriptions. They fail today
-- [ ] osaan-core tests the shared converter and hierarchy, and every
+- [x] osaan-core tests the shared converter and hierarchy, and every
       service's existing security tests pass on the shared configuration.
       `(cd microservices && ./mvnw verify)`
-- [ ] osaan-ui tests: a USER's request to `api/employees/search` and
+- [x] osaan-ui tests: a USER's request to `api/employees/search` and
       `api/subscriptions` answers 404 with no upstream call; `/manager`
       renders the not-found page for a USER; an ADMIN token passes the
       manager check. They fail today. `npm test` in `ui/osaan-ui`
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow, with a test
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow, with a test
       that a USER opening `/manager` sees the 404 page
