@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 export const MAVEN_SHARED_PATHS = [
   'microservices/osaan-core/',
   'microservices/pom.xml',
@@ -54,6 +55,10 @@ export const COMPONENTS = [
       'ui/osaan-ui/Dockerfile',
       'ui/osaan-admin-ui/backend/Dockerfile',
       'ui/osaan-admin-ui/frontend/Dockerfile',
+      // What the TypeScript pin checks read.
+      'ui/osaan-ui/package.json',
+      'ui/osaan-admin-ui/frontend/package.json',
+      'e2e/package.json',
       // What testkube-workflows.test.mjs and verify.test.mjs read.
       'e2e/playwright',
       // What check-compose-versions reads.
@@ -126,6 +131,7 @@ export const COMPONENTS = [
     paths: ['e2e/'],
     steps: [
       npmCi,
+      run('npm', 'run', 'type-check'),
       run('npx', '--no-install', 'playwright', 'test', '--list'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke.config.ts'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.admin.config.ts'),
@@ -141,8 +147,8 @@ const NAMES = COMPONENTS.map((c) => c.name);
 
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
-  // Markdown and service Dockerfiles are checked by scripts wherever they are.
-  const checkedByScripts = (f) => /\.md$/i.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f);
+  // Markdown, tsconfigs and service Dockerfiles are checked wherever they are.
+  const checkedByScripts = (f) => /\.md$/i.test(f) || TSCONFIG_FILE.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f);
   return COMPONENTS.filter((c) => changedFiles.some((f) =>
     (c.name === 'scripts' && checkedByScripts(f)) || c.paths.some((p) => f === p || f.startsWith(p)),
   )).map((c) => c.name);

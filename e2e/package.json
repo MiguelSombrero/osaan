@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "Osaan is my hobby project for studying different aspects of fullstack development in microservice landscape.",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MiguelSombrero/osaan.git"
@@ -19,6 +21,7 @@
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@types/node": "^26.6.11",
-    "dotenv": "^17.2.3"
+    "dotenv": "^17.2.3",
+    "typescript": "6.0.3"
   }
 }
