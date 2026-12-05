@@ -1,6 +1,6 @@
 # Task 05: A cluster CA that outlives the cluster
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 
@@ -62,4 +62,6 @@ reports nothing.
 - [x] With ArgoCD pointed at the branch on k3d, `ca-cert` shows a 10-year
       `notAfter`, its public key is unchanged from before the sync, the
       pods keep serving, and `make cluster-status` passes
-- [ ] `make verify` passes
+- [x] `make verify` passes: proved by CI's `verify` run on the PR
+      (`verify-passed`). Locally the Renovate test fails only because this
+      Mac's Node is 26.12.1 and Renovate needs ^26.13.1.
