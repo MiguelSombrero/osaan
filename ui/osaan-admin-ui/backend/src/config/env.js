@@ -11,10 +11,16 @@ const number = (value, fallback) => {
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const port = number(process.env.PORT, 3000);
+const adminApiRateLimit = Number(process.env.ADMIN_API_RATE_LIMIT ?? 120);
+
+if (!Number.isSafeInteger(adminApiRateLimit) || adminApiRateLimit < 1) {
+  throw new Error('ADMIN_API_RATE_LIMIT must be a positive integer');
+}
 
 export const appConfig = {
   env: nodeEnv,
   port,
+  adminApiRateLimit,
   baseUrl: process.env.BASE_URL || `http://localhost:${port}`,
   loginRedirectUrl: process.env.LOGIN_REDIRECT_URL || '/',
   logoutRedirectUrl: process.env.LOGOUT_REDIRECT_URL || process.env.LOGIN_REDIRECT_URL || '/',

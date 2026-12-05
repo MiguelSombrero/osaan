@@ -1,4 +1,6 @@
 import express from 'express';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { appConfig } from './config/env.js';
 import { register } from './metrics.js';
 import { adminMiddleware } from './middleware/admin.js';
 import { authMiddleware, setupAuth } from './middleware/auth.js';
@@ -7,6 +9,7 @@ import loginRoutes from './routes/login.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLog } from './middleware/requestLog.js';
 import { proxy } from './services/proxyService.js';
+import { AppError } from './utils/errors.js';
 
 export const app = express();
 
@@ -15,6 +18,33 @@ app.use(requestLog);
 setupAuth(app);
 
 app.use('/api', loginRoutes);
+
+app.use(
+  '/api',
+  rateLimit({
+    windowMs: 60_000,
+    limit: appConfig.adminApiRateLimit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator(req) {
+      // The OIDC session already supplies the signed-in subject. Anonymous
+      // callers share the transport peer's budget behind a gateway.
+      const subject = req.oidc?.user?.sub;
+      if (subject) return 'user:' + subject;
+      return 'peer:' + ipKeyGenerator(req.socket.remoteAddress ?? 'unknown');
+    },
+    handler(req, res) {
+      const problem = new AppError(
+        429,
+        'https://problems.osaan.fi/too-many-requests',
+        'Too Many Requests',
+        'Too many requests. Try again later.',
+        req.originalUrl
+      );
+      res.status(problem.status).type('application/problem+json').json(problem.toProblemDetail());
+    },
+  })
+);
 
 // Everything else under /api is for a signed-in admin
 app.use('/api', authMiddleware, tokenMiddleware, adminMiddleware, proxy);
