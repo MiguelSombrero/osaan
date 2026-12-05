@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { APP_PATHS } from './changed-apps.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DOCKERFILE = 'microservices/Dockerfile';
@@ -97,8 +98,9 @@ test('the service image definition has a JRE base and a non-root user', () => {
 test('CI builds every service from that definition, and rebuilds all of them when it changes', () => {
   const workflow = read('.github/workflows/build.yml');
   assert.match(workflow, /context: \.\/microservices\/\$\{\{ matrix\.service \}\}\n\s+file: \.\/microservices\/Dockerfile\n/);
-  const detect = workflow.match(/grep -qE "(\^microservices\/[^"]+)"/)[1].replace('${SVC}', 'employee-service');
-  assert.match(DOCKERFILE, new RegExp(detect));
+  for (const service of ['employee-service', 'skill-catalog-service']) {
+    assert.ok(APP_PATHS[service].includes(DOCKERFILE), `${service} is rebuilt when ${DOCKERFILE} changes`);
+  }
 });
 
 test('CI pushes both architectures, with timestamps that keep unchanged layers unchanged', () => {

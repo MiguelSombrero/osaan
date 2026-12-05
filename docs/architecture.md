@@ -96,14 +96,18 @@ For USER and MANAGER roles: browse skills and manage competence profiles.
 
 The [Verify workflow](../.github/workflows/verify.yml) runs the same checks
 as `make verify` on PRs to `dev`. On push to `dev`, the
-[build workflow](../.github/workflows/build.yml) detects changed components
-and builds and pushes the affected service and UI images to Docker Hub.
-Java services and UI frontends run their tests before publication. Images
+[build workflow](../.github/workflows/build.yml) builds and pushes the service
+and UI images of every app whose last change is newer than the commit
+recorded for it (below), and a manual run builds all. Java services and UI
+frontends run their tests before publication. Images
 target amd64 and arm64 and carry the commit SHA as their only tag.
 Publication uses `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. A last job then
 commits each pushed image's tag to `images.yaml` on the `osaan-dev-images`
-branch with `GITHUB_TOKEN`; it is the only job with write access, and a
-`concurrency` group and a retry on a rejected push keep every build's tag.
+branch with `GITHUB_TOKEN`; it is the only job with write access. Each build
+leg that pushed an image leaves a mark for it, so a failed leg costs only its
+own app, and the next run builds that app again. Builds reach the job in any
+order: the script moves a tag only to a commit that descends from the
+recorded one, and a retry on a rejected push keeps every build's tag.
 
 The [bootstrap script](../setup-cluster.sh) creates the k3d cluster on a
 pinned k3s image, installs ArgoCD with its Helm chart, puts the age key (and,

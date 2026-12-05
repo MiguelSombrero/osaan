@@ -3,10 +3,10 @@
 // ArgoCD applications read next to the chart and values from dev. Nothing
 // follows `latest`.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
@@ -164,68 +164,21 @@ test('only the job that records the tags may write to the repository, and it doe
   }
 });
 
-test('the record job waits for every build, runs on dev only, and takes turns with other builds', () => {
+test('the record job waits for every build, runs on dev only, and records what the legs marked as pushed', () => {
   const record = job('record-image-tags');
   for (const name of ['detect-changes', ...BUILD_JOBS]) assert.match(record, new RegExp(`^ {6}- ${name}$`, 'm'), name);
   assert.match(record, /^ {4}if: .*!cancelled\(\).*refs\/heads\/dev/m, 'it runs although another app failed to build, but not for a dispatch from another branch');
-  assert.match(record, /^ {4}concurrency:\n {6}group: osaan-dev-images\n {6}cancel-in-progress: false\n/m);
-  assert.match(record, /node scripts\/record-image-tags\.mjs --sha "\$SHA"/);
+  assert.match(record, /node scripts\/record-image-tags\.mjs --sha "\$SHA" --pushed pushed/);
+  assert.match(record, /fetch-depth: 0/, 'the script compares commits, so it needs the history');
 });
 
-// The step as the workflow has it, run with the node command stubbed out.
-function recordStep(env) {
-  const step = job('record-image-tags').match(/- name: Record the tags\n(?:.*\n)*? {8}run: \|\n((?: {10}.*\n)+)/)?.[1];
-  assert.ok(step, 'the job has a "Record the tags" step with a run block');
-  const dir = mkdtempSync(join(tmpdir(), 'record-step-'));
-  try {
-    mkdirSync(join(dir, 'bin'));
-    const log = join(dir, 'calls');
-    writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho "$@" >> "${log}"\n`, { mode: 0o755 });
-    const script = step.replace(/^ {10}/gm, '');
-    const result = spawnSync('bash', ['-e', '-c', script], {
-      env: { PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`, SHA: SHA('f'), ...env },
-      encoding: 'utf8',
-    });
-    return { status: result.status, stderr: result.stderr, calls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [] };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+test('every image a leg pushes is marked under the name of the app the record job will record', () => {
+  const marked = new Set();
+  for (const [, name, path] of workflow.matchAll(/name: pushed-(.+)\n\s+path: (.+)\n/g)) {
+    assert.equal(path, `pushed/${name}`, 'the artifact holds the marker file of the same name');
+    if (name === '${{ matrix.service }}') SERVICES.forEach((service) => marked.add(service));
+    else marked.add(name);
   }
-}
-
-const NONE = { SERVICES: '[]', SERVICES_RESULT: 'skipped', ADMIN_RESULT: 'skipped', ADMIN_BACKEND: 'false', ADMIN_FRONTEND: 'false', OSAAN_UI_RESULT: 'skipped', OSAAN_UI: 'false' };
-
-test('the step records the apps whose builds succeeded, under the commit SHA', () => {
-  const all = recordStep({
-    ...NONE,
-    SERVICES: '["employee-service","skill-catalog-service"]',
-    SERVICES_RESULT: 'success',
-    ADMIN_RESULT: 'success',
-    ADMIN_BACKEND: 'true',
-    ADMIN_FRONTEND: 'true',
-    OSAAN_UI_RESULT: 'success',
-    OSAAN_UI: 'true',
-  });
-  assert.equal(all.status, 0, all.stderr);
-  assert.deepEqual(all.calls, [`scripts/record-image-tags.mjs --sha ${SHA('f')} employee-service skill-catalog-service osaan-admin-backend osaan-admin-ui osaan-ui`]);
-});
-
-test('the step records only the admin frontend when only it changed', () => {
-  const frontend = recordStep({ ...NONE, ADMIN_RESULT: 'success', ADMIN_FRONTEND: 'true' });
-  assert.deepEqual(frontend.calls, [`scripts/record-image-tags.mjs --sha ${SHA('f')} osaan-admin-ui`]);
-});
-
-test('the step leaves out the apps whose build failed or did not run, and records nothing when none is left', () => {
-  const partial = recordStep({
-    ...NONE,
-    SERVICES: '["employee-service"]',
-    SERVICES_RESULT: 'failure',
-    OSAAN_UI_RESULT: 'success',
-    OSAAN_UI: 'true',
-    ADMIN_RESULT: 'failure',
-    ADMIN_BACKEND: 'true',
-  });
-  assert.deepEqual(partial.calls, [`scripts/record-image-tags.mjs --sha ${SHA('f')} osaan-ui`]);
-  const failed = recordStep({ ...NONE, SERVICES: '["employee-service"]', SERVICES_RESULT: 'failure' });
-  assert.equal(failed.status, 0);
-  assert.deepEqual(failed.calls, []);
+  assert.deepEqual([...marked].sort(), [...IMAGE_APPS].sort());
+  assert.match(workflow, /touch "pushed\/\$\{\{ matrix\.service \}\}"/);
 });
