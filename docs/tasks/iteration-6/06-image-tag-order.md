@@ -1,6 +1,6 @@
 # Task 06: Image tags never go backwards and are never lost
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
@@ -55,19 +55,19 @@ Three defects in how CI records image tags on `osaan-dev-images`:
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/record-image-tags.test.mjs` covers, against a
+- [x] `node --test scripts/record-image-tags.test.mjs` covers, against a
       bare repository: recording an older commit after a newer one keeps the
       newer tag; two concurrent recordings keep both apps' tags. The first
       fails today
-- [ ] A test of the change detection: an app whose recorded tag is older
+- [x] A test of the change detection: an app whose recorded tag is older
       than its last change is selected for building, even when the latest
       push did not touch it. It fails today.
       `node --test scripts/*.test.mjs`
-- [ ] The choice of which apps to record moves out of the workflow's shell
+- [x] The choice of which apps to record moves out of the workflow's shell
       step into the script, with a test: a failed service leg leaves the
       other legs' pushed apps in the list. It fails today.
       `node --test scripts/record-image-tags.test.mjs`
-- [ ] A Build run dispatched on the branch, with one service's leg forced to
+- [x] A Build run dispatched on the branch, with one service's leg forced to
       fail, still pushes the other legs' images. The record job only runs on
       `dev`, so recording is proven by the test above
-- [ ] `make verify` passes
+- [x] `make verify` passes

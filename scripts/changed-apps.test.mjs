@@ -1,0 +1,159 @@
+// Which Osaan images CI builds: every app whose last change is not yet in the
+// image recorded for it on osaan-dev-images, so a build that failed, or that
+// another build overtook, is picked up by the next run whatever that run
+// changed. Run against bare repositories, like record-image-tags.test.mjs.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { appsToBuild } from './changed-apps.mjs';
+import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
+
+const SCRIPT = fileURLToPath(new URL('./changed-apps.mjs', import.meta.url));
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const SERVICES = ['competence-matching-service', 'competence-profile-service', 'employee-service', 'skill-catalog-service'];
+const sorted = (list) => [...list].sort();
+
+let scratch;
+let counter = 0;
+before(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'changed-apps-'));
+});
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+// A bare "GitHub" with dev, and a work tree that pushes to it.
+function project() {
+  const remote = join(scratch, `origin-${++counter}`);
+  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
+  const work = join(scratch, `work-${counter}`);
+  git(scratch, 'clone', '--quiet', remote, work);
+  git(work, 'config', 'user.name', 'tester');
+  git(work, 'config', 'user.email', 'tester@example.com');
+  const commit = (...files) => {
+    for (const file of files) {
+      mkdirSync(dirname(join(work, file)), { recursive: true });
+      writeFileSync(join(work, file), `${file} ${Math.random()}\n`);
+    }
+    git(work, 'add', '-A');
+    git(work, 'commit', '--quiet', '-m', files.join(' '));
+    git(work, 'push', '--quiet', 'origin', 'dev');
+    return git(work, 'rev-parse', 'HEAD');
+  };
+  // CI's checkout of dev at `sha`.
+  const checkout = () => {
+    const dir = join(scratch, `ci-${++counter}`);
+    git(scratch, 'clone', '--quiet', remote, dir);
+    return dir;
+  };
+  // What the record job has put on osaan-dev-images.
+  const record = (tags) => {
+    const side = join(scratch, `side-${++counter}`);
+    git(scratch, 'clone', '--quiet', remote, side);
+    git(side, 'config', 'user.name', 'tester');
+    git(side, 'config', 'user.email', 'tester@example.com');
+    git(side, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+    git(side, 'rm', '-rf', '--quiet', '.');
+    writeFileSync(join(side, 'images.yaml'), withTags('', tags));
+    git(side, 'add', 'images.yaml');
+    git(side, 'commit', '--quiet', '-m', 'record');
+    git(side, 'push', '--quiet', '--force', 'origin', IMAGES_BRANCH);
+  };
+  return { commit, checkout, record, remote };
+}
+
+const allAppsAt = (tag) => Object.fromEntries(IMAGE_APPS.map((app) => [app, tag]));
+const SOURCES = ['microservices/pom.xml', ...SERVICES.map((s) => `microservices/${s}/src/Main.java`), 'ui/osaan-admin-ui/backend/app.js', 'ui/osaan-admin-ui/frontend/app.tsx', 'ui/osaan-ui/page.tsx'];
+
+test('an app whose recorded image predates its last change is built, although the latest push touched only another app', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const second = p.commit('microservices/employee-service/src/Main.java'); // its build failed
+  const third = p.commit('ui/osaan-ui/page.tsx'); // the push that triggers this run
+  p.record(allAppsAt(first));
+  assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: third })), ['employee-service', 'osaan-ui']);
+  assert.notEqual(second, third);
+});
+
+test('an app whose recorded image already holds its last change is not built again', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const second = p.commit('microservices/employee-service/src/Main.java');
+  const third = p.commit('ui/osaan-ui/page.tsx');
+  p.record({ ...allAppsAt(first), 'employee-service': second });
+  assert.deepEqual(appsToBuild({ cwd: p.checkout(), sha: third }), ['osaan-ui']);
+});
+
+test('a commit that was recorded after this run began counts, so the older run builds nothing it would only lose', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const second = p.commit('ui/osaan-ui/page.tsx');
+  const cwd = p.checkout(); // dev as of `second`
+  const third = p.commit('ui/osaan-ui/page.tsx');
+  p.record({ ...allAppsAt(first), 'osaan-ui': third });
+  assert.deepEqual(appsToBuild({ cwd, sha: second }), []);
+});
+
+test('an app that was never recorded, or recorded at a commit that is gone, is built', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const { 'osaan-ui': _, ...withoutUi } = allAppsAt(first);
+  p.record({ ...withoutUi, 'osaan-admin-ui': 'f'.repeat(40) });
+  assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: first })), ['osaan-admin-ui', 'osaan-ui']);
+});
+
+test('without the images branch every app is built', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: first })), sorted(IMAGE_APPS));
+});
+
+test('what each app is built from: the shared Maven files and core reach every service, the UIs and admin parts stay apart', () => {
+  const cases = [
+    [['microservices/osaan-core/src/Shared.java'], SERVICES],
+    [['microservices/pom.xml'], SERVICES],
+    [['microservices/Dockerfile'], SERVICES],
+    [['microservices/.mvn/wrapper/maven-wrapper.properties'], SERVICES],
+    [['microservices/mvnw'], SERVICES],
+    [['microservices/skill-catalog-service/src/Main.java'], ['skill-catalog-service']],
+    [['ui/osaan-admin-ui/backend/app.js'], ['osaan-admin-backend']],
+    [['ui/osaan-admin-ui/frontend/app.tsx'], ['osaan-admin-ui']],
+    [['ui/osaan-admin-ui/package.json'], []],
+    [['ui/osaan-ui/page.tsx'], ['osaan-ui']],
+    [['README.md', 'docs/architecture.md', 'charts/osaan-ui/values.yaml'], []],
+  ];
+  for (const [files, expected] of cases) {
+    const p = project();
+    const first = p.commit(...SOURCES);
+    p.record(allAppsAt(first));
+    const change = p.commit(...files);
+    assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: change })), sorted(expected), files.join(', '));
+  }
+});
+
+test('the command writes the four workflow outputs, and builds everything for a manual run', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const change = p.commit('microservices/employee-service/src/Main.java', 'ui/osaan-ui/page.tsx');
+  p.record(allAppsAt(first));
+  const run = (...args) => {
+    const output = join(scratch, `output-${++counter}`);
+    writeFileSync(output, '');
+    execFileSync('node', [SCRIPT, '--sha', change, ...args], { cwd: p.checkout(), env: { ...process.env, GITHUB_OUTPUT: output } });
+    return Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map((line) => line.split(/=(.*)/s).slice(0, 2)));
+  };
+  assert.deepEqual(run(), {
+    changed_services: '["employee-service"]',
+    admin_backend_changed: 'false',
+    admin_frontend_changed: 'false',
+    osaan_ui_changed: 'true',
+  });
+  assert.deepEqual(run('--all'), {
+    changed_services: JSON.stringify(SERVICES),
+    admin_backend_changed: 'true',
+    admin_frontend_changed: 'true',
+    osaan_ui_changed: 'true',
+  });
+});
