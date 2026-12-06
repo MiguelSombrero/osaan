@@ -1,0 +1,18 @@
+{
+  "headers": {
+    "contentType": "application/json",
+    "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+  },
+  "payload": {
+    "eventId": "5d1f0b0e-8f3a-4c64-9a52-3b7e6a9d2c41",
+    "ratedAt": "2026-12-05T10:15:30Z",
+    "employeeId": "c1a7e0d2-6b53-4f0e-8a1d-9e2f4b7a5c30",
+    "firstName": "Anna",
+    "lastName": "Korhonen",
+    "email": "anna.korhonen@example.com",
+    "skillId": "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
+    "skillName": "Java",
+    "previousRating": 2,
+    "rating": 4
+  }
+}

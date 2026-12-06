@@ -1,8 +1,8 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
-import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessSkillEventPort;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessCompetenceRatedPort;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -14,16 +14,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.support.MessageBuilder;
 
+import java.time.Instant;
+import java.util.UUID;
+
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class SkillEventConsumerConfigTest {
+class CompetenceEventConsumerConfigTest {
 
     @Mock
-    private ProcessSkillEventPort processSkillEventPort;
+    private ProcessCompetenceRatedPort processCompetenceRatedPort;
 
     @Mock
     private NotificationPort notificationPort;
@@ -44,9 +47,10 @@ class SkillEventConsumerConfigTest {
     private Tracer.SpanInScope spanInScope;
 
     @InjectMocks
-    private SkillEventConsumerConfig consumerConfig;
+    private CompetenceEventConsumerConfig consumerConfig;
 
-    private static final SkillCreatedEvent EVENT = new SkillCreatedEvent("Python", 3, "John", "Doe", "john@example.com");
+    private static final CompetenceRatedEvent EVENT = new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
+                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3);
 
     @BeforeEach
     void startSpan() {
@@ -57,20 +61,20 @@ class SkillEventConsumerConfigTest {
     }
 
     @Test
-    void skillCreated_callsProcessEvent_andEndsSpan() {
-        consumerConfig.skillCreated().accept(MessageBuilder.withPayload(EVENT).build());
+    void competenceRated_callsProcessEvent_andEndsSpan() {
+        consumerConfig.competenceRated().accept(MessageBuilder.withPayload(EVENT).build());
 
-        verify(processSkillEventPort).processEvent(EVENT);
+        verify(processCompetenceRatedPort).processEvent(EVENT);
         verify(span).end();
         verifyNoMoreInteractions(span);
     }
 
     @Test
-    void skillCreated_processEventThrows_tagsErrorAndEndsSpan() {
+    void competenceRated_processEventThrows_tagsErrorAndEndsSpan() {
         RuntimeException cause = new RuntimeException("processing failed");
-        doThrow(cause).when(processSkillEventPort).processEvent(any());
+        doThrow(cause).when(processCompetenceRatedPort).processEvent(any());
 
-        assertThatThrownBy(() -> consumerConfig.skillCreated().accept(MessageBuilder.withPayload(EVENT).build()))
+        assertThatThrownBy(() -> consumerConfig.competenceRated().accept(MessageBuilder.withPayload(EVENT).build()))
                 .isSameAs(cause);
 
         verify(span).error(cause);

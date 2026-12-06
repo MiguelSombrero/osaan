@@ -1,7 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationQueuePort;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -35,7 +35,7 @@ public class NotificationQueueAdapter implements NotificationQueuePort {
      * so that the event being processed is retried instead of acknowledged.
      */
     @Override
-    public void queueNotification(String to, SkillCreatedEvent event) {
+    public void queueNotification(String to, CompetenceRatedEvent event) {
         Map<String, Object> headers = new HashMap<>();
         Span currentSpan = tracer.currentSpan();
         if (currentSpan != null) {

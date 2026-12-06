@@ -1,7 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.notification;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
@@ -16,15 +16,19 @@ public class EmailNotificationAdapter implements NotificationPort {
     private final JavaMailSender mailSender;
 
     @Override
-    public void sendNotification(String to, SkillCreatedEvent event) {
+    public void sendNotification(String to, CompetenceRatedEvent event) {
         log.debug("Sending email to {} about event {}", to, event);
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("competence-matching-service@osaan.local");
         message.setTo(to);
-        message.setSubject("New Skill Created");
-        message.setText("A new skill was created: " + event.skill() + " with rating " + event.rating()
-                + "\nAdded by: " + event.firstName() + " " + event.lastName() + " (" + event.email() + ")");
+        String employee = event.firstName() + " " + event.lastName();
+        message.setSubject(employee + " is rated " + event.rating() + " in " + event.skillName());
+        message.setText(employee + " (" + event.email() + ") is now rated " + event.rating()
+                + " in " + event.skillName() + ", "
+                + (event.previousRating() == null
+                        ? "a new skill in the profile."
+                        : "up from " + event.previousRating() + "."));
         mailSender.send(message);
     }
 }

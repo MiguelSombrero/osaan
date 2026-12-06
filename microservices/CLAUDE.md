@@ -57,7 +57,7 @@ none), then what happens.
 | Controller | The real MVC slice: `@SpringJUnitWebConfig(<Service>MvcTestConfiguration.class)`, `webAppContextSetup` + `springSecurity()`, a `jwt()` default request, `@MockitoBean` ports and `JwtDecoder` | `SubscriptionControllerTest`, `SkillControllerTest` |
 | Security | The same slice per role and token: 401 without a token or with a bad one, 403 without the role; `<Service>LocalSecurityTest` and `<Service>SignInOffTest` for the `local` profile and sign-in off | `EmployeeSecurityTest` |
 | Repository (custom queries) | `@SpringBootTest` + `@Import(TestcontainersConfiguration.class)`, whose `@ServiceConnection` beans start PostgreSQL | `CompetenceRepositoryIT` |
-| Cache, REST client, events | Valkey, a `StubHttpServer`, RabbitMQ in Testcontainers | `RedisSkillCacheIT`, `CompetenceIntegrationIT`, `SkillCreatedEventConsumerIT` |
+| Cache, REST client, events | Valkey, a `StubHttpServer`, RabbitMQ in Testcontainers | `RedisSkillCacheIT`, `CompetenceIntegrationIT`, `CompetenceRatedEventConsumerIT` |
 | Configuration | `ServiceConfiguration` from `osaan-core`: the settings as k3d and a local run resolve them | `ServiceConfigurationTest` |
 
 **Controllers:** test each endpoint's success and each 400 and 404 it can
@@ -78,7 +78,12 @@ asynchronous work with Awaitility's `untilAsserted` or a receive with a
 timeout, never `Thread.sleep`.
 
 **Events:** a producer IT and a consumer IT meet at the example message in
-`osaan-core/src/test/resources/messages/`; change it with the event.
+`osaan-core/src/test/resources/messages/`; change it with the event. A producer
+declares its consumers' groups (`requiredGroups`, with `autoBindDlq` as the
+consumer has it) and waits for the broker's confirm
+(`spring.rabbitmq.publisher-confirm-type: correlated`), so that no event is
+dropped for lack of a queue. Its IT reads the message from the group's queue,
+which the producer declared.
 
 **Do not test:** Spring Data's own CRUD and derived behaviour, a method that
 only passes a call on, values copied from a configuration file, getters,
