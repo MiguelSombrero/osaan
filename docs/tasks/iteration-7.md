@@ -73,3 +73,15 @@ Not yet refined. One line each:
   - fewer session lookups in osaan-ui;
   - one error and token-renewal contract for both BFFs;
   - the cache and skill-delete races.
+- **Pod Security `restricted` enforced on `osaan-dev`** (finding of
+  iteration 6 task 17, not a review finding): task 17 labelled the namespace
+  `warn: restricted` instead of `enforce: restricted`, because its
+  server-side dry run found two pods without a `seccompProfile`: `mailpit`
+  (`environments/osaan-dev/platform/mail-server`) and the Istio ambient
+  `waypoint`, a Deployment istiod generates from the Gateway. The seven Osaan
+  apps, `osaan-db-1`, `rabbitmq-server-0` and `valkey` pass. Open for
+  refinement: setting `seccompProfile: RuntimeDefault` on Mailpit's manifest;
+  how Istio ambient lets one set it on the waypoint (the Gateway's
+  infrastructure settings or the waypoint's deployment overrides); and
+  flipping the label to `enforce: restricted` once a server-side dry run
+  reports no violation.
