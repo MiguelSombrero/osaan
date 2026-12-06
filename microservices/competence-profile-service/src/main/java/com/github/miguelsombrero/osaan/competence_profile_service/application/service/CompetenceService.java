@@ -20,11 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -46,37 +46,30 @@ class CompetenceService implements ManageCompetencesPort {
         Employee employee = resolveOrCreateEmployee(user);
         UUID employeeId = employee.getId();
 
-        List<Skill> skills = competences.stream()
-                .map(c -> integration.findSkillById(c.getSkillId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Skill not found")))
-                .toList();
+        Map<UUID, Skill> skills = skillsById(competences.stream().map(Competence::getSkillId).toList());
+        if (skills.size() < competences.size()) {
+            throw new ResourceNotFoundException("Skill not found");
+        }
 
-        // The rating each skill had before, for the skills the employee already has
-        Map<UUID, Integer> previousRatings = new HashMap<>();
+        // The employee's competences are read once: they hold the rating each skill had before
+        Map<UUID, Competence> existing = repository.findByEmployeeId(employeeId).stream()
+                .collect(Collectors.toMap(Competence::getSkillId, c -> c));
         List<Competence> toSave = competences.stream()
-                .map(c -> {
-                    UUID id = repository.findByEmployeeIdAndSkillId(employeeId, c.getSkillId())
-                            .map(existing -> {
-                                previousRatings.put(existing.getSkillId(), existing.getRating());
-                                return existing.getId();
-                            })
-                            .orElse(null);
-                    return new Competence(id, employeeId, c.getSkillId(), c.getRating());
-                })
+                .map(c -> new Competence(
+                        Optional.ofNullable(existing.get(c.getSkillId())).map(Competence::getId).orElse(null),
+                        employeeId, c.getSkillId(), c.getRating()))
                 .toList();
 
         // Saved and committed here, so every event below describes data that is there
         List<Competence> savedCompetences = repository.saveAll(toSave);
 
-        savedCompetences.stream()
-                .filter(c -> !Integer.valueOf(c.getRating()).equals(previousRatings.get(c.getSkillId())))
-                .forEach(c -> {
-                    Skill skill = skills.stream()
-                            .filter(s -> s.getId().equals(c.getSkillId()))
-                            .findFirst()
-                            .orElseThrow();
-                    publishRated(employee, skill, previousRatings.get(c.getSkillId()), c.getRating());
-                });
+        savedCompetences.forEach(c -> {
+            Integer previousRating = Optional.ofNullable(existing.get(c.getSkillId()))
+                    .map(Competence::getRating).orElse(null);
+            if (!Integer.valueOf(c.getRating()).equals(previousRating)) {
+                publishRated(employee, skills.get(c.getSkillId()), previousRating, c.getRating());
+            }
+        });
 
         return savedCompetences;
     }
@@ -92,10 +85,11 @@ class CompetenceService implements ManageCompetencesPort {
         UUID employeeId = employee.get().getId();
 
         // A deleted skill's competences stay until its SkillDeletedEvent is handled
-        List<CompetenceDetail> competences = repository.findByEmployeeId(employeeId).stream()
-                .flatMap(c -> integration.findSkillById(c.getSkillId())
-                        .map(skill -> new CompetenceDetail(c.getId(), skill.getName(), c.getRating()))
-                        .stream())
+        List<Competence> stored = repository.findByEmployeeId(employeeId);
+        Map<UUID, Skill> skills = skillsById(stored.stream().map(Competence::getSkillId).toList());
+        List<CompetenceDetail> competences = stored.stream()
+                .filter(c -> skills.containsKey(c.getSkillId()))
+                .map(c -> new CompetenceDetail(c.getId(), skills.get(c.getSkillId()).getName(), c.getRating()))
                 .toList();
 
         return new CompetenceProfile(employee.get(), competences);
@@ -156,6 +150,10 @@ class CompetenceService implements ManageCompetencesPort {
                 .map(rating -> repository.findBySkillIdAndRatingGreaterThanEqual(skill.getId(), rating))
                 .orElseGet(() -> repository.findBySkillId(skill.getId()));
 
+        if (profiles.isEmpty()) {
+            return List.of();
+        }
+
         List<Employee> employees = integration.getEmployees(
                 profiles.stream().map(Competence::getEmployeeId).toList()
         );
@@ -205,6 +203,12 @@ class CompetenceService implements ManageCompetencesPort {
                             + " (previously {}), but subscribers were not notified: {}",
                     skill.getId(), employee.getId(), rating, previousRating, event, e);
         }
+    }
+
+    /** One call to the catalog; a skill it does not have is left out of the map. */
+    private Map<UUID, Skill> skillsById(List<UUID> skillIds) {
+        return integration.findSkillsByIds(Set.copyOf(skillIds)).stream()
+                .collect(Collectors.toMap(Skill::getId, s -> s));
     }
 
     private Employee resolveOrCreateEmployee(AuthenticatedUser user) {

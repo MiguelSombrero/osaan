@@ -20,6 +20,7 @@ import type {
 
 import type {
   GetSkillByNameParams,
+  GetSkillsByIdsParams,
   GetSkillsParams,
   GetSkillsResponse,
   ProblemDetail,
@@ -191,6 +192,161 @@ export function useGetSkills<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetSkillsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetSkillsByIdsUrl = (params: GetSkillsByIdsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ['ids', 'sort'];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach(v => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/skills/by-ids?${stringifiedParams}`
+    : `/v1/skills/by-ids`;
+};
+
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export const getSkillsByIds = async (
+  params: GetSkillsByIdsParams,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<GetSkillsResponse> => {
+  return customFetch<GetSkillsResponse>(getGetSkillsByIdsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetSkillsByIdsQueryKey = (params?: GetSkillsByIdsParams) => {
+  return [`/v1/skills/by-ids`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSkillsByIdsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSkillsByIds>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillsByIdsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillsByIds>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSkillsByIdsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSkillsByIds>>> = ({ signal }) =>
+    getSkillsByIds(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSkillsByIds>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSkillsByIdsQueryResult = NonNullable<Awaited<ReturnType<typeof getSkillsByIds>>>;
+export type GetSkillsByIdsQueryError = ErrorType<ProblemDetail>;
+
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export function useGetSkillsByIds<
+  TData = Awaited<ReturnType<typeof getSkillsByIds>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillsByIdsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillsByIds>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSkillsByIds>>,
+          TError,
+          Awaited<ReturnType<typeof getSkillsByIds>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export function useGetSkillsByIds<
+  TData = Awaited<ReturnType<typeof getSkillsByIds>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillsByIdsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillsByIds>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSkillsByIds>>,
+          TError,
+          Awaited<ReturnType<typeof getSkillsByIds>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export function useGetSkillsByIds<
+  TData = Awaited<ReturnType<typeof getSkillsByIds>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillsByIdsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillsByIds>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export function useGetSkillsByIds<
+  TData = Awaited<ReturnType<typeof getSkillsByIds>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillsByIdsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillsByIds>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSkillsByIdsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
