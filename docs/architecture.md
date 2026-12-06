@@ -224,7 +224,12 @@ that. Moving the Next.js routes to the service paths was rejected: the
 browser contract would then follow the services' versioning.
 openapi-generator's `typescript-axios` clients were rejected: they needed a
 Java tool at build time, and the wrappers, hooks and mock handlers around
-them were written by hand and drifted from the spec.
+them were written by hand and drifted from the spec. The route handlers'
+calls to the services are generated too, from the unchanged service specs
+(a second Orval target with a mutator over `fetchWithAuth`), so renaming a
+parameter in a service spec fails osaan-ui's type-check at the handler that
+still sends the old name. A test matching hand-written calls against the
+spec was rejected: it checks the same agreement, but after the fact.
 
 **The exported spec is a tested contract.** Every service answers every
 error, a rejected token included, with `application/problem+json`.

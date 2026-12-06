@@ -21,6 +21,8 @@ const input = (key: MappingKey) => ({
   validation: true,
 });
 
+const serviceInput = (key: MappingKey) => ({ target: `${SERVICES}/${SPECS[key]}`, validation: true });
+
 function client(key: MappingKey): OutputOptions {
   return {
     mode: 'split',
@@ -41,6 +43,22 @@ function client(key: MappingKey): OutputOptions {
   };
 }
 
+// The server side: the route handlers' calls to the services, generated from the unchanged service
+// specs (no browser view). The functions call the service's own path and parameter names through the
+// mutator in src/lib/service-clients.ts, which adds the access token, the timeout and the error contract.
+function server(key: MappingKey, mutator: string): OutputOptions {
+  return {
+    mode: 'single',
+    target: `src/api/generated/server/${key}.ts`,
+    client: 'fetch',
+    httpClient: 'fetch',
+    override: {
+      mutator: { path: 'src/lib/service-clients.ts', name: mutator },
+      fetch: { includeHttpResponseReturnType: false },
+    },
+  };
+}
+
 function zod(key: MappingKey): OutputOptions {
   return {
     mode: 'single',
@@ -54,6 +72,9 @@ export default defineConfig({
   skills: { input: input('skills'), output: client('skills') },
   competences: { input: input('competences'), output: client('competences') },
   subscriptions: { input: input('subscriptions'), output: client('subscriptions') },
+  skillsServer: { input: serviceInput('skills'), output: server('skills', 'skillCatalogFetch') },
+  competencesServer: { input: serviceInput('competences'), output: server('competences', 'competenceProfileFetch') },
+  subscriptionsServer: { input: serviceInput('subscriptions'), output: server('subscriptions', 'competenceMatchingFetch') },
   skillsZod: { input: input('skills'), output: zod('skills') },
   competencesZod: { input: input('competences'), output: zod('competences') },
   subscriptionsZod: { input: input('subscriptions'), output: zod('subscriptions') },

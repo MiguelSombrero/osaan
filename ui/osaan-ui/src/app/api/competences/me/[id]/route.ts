@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchWithAuth } from '@/lib/server-api';
-import { config } from '@/lib/config';
 import { handleRoute, validate } from '@/lib/route-handler';
+import { deleteCompetence, updateCompetenceRating } from '@/api/generated/server/competences';
 import { parsePathParams } from '@/lib/validation/path-params';
 import {
   DeleteCompetenceParams,
@@ -17,9 +16,7 @@ export async function DELETE(
 ) {
   return handleRoute('deleting a competence', async () => {
     const { id } = parsePathParams(DeleteCompetenceParams, await context.params);
-    await fetchWithAuth(config.competenceProfileApiUrl, `/v1/competences/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
+    await deleteCompetence(id);
     return new NextResponse(null, { status: 204 });
   });
 }
@@ -31,10 +28,6 @@ export async function PATCH(
   return handleRoute('updating a competence rating', async () => {
     const { id } = parsePathParams(UpdateCompetenceRatingParams, await context.params);
     const body = validate(UpdateCompetenceRatingBody, await request.json().catch(() => null));
-    const data = await fetchWithAuth(config.competenceProfileApiUrl, `/v1/competences/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    });
-    return NextResponse.json(data);
+    return NextResponse.json(await updateCompetenceRating(id, body));
   });
 }

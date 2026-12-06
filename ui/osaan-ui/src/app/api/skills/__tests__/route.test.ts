@@ -21,7 +21,7 @@ describe('GET /api/skills', () => {
     vi.mocked(fetchWithAuth).mockResolvedValue({ skills: [] });
     const response = await GET(getRequest(''));
     expect(response.status).toBe(200);
-    expect(fetchWithAuth).toHaveBeenCalledWith(expect.any(String), '/v1/skills');
+    expect(fetchWithAuth).toHaveBeenCalledWith(expect.any(String), '/v1/skills', expect.anything());
   });
 
   it('returns 400 for a negative page', async () => {
@@ -35,7 +35,8 @@ describe('GET /api/skills', () => {
     await GET(getRequest('?sort=name,ASC&sort=id,DESC'));
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
-      '/v1/skills?sort=name%2CASC&sort=id%2CDESC'
+      '/v1/skills?sort=name%2CASC&sort=id%2CDESC',
+      expect.anything()
     );
   });
 
@@ -45,7 +46,8 @@ describe('GET /api/skills', () => {
     expect(response.status).toBe(200);
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
-      expect.stringContaining('query=Rust')
+      expect.stringContaining('query=Rust'),
+      expect.anything()
     );
   });
 });

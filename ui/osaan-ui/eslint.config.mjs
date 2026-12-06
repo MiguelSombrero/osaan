@@ -10,5 +10,18 @@ export default defineConfig([
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    // A route handler calls a service through the generated server client (src/api/generated/server/),
+    // which carries the service's own paths and parameter names; a hand-written call is not checked.
+    files: ['src/app/api/**/route.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@/lib/server-api',
+          message: 'Call the service through its generated function in @/api/generated/server/ (npm run generate:client), so the spec checks the call.',
+        }],
+      }],
+    },
+  },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'src/api/generated/**']),
 ]);

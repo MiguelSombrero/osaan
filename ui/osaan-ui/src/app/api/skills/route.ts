@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { fetchWithAuth } from '@/lib/server-api';
-import { config } from '@/lib/config';
 import { handleRoute, validate } from '@/lib/route-handler';
+import { getSkills } from '@/api/generated/server/skills';
 import { getSkillsRequestSchema } from '@/lib/validation/schemas/skill.schema';
 
 export async function GET(request: NextRequest) {
@@ -12,15 +11,6 @@ export async function GET(request: NextRequest) {
       ...(searchParams.has('sort') && { sort: searchParams.getAll('sort') }),
     });
 
-    const queryParams = new URLSearchParams();
-    if (query.query) queryParams.set('query', query.query);
-    if (query.page !== undefined) queryParams.set('page', String(query.page));
-    if (query.size !== undefined) queryParams.set('size', String(query.size));
-    query.sort?.forEach((sort) => queryParams.append('sort', sort));
-
-    const queryString = queryParams.toString();
-    const endpoint = `/v1/skills${queryString ? `?${queryString}` : ''}`;
-
-    return NextResponse.json(await fetchWithAuth(config.skillCatalogApiUrl, endpoint));
+    return NextResponse.json(await getSkills(query));
   });
 }
