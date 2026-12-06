@@ -19,7 +19,6 @@ podSecurityContext:
 
 ports:
   app: 8080
-  management: 4004
 
 resources:
   requests:
@@ -30,6 +29,8 @@ resources:
     memory: "400Mi"
     cpu: "500m"
 
+# The management port (4004) is the pod's own, for kubelet probes and
+# Prometheus's scrape: no Service publishes it, so that only they reach it.
 probes:
   startup:
     # Startup gates readiness and liveness for up to 24 x 5 seconds.

@@ -1,6 +1,6 @@
 # Task 12: Actuator, employee creation and token audience locked down
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -63,15 +63,15 @@ email.
 
 ## Acceptance criteria
 
-- [ ] `(cd microservices && ./mvnw verify)`: Each service's
+- [x] `(cd microservices && ./mvnw verify)`: Each service's
       public-endpoint IT asserts that `/actuator/health` and
       `/actuator/prometheus` answer without a token, and that
       `/actuator/heapdump` and `/actuator/env` are not exposed. It fails
       today
-- [ ] An employee-service test: a POST whose body names another
+- [x] An employee-service test: a POST whose body names another
       `keycloakId` creates the caller's own row. A security test: a token
       without the services' audience gets 401. They fail today. Same command
-- [ ] A chart rendering test asserts that no Osaan Service publishes the
+- [x] A chart rendering test asserts that no Osaan Service publishes the
       management port. `node --test scripts/*.test.mjs`
 - [ ] `make cluster-verify` passes the smoke and both e2e workflows, and
       Prometheus still shows the services' targets as up
