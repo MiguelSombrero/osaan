@@ -56,21 +56,21 @@ and iteration 8 waits only on the app registry.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-7/01-security-headers.md) | Security headers and static delivery in both UIs | needs-refinement |
-| [02](iteration-7/02-keycloak-traffic.md) | Keycloak traffic verified and off the public gateway | needs-refinement |
-| [03](iteration-7/03-logging.md) | Logging that helps | needs-refinement |
-| [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | needs-refinement |
-| [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | needs-refinement |
-| [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | needs-refinement |
-| [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | needs-refinement |
-| [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | needs-refinement |
-| [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | needs-refinement |
-| [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | needs-refinement |
-| [11](iteration-7/11-app-registry.md) | One app registry | needs-refinement |
-| [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | needs-refinement |
-| [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | needs-refinement |
-| [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | needs-refinement |
-| [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | needs-refinement |
+| [01](iteration-7/01-security-headers.md) | Security headers and static delivery in both UIs | refined |
+| [02](iteration-7/02-keycloak-traffic.md) | Keycloak traffic verified and off the public gateway | refined |
+| [03](iteration-7/03-logging.md) | Logging that helps | refined |
+| [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | refined |
+| [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | refined |
+| [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |
+| [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | refined |
+| [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | refined |
+| [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | refined |
+| [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | refined |
+| [11](iteration-7/11-app-registry.md) | One app registry | refined |
+| [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | refined |
+| [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | refined |
+| [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | refined |
+| [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
 
 **Order.** Tasks that edit the same files go one after another:
 

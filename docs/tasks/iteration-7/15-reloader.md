@@ -1,6 +1,6 @@
 # Task 15: Pods restart when a Secret changes
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-8
 

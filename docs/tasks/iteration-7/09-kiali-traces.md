@@ -1,6 +1,6 @@
 # Task 09: Kiali finds the mesh's traces
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-3
 

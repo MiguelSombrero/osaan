@@ -1,6 +1,6 @@
 # Task 10: Platform small fixes
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 

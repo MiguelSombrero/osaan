@@ -1,6 +1,6 @@
 # Task 02: Keycloak traffic verified and off the public gateway
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-2
 

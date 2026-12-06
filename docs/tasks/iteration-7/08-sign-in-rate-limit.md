@@ -1,6 +1,6 @@
 # Task 08: Rate limiting on the admin sign-in routes, and the open CodeQL alerts
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-2
 

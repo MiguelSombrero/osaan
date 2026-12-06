@@ -1,6 +1,6 @@
 # Task 13: Skill cache and delete races
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 

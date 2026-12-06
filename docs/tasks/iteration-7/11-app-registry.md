@@ -1,6 +1,6 @@
 # Task 11: One app registry
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 

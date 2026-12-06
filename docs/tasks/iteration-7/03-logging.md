@@ -1,6 +1,6 @@
 # Task 03: Logging that helps
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-3
 

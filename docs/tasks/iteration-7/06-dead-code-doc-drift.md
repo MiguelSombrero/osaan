@@ -1,6 +1,6 @@
 # Task 06: Dead code and doc drift
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
