@@ -23,7 +23,7 @@ describe('GET /api/employees/search', () => {
       const response = await GET(getRequest(query));
       expect(response.status).toBe(400);
       const json = await response.json();
-      expect(json.error).toBe('Validation failed');
+      expect(json.title).toBe('Validation failed');
       expect(fetchWithAuth).not.toHaveBeenCalled();
     }
   );

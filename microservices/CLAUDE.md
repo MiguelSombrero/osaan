@@ -35,7 +35,8 @@ above is fine. Re-laying out a whole service is a separate task.
 - Do **not** use `var`; use explicit types
 - Business logic in the domain layer, not in controllers or infrastructure adapters
 - One class per file
-- A controller declares only its success status and the 400 and 404 it can answer; `osaan-core`'s `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` body of every error
+- Errors: `osaan-core`'s `GlobalControllerExceptionHandler` answers invalid input 400, a data integrity violation (a duplicate name or email) 409 and a downstream 401, 403, 404 or 409 with that status. Any other failure is a 500 with a fixed text, its stack trace logged. An exception's message never reaches the client: throw `ResourceNotFoundException` for a 404 whose text you wrote for callers
+- A controller declares only its success status and the 400, 404 and 409 it can answer; `osaan-core`'s `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` body of every error
 
 ## Testing
 

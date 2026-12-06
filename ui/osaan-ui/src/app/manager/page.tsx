@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '@/lib/api-error-message';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState, Spinner, ErrorState } from '@/components/ui';
@@ -79,7 +80,7 @@ export default function ManagerPage() {
             {error && !isLoading && (
               <ErrorState
                 title={t('loadingError')}
-                message={error instanceof Error ? error.message : undefined}
+                message={apiErrorMessage(error, t)}
                 onRetry={() => refetch()}
               />
             )}

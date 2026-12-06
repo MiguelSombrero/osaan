@@ -11,7 +11,11 @@ export interface SkillDto {
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
   id?: string;
-  /** Name of the skill */
+  /**
+     * Name of the skill
+     * @minLength 0
+     * @maxLength 50
+     */
   name: string;
 }
 
@@ -36,12 +40,26 @@ export interface GetSkillsResponse {
 }
 
 /**
- * An error from the Next.js backend-for-frontend
+ * An error, as RFC 9457 problem details
  */
-export interface BffError {
-  error: string;
-  message?: string;
-  details?: unknown;
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
+/**
+ * An error from the Next.js backend-for-frontend, as application/problem+json
+ */
+export interface BffProblem {
+  type?: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: unknown;
 }
 
 export type GetSkillsParams = {

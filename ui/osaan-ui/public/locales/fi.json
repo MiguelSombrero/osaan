@@ -68,7 +68,6 @@
   "savingProfile": "Tallennetaan…",
   "profileSaved": "Profiili tallennettu",
   "ratingUpdated": "{{skillName}} päivitetty tasoksi {{ratingLabel}}",
-  "saveFailed": "Tallentaminen epäonnistui",
   "retryAction": "Yritä uudelleen",
   "cancel": "Peruuta",
 
@@ -130,6 +129,18 @@
   "featureFindDesc": "Esimiehet voivat hakea työntekijöitä osaamisella ja vähimmäistasolla.",
   "featureGrowTitle": "Seuraa kehitystä",
   "featureGrowDesc": "Päivitä profiilisi oppimisen myötä. Kehitys näkyy kaikille.",
+
+  "errors": {
+    "network": "Yhteys palvelimeen ei toimi. Tarkista verkkoyhteys ja yritä uudelleen.",
+    "generic": "Jokin meni pieleen. Yritä uudelleen.",
+    "status400": "Pyyntö ei kelvannut. Tarkista tiedot ja yritä uudelleen.",
+    "status401": "Istunto on päättynyt. Kirjaudu sisään uudelleen.",
+    "status403": "Sinulla ei ole oikeutta tähän toimintoon.",
+    "status404": "Kohdetta ei löytynyt. Se on voitu poistaa, päivitä sivu.",
+    "status409": "Muutos on ristiriidassa nykyisten tietojen kanssa. Päivitä sivu ja yritä uudelleen.",
+    "status500": "Palvelussa tapahtui virhe. Yritä hetken kuluttua uudelleen.",
+    "status503": "Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen."
+  },
 
   "validation": {
     "generic": "Tarkista syöttämäsi tiedot ja yritä uudelleen.",

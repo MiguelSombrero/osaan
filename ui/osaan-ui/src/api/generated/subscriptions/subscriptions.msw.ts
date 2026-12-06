@@ -20,9 +20,8 @@ import type {
 } from 'msw';
 
 import type {
-  BffError,
+  BffProblem,
   CreateSubscriptionRequest,
-  ProblemDetail,
   SubscriptionDto
 } from './subscriptions.schemas';
 
@@ -33,16 +32,19 @@ export const getGetSubscriptionsResponseMock = (overrideResponse?: SubscriptionD
 export const getGetSubscriptionsResponseMock200 = (overrideResponse?: SubscriptionDto[]): SubscriptionDto[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}})})))
 
 
-export const getGetSubscriptionsResponseMock401 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getGetSubscriptionsResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getGetSubscriptionsResponseMock404 = (overrideResponse: Partial<Extract<ProblemDetail, object>> = {}): ProblemDetail => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), instance: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z', title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getGetSubscriptionsResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getGetSubscriptionsResponseMock500 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getGetSubscriptionsResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getGetSubscriptionsResponseMock503 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getGetSubscriptionsResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetSubscriptionsResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 export const getCreateSubscriptionResponseMock = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
@@ -50,32 +52,41 @@ export const getCreateSubscriptionResponseMock = (overrideResponse: Partial<Extr
 export const getCreateSubscriptionResponseMock201 = (overrideResponse: Partial<Extract<SubscriptionDto, object>> = {}): SubscriptionDto => ({createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', email: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skill: faker.string.alpha({length: {min: 10, max: 20}}), userId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock400 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getCreateSubscriptionResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock401 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getCreateSubscriptionResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock404 = (overrideResponse: Partial<Extract<ProblemDetail, object>> = {}): ProblemDetail => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), instance: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z', title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getCreateSubscriptionResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock500 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getCreateSubscriptionResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getCreateSubscriptionResponseMock503 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getCreateSubscriptionResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getCreateSubscriptionResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
 
-export const getDeleteSubscriptionResponseMock401 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getDeleteSubscriptionResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getDeleteSubscriptionResponseMock404 = (overrideResponse: Partial<Extract<ProblemDetail, object>> = {}): ProblemDetail => ({detail: faker.string.alpha({length: {min: 10, max: 20}}), instance: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z', title: faker.string.alpha({length: {min: 10, max: 20}}), type: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getDeleteSubscriptionResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getDeleteSubscriptionResponseMock500 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getDeleteSubscriptionResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getDeleteSubscriptionResponseMock503 = (overrideResponse: Partial<Extract<BffError, object>> = {}): BffError => ({error: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}}), details: {}, ...overrideResponse})
+export const getDeleteSubscriptionResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getDeleteSubscriptionResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getDeleteSubscriptionResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
 export const getGetSubscriptionsMockHandler = (overrideResponse?: SubscriptionDto[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SubscriptionDto[]> | SubscriptionDto[]), options?: RequestHandlerOptions) => {
@@ -104,20 +115,20 @@ export const getGetSubscriptionsMockHandler200 = (overrideResponse?: Subscriptio
 }
 
 
-export const getGetSubscriptionsMockHandler401 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getGetSubscriptionsMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.get('*/api/subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getGetSubscriptionsResponseMock401(),
-      { status: 401
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getGetSubscriptionsMockHandler404 = (overrideResponse?: ProblemDetail | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail), options?: RequestHandlerOptions) => {
+export const getGetSubscriptionsMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.get('*/api/subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -130,27 +141,40 @@ export const getGetSubscriptionsMockHandler404 = (overrideResponse?: ProblemDeta
 }
 
 
-export const getGetSubscriptionsMockHandler500 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getGetSubscriptionsMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.get('*/api/subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getGetSubscriptionsResponseMock500(),
-      { status: 500
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getGetSubscriptionsMockHandler503 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getGetSubscriptionsMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSubscriptionsResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetSubscriptionsMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.get('*/api/subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getGetSubscriptionsResponseMock503(),
-      { status: 503
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
@@ -181,33 +205,33 @@ export const getCreateSubscriptionMockHandler201 = (overrideResponse?: Subscript
 }
 
 
-export const getCreateSubscriptionMockHandler400 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getCreateSubscriptionMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateSubscriptionResponseMock400(),
-      { status: 400
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getCreateSubscriptionMockHandler401 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getCreateSubscriptionMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateSubscriptionResponseMock401(),
-      { status: 401
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getCreateSubscriptionMockHandler404 = (overrideResponse?: ProblemDetail | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<ProblemDetail> | ProblemDetail), options?: RequestHandlerOptions) => {
+export const getCreateSubscriptionMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
 
 
@@ -220,27 +244,40 @@ export const getCreateSubscriptionMockHandler404 = (overrideResponse?: ProblemDe
 }
 
 
-export const getCreateSubscriptionMockHandler500 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getCreateSubscriptionMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateSubscriptionResponseMock500(),
-      { status: 500
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getCreateSubscriptionMockHandler503 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getCreateSubscriptionMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateSubscriptionResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCreateSubscriptionMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.post<PathParams, CreateSubscriptionRequest>('*/api/subscriptions', async (info: Parameters<HttpResponseResolver<PathParams, CreateSubscriptionRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateSubscriptionResponseMock503(),
-      { status: 503
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
@@ -267,20 +304,33 @@ export const getDeleteSubscriptionMockHandler204 = (overrideResponse?: void | ((
 }
 
 
-export const getDeleteSubscriptionMockHandler401 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getDeleteSubscriptionMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteSubscriptionResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteSubscriptionMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getDeleteSubscriptionResponseMock401(),
-      { status: 401
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getDeleteSubscriptionMockHandler404 = (overrideResponse?: ProblemDetail | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<ProblemDetail> | ProblemDetail), options?: RequestHandlerOptions) => {
+export const getDeleteSubscriptionMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
@@ -293,27 +343,40 @@ export const getDeleteSubscriptionMockHandler404 = (overrideResponse?: ProblemDe
 }
 
 
-export const getDeleteSubscriptionMockHandler500 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getDeleteSubscriptionMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getDeleteSubscriptionResponseMock500(),
-      { status: 500
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
 
 
-export const getDeleteSubscriptionMockHandler503 = (overrideResponse?: BffError | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffError> | BffError), options?: RequestHandlerOptions) => {
+export const getDeleteSubscriptionMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteSubscriptionResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteSubscriptionMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
   return http.delete<{ id: string }>('*/api/subscriptions/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getDeleteSubscriptionResponseMock503(),
-      { status: 503
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }

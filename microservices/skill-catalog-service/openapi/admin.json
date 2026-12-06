@@ -41,6 +41,8 @@
           "name" : {
             "description" : "Name of the skill",
             "example" : "Java",
+            "maxLength" : 50,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -129,6 +131,16 @@
               }
             },
             "description" : "Forbidden"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A skill with this name exists"
           },
           "500" : {
             "content" : {
