@@ -9,11 +9,13 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
 
 import java.io.IOException;
 import java.net.URI;
@@ -23,7 +25,7 @@ import java.time.ZonedDateTime;
  * Answers a security filter chain's 401 and 403 with the status and WWW-Authenticate challenge
  * of Spring Security's bearer token handlers, and a ProblemDetail body like every other error.
  *
- * <p>Not a bean: each service gives it to its sign-in security chain.
+ * <p>The shared service security configuration creates it for the sign-in chain.
  */
 public class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
@@ -42,6 +44,12 @@ public class ProblemDetailSecurityHandler implements AuthenticationEntryPoint, A
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException accessDeniedException) throws IOException, ServletException {
+        if (accessDeniedException instanceof CsrfException) {
+            // The resource server exempts recognized bearer requests from CSRF.
+            // Keep the normal authentication challenge for unauthenticated writes.
+            commence(request, response, new InsufficientAuthenticationException("A bearer token is required"));
+            return;
+        }
         bearerDeniedHandler.handle(request, response, accessDeniedException);
         write(request, response, "forbidden", "The access token does not allow this request");
     }

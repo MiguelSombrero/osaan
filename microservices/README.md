@@ -33,7 +33,9 @@ Health is on the management port, for example
 
 The `local` profile turns sign-in off. Requests need no token, and a sent one
 is ignored. The competence profile and subscription endpoints read and write
-as the seeded user `mikko`.
+as the seeded user `mikko`. Send write bodies as `application/json`. Same-origin
+Swagger requests and server-side clients can write directly. CSRF protection
+still applies to cross-origin writes and form content types.
 
 ### Sign-in on
 

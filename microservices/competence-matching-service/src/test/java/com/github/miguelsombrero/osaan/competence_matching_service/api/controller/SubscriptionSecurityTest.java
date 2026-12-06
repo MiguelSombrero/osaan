@@ -1,9 +1,11 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,11 +20,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -34,6 +38,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,8 +46,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SubscriptionSecurityTest {
 
     private static final String SUBSCRIPTIONS = "/v1/subscriptions";
-    private static final String ONE = SUBSCRIPTIONS + "/c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String ID_TEXT = "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String ONE = SUBSCRIPTIONS + "/" + ID_TEXT;
+    private static final UUID ID = UUID.fromString(ID_TEXT);
     private static final String BEARER = "Bearer subscription-token";
+    private static final String SUBJECT = "subscription-subject";
+    private static final String EMAIL = "subscriber@example.com";
 
     @MockitoBean
     private ManageSubscriptionsPort manageSubscriptionsPort;
@@ -58,8 +67,8 @@ class SubscriptionSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"USER", "MANAGER", "ADMIN"})
-    void subscriptions_userOrInheritedRole_areAllowed(String role) throws Exception {
+    @ValueSource(strings = {"MANAGER", "ADMIN"})
+    void listSubscriptions_managerOrAdmin_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
 
         mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
@@ -67,18 +76,34 @@ class SubscriptionSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"GET " + SUBSCRIPTIONS, "POST " + SUBSCRIPTIONS, "DELETE " + ONE})
-    void subscriptions_withoutUserRole_return403(String endpoint) throws Exception {
-        authenticateWithRole("OTHER");
-        String[] parts = endpoint.split(" ");
+    @ValueSource(strings = {"MANAGER", "ADMIN"})
+    void createSubscription_managerOrAdmin_isAllowed(String role) throws Exception {
+        authenticateWithRole(role);
+        when(manageSubscriptionsPort.createSubscription(SUBJECT, EMAIL, "Java", 3))
+                .thenReturn(new Subscription(ID, SUBJECT, EMAIL, "Java", 3, Instant.EPOCH));
 
-        mockMvc.perform(request(HttpMethod.valueOf(parts[0]), parts[1]).header(HttpHeaders.AUTHORIZATION, BEARER))
+        mockMvc.perform(post(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"skill\":\"Java\",\"rating\":3}"))
+                .andExpect(status().isCreated())
+                .andExpect(matchesExport("openapi/subscriptions.json", SUBSCRIPTIONS));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "USER, GET, " + SUBSCRIPTIONS, "OTHER, GET, " + SUBSCRIPTIONS,
+            "USER, POST, " + SUBSCRIPTIONS, "OTHER, POST, " + SUBSCRIPTIONS,
+            "USER, DELETE, " + ONE, "OTHER, DELETE, " + ONE
+    })
+    void subscriptions_withoutManagerRole_return403(String role, String method, String path) throws Exception {
+        authenticateWithRole(role);
+
+        mockMvc.perform(request(HttpMethod.valueOf(method), path).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, containsString("insufficient_scope")))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
                 .andExpect(jsonPath("$.status").value(403))
-                .andExpect(matchesExport("openapi/subscriptions.json", template(parts[1])));
+                .andExpect(matchesExport("openapi/subscriptions.json", template(path)));
 
         verifyNoInteractions(manageSubscriptionsPort);
     }
@@ -94,7 +119,8 @@ class SubscriptionSecurityTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/unauthorized"))
                 .andExpect(jsonPath("$.status").value(401))
-                .andExpect(matchesExport("openapi/subscriptions.json", template(parts[1])));
+                .andExpect(matchesExport("openapi/subscriptions.json", template(parts[1])))
+                .andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
 
         verifyNoInteractions(manageSubscriptionsPort);
     }
@@ -116,16 +142,15 @@ class SubscriptionSecurityTest {
 
     @Test
     void subscriptions_belongToTheTokensSubject() throws Exception {
-        authenticateWithRole("USER");
+        authenticateWithRole("MANAGER");
 
         mockMvc.perform(get(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isOk());
         mockMvc.perform(delete(ONE).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isNoContent());
 
-        verify(manageSubscriptionsPort).getSubscriptions("subscription-subject");
-        verify(manageSubscriptionsPort).deleteSubscription(
-                "subscription-subject", UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8"));
+        verify(manageSubscriptionsPort).getSubscriptions(SUBJECT);
+        verify(manageSubscriptionsPort).deleteSubscription(SUBJECT, ID);
     }
 
     // No handler is registered for these here, so 404 means security let the request through
@@ -147,7 +172,8 @@ class SubscriptionSecurityTest {
     private void authenticateWithRole(String role) {
         Jwt jwt = Jwt.withTokenValue("subscription-token")
                 .header("alg", "RS256")
-                .subject("subscription-subject")
+                .subject(SUBJECT)
+                .claim("email", EMAIL)
                 .claim("realm_access", Map.of("roles", List.of(role)))
                 .build();
         when(jwtDecoder.decode(jwt.getTokenValue())).thenReturn(jwt);

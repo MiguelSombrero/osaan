@@ -7,14 +7,18 @@ import { isKeycloakEnabled } from './config';
  * With sign-in on, the bearer token is the signed-in user's Keycloak access
  * token, renewed when it has run out; no session or a rejected refresh throws
  * SignInRequiredError and an unavailable one AuthUnavailableError (see
- * `authFailureResponse`).
+ * `authFailureResponse`). A manager route supplies the same token it used
+ * for its role check.
  */
 export async function fetchWithAuth<T>(
   serviceUrl: string,
   endpoint: string,
-  options?: RequestInit
+  options?: RequestInit & { accessToken?: string | null }
 ): Promise<T> {
-  const token = isKeycloakEnabled ? await getAccessToken(await headers()) : null;
+  const { accessToken, ...requestOptions } = options ?? {};
+  const token = accessToken === undefined
+    ? (isKeycloakEnabled ? await getAccessToken(await headers()) : null)
+    : accessToken;
 
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -24,8 +28,8 @@ export async function fetchWithAuth<T>(
     requestHeaders['Authorization'] = `Bearer ${token}`;
   }
 
-  if (options?.headers) {
-    Object.entries(options.headers).forEach(([key, value]) => {
+  if (requestOptions.headers) {
+    Object.entries(requestOptions.headers).forEach(([key, value]) => {
       if (typeof value === 'string') {
         requestHeaders[key] = value;
       }
@@ -33,7 +37,7 @@ export async function fetchWithAuth<T>(
   }
 
   const response = await fetch(`${serviceUrl}${endpoint}`, {
-    ...options,
+    ...requestOptions,
     headers: requestHeaders,
   });
 

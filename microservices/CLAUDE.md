@@ -64,7 +64,8 @@ really answer, plus one 500 per service, and end every response with
 `.andExpect(matchesExport(<export>, <path>))` so it is held to the
 committed OpenAPI export. The real slice runs the real mapper, error
 handling and security; never mock a mapper or write an error handler in a
-test.
+test. For writes, set an Authorization bearer header and stub `JwtDecoder`
+so the resource-server filter applies its real CSRF and role rules.
 
 **Integration tests:** each test creates rows only it can see (random
 UUIDs, unique names and emails) and commits them; no rolled-back

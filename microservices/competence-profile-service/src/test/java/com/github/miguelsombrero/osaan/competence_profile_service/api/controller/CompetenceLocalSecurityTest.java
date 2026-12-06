@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -42,6 +43,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CompetenceLocalSecurityTest {
 
     private static final String COMPETENCES = "/v1/competences";
+    private static final String COMPETENCE_BODY = """
+            [{"skillId":"a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5","rating":3}]
+            """;
     private static final UUID ID = UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532");
     private static final AuthenticatedUser MIKKO = new AuthenticatedUser(
             "a1b2c3d4-0002-4000-a000-000000000002", "Mikko", "Virtanen", "mikko.virtanen@example.com");
@@ -69,15 +73,41 @@ class CompetenceLocalSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void createCompetences_localProfile_savesForTheSeededUser(boolean sendsBearer) throws Exception {
-        mockMvc.perform(withBearer(post(COMPETENCES), sendsBearer)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("[{\"skillId\":\"a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5\",\"rating\":3}]"))
+    @CsvSource({"false,", "true,", "false,http://localhost"})
+    void createCompetences_localProfile_savesForTheSeededUser(boolean sendsBearer, String origin) throws Exception {
+        MockHttpServletRequestBuilder request = withBearer(post(COMPETENCES), sendsBearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(COMPETENCE_BODY);
+        if (origin != null) {
+            request.header(HttpHeaders.ORIGIN, origin);
+        }
+
+        mockMvc.perform(request)
                 .andExpect(status().isCreated());
 
         verify(service).saveCompetences(eq(MIKKO), anyList());
         verifyNoInteractions(jwtDecoder);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://other.example", "null"})
+    void createCompetences_otherOrigin_requiresCsrfProtection(String origin) throws Exception {
+        mockMvc.perform(post(COMPETENCES)
+                        .header(HttpHeaders.ORIGIN, origin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(COMPETENCE_BODY))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(service, jwtDecoder);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"text/plain", "application/x-www-form-urlencoded"})
+    void createCompetences_formContentType_requiresCsrfProtection(String contentType) throws Exception {
+        mockMvc.perform(post(COMPETENCES).contentType(contentType))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(service, jwtDecoder);
     }
 
     @ParameterizedTest

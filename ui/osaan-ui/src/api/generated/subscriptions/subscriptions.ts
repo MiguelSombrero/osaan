@@ -27,6 +27,7 @@ import type {
 import type {
   BffError,
   CreateSubscriptionRequest,
+  ProblemDetail,
   SubscriptionDto
 } from './subscriptions.schemas';
 
@@ -107,7 +108,7 @@ export const getGetSubscriptionsQueryKey = () => {
     }
 
 
-export const getGetSubscriptionsQueryOptions = <TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetSubscriptionsQueryOptions = <TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError | ProblemDetail>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -126,14 +127,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetSubscriptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getSubscriptions>>>
-export type GetSubscriptionsQueryError = ErrorType<BffError>
+export type GetSubscriptionsQueryError = ErrorType<BffError | ProblemDetail>
 
 
 /**
  * Returns the subscriptions owned by the authenticated user.
  * @summary List own subscriptions
  */
-export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError>>(
+export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError | ProblemDetail>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSubscriptions>>,
@@ -147,7 +148,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  * Returns the subscriptions owned by the authenticated user.
  * @summary List own subscriptions
  */
-export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError>>(
+export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError | ProblemDetail>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSubscriptions>>,
@@ -161,7 +162,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  * Returns the subscriptions owned by the authenticated user.
  * @summary List own subscriptions
  */
-export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError>>(
+export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError | ProblemDetail>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -169,7 +170,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  * Returns the subscriptions owned by the authenticated user.
  * @summary List own subscriptions
  */
-export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError>>(
+export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffError | ProblemDetail>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -216,7 +217,7 @@ export const createSubscription = async (createSubscriptionRequest: CreateSubscr
 
 export const getCreateSubscriptionMutationKey = () => ['createSubscription'] as const;
 
-export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BffError>,
+export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BffError | ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext> => {
 
@@ -245,14 +246,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof createSubscription>>>
     export type CreateSubscriptionMutationBody = BodyType<CreateSubscriptionRequest>
-    export type CreateSubscriptionMutationError = ErrorType<BffError>
+    export type CreateSubscriptionMutationError = ErrorType<BffError | ProblemDetail>
     export type CreateSubscriptionMutationVariables = {data: BodyType<CreateSubscriptionRequest>}
 
     /**
  * Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
-export const useCreateSubscription = <TError = ErrorType<BffError>,
+export const useCreateSubscription = <TError = ErrorType<BffError | ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createSubscription>>,
@@ -292,7 +293,7 @@ export const deleteSubscription = async (id: string, options?: Parameters<typeof
 
 export const getDeleteSubscriptionMutationKey = () => ['deleteSubscription'] as const;
 
-export const getDeleteSubscriptionMutationOptions = <TError = ErrorType<BffError>,
+export const getDeleteSubscriptionMutationOptions = <TError = ErrorType<BffError | ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSubscription>>, TError,DeleteSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteSubscription>>, TError,DeleteSubscriptionMutationVariables, TContext> => {
 
@@ -321,14 +322,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSubscription>>>
 
-    export type DeleteSubscriptionMutationError = ErrorType<BffError>
+    export type DeleteSubscriptionMutationError = ErrorType<BffError | ProblemDetail>
     export type DeleteSubscriptionMutationVariables = {id: string}
 
     /**
  * Deletes the authenticated user's subscription by ID.
  * @summary Delete subscription
  */
-export const useDeleteSubscription = <TError = ErrorType<BffError>,
+export const useDeleteSubscription = <TError = ErrorType<BffError | ProblemDetail>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSubscription>>, TError,DeleteSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteSubscription>>,

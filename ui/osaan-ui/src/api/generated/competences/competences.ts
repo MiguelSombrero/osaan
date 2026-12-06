@@ -30,6 +30,7 @@ import type {
   CompetenceProfile,
   CreateCompetence,
   EmployeeSearchResult,
+  ProblemDetail,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
@@ -309,7 +310,7 @@ export const getSearchEmployeesQueryKey = (params?: SearchEmployeesParams,) => {
     }
 
 
-export const getSearchEmployeesQueryOptions = <TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError>>(params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getSearchEmployeesQueryOptions = <TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -328,14 +329,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type SearchEmployeesQueryResult = NonNullable<Awaited<ReturnType<typeof searchEmployees>>>
-export type SearchEmployeesQueryError = ErrorType<BffError>
+export type SearchEmployeesQueryError = ErrorType<BffError | ProblemDetail>
 
 
 /**
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
  params: SearchEmployeesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof searchEmployees>>,
@@ -349,7 +350,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof searchEmployees>>,
@@ -363,7 +364,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -371,7 +372,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

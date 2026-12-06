@@ -56,6 +56,18 @@ export interface EmployeeSearchResult {
   matchedSkills?: MatchedSkill[];
 }
 
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export interface UpdateRatingRequest {
   /**
      * @minimum 1

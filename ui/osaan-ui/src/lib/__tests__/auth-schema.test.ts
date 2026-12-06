@@ -91,13 +91,13 @@ describe(`auth schema on a fresh PostgreSQL (${POSTGRES_IMAGE})`, () => {
   });
 
   it('adds a column that an earlier version did not have', async () => {
-    await admin.query('ALTER TABLE auth.session DROP COLUMN roles');
+    await admin.query('ALTER TABLE auth."user" DROP COLUMN image');
     const { database, provision } = await load(postgres);
 
     const result = await provision();
 
-    expect(result.added).toEqual(['session']);
-    expect(await columns(admin, 'auth', 'session')).toContain('roles');
+    expect(result.added).toEqual(['user']);
+    expect(await columns(admin, 'auth', 'user')).toContain('image');
     await database.closePool();
   });
 

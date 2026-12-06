@@ -17,3 +17,11 @@ export class AuthUnavailableError extends Error {
     this.name = 'AuthUnavailableError';
   }
 }
+
+/** An authenticated caller does not have access to manager features. */
+export class ManagerAccessDeniedError extends Error {
+  constructor() {
+    super('Manager access denied');
+    this.name = 'ManagerAccessDeniedError';
+  }
+}
