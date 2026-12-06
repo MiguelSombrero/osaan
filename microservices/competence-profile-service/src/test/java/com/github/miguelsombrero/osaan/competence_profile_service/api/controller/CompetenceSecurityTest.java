@@ -63,7 +63,8 @@ class CompetenceSecurityTest {
     void search_managerOrAdmin_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
 
-        mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
+        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "java")
+                        .header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isOk());
     }
 

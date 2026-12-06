@@ -15,7 +15,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Stands in for the employee and skill catalog services: answers each stubbed path with a fixed
- * response and records what the client sent. Anything else gets 404.
+ * response and records what the client sent. A stub may include the raw query to distinguish
+ * requests to the same path. Anything else gets 404.
  */
 public class StubHttpServer {
 
@@ -65,8 +66,12 @@ public class StubHttpServer {
                 exchange.getRequestHeaders().getFirst("Authorization"),
                 new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
 
-        Response response = responses.getOrDefault(
-                method + " " + exchange.getRequestURI().getPath(), new Response(404, "{}"));
+        String path = method + " " + exchange.getRequestURI().getPath();
+        String query = exchange.getRequestURI().getRawQuery();
+        Response response = responses.get(path + "?" + query);
+        if (response == null) {
+            response = responses.getOrDefault(path, new Response(404, "{}"));
+        }
         byte[] body = response.json().getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(response.status(), body.length);

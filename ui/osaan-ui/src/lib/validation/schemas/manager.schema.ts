@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SearchEmployeesQueryParams } from '@/api/generated/zod/competences';
 import { ratingSchema } from './rating.schema';
 
-const skillName = z.string().min(1);
+const skillName = z.string().trim().min(1);
 
 /** The manager's search form: the typed skill and a rating chosen with the rating input. */
 export const employeeSearchParamsSchema = SearchEmployeesQueryParams.extend({
