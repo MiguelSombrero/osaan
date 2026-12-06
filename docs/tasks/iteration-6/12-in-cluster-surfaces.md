@@ -1,6 +1,6 @@
 # Task 12: Actuator, employee creation and token audience locked down
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-1
 
@@ -73,5 +73,5 @@ email.
       without the services' audience gets 401. They fail today. Same command
 - [x] A chart rendering test asserts that no Osaan Service publishes the
       management port. `node --test scripts/*.test.mjs`
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows, and
+- [x] `make cluster-verify` passes the smoke and both e2e workflows, and
       Prometheus still shows the services' targets as up
