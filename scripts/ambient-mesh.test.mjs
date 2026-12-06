@@ -3,12 +3,11 @@
 // every Osaan Service names the waypoint that exists, and the three settings
 // that give workload certificates their lifetime agree.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { SERVICES, appValues, chartDir } from './render-chart.mjs';
+import { SERVICES, renderService } from './render-chart.mjs';
 import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -38,18 +37,9 @@ const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/way
 // The services the waypoint serves: every Osaan app's, the infrastructure's (databases, broker) are left on ztunnel.
 const APPS = [...SERVICES.map((name) => [name, 'osaan-microservice']), ...['osaan-ui', 'osaan-admin-ui', 'osaan-admin-backend'].map((name) => [name, 'osaan-ui'])];
 
-function renderedService(name, chart) {
-  const manifest = execFileSync(
-    'helm',
-    ['template', name, chartDir(chart), '-f', appValues(name), '--set-string', 'image.tag=test', '--show-only', 'templates/service.yaml'],
-    { encoding: 'utf8' },
-  );
-  return parseYaml(manifest.replace(/^---\n# Source: [^\n]*\n/, ''));
-}
-
 test('every Osaan service goes through the waypoint that osaan-dev has, from the mesh and from the ingress gateway', () => {
   for (const [name, chart] of APPS) {
-    const { metadata } = renderedService(name, chart);
+    const { metadata } = renderService(name, chart);
     assert.equal(metadata.labels?.['istio.io/use-waypoint'], waypoint.metadata.name, name);
     assert.equal(metadata.labels?.['istio.io/ingress-use-waypoint'], 'true', name);
   }
