@@ -1,6 +1,6 @@
 # Task 14: osaan-ui routes without a fake employee id, and complete translations
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -70,5 +70,5 @@ next feature, "a manager views an employee's profile", would call
 - [x] A component test: with a selected skill outside the first 100, the
       save dialog names it. A failed subscription create keeps the chosen
       skill and rating. They fail today. `npm test` in `ui/osaan-ui`
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow on the new
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow on the new
       routes
