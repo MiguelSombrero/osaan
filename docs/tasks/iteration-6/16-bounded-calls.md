@@ -1,6 +1,6 @@
 # Task 16: Service calls bounded in time and batched
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 
@@ -77,4 +77,4 @@ employee-service even when nothing matched. A 10-competence profile costs
 - [x] A test of `fetchWithAuth`: a service that never answers gives a
       timeout error within the configured time. It fails today. `npm test`
       in `ui/osaan-ui`
-- [ ] `make cluster-verify` passes the smoke and both e2e workflows
+- [x] `make cluster-verify` passes the smoke and both e2e workflows
