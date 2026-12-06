@@ -1,6 +1,6 @@
 # Task 10: Errors keep their status and meaning end to end
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 
@@ -93,4 +93,4 @@
       fail today. `(cd microservices && ./mvnw verify)`
 - [x] An IT: a competence POST listing one skill twice saves one row and
       answers 2xx. It fails today. Same command
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow
