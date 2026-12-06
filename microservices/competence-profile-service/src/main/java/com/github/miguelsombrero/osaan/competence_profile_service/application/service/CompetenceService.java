@@ -19,9 +19,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -33,7 +35,11 @@ class CompetenceService implements ManageCompetencesPort {
     private final SkillEventPublisher producer;
 
     @Override
-    public List<Competence> saveCompetences(AuthenticatedUser user, List<Competence> competences) {
+    public List<Competence> saveCompetences(AuthenticatedUser user, List<Competence> requested) {
+        // A skill listed twice is saved once, with the rating listed last
+        List<Competence> competences = List.copyOf(requested.stream()
+                .collect(Collectors.toMap(Competence::getSkillId, c -> c, (first, last) -> last, LinkedHashMap::new))
+                .values());
         Employee employee = resolveOrCreateEmployee(user);
         UUID employeeId = employee.getId();
 

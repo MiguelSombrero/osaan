@@ -241,6 +241,16 @@
             },
             "description" : "Forbidden"
           },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "An employee with this email or Keycloak ID exists"
+          },
           "500" : {
             "content" : {
               "application/problem+json" : {

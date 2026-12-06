@@ -11,7 +11,11 @@ export interface SkillDto {
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
   id?: string;
-  /** Name of the skill */
+  /**
+     * Name of the skill
+     * @minLength 0
+     * @maxLength 50
+     */
   name: string;
 }
 

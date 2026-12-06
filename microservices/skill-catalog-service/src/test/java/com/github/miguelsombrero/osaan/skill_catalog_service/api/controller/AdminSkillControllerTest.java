@@ -4,7 +4,10 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.Ma
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -81,6 +84,26 @@ class AdminSkillControllerTest {
                 .andExpect(matchesExport(EXPORT, SKILLS));
 
         verifyNoInteractions(manageSkillsPort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"name\":\"\"}", "{\"name\":\"   \"}", "{}",
+            "{\"name\":\"012345678901234567890123456789012345678901234567890\"}"})
+    void createSkill_blankMissingOrTooLongName_returns400BeforeCallingService(String body) throws Exception {
+        mockMvc.perform(post(SKILLS).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, SKILLS));
+
+        verifyNoInteractions(manageSkillsPort);
+    }
+
+    @Test
+    void createSkill_nameInUse_returns409() throws Exception {
+        when(manageSkillsPort.createSkill("java")).thenThrow(new DuplicateKeyException("skills_name_key"));
+
+        mockMvc.perform(post(SKILLS).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"java\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(matchesExport(EXPORT, SKILLS));
     }
 
     @Test

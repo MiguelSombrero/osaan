@@ -40,6 +40,7 @@ class EmployeeController {
             description = "Creates new employee and returns created employee with generated ID.")
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "409", description = "An employee with this email or Keycloak ID exists")
     @PostMapping
     public ResponseEntity<EmployeeDto> createEmployee(@Valid @RequestBody CreateEmployeeRequest request) {
         EmployeeDto savedEmployee = apiMapper.domainToApi(

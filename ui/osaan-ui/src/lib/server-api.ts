@@ -42,25 +42,26 @@ export async function fetchWithAuth<T>(
     });
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${serviceUrl}${endpoint}`, {
+    const response = await fetch(`${serviceUrl}${endpoint}`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       ...requestOptions,
       headers: requestHeaders,
     });
+
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new UpstreamError(response.status, problem && typeof problem === 'object' ? problem : {});
+    }
+
+    if (response.status === 204) {
+      return undefined as unknown as T;
+    }
+
+    return await response.json();
   } catch (error) {
+    // The service answered, or it did not (unreachable, connection broken, timed out, unreadable body)
+    if (error instanceof UpstreamError) throw error;
     throw new UpstreamUnavailableError(error);
   }
-
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    throw new UpstreamError(response.status, problem && typeof problem === 'object' ? problem : {});
-  }
-
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
-
-  return response.json();
 }
