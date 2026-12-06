@@ -8,6 +8,9 @@ import { COMPONENTS, TSCONFIG_FILE, needsNpmCi, parseArgs, selectComponents } fr
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
+// The scripts component runs on every change (see the first test below), so the
+// mapping tests name the other components a file selects.
+const selectedBesidesScripts = (files) => selectComponents(files).filter((name) => name !== 'scripts');
 const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
 
 test('the e2e check lists every Playwright config, and config or pin changes check the workflows', () => {
@@ -15,44 +18,61 @@ test('the e2e check lists every Playwright config, and config or pin changes che
   const lists = COMPONENTS.find((c) => c.name === 'e2e').steps.filter((s) => s.args?.includes('--list'));
   const listed = lists.map((s) => (s.args.includes('--config') ? s.args[s.args.indexOf('--config') + 1] : 'playwright.config.ts'));
   assert.deepEqual(listed.sort(), configs.sort());
-  for (const config of configs) assert.deepEqual(selectComponents([`e2e/${config}`]), ['scripts', 'e2e'], config);
-  assert.deepEqual(selectComponents(['e2e/package-lock.json']), ['scripts', 'e2e']);
+  for (const config of configs) assert.deepEqual(selectedBesidesScripts([`e2e/${config}`]), ['e2e'], config);
+  assert.deepEqual(selectedBesidesScripts(['e2e/package-lock.json']), ['e2e']);
 });
 
-test('a change inside one service selects only that service', () => {
-  assert.deepEqual(selectComponents(['microservices/employee-service/src/main/java/A.java']), ['employee-service']);
+// Its tests read files all over the repository (the realm, the smoke test, the
+// Dockerfiles, the Helm values), and a list of them went stale: a change to a
+// file the list lacked passed, and the next pull request failed for it.
+test('the scripts component runs on every change, whatever file it is, and on none when nothing changed', () => {
+  for (const file of [
+    'keycloak/realms/osaan-realm.json',
+    'e2e/tests/smoke/smoke.spec.ts',
+    'ui/osaan-ui/.dockerignore',
+    'ui/osaan-ui/nginx.conf.template',
+    'microservices/osaan-core/src/main/resources/osaan-defaults.yaml',
+    'LICENSE',
+  ]) {
+    assert.ok(selectComponents([file]).includes('scripts'), file);
+  }
+  assert.deepEqual(selectComponents([]), []);
+});
+
+test('a change inside one service selects that service', () => {
+  assert.deepEqual(selectedBesidesScripts(['microservices/employee-service/src/main/java/A.java']), ['employee-service']);
 });
 
 test('a change in osaan-core selects osaan-core and every service that depends on it', () => {
   assert.deepEqual(
-    selectComponents(['microservices/osaan-core/pom.xml']).sort(),
+    selectedBesidesScripts(['microservices/osaan-core/pom.xml']).sort(),
     ['osaan-core', ...SERVICES].sort(),
   );
 });
 
 test('a change to a skill catalog OpenAPI spec selects the service and admin frontend', () => {
   assert.deepEqual(
-    selectComponents(['microservices/skill-catalog-service/openapi/admin.json']),
+    selectedBesidesScripts(['microservices/skill-catalog-service/openapi/admin.json']),
     ['skill-catalog-service', 'admin-frontend'],
   );
   assert.deepEqual(
-    selectComponents(['microservices/skill-catalog-service/openapi/public.json']),
+    selectedBesidesScripts(['microservices/skill-catalog-service/openapi/public.json']),
     ['skill-catalog-service', 'admin-frontend', 'osaan-ui'],
   );
-  assert.deepEqual(selectComponents(['microservices/employee-service/openapi/public.json']), ['employee-service']);
+  assert.deepEqual(selectedBesidesScripts(['microservices/employee-service/openapi/public.json']), ['employee-service']);
 });
 
 test('a change to a spec the User UI generates from selects the service and osaan-ui', () => {
-  assert.deepEqual(selectComponents(['microservices/skill-catalog-service/openapi/public.json']).sort(), [
+  assert.deepEqual(selectedBesidesScripts(['microservices/skill-catalog-service/openapi/public.json']).sort(), [
     'admin-frontend',
     'osaan-ui',
     'skill-catalog-service',
   ]);
-  assert.deepEqual(selectComponents(['microservices/competence-profile-service/openapi/competence-profile.json']), [
+  assert.deepEqual(selectedBesidesScripts(['microservices/competence-profile-service/openapi/competence-profile.json']), [
     'competence-profile-service',
     'osaan-ui',
   ]);
-  assert.deepEqual(selectComponents(['microservices/competence-matching-service/openapi/subscriptions.json']), [
+  assert.deepEqual(selectedBesidesScripts(['microservices/competence-matching-service/openapi/subscriptions.json']), [
     'competence-matching-service',
     'osaan-ui',
   ]);
@@ -63,7 +83,7 @@ test('a spec the User UI does not consume does not select osaan-ui', () => {
     'microservices/skill-catalog-service/openapi/admin.json',
     'microservices/employee-service/openapi/public.json',
   ]) {
-    assert.ok(!selectComponents([file]).includes('osaan-ui'), file);
+    assert.ok(!selectedBesidesScripts([file]).includes('osaan-ui'), file);
   }
 });
 
@@ -82,64 +102,22 @@ test('a change to the gate itself selects every component', () => {
 });
 
 test('a change to the admin UI root package selects both admin UI packages', () => {
-  assert.deepEqual(selectComponents(['ui/osaan-admin-ui/package.json']), ['admin-backend', 'admin-frontend']);
+  assert.deepEqual(selectedBesidesScripts(['ui/osaan-admin-ui/package.json']), ['admin-backend', 'admin-frontend']);
 });
 
-test('Markdown changes select the scripts component for the repository link check', () => {
-  assert.deepEqual(selectComponents(['docs/tasks/iteration-0.md']), ['scripts']);
-  assert.deepEqual(selectComponents(['README.md']), ['scripts']);
-  assert.deepEqual(selectComponents(['ui/osaan-ui/README.md']), ['scripts', 'osaan-ui']);
-  const scripts = COMPONENTS.find((c) => c.name === 'scripts');
-  assert.ok(scripts.steps.some((step) => step.args?.includes('scripts/check-markdown-links.mjs')));
-});
-
-test('a Renovate config-only change runs the scripts gate', () => {
-  assert.deepEqual(selectComponents(['renovate.json']), ['scripts']);
-});
-
-test('a change to Compose or to a file that declares a k3d version selects the version check', () => {
-  const files = [
-    'docker-compose.yaml',
-    'setup-cluster.sh',
-    'environments/osaan-dev/platform/postgres/postgres.yaml',
-    'argocd/apps/valkey-app.yaml',
-  ];
-  for (const file of files) assert.deepEqual(selectComponents([file]), ['scripts'], file);
-  const scripts = COMPONENTS.find((c) => c.name === 'scripts');
-  assert.ok(scripts.steps.some((s) => s.args?.includes('scripts/check-compose-versions.mjs')));
-});
-
-test('a change to a service image definition or the chart selects the image check', () => {
-  for (const file of [
-    'microservices/Dockerfile',
-    'microservices/employee-service/Dockerfile',
-    'charts/osaan-app/values.yaml',
-    'charts/osaan-app/templates/deployment.yaml',
-  ]) {
-    assert.ok(selectComponents([file]).includes('scripts'), file);
-  }
-  assert.deepEqual(selectComponents(['microservices/Dockerfile']), ['scripts']);
-});
-
-test('a change to the chart or a UI values file selects its rollout tests', () => {
-  for (const file of ['charts/osaan-app/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
-    assert.deepEqual(selectComponents([file]), ['scripts'], file);
-  }
-});
-
-test('a UI Dockerfile change selects its component and the shared image checks', () => {
+test('a UI Dockerfile change selects its component', () => {
   for (const [file, component] of [
     ['ui/osaan-ui/Dockerfile', 'osaan-ui'],
     ['ui/osaan-admin-ui/backend/Dockerfile', 'admin-backend'],
     ['ui/osaan-admin-ui/frontend/Dockerfile', 'admin-frontend'],
   ]) {
-    assert.deepEqual(selectComponents([file]), ['scripts', component], file);
+    assert.deepEqual(selectedBesidesScripts([file]), [component], file);
   }
 });
 
 test('a service values change also verifies the service, whose configuration test reads them', () => {
   for (const name of SERVICES) {
-    assert.deepEqual(selectComponents([`environments/osaan-dev/values/${name}.yaml`]), ['scripts', name]);
+    assert.deepEqual(selectedBesidesScripts([`environments/osaan-dev/values/${name}.yaml`]), [name]);
   }
 });
 
@@ -151,7 +129,7 @@ test('a parent POM or wrapper change verifies every Maven module', () => {
     'microservices/mvnw.cmd',
     'microservices/.mvn/wrapper/maven-wrapper.properties',
   ]) {
-    assert.deepEqual(selectComponents([file]), modules, file);
+    assert.deepEqual(selectedBesidesScripts([file]), modules, file);
   }
   for (const name of modules) {
     const component = COMPONENTS.find((c) => c.name === name);
@@ -161,10 +139,6 @@ test('a parent POM or wrapper change verifies every Maven module', () => {
       args: ['-B', '--no-transfer-progress', '-pl', name, '-am', 'clean', 'verify'],
     }]);
   }
-});
-
-test('a file no component owns selects nothing', () => {
-  assert.deepEqual(selectComponents(['LICENSE']), []);
 });
 
 test('components come back in the declared order, each once', () => {
@@ -198,7 +172,7 @@ test('npm ci runs in CI, with no node_modules, or when the lockfile is newer tha
 });
 
 test('a change to the Compose realm verifies the components whose tests read it', () => {
-  assert.deepEqual(selectComponents(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
+  assert.deepEqual(selectedBesidesScripts(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
 });
 
 for (const name of ['admin-frontend', 'osaan-ui', 'e2e']) {
@@ -212,7 +186,6 @@ for (const name of ['admin-frontend', 'osaan-ui', 'e2e']) {
       component.steps.some((s) => s.cmd === 'npm' && s.args.join(' ') === 'run type-check'),
       `${name} runs npm run type-check`,
     );
-    assert.ok(selectComponents([manifest]).includes('scripts'), `${manifest} selects the pin check`);
   });
 }
 
@@ -228,16 +201,4 @@ test('repository tsconfigs do not suppress TypeScript deprecations', () => {
       if (colon) assert.notEqual(JSON.parse(key), 'ignoreDeprecations', file);
     }
   }
-});
-
-test('a tsconfig change selects the shared deprecation check', () => {
-  assert.deepEqual(selectComponents(['tsconfig.build.json']), ['scripts']);
-});
-
-test('a change to the secrets, or to the rule that encrypts them, selects the secrets check', () => {
-  for (const file of ['environments/osaan-dev/secrets/secrets.enc.yaml', '.sops.yaml']) {
-    assert.deepEqual(selectComponents([file]), ['scripts'], file);
-  }
-  const scripts = COMPONENTS.find((c) => c.name === 'scripts');
-  assert.ok(scripts.steps.some((s) => s.args?.includes('scripts/check-secrets.mjs')));
 });

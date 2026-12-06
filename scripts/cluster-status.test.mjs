@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { certificateProblems, expiredProxyCertificate, expiredWorkloads, expiredZtunnelCertificates, formatExpired, summarize, summarizeExecutions } from './cluster-status.mjs';
+import { certificateProblems, checkedCertificates, passes, expiredProxyCertificate, expiredWorkloads, expiredZtunnelCertificates, formatExpired, summarize, summarizeExecutions } from './cluster-status.mjs';
 
 function app(name, sync, health) {
   const status = {};
@@ -238,4 +238,33 @@ test('a Certificate that is neither Ready nor in date is named once; one with no
   assert.equal(problems.length, 2);
   assert.match(problems[0], /osaan-dev\/both/);
   assert.match(problems[1], /osaan-dev\/new/);
+});
+
+// make cluster-status is a gate: what it could not check is not what it found good.
+const healthy = { applications: { ok: true }, runs: { ok: true }, certificates: { workloads: [], unchecked: [] }, certManager: [] };
+
+test('everything checked and good passes', () => {
+  assert.equal(passes(healthy), true);
+});
+
+test('a workload certificate that could not be checked fails, though nothing else is wrong', () => {
+  const unchecked = { workloads: [], unchecked: ['istio-system/ztunnel-zj5z7: istioctl: not found'] };
+  assert.equal(passes({ ...healthy, certificates: unchecked }), false);
+});
+
+test('a certificate check that fails as a whole, such as istioctl missing, leaves everything unchecked', () => {
+  const missing = () => {
+    throw new Error('spawnSync istioctl ENOENT');
+  };
+  const result = checkedCertificates(missing);
+  assert.equal(result.unchecked.length, 1);
+  assert.match(result.unchecked[0], /istioctl ENOENT/);
+  assert.equal(passes({ ...healthy, certificates: result }), false);
+});
+
+test('an expired workload certificate, a failed application, a failed workflow and a bad Certificate each fail', () => {
+  assert.equal(passes({ ...healthy, certificates: { workloads: [{ name: 'osaan-dev/deploy/x' }], unchecked: [] } }), false);
+  assert.equal(passes({ ...healthy, applications: { ok: false } }), false);
+  assert.equal(passes({ ...healthy, runs: { ok: false } }), false);
+  assert.equal(passes({ ...healthy, certManager: ['osaan-dev/x: not Ready'] }), false);
 });

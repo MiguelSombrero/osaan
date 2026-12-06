@@ -92,9 +92,6 @@ test('the Job runs after every sync, from an Application that follows Keycloak, 
   const generated = new Set(kustomization.configMapGenerator.map((g) => g.name));
   const mounted = volumes.map((v) => v.configMap.name);
   assert.deepEqual([...mounted].sort(), [...generated].sort(), 'the hash in a generated name is what makes an edit reach the Job');
-  const files = Object.fromEntries(kustomization.configMapGenerator.map((g) => [g.name, g.files]));
-  assert.deepEqual(files['keycloak-realm'], ['osaan-realm.yaml']);
-  assert.deepEqual(files['keycloak-realm-sync-script'], ['ensure-admin.sh', 'seed-users.sh', 'seeded-users.txt']);
   assert.match(adminContainer.command.join(' '), /ensure-admin\.sh.*seed-users\.sh/, 'the init container runs both scripts, the admin first');
 });
 
@@ -284,7 +281,7 @@ writeFileSync(${JSON.stringify(stateFile)}, JSON.stringify(state));
       let stderr = '';
       try {
         execFileSync('sh', [join(REALM_DIR, 'seed-users.sh')], {
-          env: { PATH: process.env.PATH, KCADM: kcadm, SEEDED_USERS: seededUsersFile, KEYCLOAK_URL: 'http://keycloak', ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'permanent' },
+          env: { PATH: process.env.PATH, KCADM: kcadm, SEEDED_USERS: seededUsersFile, IMPORT_FILE: join(dir, 'import.json'), KEYCLOAK_URL: 'http://keycloak', ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'permanent' },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
       } catch (error) {

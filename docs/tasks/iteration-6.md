@@ -66,7 +66,7 @@ then starts from a codebase that behaves as its docs say.
 | [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | done |
 | [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | done |
 | [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | done |
-| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | refined |
+| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | in-progress |
 
 The review classified the tasks with MoSCoW. MUST (a vulnerability, data
 loss, a broken feature, or a defect the first feature would hit): 01–06
