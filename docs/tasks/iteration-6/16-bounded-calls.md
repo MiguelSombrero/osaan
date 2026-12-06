@@ -67,14 +67,14 @@ employee-service even when nothing matched. A 10-competence profile costs
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
       an IT, against a stand-in skill-catalog
       that never answers, asserts that a profile read fails with 503 within
       the read timeout. It fails today (it hangs)
-- [ ] An IT: with employee-service unreachable and the breaker open, a
+- [x] An IT: with employee-service unreachable and the breaker open, a
       search answers 503, not 200 with an empty list. A profile with 10
       competences makes one catalog request. They fail today. Same command
-- [ ] A test of `fetchWithAuth`: a service that never answers gives a
+- [x] A test of `fetchWithAuth`: a service that never answers gives a
       timeout error within the configured time. It fails today. `npm test`
       in `ui/osaan-ui`
 - [ ] `make cluster-verify` passes the smoke and both e2e workflows
