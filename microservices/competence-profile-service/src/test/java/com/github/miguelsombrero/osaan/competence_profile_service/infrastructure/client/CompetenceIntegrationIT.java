@@ -7,6 +7,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
+import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -31,9 +32,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,6 +154,36 @@ class CompetenceIntegrationIT {
     }
 
     @Test
+    void findSkillsByIds_asksOnceAndLeavesOutTheSkillsTheCatalogDoesNotHave() {
+        UUID unknownId = UUID.randomUUID();
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(new Skill(SKILL_ID, "Java"))));
+
+        assertThat(client.findSkillsByIds(Set.of(SKILL_ID))).containsExactly(new Skill(SKILL_ID, "Java"));
+        assertThat(client.findSkillsByIds(new LinkedHashSet<>(List.of(SKILL_ID, unknownId)))).hasSize(1);
+
+        assertThat(SERVICES.requests().getFirst().rawQuery()).isEqualTo("ids=" + SKILL_ID);
+        assertThat(SERVICES.requests().getLast().rawQuery()).isEqualTo("ids=" + SKILL_ID + "&ids=" + unknownId);
+    }
+
+    // The catalog answers at most 100 IDs a request
+    @Test
+    void findSkillsByIds_moreIdsThanTheCatalogTakes_asksInSeveralRequests() {
+        Set<UUID> ids = Stream.generate(UUID::randomUUID).limit(101).collect(Collectors.toCollection(LinkedHashSet::new));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of()));
+
+        client.findSkillsByIds(ids);
+
+        assertThat(SERVICES.requests()).extracting(request -> request.rawQuery().split("&").length)
+                .containsExactlyInAnyOrder(100, 1);
+    }
+
+    @Test
+    void findSkillsByIds_noIds_makesNoRequest() {
+        assertThat(client.findSkillsByIds(Set.of())).isEmpty();
+        assertThat(SERVICES.requests()).isEmpty();
+    }
+
+    @Test
     void findSkillByName_encodesTheNameOnce() {
         SERVICES.stub("GET", LOOKUP + "?name=C%2B%2B%20%26%20UX", 200, skillJson(SKILL_ID, "C++ & UX"));
 
@@ -220,11 +255,13 @@ class CompetenceIntegrationIT {
                 .isEqualTo("employeeIds=" + EMPLOYEE_ID + "&employeeIds=" + otherId);
     }
 
+    // An empty list would look like "nobody knows the skill", so an open circuit fails the call
     @Test
-    void getEmployees_circuitOpen_answersWithTheFallback() {
+    void getEmployees_circuitOpen_failsWithoutCallingEmployeeService() {
         circuitBreaker.transitionToOpenState();
 
-        assertThat(client.getEmployees(List.of(EMPLOYEE_ID))).isEmpty();
+        assertThatThrownBy(() -> client.getEmployees(List.of(EMPLOYEE_ID)))
+                .isInstanceOf(ServiceUnavailableException.class);
         assertThat(SERVICES.requests()).isEmpty();
     }
 
@@ -237,8 +274,9 @@ class CompetenceIntegrationIT {
                 .isInstanceOf(HttpServerErrorException.InternalServerError.class);
         assertThat(SERVICES.requests()).hasSize(3);
 
-        // The fifth failure fills the window and opens the circuit, so the third retry gets the fallback
-        assertThat(client.getEmployees(List.of(EMPLOYEE_ID))).isEmpty();
+        // The fifth failure fills the window and opens the circuit, so the third retry is refused
+        assertThatThrownBy(() -> client.getEmployees(List.of(EMPLOYEE_ID)))
+                .isInstanceOf(ServiceUnavailableException.class);
         assertThat(SERVICES.requests()).hasSize(5);
         assertThat(circuitBreaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
     }
@@ -249,6 +287,13 @@ class CompetenceIntegrationIT {
 
     private static String employeesJson(UUID id) {
         return "[" + EMPLOYEE_JSON.replace(EMPLOYEE_ID.toString(), id.toString()) + "]";
+    }
+
+    private static String pageJson(List<Skill> skills) {
+        return """
+                {"skills":[%s],"page":0,"size":100,"totalElements":%d,"totalPages":1,"first":true,"last":true}
+                """.formatted(skills.stream().map(skill -> skillJson(skill.getId(), skill.getName()))
+                .collect(Collectors.joining(",")), skills.size());
     }
 
     private static String firstPageJson(List<Skill> matches) {

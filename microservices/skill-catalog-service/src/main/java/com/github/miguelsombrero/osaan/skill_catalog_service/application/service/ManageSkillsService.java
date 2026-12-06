@@ -65,6 +65,11 @@ public class ManageSkillsService implements ManageSkillsPort {
     }
 
     @Override
+    public Page<Skill> getSkillsByIds(List<UUID> ids, Pageable pageable) {
+        return new PageImpl<>(repository.findByIdIn(ids, pageable), pageable, repository.countByIdIn(ids));
+    }
+
+    @Override
     public void deleteSkill(UUID skillId) {
         // The event follows the delete: its consumers remove data, so it must not leave for a
         // skill that is still there. It leaves for an unknown ID too, so that deleting again
