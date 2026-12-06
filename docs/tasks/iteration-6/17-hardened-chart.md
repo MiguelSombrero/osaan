@@ -1,6 +1,6 @@
 # Task 17: One hardened app chart that restarts pods on configuration change
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-6
 
@@ -87,7 +87,7 @@ old values, and a later unrelated image bump applies them by surprise.
       the services. `node --test scripts/*.test.mjs`
 - [x] A test that every app in both ApplicationSets renders from the one
       chart without error. `node --test scripts/*.test.mjs`
-- [ ] On k3d, a changed `configMap.data` value synced by ArgoCD restarts the
+- [x] On k3d, a changed `configMap.data` value synced by ArgoCD restarts the
       pod with no manual step, and `make cluster-verify` passes the smoke
       and both e2e workflows with read-only root filesystems
 - [x] `make verify` passes

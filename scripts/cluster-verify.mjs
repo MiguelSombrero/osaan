@@ -416,8 +416,11 @@ export function parseJsonStream(text) {
 }
 
 // kubectl parses the YAML, so the script needs no YAML library.
-function toObjects(yaml) {
-  return parseJsonStream(kubectl(['create', '--dry-run=client', '-o', 'json', '-f', '-'], { input: yaml, capture: true }));
+// An object that names no namespace gets `namespace`, as ArgoCD gives the chart's
+// output the Application's destination; kubectl would otherwise say `default`.
+// Left out, an object keeps its own namespace.
+function toObjects(yaml, namespace) {
+  return parseJsonStream(kubectl([...(namespace ? ['-n', namespace] : []), 'create', '--dry-run=client', '-o', 'json', '-f', '-'], { input: yaml, capture: true }));
 }
 
 const isAutoSyncOn = (app) => Boolean(app.spec.syncPolicy?.automated) && app.spec.syncPolicy.automated.enabled !== false;
@@ -584,7 +587,7 @@ function clusterOps({ runId }) {
         ],
         { capture: true },
       );
-      const objects = withTracking(name, toObjects(yaml));
+      const objects = withTracking(name, toObjects(yaml, NAMESPACE));
       kubectl(['apply', '-f', '-'], { input: JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objects }) });
       deployments.set(
         name,
