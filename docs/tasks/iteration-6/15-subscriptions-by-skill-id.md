@@ -1,6 +1,6 @@
 # Task 15: Subscriptions refer to catalog skills, and follow deletions and identity changes
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -73,5 +73,5 @@ again if a skill of that name is created later.
       `(cd microservices && ./mvnw verify)`
 - [x] An employee-service test: a request whose token carries a changed
       email updates the stored email. It fails today. Same command
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow, with the
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow, with the
       subscription test choosing a catalog skill instead of free text
