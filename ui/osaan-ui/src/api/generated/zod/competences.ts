@@ -11,10 +11,6 @@ import * as zod from 'zod';
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export const GetProfileParams = zod.object({
-  "employeeId": zod.coerce.string()
-})
-
 export const getProfileResponseCompetencesItemIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const getProfileResponseEmployeeOneIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
@@ -39,10 +35,6 @@ export const GetProfileResponse = zod.object({
  * Creates new competences for the authenticated user
  * @summary Create Competences
  */
-export const CreateCompetencesParams = zod.object({
-  "employeeId": zod.coerce.string()
-})
-
 export const createCompetencesBodyRatingMin = 1;
 export const createCompetencesBodyRatingMax = 5;
 
@@ -112,7 +104,6 @@ export const deleteCompetencePathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA
 
 
 export const DeleteCompetenceParams = zod.object({
-  "employeeId": zod.coerce.string(),
   "id": zod.coerce.string().regex(deleteCompetencePathIdRegExp)
 })
 
@@ -127,7 +118,6 @@ export const updateCompetenceRatingPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0
 
 
 export const UpdateCompetenceRatingParams = zod.object({
-  "employeeId": zod.coerce.string(),
   "id": zod.coerce.string().regex(updateCompetenceRatingPathIdRegExp)
 })
 

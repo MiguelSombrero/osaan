@@ -105,7 +105,7 @@ function TeamSkillCard({ skill, index }: TeamSkillCardProps) {
           <RatingDots rating={skill.maxRating} size={7} />
         </div>
         <p className="text-xs text-stone-400 font-sans mt-1 tabular-nums">
-          {maxLabel} max &middot; {memberLabel}
+          {t('teamMaxRating', { rating: maxLabel })} &middot; {memberLabel}
         </p>
       </div>
 

@@ -2,15 +2,14 @@
 
 import { useTranslation } from 'react-i18next';
 import { Modal, Button } from '@/components/ui';
+import type { SelectedSkill } from '@/hooks/use-competence-selection';
 import type { Rating } from '@/types/rating';
-import type { Skill } from '@/types/api';
 
 interface SaveCompetencesDialogProps {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
-  skills: Skill[];
-  selection: Map<string, Rating | null>;
+  selection: Map<string, SelectedSkill>;
   isSaving: boolean;
   error?: string | null;
 }
@@ -19,14 +18,11 @@ function SaveCompetencesDialog({
   open,
   onClose,
   onConfirm,
-  skills,
   selection,
   isSaving,
   error,
 }: SaveCompetencesDialogProps) {
   const { t } = useTranslation();
-
-  const selectedSkills = skills.filter((s) => selection.has(s.id));
 
   return (
     <Modal
@@ -46,11 +42,11 @@ function SaveCompetencesDialog({
       }
     >
       <div className="space-y-2 max-h-64 overflow-y-auto">
-        {selectedSkills.map((skill) => {
-          const rating = selection.get(skill.id) as Rating;
+        {Array.from(selection, ([id, skill]) => {
+          const rating = skill.rating as Rating;
           return (
             <div
-              key={skill.id}
+              key={id}
               className="flex items-center justify-between py-2 px-3 rounded-md bg-stone-50 border border-stone-100"
             >
               <span className="text-sm font-medium text-stone-800 font-sans">

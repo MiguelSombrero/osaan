@@ -13,7 +13,6 @@ interface CompetenceProfilePanelProps {
   profile: CompetenceProfile | undefined;
   isLoading: boolean;
   error: Error | null;
-  employeeId: string | undefined;
   onRatingUpdated?: (skillName: string, rating: Rating) => void;
 }
 
@@ -135,26 +134,26 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
   );
 }
 
-function CompetenceProfilePanel({ profile, isLoading, error, employeeId, onRatingUpdated }: CompetenceProfilePanelProps) {
+function CompetenceProfilePanel({ profile, isLoading, error, onRatingUpdated }: CompetenceProfilePanelProps) {
   const { t } = useTranslation();
   const competences = (profile?.competences ?? []).filter(isCompetence);
   const hasSkills = competences.length > 0;
 
-  const deleteMutation = useDeleteCompetence(employeeId);
-  const updateRatingMutation = useUpdateCompetenceRating(employeeId);
+  const deleteMutation = useDeleteCompetence();
+  const updateRatingMutation = useUpdateCompetenceRating();
 
   // The latest failed change, whichever it was: a new attempt clears the other one's error
   const changeError = deleteMutation.error ?? updateRatingMutation.error;
 
   const handleDelete = (competenceId: string) => {
     updateRatingMutation.reset();
-    deleteMutation.mutate(competenceId);
+    deleteMutation.mutate({ id: competenceId });
   };
 
   const handleUpdateRating = (competenceId: string, rating: Rating, skillName: string) => {
     deleteMutation.reset();
     updateRatingMutation.mutate(
-      { competenceId, rating },
+      { id: competenceId, data: { rating } },
       { onSuccess: () => onRatingUpdated?.(skillName, rating) }
     );
   };

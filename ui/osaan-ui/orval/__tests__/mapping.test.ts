@@ -28,7 +28,7 @@ function routeFiles(dir: string): string[] {
   });
 }
 
-// '/api/competences/[employeeId]/[competenceId]' and '/api/competences/{employeeId}/{id}' name the same route.
+// '/api/competences/me/[id]' and '/api/competences/me/{id}' name the same route.
 const shape = (route: string) => route.replace(/\[[^\]]+\]|\{[^}]+\}/g, '*');
 
 describe('the mapping from the service specs to the Next.js API routes', () => {

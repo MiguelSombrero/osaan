@@ -9,14 +9,14 @@ import { fetchWithAuth } from '@/lib/server-api';
 import { DELETE, PATCH } from '../route';
 
 function patchRequest(body: unknown) {
-  return new NextRequest('http://localhost/api/competences/e1/c1', {
+  return new NextRequest('http://localhost/api/competences/me/c1', {
     method: 'PATCH',
     body: JSON.stringify(body),
   });
 }
 
 const competenceId = '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f';
-const ctx = { params: Promise.resolve({ employeeId: 'e1', competenceId }) };
+const ctx = { params: Promise.resolve({ id: competenceId }) };
 
 // Next decodes %2F in a dynamic segment, so the handler sees the raw `../`.
 const badIds = [
@@ -25,16 +25,16 @@ const badIds = [
 ];
 
 function badIdContext(badId: string) {
-  return { params: Promise.resolve({ employeeId: 'e1', competenceId: badId }) };
+  return { params: Promise.resolve({ id: badId }) };
 }
 
-describe('DELETE /api/competences/[employeeId]/[competenceId]', () => {
+describe('DELETE /api/competences/me/[id]', () => {
   beforeEach(() => {
     vi.mocked(fetchWithAuth).mockReset();
   });
 
   it.each(badIds)('returns 400 and calls no service for %s', async (_name, badId) => {
-    const request = new NextRequest('http://localhost/api/competences/e1/x', { method: 'DELETE' });
+    const request = new NextRequest('http://localhost/api/competences/me/x', { method: 'DELETE' });
     const response = await DELETE(request, badIdContext(badId));
 
     expect(response.status).toBe(400);
@@ -43,7 +43,7 @@ describe('DELETE /api/competences/[employeeId]/[competenceId]', () => {
 
   it('deletes the competence upstream and answers 204', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue(undefined);
-    const request = new NextRequest('http://localhost/api/competences/e1/c', { method: 'DELETE' });
+    const request = new NextRequest('http://localhost/api/competences/me/c', { method: 'DELETE' });
 
     const response = await DELETE(request, ctx);
 
@@ -56,7 +56,7 @@ describe('DELETE /api/competences/[employeeId]/[competenceId]', () => {
   });
 });
 
-describe('PATCH /api/competences/[employeeId]/[competenceId]', () => {
+describe('PATCH /api/competences/me/[id]', () => {
   beforeEach(() => {
     vi.mocked(fetchWithAuth).mockReset();
   });

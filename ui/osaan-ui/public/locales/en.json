@@ -3,6 +3,11 @@
   "browseSkills": "Browse available skills and manage your competence profile",
   "search": "Search",
   "searchSkills": "Search skills…",
+  "searchPlaceholder": "Search…",
+  "clearSearch": "Clear search",
+  "closeDialog": "Close dialog",
+  "changeLanguage": "Change language",
+  "mainNavigation": "Main navigation",
   "loading": "Loading…",
   "loadingError": "Failed to load skills",
   "noSkills": "No skills found",
@@ -39,6 +44,7 @@
   "composerOrHigher": "or higher",
   "composerSubmit": "Open the watch",
   "composerHint": "You will receive an email the moment a matching profile is published.",
+  "composerHintToEmail": "Dispatches will be sent to {{email}} the moment a matching profile is published.",
 
   "skillComboPlaceholder": "Type a skill name…",
   "skillComboHeading": "Skill registry",
@@ -52,9 +58,11 @@
   "ledgerHeading": "Open watches",
   "ledgerEmptyTitle": "The wire is quiet.",
   "ledgerEmptyDesc": "Open your first watch above. We will write to you the moment a matching profile arrives.",
+  "ledgerLoadError": "Could not load your watches. Please retry.",
 
   "toastCreated": "Watch opened on {{skill}}.",
   "toastRemoved": "Watch on {{skill}} closed.",
+  "toastError": "Could not update watch on {{skill}}. Please try again.",
 
   "selectSkill": "Select",
   "deselectSkill": "Remove",
@@ -91,6 +99,7 @@
   "noTeamSkills": "Selected employees have no skills to display.",
   "teamMemberSingle": "1 person",
   "teamMemberPlural": "{{count}} people",
+  "teamMaxRating": "{{rating}} max",
 
   "yourProfile": "Your Profile",
   "profileEmpty": "No skills saved yet",
@@ -102,6 +111,7 @@
 
   "remove": "Remove",
   "removeSkill": "Remove skill",
+  "removeNamed": "Remove {{name}}",
   "updateRating": "Update rating",
 
   "clickToSelect": "Click to select",
