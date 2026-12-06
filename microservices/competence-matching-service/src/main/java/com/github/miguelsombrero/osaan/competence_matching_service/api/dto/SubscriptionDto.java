@@ -17,10 +17,12 @@ public class SubscriptionDto {
     private UUID id;
     @Schema(description = "Keycloak subject (sub) of the owning user")
     private String userId;
-    @Schema(description = "Email address for notifications", example = "anna.korhonen@example.com")
+    @Schema(description = "Email address for notifications, as the owner's token last carried it", example = "anna.korhonen@example.com")
     private String email;
-    @Schema(description = "Skill name or keyword", example = "python")
-    private String skill;
+    @Schema(description = "Id of the catalog skill the subscription watches", example = "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12")
+    private UUID skillId;
+    @Schema(description = "The skill's current name in the catalog", example = "Java")
+    private String skillName;
     @Schema(description = "Minimum competence rating (integer)", example = "3")
     private int rating;
     @Schema(description = "Creation timestamp (UTC)")

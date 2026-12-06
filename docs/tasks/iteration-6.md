@@ -61,7 +61,7 @@ then starts from a codebase that behaves as its docs say.
 | [12](iteration-6/12-in-cluster-surfaces.md) | Actuator, employee creation and token audience locked down | done |
 | [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | done |
 | [14](iteration-6/14-osaan-ui-bff.md) | osaan-ui routes without a fake employee id, and complete translations | done |
-| [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | refined |
+| [15](iteration-6/15-subscriptions-by-skill-id.md) | Subscriptions refer to catalog skills, and follow deletions and identity changes | done |
 | [16](iteration-6/16-bounded-calls.md) | Service calls bounded in time and batched | done |
 | [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | done |
 | [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | done |

@@ -8,6 +8,8 @@ vi.mock('@/lib/server-api', () => ({
 import { fetchWithAuth } from '@/lib/server-api';
 import { POST } from '../route';
 
+const SKILL_ID = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2';
+
 function postRequest(body: unknown) {
   return new NextRequest('http://localhost/api/subscriptions', {
     method: 'POST',
@@ -21,7 +23,7 @@ describe('POST /api/subscriptions', () => {
   });
 
   it('returns 400 with a validation error and does not call the backend when the body is invalid', async () => {
-    const response = await POST(postRequest({ skill: '', rating: 3 }));
+    const response = await POST(postRequest({ skillId: 'java', rating: 3 }));
 
     expect(response.status).toBe(400);
     const json = await response.json();
@@ -35,12 +37,13 @@ describe('POST /api/subscriptions', () => {
       id: '1',
       userId: 'u1',
       email: 'ada@example.com',
-      skill: 'Rust',
+      skillId: SKILL_ID,
+      skillName: 'Rust',
       rating: 3,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
 
-    const response = await POST(postRequest({ skill: 'Rust', rating: 3 }));
+    const response = await POST(postRequest({ skillId: SKILL_ID, rating: 3 }));
 
     expect(response.status).toBe(201);
     expect(fetchWithAuth).toHaveBeenCalledWith(
@@ -48,7 +51,7 @@ describe('POST /api/subscriptions', () => {
       '/v1/subscriptions',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ skill: 'Rust', rating: 3 }),
+        body: JSON.stringify({ skillId: SKILL_ID, rating: 3 }),
       })
     );
   });

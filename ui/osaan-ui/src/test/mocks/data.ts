@@ -39,7 +39,8 @@ export const mockSubscription = {
   id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
   userId: 'user-1',
   email: 'anna@example.com',
-  skill: 'python',
+  skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',
+  skillName: 'Python',
   rating: 3,
   createdAt: '2026-06-19T10:00:00Z',
 } satisfies SubscriptionDto;

@@ -21,6 +21,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ProcessCompetenceRatedServiceTest {
 
+    private static final UUID JAVA_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
+
     @Mock
     private SubscriptionRepository repository;
 
@@ -36,7 +38,7 @@ class ProcessCompetenceRatedServiceTest {
         Subscription alreadyMet = subscription("met@example.com", 1);
         Subscription newlyMet = subscription("new@example.com", 4);
         CompetenceRatedEvent event = event(2, 5, "anna.korhonen@example.com");
-        when(repository.findBySkillAndRatingLessThanEqual("Java", 5)).thenReturn(List.of(alreadyMet, newlyMet));
+        when(repository.findBySkillIdAndRatingLessThanEqual(JAVA_ID, 5)).thenReturn(List.of(alreadyMet, newlyMet));
 
         service.processEvent(event);
 
@@ -49,7 +51,7 @@ class ProcessCompetenceRatedServiceTest {
         Subscription low = subscription("low@example.com", 1);
         Subscription exact = subscription("exact@example.com", 3);
         CompetenceRatedEvent event = event(null, 3, "anna.korhonen@example.com");
-        when(repository.findBySkillAndRatingLessThanEqual("Java", 3)).thenReturn(List.of(low, exact));
+        when(repository.findBySkillIdAndRatingLessThanEqual(JAVA_ID, 3)).thenReturn(List.of(low, exact));
 
         service.processEvent(event);
 
@@ -60,7 +62,7 @@ class ProcessCompetenceRatedServiceTest {
     @Test
     void processEvent_ratingDrops_notifiesNobody() {
         CompetenceRatedEvent event = event(5, 3, "anna.korhonen@example.com");
-        when(repository.findBySkillAndRatingLessThanEqual("Java", 3))
+        when(repository.findBySkillIdAndRatingLessThanEqual(JAVA_ID, 3))
                 .thenReturn(List.of(subscription("a@example.com", 1), subscription("b@example.com", 3)));
 
         service.processEvent(event);
@@ -73,7 +75,7 @@ class ProcessCompetenceRatedServiceTest {
         Subscription owner = subscription("Anna.Korhonen@example.com", 1);
         Subscription other = subscription("other@example.com", 1);
         CompetenceRatedEvent event = event(null, 3, "anna.korhonen@example.com");
-        when(repository.findBySkillAndRatingLessThanEqual("Java", 3)).thenReturn(List.of(owner, other));
+        when(repository.findBySkillIdAndRatingLessThanEqual(JAVA_ID, 3)).thenReturn(List.of(owner, other));
 
         service.processEvent(event);
 
@@ -86,7 +88,7 @@ class ProcessCompetenceRatedServiceTest {
         Subscription basic = subscription("a@example.com", 1);
         Subscription solid = subscription("a@example.com", 3);
         CompetenceRatedEvent event = event(null, 3, "anna.korhonen@example.com");
-        when(repository.findBySkillAndRatingLessThanEqual("Java", 3)).thenReturn(List.of(basic, solid));
+        when(repository.findBySkillIdAndRatingLessThanEqual(JAVA_ID, 3)).thenReturn(List.of(basic, solid));
 
         service.processEvent(event);
 
@@ -95,11 +97,11 @@ class ProcessCompetenceRatedServiceTest {
     }
 
     private static Subscription subscription(String email, int minimum) {
-        return new Subscription(UUID.randomUUID(), "user-" + email, email, "Java", minimum, Instant.now());
+        return new Subscription(UUID.randomUUID(), "user-" + email, email, JAVA_ID, minimum, Instant.now());
     }
 
     private static CompetenceRatedEvent event(Integer previousRating, int rating, String ownerEmail) {
         return new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "Anna", "Korhonen",
-                ownerEmail, UUID.randomUUID(), "Java", previousRating, rating);
+                ownerEmail, JAVA_ID, "Java", previousRating, rating);
     }
 }

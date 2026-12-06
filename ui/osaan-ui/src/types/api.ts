@@ -14,7 +14,7 @@ type Complete<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 
 export type Skill = Complete<SkillDto, 'id'>;
 export type Competence = Complete<CompetenceDetail, 'id' | 'skillName' | 'rating'>;
-export type Subscription = Complete<SubscriptionDto, 'id' | 'skill' | 'rating' | 'createdAt'>;
+export type Subscription = Complete<SubscriptionDto, 'id' | 'skillId' | 'skillName' | 'rating' | 'createdAt'>;
 export type MatchedSkill = Complete<GeneratedMatchedSkill, 'skillId' | 'skillName' | 'rating'>;
 export type EmployeeSearchResult = Omit<
   Complete<GeneratedEmployeeSearchResult, 'id' | 'firstName' | 'lastName'>,
@@ -30,7 +30,7 @@ export const isCompetence = (competence: CompetenceDetail): competence is Compet
   has(competence, 'id', 'skillName', 'rating');
 
 export const isSubscription = (subscription: SubscriptionDto): subscription is Subscription =>
-  has(subscription, 'id', 'skill', 'rating', 'createdAt');
+  has(subscription, 'id', 'skillId', 'skillName', 'rating', 'createdAt');
 
 /** The search results that have an id and a name, with their complete matched skills. */
 export function toEmployeeSearchResults(results: GeneratedEmployeeSearchResult[] | undefined): EmployeeSearchResult[] {

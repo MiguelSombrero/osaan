@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +42,7 @@ class SubscriptionLocalSecurityTest {
     private static final UUID ID = UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8");
     private static final String MIKKO = "a1b2c3d4-0002-4000-a000-000000000002";
     private static final String MIKKOS_EMAIL = "mikko.virtanen@example.com";
+    private static final UUID SKILL_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
 
     @MockitoBean
     private ManageSubscriptionsPort manageSubscriptionsPort;
@@ -60,22 +62,23 @@ class SubscriptionLocalSecurityTest {
     void getSubscriptions_localProfile_readsTheSeededUsersSubscriptions(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(get(SUBSCRIPTIONS), sendsBearer)).andExpect(status().isOk());
 
-        verify(manageSubscriptionsPort).getSubscriptions(MIKKO);
+        verify(manageSubscriptionsPort).getSubscriptions(MIKKO, MIKKOS_EMAIL);
         verifyNoInteractions(jwtDecoder);
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void createSubscription_localProfile_savesForTheSeededUser(boolean sendsBearer) throws Exception {
-        when(manageSubscriptionsPort.createSubscription(MIKKO, MIKKOS_EMAIL, "python", 3))
-                .thenReturn(new Subscription(ID, MIKKO, MIKKOS_EMAIL, "python", 3, Instant.parse("2026-06-19T10:00:00Z")));
+        when(manageSubscriptionsPort.createSubscription(MIKKO, MIKKOS_EMAIL, SKILL_ID, 3))
+                .thenReturn(new SubscriptionDetail(
+                        new Subscription(ID, MIKKO, MIKKOS_EMAIL, SKILL_ID, 3, Instant.parse("2026-06-19T10:00:00Z")), "Python"));
 
         mockMvc.perform(withBearer(post(SUBSCRIPTIONS), sendsBearer)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"skill\":\"python\",\"rating\":3}"))
+                        .content("{\"skillId\":\"" + SKILL_ID + "\",\"rating\":3}"))
                 .andExpect(status().isCreated());
 
-        verify(manageSubscriptionsPort).createSubscription(MIKKO, MIKKOS_EMAIL, "python", 3);
+        verify(manageSubscriptionsPort).createSubscription(MIKKO, MIKKOS_EMAIL, SKILL_ID, 3);
         verifyNoInteractions(jwtDecoder);
     }
 

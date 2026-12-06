@@ -260,12 +260,22 @@ and the duplicates they add.
 
 **A deleted skill is cleaned up by event.** skill-catalog-service deletes
 the skill and then publishes `SkillDeletedEvent`, and
-competence-profile-service removes the competences that refer to it. Until
-then a profile read leaves out a competence whose skill the catalog answers
-with 404. Refusing to delete a skill in use was rejected because the catalog
+competence-profile-service and competence-matching-service remove the
+competences and subscriptions that refer to it. Until then a read leaves out
+a competence or subscription whose skill the catalog answers with 404. Refusing to delete a skill in use was rejected because the catalog
 would have to ask the services that use it. There is no outbox: if the
 cache eviction or the publish fails after the delete, the request fails and
 the rows stay until the skill is deleted again.
+
+**A subscription refers to a skill by id, and its email follows the token.**
+Creating one checks the id with one call to skill-catalog-service, and a
+rated event is matched on the id without a call. The employee's name and email
+are written from the caller's token whenever the caller reads their own
+employee record, and a subscription's email whenever its owner lists or
+creates subscriptions: a token is the only source of the current address,
+and a user's own requests are the only place one arrives. Resolving the
+address when a notification is sent was rejected: no event handler holds a
+token, so it would need a Keycloak service account and a secret per service.
 
 **An example message is the event contract.** `osaan-core`'s test jar holds
 one example message per event, payload and headers. The producer

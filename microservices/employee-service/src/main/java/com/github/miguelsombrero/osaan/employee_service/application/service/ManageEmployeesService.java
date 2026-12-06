@@ -30,6 +30,18 @@ public class ManageEmployeesService implements ManageEmployeesPort {
     }
 
     @Override
+    public Employee refreshEmployee(Employee identity) {
+        Employee stored = getEmployeeByKeycloakId(identity.keycloakId());
+        if (stored.firstName().equals(identity.firstName())
+                && stored.lastName().equals(identity.lastName())
+                && stored.email().equals(identity.email())) {
+            return stored;
+        }
+        return repository.save(new Employee(
+                stored.id(), identity.firstName(), identity.lastName(), identity.email(), stored.keycloakId()));
+    }
+
+    @Override
     public Employee saveEmployee(Employee employee) {
         return repository.save(employee);
     }

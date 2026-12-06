@@ -5,6 +5,10 @@ server:
 management:
   server.port: 4003
 
+skill:
+  service:
+    url: http://localhost:8092
+
 spring:
   mail:
     host: localhost

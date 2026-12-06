@@ -29,8 +29,8 @@ earlier, interrupted run of it left behind:
 
 - The user UI tests give `petri` a competence in a skill no seeded profile
   has (`matlab`, `ruby` or `scala`, one per browser), so do not give `petri`
-  those by hand. Their subscriptions are `mikko`'s and watch skills named
-  `e2e-ui-<browser>-…`. They check that `petri`'s other competences and
+  those by hand. Their subscriptions are `mikko`'s and watch a catalog skill
+  no other test uses (`cucumber`, `mocha` or `selenium`, one per browser). They check that `petri`'s other competences and
   `mikko`'s other subscriptions are as they were.
 - The admin tests have their own config, `playwright.admin.config.ts`. Their
   skills are named `e2e-admin-…`.

@@ -2,7 +2,9 @@ package com.github.miguelsombrero.osaan.competence_matching_service.infrastructu
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessCompetenceRatedPort;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessSkillDeletedPort;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
+import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -20,6 +22,7 @@ import java.util.function.Consumer;
 public class CompetenceEventConsumerConfig {
 
     private final ProcessCompetenceRatedPort processCompetenceRatedPort;
+    private final ProcessSkillDeletedPort processSkillDeletedPort;
     private final NotificationPort notificationPort;
     private final Tracer tracer;
     private final Propagator propagator;
@@ -29,6 +32,14 @@ public class CompetenceEventConsumerConfig {
         return message -> inSpan("competenceRated process", message, () -> {
             log.debug("Consuming competenceRatedEvent: {}", message.getPayload());
             processCompetenceRatedPort.processEvent(message.getPayload());
+        });
+    }
+
+    @Bean
+    public Consumer<Message<SkillDeletedEvent>> skillDeleted() {
+        return message -> inSpan("skillDeleted process", message, () -> {
+            log.debug("Consuming skillDeletedEvent: {}", message.getPayload());
+            processSkillDeletedPort.processEvent(message.getPayload());
         });
     }
 

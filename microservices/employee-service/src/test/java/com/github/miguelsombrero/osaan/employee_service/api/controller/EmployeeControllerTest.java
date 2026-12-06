@@ -25,6 +25,8 @@ import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -151,21 +153,54 @@ class EmployeeControllerTest {
 
     @Test
     void getEmployee_looksUpByKeycloakId() throws Exception {
-        when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(EMPLOYEE);
+        when(manageEmployeesPort.getEmployeeByKeycloakId("someone-else")).thenReturn(EMPLOYEE);
 
-        mockMvc.perform(get(ONE, KEYCLOAK_ID))
+        mockMvc.perform(get(ONE, "someone-else"))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, ONE))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
                 .andExpect(jsonPath("$.keycloakId").value(KEYCLOAK_ID));
     }
 
+    // The caller's token is the one source of the employee's name and email
+    @Test
+    void getEmployee_ownRecord_storesTheNameAndEmailOfTheToken() throws Exception {
+        Employee changed = new Employee(ID, "Ada", "Lovelace", "new-address@example.com", KEYCLOAK_ID);
+        Jwt token = Jwt.withTokenValue("changed-token")
+                .header("alg", "RS256")
+                .subject(KEYCLOAK_ID)
+                .claim("realm_access", Map.of("roles", List.of("USER")))
+                .claim("given_name", "Ada")
+                .claim("family_name", "Lovelace")
+                .claim("email", "new-address@example.com")
+                .build();
+        when(jwtDecoder.decode("changed-token")).thenReturn(token);
+        when(manageEmployeesPort.refreshEmployee(
+                new Employee(null, "Ada", "Lovelace", "new-address@example.com", KEYCLOAK_ID))).thenReturn(changed);
+
+        mockMvc.perform(get(ONE, KEYCLOAK_ID).header(HttpHeaders.AUTHORIZATION, "Bearer changed-token"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, ONE))
+                .andExpect(jsonPath("$.email").value("new-address@example.com"));
+    }
+
+    // A manager reading someone else's record must not write their own claims over it
+    @Test
+    void getEmployee_someoneElsesRecord_changesNothing() throws Exception {
+        when(manageEmployeesPort.getEmployeeByKeycloakId("someone-else")).thenReturn(EMPLOYEE);
+
+        mockMvc.perform(get(ONE, "someone-else"))
+                .andExpect(status().isOk());
+
+        verify(manageEmployeesPort, never()).refreshEmployee(any());
+    }
+
     @Test
     void getEmployee_unknownKeycloakId_returns404() throws Exception {
-        when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID))
+        when(manageEmployeesPort.getEmployeeByKeycloakId("someone-else"))
                 .thenThrow(new ResourceNotFoundException("Employee not found"));
 
-        mockMvc.perform(get(ONE, KEYCLOAK_ID))
+        mockMvc.perform(get(ONE, "someone-else"))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, ONE))
                 .andExpect(jsonPath("$.detail").value("Employee not found"));
@@ -173,9 +208,9 @@ class EmployeeControllerTest {
 
     @Test
     void getEmployee_serviceFails_returns500() throws Exception {
-        when(manageEmployeesPort.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenThrow(new IllegalStateException("boom"));
+        when(manageEmployeesPort.getEmployeeByKeycloakId("someone-else")).thenThrow(new IllegalStateException("boom"));
 
-        mockMvc.perform(get(ONE, KEYCLOAK_ID))
+        mockMvc.perform(get(ONE, "someone-else"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(matchesExport(EXPORT, ONE));
     }

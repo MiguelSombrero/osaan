@@ -11,11 +11,19 @@ import java.util.UUID;
 
 public interface SubscriptionJdbcRepository extends ListCrudRepository<SubscriptionEntity, UUID> {
 
-    List<SubscriptionEntity> findBySkillIgnoreCaseAndRatingLessThanEqual(String skill, int rating);
+    List<SubscriptionEntity> findBySkillIdAndRatingLessThanEqual(UUID skillId, int rating);
 
     List<SubscriptionEntity> findByUserIdOrderByCreatedAtDesc(String userId);
 
     @Modifying
     @Query("DELETE FROM subscriptions WHERE id = :id AND user_id = :userId")
     int deleteByIdAndUserId(@Param("id") UUID id, @Param("userId") String userId);
+
+    @Modifying
+    @Query("DELETE FROM subscriptions WHERE skill_id = :skillId")
+    int deleteBySkillId(@Param("skillId") UUID skillId);
+
+    @Modifying
+    @Query("UPDATE subscriptions SET email = :email WHERE user_id = :userId AND email <> :email")
+    int updateEmailByUserId(@Param("userId") String userId, @Param("email") String email);
 }

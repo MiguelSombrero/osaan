@@ -9,4 +9,11 @@ public interface ManageEmployeesPort {
     List<Employee> getEmployees(List<UUID> employeeIds);
     Employee getEmployeeByKeycloakId(String keycloakId);
     Employee saveEmployee(Employee employee);
+
+    /**
+     * Stores the name and email that a token carries, when they differ from the stored ones.
+     *
+     * @param identity the employee as the token describes them, whose keycloakId finds the stored one
+     */
+    Employee refreshEmployee(Employee identity);
 }
