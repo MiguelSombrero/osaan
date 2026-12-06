@@ -35,6 +35,10 @@ export const config = {
   competenceMatchingApiUrl:
     process.env.COMPETENCE_MATCHING_API_URL || 'http://localhost:8094',
 
+  // How long a service gets to answer a server-side call, connecting included, before the call
+  // counts as unavailable. Without one undici waits five minutes.
+  serviceRequestTimeoutMs: number(process.env.SERVICE_REQUEST_TIMEOUT_MS, 5_000),
+
   // Better Auth. The secret signs the session cookie and encrypts the provider
   // tokens stored in PostgreSQL.
   auth: {

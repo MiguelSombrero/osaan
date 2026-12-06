@@ -28,7 +28,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -67,6 +70,7 @@ class CompetenceServiceTest {
 
         lenient().when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(employee));
         lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(Optional.of(skill));
+        lenient().when(integration.findSkillsByIds(Set.of(SKILL_ID))).thenReturn(List.of(skill));
     }
 
     @Test
@@ -74,7 +78,7 @@ class CompetenceServiceTest {
         Competence incoming = new Competence(null, null, SKILL_ID, 3);
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
 
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
         when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
 
         service.saveCompetences(user, List.of(incoming));
@@ -96,7 +100,7 @@ class CompetenceServiceTest {
         Competence existingEntity = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 3);
         Competence savedEntity = new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 4);
 
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.of(existingEntity));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(existingEntity));
         when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
 
         service.saveCompetences(user, List.of(incoming));
@@ -113,7 +117,7 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_newCompetence_publishesAnEventWithoutAPreviousRating() {
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
         when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
         Instant before = Instant.now();
 
@@ -135,8 +139,8 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_changedRating_publishesThePreviousAndTheNewRating() {
         UUID existingId = UUID.randomUUID();
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID))
-                .thenReturn(Optional.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
+        when(repository.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
         when(repository.saveAll(anyList()))
                 .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 5)));
 
@@ -149,8 +153,8 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_unchangedRating_publishesNothing() {
         UUID existingId = UUID.randomUUID();
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID))
-                .thenReturn(Optional.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
+        when(repository.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
         when(repository.saveAll(anyList()))
                 .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
 
@@ -162,7 +166,7 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_publishFails_answersTheSavedCompetencesAndLogsTheLostEvent(CapturedOutput output) {
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
         when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
         doThrow(new IllegalStateException("broker down")).when(producer).publishCompetenceRated(any());
 
@@ -176,7 +180,7 @@ class CompetenceServiceTest {
     void saveCompetences_userHasNoEmployee_createsOne() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
         when(integration.createEmployee()).thenReturn(employee);
-        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
         when(repository.saveAll(anyList()))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3)));
 
@@ -202,7 +206,7 @@ class CompetenceServiceTest {
     void getProfile_leavesOutACompetenceWhoseSkillIsGone() {
         UUID competenceId = UUID.randomUUID();
         UUID deletedSkillId = UUID.randomUUID();
-        when(integration.findSkillById(deletedSkillId)).thenReturn(Optional.empty());
+        when(integration.findSkillsByIds(Set.of(deletedSkillId, SKILL_ID))).thenReturn(List.of(skill));
         when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(
                 new Competence(UUID.randomUUID(), EMPLOYEE_ID, deletedSkillId, 2),
                 new Competence(competenceId, EMPLOYEE_ID, SKILL_ID, 4)));
@@ -215,7 +219,7 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_unknownSkill_savesNothing() {
         UUID missingSkillId = UUID.randomUUID();
-        when(integration.findSkillById(missingSkillId)).thenReturn(Optional.empty());
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, missingSkillId))).thenReturn(List.of(skill));
 
         assertThatThrownBy(() -> service.saveCompetences(user,
                 List.of(new Competence(null, null, SKILL_ID, 3), new Competence(null, null, missingSkillId, 3))))
@@ -356,6 +360,35 @@ class CompetenceServiceTest {
         assertThat(result).containsExactly(new EmployeeSearchResult(
                 EMPLOYEE_ID, "John", "Doe", "john@example.com",
                 List.of(new EmployeeSearchResult.MatchedSkill(SKILL_ID, "Python", 4))));
+    }
+
+    // employee-service is not asked about an empty list of IDs
+    @Test
+    void searchBySkillAndRating_nobodyHasTheSkill_doesNotCallEmployeeService() {
+        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
+        when(repository.findBySkillId(SKILL_ID)).thenReturn(List.of());
+
+        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.empty());
+
+        assertThat(result).isEmpty();
+        verify(integration, never()).getEmployees(any());
+    }
+
+    @Test
+    void saveCompetences_manyCompetences_looksUpTheEmployeesCompetencesOnce() {
+        List<Competence> incoming = Stream.generate(UUID::randomUUID).limit(10)
+                .map(skillId -> new Competence(null, null, skillId, 3)).toList();
+        when(integration.findSkillsByIds(incoming.stream().map(Competence::getSkillId).collect(Collectors.toSet())))
+                .thenReturn(incoming.stream().map(c -> new Skill(c.getSkillId(), "skill")).toList());
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
+        when(repository.saveAll(anyList())).thenReturn(List.of());
+
+        service.saveCompetences(user, incoming);
+
+        verify(repository, times(1)).findByEmployeeId(EMPLOYEE_ID);
+        verify(repository, never()).findByEmployeeIdAndSkillId(any(), any());
+        verify(integration, times(1)).findSkillsByIds(any());
+        verify(integration, never()).findSkillById(any());
     }
 
     @Test

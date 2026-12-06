@@ -78,6 +78,84 @@ export const getGetSkillsResponseMock500 = (
   ...overrideResponse,
 });
 
+export const getGetSkillsByIdsResponseMock = (
+  overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
+): GetSkillsResponse => ({
+  first: faker.datatype.boolean(),
+  last: faker.datatype.boolean(),
+  page: faker.number.int({ min: 0, max: 100 }),
+  size: faker.number.int({ min: 0, max: 100 }),
+  skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+  ),
+  totalElements: faker.number.int({ min: 0, max: 100 }),
+  totalPages: faker.number.int({ min: 0, max: 100 }),
+  ...overrideResponse,
+});
+
+export const getGetSkillsByIdsResponseMock200 = (
+  overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
+): GetSkillsResponse => ({
+  first: faker.datatype.boolean(),
+  last: faker.datatype.boolean(),
+  page: faker.number.int({ min: 0, max: 100 }),
+  size: faker.number.int({ min: 0, max: 100 }),
+  skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+  ),
+  totalElements: faker.number.int({ min: 0, max: 100 }),
+  totalPages: faker.number.int({ min: 0, max: 100 }),
+  ...overrideResponse,
+});
+
+export const getGetSkillsByIdsResponseMock400 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getGetSkillsByIdsResponseMock401 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getGetSkillsByIdsResponseMock403 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getGetSkillsByIdsResponseMock500 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getGetSkillByNameResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
@@ -337,6 +415,142 @@ export const getGetSkillsMockHandler500 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getGetSkillsResponseMock500(),
+        { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler = (
+  overrideResponse?:
+    | GetSkillsResponse
+    | ((
+        info: Parameters<HttpResponseResolver>[0]
+      ) => Promise<GetSkillsResponse> | GetSkillsResponse),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock(),
+        { status: 200 }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler200 = (
+  overrideResponse?:
+    | GetSkillsResponse
+    | ((
+        info: Parameters<HttpResponseResolver>[0]
+      ) => Promise<GetSkillsResponse> | GetSkillsResponse),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock200(),
+        { status: 200 }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler400 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock400(),
+        { status: 400, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler401 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock401(),
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler403 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock403(),
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsByIdsMockHandler500 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills/by-ids',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsByIdsResponseMock500(),
         { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
@@ -667,6 +881,7 @@ export const getGetSkillMockHandler500 = (
 };
 export const getSkillCatalogServiceAPIMock = () => [
   getGetSkillsMockHandler(),
+  getGetSkillsByIdsMockHandler(),
   getGetSkillByNameMockHandler(),
   getGetSkillMockHandler(),
 ];
