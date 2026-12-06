@@ -20,7 +20,7 @@ export const getGetSkillsResponseMock = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) })
+    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -35,7 +35,7 @@ export const getGetSkillsResponseMock200 = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) })
+    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -82,7 +82,7 @@ export const getGetSkillResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
@@ -90,7 +90,7 @@ export const getGetSkillResponseMock200 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
