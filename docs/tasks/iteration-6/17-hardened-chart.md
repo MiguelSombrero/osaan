@@ -81,13 +81,13 @@ old values, and a later unrelated image bump applies them by surprise.
 
 ## Acceptance criteria
 
-- [ ] A chart rendering test: every Osaan workload, rendered with its real
+- [x] A chart rendering test: every Osaan workload, rendered with its real
       values, has the hardened `securityContext`; changing a ConfigMap
       value changes the pod template's checksum. The first fails today for
       the services. `node --test scripts/*.test.mjs`
-- [ ] A test that every app in both ApplicationSets renders from the one
+- [x] A test that every app in both ApplicationSets renders from the one
       chart without error. `node --test scripts/*.test.mjs`
 - [ ] On k3d, a changed `configMap.data` value synced by ArgoCD restarts the
       pod with no manual step, and `make cluster-verify` passes the smoke
       and both e2e workflows with read-only root filesystems
-- [ ] `make verify` passes
+- [x] `make verify` passes
