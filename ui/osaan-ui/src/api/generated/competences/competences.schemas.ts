@@ -106,7 +106,7 @@ export interface UpdateCompetenceRatingRequest {
 }
 
 export type SearchEmployeesParams = {
-  /** Skill name to search for (case-insensitive, partial match). */
+  /** Exact skill name to search for (case-insensitive). */
   skillName: string;
   /**
    * Minimum rating to filter competences (inclusive).

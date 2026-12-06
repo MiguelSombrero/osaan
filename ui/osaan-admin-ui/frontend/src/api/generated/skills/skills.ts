@@ -18,7 +18,13 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { GetSkillsParams, GetSkillsResponse, ProblemDetail, SkillDto } from './skills.schemas';
+import type {
+  GetSkillByNameParams,
+  GetSkillsParams,
+  GetSkillsResponse,
+  ProblemDetail,
+  SkillDto,
+} from './skills.schemas';
 
 import { customFetch } from '../../fetcher';
 import type { ErrorType } from '../../fetcher';
@@ -185,6 +191,152 @@ export function useGetSkills<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetSkillsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetSkillByNameUrl = (params: GetSkillByNameParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/skills/by-name?${stringifiedParams}`
+    : `/v1/skills/by-name`;
+};
+
+/**
+ * Get a skill by its exact name, ignoring case
+ * @summary Get skill by name
+ */
+export const getSkillByName = async (
+  params: GetSkillByNameParams,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<SkillDto> => {
+  return customFetch<SkillDto>(getGetSkillByNameUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetSkillByNameQueryKey = (params?: GetSkillByNameParams) => {
+  return [`/v1/skills/by-name`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSkillByNameQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSkillByName>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillByNameParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillByName>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSkillByNameQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSkillByName>>> = ({ signal }) =>
+    getSkillByName(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSkillByName>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSkillByNameQueryResult = NonNullable<Awaited<ReturnType<typeof getSkillByName>>>;
+export type GetSkillByNameQueryError = ErrorType<ProblemDetail>;
+
+/**
+ * Get a skill by its exact name, ignoring case
+ * @summary Get skill by name
+ */
+export function useGetSkillByName<
+  TData = Awaited<ReturnType<typeof getSkillByName>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillByNameParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillByName>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSkillByName>>,
+          TError,
+          Awaited<ReturnType<typeof getSkillByName>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a skill by its exact name, ignoring case
+ * @summary Get skill by name
+ */
+export function useGetSkillByName<
+  TData = Awaited<ReturnType<typeof getSkillByName>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillByNameParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillByName>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSkillByName>>,
+          TError,
+          Awaited<ReturnType<typeof getSkillByName>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a skill by its exact name, ignoring case
+ * @summary Get skill by name
+ */
+export function useGetSkillByName<
+  TData = Awaited<ReturnType<typeof getSkillByName>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillByNameParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillByName>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Get a skill by its exact name, ignoring case
+ * @summary Get skill by name
+ */
+export function useGetSkillByName<
+  TData = Awaited<ReturnType<typeof getSkillByName>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: GetSkillByNameParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkillByName>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSkillByNameQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

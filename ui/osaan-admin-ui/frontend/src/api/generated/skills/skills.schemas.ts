@@ -64,3 +64,7 @@ export type GetSkillsParams = {
   /** Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
   sort?: string[];
 };
+
+export type GetSkillByNameParams = {
+  name: string;
+};

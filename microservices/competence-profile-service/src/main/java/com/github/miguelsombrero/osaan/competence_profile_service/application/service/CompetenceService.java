@@ -128,15 +128,11 @@ class CompetenceService implements ManageCompetencesPort {
 
     @Override
     public List<EmployeeSearchResult> searchBySkillAndRating(String skillName, Optional<Integer> minRating) {
-        Skill skill;
-        try {
-            skill = integration.findSkillByName(skillName);
-        } catch (ResponseStatusException e) {
-            if (e.getStatusCode().value() == 404) {
-                return List.of();
-            }
-            throw e;
+        Optional<Skill> match = integration.findSkillByName(skillName);
+        if (match.isEmpty()) {
+            return List.of();
         }
+        Skill skill = match.get();
 
         List<Competence> profiles = minRating
                 .map(rating -> repository.findBySkillIdAndRatingGreaterThanEqual(skill.getId(), rating))

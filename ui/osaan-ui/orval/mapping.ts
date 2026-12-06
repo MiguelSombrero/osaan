@@ -68,7 +68,7 @@ export const MAPPING = {
       path: '/api/employees/search',
       operationId: 'searchEmployees',
       renameQuery: { rating: 'minRating' },
-      requireQuery: ['skillName', 'minRating'],
+      requireQuery: ['minRating'],
       errors: [400, 404],
     },
   },

@@ -17,7 +17,8 @@ public interface CompetenceDirectoryPort {
     /** Empty when the catalog has no skill with the ID. Any other failure is thrown. */
     Optional<Skill> findSkillById(UUID skillId);
 
-    Skill findSkillByName(String name);
+    /** Empty when the catalog has no skill with the exact name. Any other failure is thrown. */
+    Optional<Skill> findSkillByName(String name);
 
     List<Employee> getEmployees(List<UUID> employeeIds);
 }

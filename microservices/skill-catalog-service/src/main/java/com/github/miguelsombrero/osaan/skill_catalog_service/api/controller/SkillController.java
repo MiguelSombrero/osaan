@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +60,18 @@ class SkillController {
                 page.isFirst(),
                 page.isLast()
         );
+    }
+
+    @GetMapping("/by-name")
+    @Operation(summary = "Get skill by name", description = "Get a skill by its exact name, ignoring case")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "404", description = "Not Found")
+    public SkillDto getSkillByName(
+            @Parameter(in = ParameterIn.QUERY, schema = @Schema(example = "java"))
+            @RequestParam @NotBlank String name
+    ) {
+        return apiMapper.domainToApi(manageSkillsPort.getSkillByName(name));
     }
 
     @Operation(summary = "Get skill", description = "Get skill by ID")

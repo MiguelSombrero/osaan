@@ -346,14 +346,14 @@
     },
     "/v1/competences/search" : {
       "get" : {
-        "description" : "Searches for employees having competences by skill and rating",
+        "description" : "Searches for employees with the exact skill and an optional minimum rating",
         "operationId" : "search",
         "parameters" : [ {
           "in" : "query",
           "name" : "skillName",
-          "required" : false,
+          "required" : true,
           "schema" : {
-            "description" : "Skill name to search for (case-insensitive, partial match).",
+            "description" : "Exact skill name to search for (case-insensitive).",
             "example" : "java",
             "type" : "string"
           }
