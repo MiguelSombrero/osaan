@@ -82,7 +82,7 @@ export const getGetSkillByNameResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
@@ -90,7 +90,7 @@ export const getGetSkillByNameResponseMock200 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
