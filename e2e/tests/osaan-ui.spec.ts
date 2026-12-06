@@ -128,9 +128,11 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   });
   const afterSignOut = await page.request.get("/api/competences/me");
   expect(afterSignOut.status(), "signed out API").toBe(401);
+  expect(afterSignOut.headers()["content-type"]).toContain("application/problem+json");
   expect(await afterSignOut.json()).toEqual({
-    error: "Unauthorized",
-    message: "Authentication required",
+    title: "Unauthorized",
+    status: 401,
+    detail: "Authentication required",
   });
 
   // A protected page asks for credentials, as Keycloak's session ended too
