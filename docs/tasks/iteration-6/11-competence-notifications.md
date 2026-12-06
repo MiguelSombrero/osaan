@@ -1,6 +1,6 @@
 # Task 11: Subscribers notified exactly when a competence newly meets their minimum
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -88,6 +88,6 @@ subscription appears. In competence-profile-service's
       `(cd microservices && ./mvnw -pl competence-matching-service -am verify)`
 - [x] The producer and consumer ITs meet at the new example message
       (`(cd microservices && ./mvnw verify)`)
-- [ ] On k3d, raising a seeded user's Java rating across a manager's
+- [x] On k3d, raising a seeded user's Java rating across a manager's
       minimum puts exactly one mail in Mailpit (`/api/v1/messages`), and
       `make cluster-verify` passes the osaan-ui e2e workflow
