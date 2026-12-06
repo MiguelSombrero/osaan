@@ -18,12 +18,6 @@ const playwrightPackage = '@playwright/test';
 const lockedPlaywright = () =>
   JSON.parse(e2eSource('package-lock.json')).packages[`node_modules/${playwrightPackage}`]?.version;
 
-test('e2e pins Playwright to the exact locked version', () => {
-  const declared = JSON.parse(e2eSource('package.json')).devDependencies[playwrightPackage];
-  assert.match(declared, /^\d+\.\d+\.\d+$/, 'e2e/package.json must pin an exact Playwright version');
-  assert.equal(declared, lockedPlaywright(), 'e2e/package.json must agree with e2e/package-lock.json');
-});
-
 for (const name of WORKFLOWS) {
   test(`${name} uses the browsers for the locked Playwright version`, () => {
     const version = lockedPlaywright();

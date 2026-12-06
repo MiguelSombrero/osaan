@@ -66,7 +66,7 @@ then starts from a codebase that behaves as its docs say.
 | [17](iteration-6/17-hardened-chart.md) | One hardened app chart that restarts pods on configuration change | done |
 | [18](iteration-6/18-native-image-builds.md) | Image builds on native runners with a layer cache | done |
 | [19](iteration-6/19-bff-contract-check.md) | osaan-ui's calls to the services checked against their specs | done |
-| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | refined |
+| [20](iteration-6/20-honest-gates.md) | Gates and tests that catch what they claim | done |
 
 The review classified the tasks with MoSCoW. MUST (a vulnerability, data
 loss, a broken feature, or a defect the first feature would hit): 01–06
@@ -93,3 +93,44 @@ important." No task writes a data migration. A task that changes a schema
 or a message contract resets the osaan-dev database or Valkey instead,
 and says so in its PR. Other sessions share the cluster, so check that no
 `cluster-verify` is running before wiping anything.
+
+## Closing notes
+
+The `Done when` criteria were run on `dev` (`cf2036d`) on 2026-12-06, on a
+cluster deleted and created again. `make verify` passed every component.
+Smoke and the admin e2e passed, and the osaan-ui e2e passed 40 tests with
+one flaky: a Firefox wait for the sign-in, which passed on retry.
+
+- **Seen running:** the actuator answering only health and metrics (DW-1);
+  a restart of every service after a seeded competence was deleted and
+  added again, with the Flyway histories unchanged, and the e2e mail test
+  (DW-2); the admin backend stopping in 2 s, and a renamed spec parameter
+  failing the type-check (DW-4); the branch rules, both architectures of the
+  UI images, and the smoke test failing on a deleted route (DW-5); the CA
+  valid until 2036, the loopback ports and the hardened pods (DW-6).
+- **Shown by tests only:** DW-3, and the rest of the other criteria.
+- **DW-3:** a service's 4xx reaches the browser unchanged; its 5xx arrives
+  as 502 or 503, as task 10 decided.
+- **DW-6:** Docker Desktop for Mac still listens on `*:443`, which the PO
+  accepted in task 07.
+
+On 2026-12-06 the PO saw these results and closed the iteration ("Yes, as
+proposed"). The findings the tasks left were decided so:
+
+- A changed Secret restarts no pod: a task in [iteration 7](iteration-7.md)
+  (Reloader).
+- `osaan-dev` only warns on Pod Security `restricted`: a task in
+  iteration 7.
+- The admin backend's sign-in routes are not rate limited: a task in
+  iteration 7.
+- osaan-ui's dialog has no accessible name: added to
+  [iteration 7 task 04](iteration-7/04-accessibility-translation.md).
+- The publish-and-wait-for-confirm code is repeated in three services.
+  Dropped: sharing it would add AMQP and Stream dependencies to
+  `osaan-core`.
+- A subscription's notification address is as current as its owner's last
+  visit to the subscriptions page (task 15). Kept: it is a Key decision in
+  [architecture](../architecture.md).
+- Task 02 turned on Flyway's baseline-on-migrate against its own constraint,
+  because the four histories share one schema. Kept.
+

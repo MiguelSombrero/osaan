@@ -5,7 +5,8 @@
 // cert-manager Certificate that is not Ready or ends within 30 days. Exits
 // non-zero unless every application is Synced and Healthy, no workflow's latest
 // execution failed, no Istio certificate has expired and every Certificate is
-// Ready and in date.
+// Ready and in date. A check that could not run (istioctl missing, a proxy that
+// does not answer) fails it too: unchecked is not good.
 // Usage: node scripts/cluster-status.mjs [--context <kube-context>]
 import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
@@ -126,7 +127,8 @@ function checkCertificates(context) {
   const ztunnels = kubectl('get', 'pods', '-n', 'istio-system', '-l', 'app=ztunnel');
   const proxies = kubectl('get', 'pods', '-A', '-l', 'gateway.istio.io/managed');
   const expired = [];
-  const unchecked = [];
+  // An ambient mesh runs a ztunnel on every node: none found means nothing was asked.
+  const unchecked = ztunnels.items.length === 0 ? ['istio-system: no ztunnel pod found'] : [];
   const istioctl = (pod, namespace, ...args) =>
     JSON.parse(run('istioctl', ['--context', context, ...args, `${pod}.${namespace}`, '-o', 'json']));
   for (const { metadata } of ztunnels.items) {
@@ -147,6 +149,21 @@ function checkCertificates(context) {
   }
   const pods = kubectl('get', 'pods', '-A');
   return { workloads: expiredWorkloads([...expired, ...proxyExpired], pods, context), unchecked };
+}
+
+// The workload certificates, or what is left unchecked when asking fails as a
+// whole: istioctl missing, or the cluster unreachable.
+export function checkedCertificates(check) {
+  try {
+    return check();
+  } catch (error) {
+    return { workloads: [], unchecked: [`the workload certificates: ${error.message.split('\n')[0]}`] };
+  }
+}
+
+// What cluster-status exits 0 for: everything checked, and everything good.
+export function passes({ applications, runs, certificates, certManager }) {
+  return applications.ok && runs.ok && certificates.workloads.length === 0 && certificates.unchecked.length === 0 && certManager.length === 0;
 }
 
 // entries: { workflow, response } as Testkube's API answered, or { workflow, error }.
@@ -203,7 +220,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     ['--context', context, 'get', 'applications.argoproj.io', '-A', '-o', 'json'],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
-  const { rows, notReady, errors, ok } = summarize(JSON.parse(json));
+  const applications = summarize(JSON.parse(json));
+  const { rows, notReady, errors, ok } = applications;
   const width = Math.max(4, ...rows.map((r) => r.name.length));
   console.log(`${'NAME'.padEnd(width)}  ${'SYNC'.padEnd(10)}  HEALTH`);
   for (const r of rows) console.log(`${r.name.padEnd(width)}  ${r.sync.padEnd(10)}  ${r.health}`);
@@ -219,12 +237,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const r of runs.rows) console.log(`${r.workflow.padEnd(w)}  ${r.status.padEnd(s)}  ${r.execution}`);
   }
   for (const f of runs.failed) console.error(f.message);
-  let certificates = { workloads: [], unchecked: [] };
-  try {
-    certificates = checkCertificates(context);
-  } catch (error) {
-    console.error(`\nCould not check the workload certificates: ${error.message.split('\n')[0]}`);
-  }
+  const certificates = checkedCertificates(() => checkCertificates(context));
   let certManager = [];
   try {
     certManager = certificateProblems(JSON.parse(run('kubectl', ['--context', context, 'get', 'certificates.cert-manager.io', '-A', '-o', 'json'])));
@@ -234,6 +247,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (certManager.length > 0) console.error(`\ncert-manager Certificates to fix:\n${certManager.map((l) => `  ${l}`).join('\n')}`);
   const lines = formatExpired(certificates.workloads);
   if (lines.length > 0) console.error(`\n${lines.join('\n')}`);
-  for (const line of certificates.unchecked) console.error(`Could not read the certificates of ${line}`);
-  process.exit(ok && runs.ok && certificates.workloads.length === 0 && certManager.length === 0 ? 0 : 1);
+  for (const line of certificates.unchecked) console.error(`Could not check ${line}`);
+  process.exit(passes({ applications, runs, certificates, certManager }) ? 0 : 1);
 }

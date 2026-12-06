@@ -22,6 +22,11 @@ Review findings UI-15, AU-15 and AU-21, checked on 2026-12-06:
   reader does not tell that suggestions are open or which one is active.
 - **The language is forgotten.** `i18n.ts` starts at `fi` on every load,
   and the language selector stores nothing.
+- **A dialog without a name.** `modal.tsx`, which the save-competences
+  dialog uses, renders a `<dialog>` with a visible heading and no
+  `aria-labelledby`, so a screen reader opens it unnamed. Not a review
+  finding: [iteration 6](../iteration-6.md) left it, and the PO added it
+  here when that iteration closed.
 
 **Admin UI**
 - **MUI speaks English.** No MUI locale is passed to the theme, so the
@@ -40,6 +45,7 @@ Review findings UI-15, AU-15 and AU-21, checked on 2026-12-06:
 - osaan-ui's skill card has no interactive control inside another. Every
   control in both UIs is visible when it has keyboard focus.
 - The subscription skill combobox follows the WAI-ARIA combobox pattern.
+- osaan-ui's dialog is named by its heading.
 - The admin UI passes MUI's Finnish or English locale to match the chosen
   language. The ErrorBoundary's texts are translated, and it does not show
   the error's message.
@@ -70,6 +76,7 @@ Review findings UI-15, AU-15 and AU-21, checked on 2026-12-06:
       - the combobox input carries `role="combobox"` and
         `aria-expanded`, and `aria-activedescendant` follows the arrow
         keys;
+      - the dialog's accessible name is its title;
       - the pagination reads in Finnish;
       - the ErrorBoundary's text comes from the locale files;
       - the navigation items are links;

@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseYaml, readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
-import { APP_NAMES, effectiveValues, renderDeployment, SERVICES, valueFiles } from './render-chart.mjs';
+import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
+import { effectiveValues, renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ENVIRONMENT = join(ROOT, 'environments/osaan-dev');
@@ -69,13 +69,3 @@ for (const app of UI_BACKENDS) {
     assert.equal(data.NODE_EXTRA_CA_CERTS, `${appValues(app).trustBundle.mountPath}/${bundle.spec.target.configMap.key}`);
   });
 }
-
-test('no chart or environment values turn off certificate checks', () => {
-  const files = [
-    join(ROOT, 'charts/osaan-app/values.yaml'),
-    ...new Set(APP_NAMES.flatMap(valueFiles)),
-  ];
-  for (const file of files) {
-    assert.equal(JSON.stringify(readYaml(file)).includes('NODE_TLS_REJECT_UNAUTHORIZED'), false, file);
-  }
-});

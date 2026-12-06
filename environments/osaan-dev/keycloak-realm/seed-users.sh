@@ -11,15 +11,15 @@
 # exists with another id is deleted first and imported again: its open sessions
 # end once. A user whose id is right is not touched.
 #
-# Needs KEYCLOAK_URL, ADMIN_USERNAME and ADMIN_PASSWORD. KCADM and SEEDED_USERS
-# exist for scripts/keycloak-realm.test.mjs.
+# Needs KEYCLOAK_URL, ADMIN_USERNAME and ADMIN_PASSWORD. KCADM, SEEDED_USERS and
+# IMPORT_FILE exist for scripts/keycloak-realm.test.mjs.
 set -eu
 
 export HOME=/tmp
 kcadm=${KCADM:-/opt/keycloak/bin/kcadm.sh}
 seeded_users=${SEEDED_USERS:-/scripts/seeded-users.txt}
 realm=osaan
-import=/tmp/seeded-users.json
+import=${IMPORT_FILE:-/tmp/seeded-users.json}
 
 "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$ADMIN_USERNAME" --password "$ADMIN_PASSWORD" > /dev/null
 

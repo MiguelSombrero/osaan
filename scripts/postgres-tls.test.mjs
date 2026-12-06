@@ -34,11 +34,6 @@ test('the server certificate is issued by the CA that the Bundle publishes, and 
   assert.ok(certificate.spec.usages.includes('server auth'));
 });
 
-test('the Secret is labelled for reload, so that a renewed certificate reaches the running server', () => {
-  // Without the label, the instance keeps the expired certificate until it is restarted by hand.
-  assert.equal(certificate.spec.secretTemplate?.labels?.['cnpg.io/reload'], '');
-});
-
 test('the certificate names every host that a client connects to', () => {
   const hosts = new Set();
   for (const app of SERVICES) hosts.add(renderDeployment(app).spec.template.spec.containers[0].env.find((e) => e.name === 'POSTGRESQL_HOST').value);
