@@ -4,7 +4,7 @@ import {
   getUpdateCompetenceRatingMockHandler503,
 } from '@/api/generated/competences/competences.msw';
 import { server } from '@/test/mocks/server';
-import { MOCK_EMPLOYEE_ID, mockCompetenceProfile } from '@/test/mocks/data';
+import { mockCompetenceProfile } from '@/test/mocks/data';
 import { renderWithProviders, screen, userEvent } from '@/test/renderWithProviders';
 import { CompetenceProfilePanel } from '../competence-profile-panel';
 
@@ -14,7 +14,6 @@ function renderPanel() {
       profile={mockCompetenceProfile}
       isLoading={false}
       error={null}
-      employeeId={MOCK_EMPLOYEE_ID}
     />
   );
 }

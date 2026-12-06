@@ -33,13 +33,13 @@ describe('a generated function and its MSW handler use the same Next.js API URL'
   });
 
   it.each([
-    ['GET', competences.getGetProfileUrl('E'), competencesMsw.getGetProfileMockHandler(), ['E']],
-    ['POST', competences.getCreateCompetencesUrl('E'), competencesMsw.getCreateCompetencesMockHandler(), ['E']],
-    ['DELETE', competences.getDeleteCompetenceUrl('E', 'C'), competencesMsw.getDeleteCompetenceMockHandler(), ['E', 'C']],
-    ['PATCH', competences.getUpdateCompetenceRatingUrl('E', 'C'), competencesMsw.getUpdateCompetenceRatingMockHandler(), ['E', 'C']],
+    ['GET', competences.getGetProfileUrl(), competencesMsw.getGetProfileMockHandler(), []],
+    ['POST', competences.getCreateCompetencesUrl(), competencesMsw.getCreateCompetencesMockHandler(), []],
+    ['DELETE', competences.getDeleteCompetenceUrl('C'), competencesMsw.getDeleteCompetenceMockHandler(), ['C']],
+    ['PATCH', competences.getUpdateCompetenceRatingUrl('C'), competencesMsw.getUpdateCompetenceRatingMockHandler(), ['C']],
     ['DELETE', subscriptions.getDeleteSubscriptionUrl('S'), subscriptionsMsw.getDeleteSubscriptionMockHandler(), ['S']],
   ])('%s %s', (method, url, handler, ids) => {
-    // The handler names its path parameters (:employeeId); the URL has the values.
+    // The handler names its path parameters (:id); the URL has the values.
     const pattern = new RegExp(`^${pathOf(handler).replace(/:[A-Za-z]+/g, '[^/]+')}$`);
     expect(url).toMatch(pattern);
     expect(colon(url, ...ids).split('/').length).toBe(pathOf(handler).split('/').length);
@@ -77,8 +77,8 @@ describe('request schemas accept every id the services hold, not only RFC 4122 U
   });
 
   it.each(SEEDED_IDS)('a competence and a subscription addressed by id %s', (id) => {
-    expect(competences.getUpdateCompetenceRatingUrl('e', id)).toContain(id);
-    expect(UpdateCompetenceRatingParams.safeParse({ employeeId: 'e', id }).success).toBe(true);
+    expect(competences.getUpdateCompetenceRatingUrl(id)).toContain(id);
+    expect(UpdateCompetenceRatingParams.safeParse({ id }).success).toBe(true);
     expect(DeleteSubscriptionParams.safeParse({ id }).success).toBe(true);
   });
 

@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 
 type SpinnerSize = 'sm' | 'md' | 'lg';
@@ -14,10 +17,11 @@ const sizeClasses: Record<SpinnerSize, string> = {
 };
 
 function Spinner({ size = 'md', className }: SpinnerProps) {
+  const { t } = useTranslation();
   return (
     <span
       role="status"
-      aria-label="Loading"
+      aria-label={t('loading')}
       className={cn(
         'inline-block rounded-full border-stone-300 border-t-saffron-600 animate-spin',
         sizeClasses[size],

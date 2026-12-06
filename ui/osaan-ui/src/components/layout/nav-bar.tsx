@@ -59,7 +59,7 @@ function NavBar() {
 
           {/* Nav links */}
           {isAuthenticated && (
-            <nav className="flex items-center gap-1" aria-label="Main navigation">
+            <nav className="flex items-center gap-1" aria-label={t('mainNavigation')}>
               {links.map((link) => (
                 <Link
                   key={link.href}

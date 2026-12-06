@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '@/components/layout/app-shell';
 import {
@@ -8,6 +7,7 @@ import {
   SubscriptionsLedger,
 } from '@/components/subscriptions';
 import { useAppSession } from '@/hooks/use-app-session';
+import { useTransient } from '@/hooks/use-transient';
 import {
   useCreateSubscription,
   useDeleteSubscription,
@@ -24,22 +24,25 @@ export default function SubscriptionsPage() {
   const subscriptionsQuery = useSubscriptions();
   const createMutation = useCreateSubscription();
   const deleteMutation = useDeleteSubscription();
-  const [toast, setToast] = useState<{ kind: 'created' | 'removed' | 'error'; skill: string } | null>(null);
+  const [toast, setToast] = useTransient<{ kind: 'created' | 'removed' | 'error'; skill: string }>();
 
   const subscriptions = (subscriptionsQuery.data ?? []).filter(isSubscription);
   const hydrated = subscriptionsQuery.isSuccess || subscriptionsQuery.isError;
   const count = subscriptions.length;
 
-  const showToast = (kind: 'created' | 'removed' | 'error', skill: string, ms = 3200) => {
-    setToast({ kind, skill });
-    window.setTimeout(() => setToast(null), ms);
-  };
+  const showToast = (kind: 'created' | 'removed' | 'error', skill: string, ms = 3200) =>
+    setToast({ kind, skill }, ms);
 
-  const handleCreate = (draft: SubscriptionDraftInferred) => {
-    createMutation.mutate(draft, {
-      onSuccess: () => showToast('created', draft.skill),
-      onError: () => showToast('error', draft.skill),
-    });
+  // Resolves to whether the watch was opened, so the composer keeps its input when it was not
+  const handleCreate = async (draft: SubscriptionDraftInferred) => {
+    try {
+      await createMutation.mutateAsync(draft);
+      showToast('created', draft.skill);
+      return true;
+    } catch {
+      showToast('error', draft.skill);
+      return false;
+    }
   };
 
   const handleRemove = (id: string) => {

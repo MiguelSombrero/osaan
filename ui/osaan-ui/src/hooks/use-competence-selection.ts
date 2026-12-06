@@ -3,9 +3,15 @@
 import { useState, useCallback } from 'react';
 import type { Rating } from '@/types/rating';
 
+/** A skill chosen on the page. It keeps its name, so the save dialog needs no catalogue lookup. */
+interface SelectedSkill {
+  name: string;
+  rating: Rating | null;
+}
+
 interface CompetenceSelection {
-  selected: Map<string, Rating | null>;
-  toggle: (skillId: string) => void;
+  selected: Map<string, SelectedSkill>;
+  toggle: (skill: { id: string; name: string }) => void;
   setRating: (skillId: string, rating: Rating) => void;
   clear: () => void;
   selectedCount: number;
@@ -14,15 +20,15 @@ interface CompetenceSelection {
 }
 
 function useCompetenceSelection(): CompetenceSelection {
-  const [selected, setSelected] = useState<Map<string, Rating | null>>(new Map());
+  const [selected, setSelected] = useState<Map<string, SelectedSkill>>(new Map());
 
-  const toggle = useCallback((skillId: string) => {
+  const toggle = useCallback(({ id, name }: { id: string; name: string }) => {
     setSelected((prev) => {
       const next = new Map(prev);
-      if (next.has(skillId)) {
-        next.delete(skillId);
+      if (next.has(id)) {
+        next.delete(id);
       } else {
-        next.set(skillId, null);
+        next.set(id, { name, rating: null });
       }
       return next;
     });
@@ -30,9 +36,10 @@ function useCompetenceSelection(): CompetenceSelection {
 
   const setRating = useCallback((skillId: string, rating: Rating) => {
     setSelected((prev) => {
-      if (!prev.has(skillId)) return prev;
+      const skill = prev.get(skillId);
+      if (!skill) return prev;
       const next = new Map(prev);
-      next.set(skillId, rating);
+      next.set(skillId, { ...skill, rating });
       return next;
     });
   }, []);
@@ -42,10 +49,11 @@ function useCompetenceSelection(): CompetenceSelection {
   }, []);
 
   const selectedCount = selected.size;
-  const unratedCount = Array.from(selected.values()).filter((r) => r === null).length;
+  const unratedCount = Array.from(selected.values()).filter((skill) => skill.rating === null).length;
   const readyToSave = selectedCount > 0 && unratedCount === 0;
 
   return { selected, toggle, setRating, clear, selectedCount, unratedCount, readyToSave };
 }
 
 export { useCompetenceSelection };
+export type { SelectedSkill };

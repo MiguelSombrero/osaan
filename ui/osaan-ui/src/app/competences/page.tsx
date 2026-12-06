@@ -11,11 +11,9 @@ import {
   SaveCompetencesDialog,
   CompetenceProfilePanel,
 } from '@/components/competences';
-import { useAppSession } from '@/hooks/use-app-session';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
-import { useGetSkills } from '@/api/generated/skills/skills';
-import { isSkill } from '@/types/api';
+import { useTransient } from '@/hooks/use-transient';
 import type { Rating } from '@/types/rating';
 
 // Force dynamic rendering - disable static generation
@@ -23,29 +21,20 @@ export const dynamic = 'force-dynamic';
 
 export default function CompetencesPage() {
   const { t } = useTranslation();
-  const { userId, isLoading: sessionLoading } = useAppSession();
-  // With sign-in off there is no session. The services take the user from the
-  // token, or from the seeded local user, so the id here only keys the requests.
-  const employeeId = sessionLoading ? undefined : (userId ?? 'local');
-
   const { selected, toggle, setRating, clear, selectedCount, unratedCount } =
     useCompetenceSelection();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [savedSuccess, setSavedSuccess] = useState(false);
-  const [ratingUpdatedNotice, setRatingUpdatedNotice] = useState<{ skillName: string; rating: Rating } | null>(null);
+  const [notice, showNotice] = useTransient<
+    { kind: 'saved' } | { kind: 'ratingUpdated'; skillName: string; rating: Rating }
+  >();
 
-  const saveMutation = useSaveCompetences(employeeId);
-  const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences(employeeId);
-
-  // Fetch skills for the save dialog display
-  const { data: skillsData } = useGetSkills({ size: 100 });
-  const allLoadedSkills = (skillsData?.skills ?? []).filter(isSkill);
+  const saveMutation = useSaveCompetences();
+  const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences();
 
   const handleRatingUpdated = (skillName: string, rating: Rating) => {
-    setRatingUpdatedNotice({ skillName, rating });
-    setTimeout(() => setRatingUpdatedNotice(null), 3000);
+    showNotice({ kind: 'ratingUpdated', skillName, rating }, 3000);
   };
 
   const handleSave = () => {
@@ -54,17 +43,16 @@ export default function CompetencesPage() {
   };
 
   const handleConfirmSave = async () => {
-    const competences = Array.from(selected.entries()).map(([skillId, rating]) => ({
+    const competences = Array.from(selected.entries()).map(([skillId, skill]) => ({
       skillId,
-      rating: rating as Rating,
+      rating: skill.rating as Rating,
     }));
 
     try {
-      await saveMutation.mutateAsync(competences);
+      await saveMutation.mutateAsync({ data: competences });
       setDialogOpen(false);
       clear();
-      setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
+      showNotice({ kind: 'saved' }, 3000);
     } catch (err) {
       setSaveError(apiErrorMessage(err, t));
     }
@@ -77,7 +65,7 @@ export default function CompetencesPage() {
         subtitle={t('browseSkills')}
       />
 
-      {savedSuccess && (
+      {notice?.kind === 'saved' && (
         <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-light text-success border border-green-200 rounded-md text-sm font-medium font-sans">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
@@ -86,14 +74,14 @@ export default function CompetencesPage() {
         </div>
       )}
 
-      {ratingUpdatedNotice && (
+      {notice?.kind === 'ratingUpdated' && (
         <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-light text-success border border-green-200 rounded-md text-sm font-medium font-sans">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
           </svg>
           {t('ratingUpdated', {
-            skillName: ratingUpdatedNotice.skillName,
-            ratingLabel: t(`rating${ratingUpdatedNotice.rating}`),
+            skillName: notice.skillName,
+            ratingLabel: t(`rating${notice.rating}`),
           })}
         </div>
       )}
@@ -106,7 +94,6 @@ export default function CompetencesPage() {
             profile={profileData}
             isLoading={profileLoading}
             error={profileError instanceof Error ? profileError : null}
-            employeeId={employeeId}
             onRatingUpdated={handleRatingUpdated}
           />
         </div>
@@ -141,7 +128,6 @@ export default function CompetencesPage() {
           setSaveError(null);
         }}
         onConfirm={handleConfirmSave}
-        skills={allLoadedSkills}
         selection={selected}
         isSaving={saveMutation.isPending}
         error={saveError}

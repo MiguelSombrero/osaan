@@ -16,7 +16,8 @@ import { SkillCombobox } from './skill-combobox';
 
 interface SubscriptionComposerProps {
   recipientEmail?: string;
-  onCreate: (draft: SubscriptionDraftInferred) => void;
+  /** Resolves to whether the watch was created; the form is emptied only then. */
+  onCreate: (draft: SubscriptionDraftInferred) => Promise<boolean>;
   submitting?: boolean;
 }
 
@@ -38,9 +39,8 @@ export function SubscriptionComposer({
     defaultValues: { skill: '', rating: undefined },
   });
 
-  const onSubmit = (data: SubscriptionDraftInferred) => {
-    onCreate(data);
-    reset();
+  const onSubmit = async (data: SubscriptionDraftInferred) => {
+    if (await onCreate(data)) reset();
   };
 
   return (

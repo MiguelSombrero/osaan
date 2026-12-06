@@ -77,21 +77,21 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetProfileUrl = (employeeId: string,) => {
+export const getGetProfileUrl = () => {
 
 
 
 
-  return `/api/competences/${employeeId}`
+  return `/api/competences/me`
 }
 
 /**
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export const getProfile = async (employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<CompetenceProfile> => {
+export const getProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<CompetenceProfile> => {
 
-  return customFetch<CompetenceProfile>(getGetProfileUrl(employeeId),
+  return customFetch<CompetenceProfile>(getGetProfileUrl(),
   {
     ...options,
     method: 'GET'
@@ -104,29 +104,29 @@ export const getProfile = async (employeeId: string, options?: Parameters<typeof
 
 
 
-export const getGetProfileQueryKey = (employeeId: string,) => {
+export const getGetProfileQueryKey = () => {
     return [
-    `/api/competences/${employeeId}`
+    `/api/competences/me`
     ] as const;
     }
 
 
-export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetProfileQueryKey(employeeId);
+  const queryKey =  queryOptions?.queryKey ?? getGetProfileQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfile>>> = ({ signal }) => getProfile(employeeId, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfile>>> = ({ signal }) => getProfile({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>
@@ -138,7 +138,7 @@ export type GetProfileQueryError = ErrorType<BffProblem>
  * @summary Get Competence Profile
  */
 export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
- employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
           TError,
@@ -152,7 +152,7 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * @summary Get Competence Profile
  */
 export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
- employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
           TError,
@@ -166,7 +166,7 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * @summary Get Competence Profile
  */
 export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
- employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -174,11 +174,11 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * @summary Get Competence Profile
  */
 export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
- employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetProfileQueryOptions(employeeId,options)
+  const queryOptions = getGetProfileQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -191,22 +191,21 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
 
 
 
-export const getCreateCompetencesUrl = (employeeId: string,) => {
+export const getCreateCompetencesUrl = () => {
 
 
 
 
-  return `/api/competences/${employeeId}`
+  return `/api/competences/me`
 }
 
 /**
  * Creates new competences for the authenticated user
  * @summary Create Competences
  */
-export const createCompetences = async (employeeId: string,
-    createCompetence: CreateCompetence[], options?: Parameters<typeof customFetch>[1]): Promise<Competence[]> => {
+export const createCompetences = async (createCompetence: CreateCompetence[], options?: Parameters<typeof customFetch>[1]): Promise<Competence[]> => {
 
-  return customFetch<Competence[]>(getCreateCompetencesUrl(employeeId),
+  return customFetch<Competence[]>(getCreateCompetencesUrl(),
   {
     ...options,
     method: 'POST',
@@ -236,9 +235,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompetences>>, CreateCompetencesMutationVariables> = (props) => {
-          const {employeeId,data} = props ?? {};
+          const {data} = props ?? {};
 
-          return  createCompetences(employeeId,data,requestOptions)
+          return  createCompetences(data,requestOptions)
         }
 
 
@@ -251,7 +250,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCompetencesMutationResult = NonNullable<Awaited<ReturnType<typeof createCompetences>>>
     export type CreateCompetencesMutationBody = BodyType<CreateCompetence[]>
     export type CreateCompetencesMutationError = ErrorType<BffProblem>
-    export type CreateCompetencesMutationVariables = {employeeId: string;data: BodyType<CreateCompetence[]>}
+    export type CreateCompetencesMutationVariables = {data: BodyType<CreateCompetence[]>}
 
     /**
  * Creates new competences for the authenticated user
@@ -389,23 +388,21 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
 
 
 
-export const getDeleteCompetenceUrl = (employeeId: string,
-    id: string,) => {
+export const getDeleteCompetenceUrl = (id: string,) => {
 
 
 
 
-  return `/api/competences/${employeeId}/${id}`
+  return `/api/competences/me/${id}`
 }
 
 /**
  * Deletes a competence from the authenticated user's profile
  * @summary Delete Competence
  */
-export const deleteCompetence = async (employeeId: string,
-    id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const deleteCompetence = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
-  return customFetch<void>(getDeleteCompetenceUrl(employeeId,id),
+  return customFetch<void>(getDeleteCompetenceUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -435,9 +432,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCompetence>>, DeleteCompetenceMutationVariables> = (props) => {
-          const {employeeId,id} = props ?? {};
+          const {id} = props ?? {};
 
-          return  deleteCompetence(employeeId,id,requestOptions)
+          return  deleteCompetence(id,requestOptions)
         }
 
 
@@ -450,7 +447,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteCompetenceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCompetence>>>
 
     export type DeleteCompetenceMutationError = ErrorType<BffProblem>
-    export type DeleteCompetenceMutationVariables = {employeeId: string;id: string}
+    export type DeleteCompetenceMutationVariables = {id: string}
 
     /**
  * Deletes a competence from the authenticated user's profile
@@ -467,24 +464,22 @@ export const useDeleteCompetence = <TError = ErrorType<BffProblem>,
       return useMutation(getDeleteCompetenceMutationOptions(options), queryClient);
     }
 
-export const getUpdateCompetenceRatingUrl = (employeeId: string,
-    id: string,) => {
+export const getUpdateCompetenceRatingUrl = (id: string,) => {
 
 
 
 
-  return `/api/competences/${employeeId}/${id}`
+  return `/api/competences/me/${id}`
 }
 
 /**
  * Updates the rating of a competence in the authenticated user's profile
  * @summary Update Competence Rating
  */
-export const updateCompetenceRating = async (employeeId: string,
-    id: string,
+export const updateCompetenceRating = async (id: string,
     updateCompetenceRatingRequest: UpdateCompetenceRatingRequest, options?: Parameters<typeof customFetch>[1]): Promise<Competence> => {
 
-  return customFetch<Competence>(getUpdateCompetenceRatingUrl(employeeId,id),
+  return customFetch<Competence>(getUpdateCompetenceRatingUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -514,9 +509,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCompetenceRating>>, UpdateCompetenceRatingMutationVariables> = (props) => {
-          const {employeeId,id,data} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  updateCompetenceRating(employeeId,id,data,requestOptions)
+          return  updateCompetenceRating(id,data,requestOptions)
         }
 
 
@@ -529,7 +524,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateCompetenceRatingMutationResult = NonNullable<Awaited<ReturnType<typeof updateCompetenceRating>>>
     export type UpdateCompetenceRatingMutationBody = BodyType<UpdateCompetenceRatingRequest>
     export type UpdateCompetenceRatingMutationError = ErrorType<BffProblem>
-    export type UpdateCompetenceRatingMutationVariables = {employeeId: string;id: string;data: BodyType<UpdateCompetenceRatingRequest>}
+    export type UpdateCompetenceRatingMutationVariables = {id: string;data: BodyType<UpdateCompetenceRatingRequest>}
 
     /**
  * Updates the rating of a competence in the authenticated user's profile

@@ -52,7 +52,7 @@ npm run build
   `orval.config.ts` turns spec validation on
 - `orval/mapping.ts` is the explicit mapping from service operations to the
   Next.js API routes the browser calls (`GET /v1/competences` is
-  `GET /api/competences/{employeeId}`, the service search is
+  `GET /api/competences/me`: the signed-in user's own profile, taken from the session, so no employee id is in the path, the service search is
   `GET /api/employees/search?minRating`). Only mapped operations are
   generated; to consume another, add a row and the route handler. It also
   holds the places where the browser contract differs from the service spec
@@ -123,6 +123,7 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
   makes the refresh grant fail as Keycloak would). `signIn()` in the harness
   plays the browser's part. `auth-schema.test.ts` provisions a fresh database
   and one that already holds other schemas' data
+- **Translations** — `src/__tests__/translations.test.ts` reads every literal `t('…')` key in `src/` and fails when `public/locales/fi.json` or `en.json` lacks it. A `defaultValue` does not count; add the key to both files
 - **Styling** — `e2e/tests/osaan-ui-styles.spec.ts` checks computed theme
   colours, fonts, the `sm` breakpoint and the keyboard focus outline in a real
   browser; Vitest cannot, as jsdom does not load the CSS
@@ -150,6 +151,6 @@ their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:
 - Import the handler (`import { GET } from '../route'`) and call it — no HTTP server, no MSW
 - Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`; a failing service is `mockRejectedValue(new UpstreamError(404, problem))` (`@/lib/upstream-errors`)
 - Build the request by hand: `new NextRequest(url, { method, body })`
-- Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ employeeId: 'e1' }) }`
+- Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ id }) }`
 - A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; it throws, and `handleRoute` answers 400 `Validation failed` for a bad one), and the value goes into the URL through `encodeURIComponent`: Next decodes `%2F`, so an unchecked id climbs out of its route
 - Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); **one** invalid input returns 400 and leaves `fetchWithAuth` uncalled, proving the schema is wired in. Each validation rule is tested once, at its schema

@@ -3,6 +3,11 @@
   "browseSkills": "Selaa saatavilla olevia osaamisia ja hallitse osaamisprofiiliasi",
   "search": "Hae",
   "searchSkills": "Hae osaamisia…",
+  "searchPlaceholder": "Hae…",
+  "clearSearch": "Tyhjennä haku",
+  "closeDialog": "Sulje ikkuna",
+  "changeLanguage": "Vaihda kieli",
+  "mainNavigation": "Päävalikko",
   "loading": "Ladataan…",
   "loadingError": "Osaamisten lataus epäonnistui",
   "noSkills": "Osaamisia ei löytynyt",
@@ -39,6 +44,7 @@
   "composerOrHigher": "tai korkeampi",
   "composerSubmit": "Avaa vahti",
   "composerHint": "Saat sähköpostin heti kun vastaava profiili julkaistaan.",
+  "composerHintToEmail": "Ilmoitus lähetetään osoitteeseen {{email}} heti kun vastaava profiili julkaistaan.",
 
   "skillComboPlaceholder": "Kirjoita osaamisen nimi…",
   "skillComboHeading": "Osaamisrekisteri",
@@ -52,9 +58,11 @@
   "ledgerHeading": "Avoimet vahdit",
   "ledgerEmptyTitle": "Linja on hiljainen.",
   "ledgerEmptyDesc": "Avaa ensimmäinen vahti yltä. Ilmoitamme heti kun vastaava profiili saapuu.",
+  "ledgerLoadError": "Vahtien lataus epäonnistui. Yritä uudelleen.",
 
   "toastCreated": "Vahti avattu osaamiselle {{skill}}.",
   "toastRemoved": "Vahti osaamiselle {{skill}} suljettu.",
+  "toastError": "Vahdin päivitys osaamiselle {{skill}} epäonnistui. Yritä uudelleen.",
 
   "selectSkill": "Valitse",
   "deselectSkill": "Poista",
@@ -91,6 +99,7 @@
   "noTeamSkills": "Valituilla työntekijöillä ei ole näytettäviä osaamisia.",
   "teamMemberSingle": "1 henkilö",
   "teamMemberPlural": "{{count}} henkilöä",
+  "teamMaxRating": "korkein {{rating}}",
 
   "yourProfile": "Osaamisprofiilisi",
   "profileEmpty": "Et ole vielä tallentanut osaamisia",
@@ -102,6 +111,7 @@
 
   "remove": "Poista",
   "removeSkill": "Poista osaaminen",
+  "removeNamed": "Poista {{name}}",
   "updateRating": "Päivitä taso",
 
   "clickToSelect": "Napsauta valitaksesi",

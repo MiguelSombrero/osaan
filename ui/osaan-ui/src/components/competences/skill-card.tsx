@@ -10,7 +10,7 @@ interface SkillCardProps {
   skill: Skill;
   selected: boolean;
   rating: Rating | null;
-  onToggle: (skillId: string) => void;
+  onToggle: (skill: Skill) => void;
   onRate: (skillId: string, rating: Rating) => void;
 }
 
@@ -27,7 +27,7 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
           : 'border-stone-200 hover:border-stone-300'
       )}
       onClick={() => {
-        if (!selected) onToggle(skill.id);
+        if (!selected) onToggle(skill);
       }}
       role="checkbox"
       aria-checked={selected}
@@ -35,7 +35,7 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
       onKeyDown={(e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
-          if (!selected) onToggle(skill.id);
+          if (!selected) onToggle(skill);
         }
       }}
     >
@@ -45,10 +45,10 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onToggle(skill.id);
+            onToggle(skill);
           }}
           className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
-          aria-label={`Remove ${skill.name}`}
+          aria-label={t('removeNamed', { name: skill.name })}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
