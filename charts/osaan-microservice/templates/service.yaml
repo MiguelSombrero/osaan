@@ -17,8 +17,4 @@ spec:
       protocol: TCP
       port: 80
       targetPort: {{ .Values.ports.app }}
-    - name: management
-      protocol: TCP
-      port: {{ .Values.ports.management }}
-      targetPort: {{ .Values.ports.management }}
   type: ClusterIP

@@ -155,9 +155,17 @@ class SubscriptionSecurityTest {
 
     // No handler is registered for these here, so 404 means security let the request through
     @ParameterizedTest
-    @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/swagger-ui/index.html"})
-    void actuatorAndApiDocs_withoutToken_areServed(String path) throws Exception {
+    @ValueSource(strings = {
+            "/actuator/health", "/actuator/health/readiness", "/actuator/prometheus",
+            "/v3/api-docs", "/swagger-ui/index.html"})
+    void probesMetricsAndApiDocs_withoutToken_areServed(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator", "/actuator/heapdump", "/actuator/env", "/actuator/loggers"})
+    void otherActuatorPaths_withoutToken_return401(String path) throws Exception {
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
     }
 
     @Test
