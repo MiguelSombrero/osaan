@@ -25,12 +25,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  BffError,
+  BffProblem,
   Competence,
   CompetenceProfile,
   CreateCompetence,
   EmployeeSearchResult,
-  ProblemDetail,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
@@ -112,7 +111,7 @@ export const getGetProfileQueryKey = (employeeId: string,) => {
     }
 
 
-export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffError>>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -131,14 +130,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>
-export type GetProfileQueryError = ErrorType<BffError>
+export type GetProfileQueryError = ErrorType<BffProblem>
 
 
 /**
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffError>>(
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
  employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
@@ -152,7 +151,7 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffError>>(
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
  employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
@@ -166,7 +165,7 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffError>>(
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
  employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -174,7 +173,7 @@ export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TE
  * Returns the authenticated user's competence profile
  * @summary Get Competence Profile
  */
-export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffError>>(
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<BffProblem>>(
  employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -222,7 +221,7 @@ export const createCompetences = async (employeeId: string,
 
 export const getCreateCompetencesMutationKey = () => ['createCompetences'] as const;
 
-export const getCreateCompetencesMutationOptions = <TError = ErrorType<BffError>,
+export const getCreateCompetencesMutationOptions = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext> => {
 
@@ -251,14 +250,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateCompetencesMutationResult = NonNullable<Awaited<ReturnType<typeof createCompetences>>>
     export type CreateCompetencesMutationBody = BodyType<CreateCompetence[]>
-    export type CreateCompetencesMutationError = ErrorType<BffError>
+    export type CreateCompetencesMutationError = ErrorType<BffProblem>
     export type CreateCompetencesMutationVariables = {employeeId: string;data: BodyType<CreateCompetence[]>}
 
     /**
  * Creates new competences for the authenticated user
  * @summary Create Competences
  */
-export const useCreateCompetences = <TError = ErrorType<BffError>,
+export const useCreateCompetences = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCompetences>>,
@@ -310,7 +309,7 @@ export const getSearchEmployeesQueryKey = (params?: SearchEmployeesParams,) => {
     }
 
 
-export const getSearchEmployeesQueryOptions = <TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getSearchEmployeesQueryOptions = <TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -329,14 +328,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type SearchEmployeesQueryResult = NonNullable<Awaited<ReturnType<typeof searchEmployees>>>
-export type SearchEmployeesQueryError = ErrorType<BffError | ProblemDetail>
+export type SearchEmployeesQueryError = ErrorType<BffProblem>
 
 
 /**
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
  params: SearchEmployeesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof searchEmployees>>,
@@ -350,7 +349,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof searchEmployees>>,
@@ -364,7 +363,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -372,7 +371,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  * Searches for employees having competences by skill and rating
  * @summary Search Competences
  */
-export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
+export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
  params: SearchEmployeesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchEmployees>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -421,7 +420,7 @@ export const deleteCompetence = async (employeeId: string,
 
 export const getDeleteCompetenceMutationKey = () => ['deleteCompetence'] as const;
 
-export const getDeleteCompetenceMutationOptions = <TError = ErrorType<BffError>,
+export const getDeleteCompetenceMutationOptions = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCompetence>>, TError,DeleteCompetenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteCompetence>>, TError,DeleteCompetenceMutationVariables, TContext> => {
 
@@ -450,14 +449,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteCompetenceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCompetence>>>
 
-    export type DeleteCompetenceMutationError = ErrorType<BffError>
+    export type DeleteCompetenceMutationError = ErrorType<BffProblem>
     export type DeleteCompetenceMutationVariables = {employeeId: string;id: string}
 
     /**
  * Deletes a competence from the authenticated user's profile
  * @summary Delete Competence
  */
-export const useDeleteCompetence = <TError = ErrorType<BffError>,
+export const useDeleteCompetence = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCompetence>>, TError,DeleteCompetenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteCompetence>>,
@@ -500,7 +499,7 @@ export const updateCompetenceRating = async (employeeId: string,
 
 export const getUpdateCompetenceRatingMutationKey = () => ['updateCompetenceRating'] as const;
 
-export const getUpdateCompetenceRatingMutationOptions = <TError = ErrorType<BffError>,
+export const getUpdateCompetenceRatingMutationOptions = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext> => {
 
@@ -529,14 +528,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateCompetenceRatingMutationResult = NonNullable<Awaited<ReturnType<typeof updateCompetenceRating>>>
     export type UpdateCompetenceRatingMutationBody = BodyType<UpdateCompetenceRatingRequest>
-    export type UpdateCompetenceRatingMutationError = ErrorType<BffError>
+    export type UpdateCompetenceRatingMutationError = ErrorType<BffProblem>
     export type UpdateCompetenceRatingMutationVariables = {employeeId: string;id: string;data: BodyType<UpdateCompetenceRatingRequest>}
 
     /**
  * Updates the rating of a competence in the authenticated user's profile
  * @summary Update Competence Rating
  */
-export const useUpdateCompetenceRating = <TError = ErrorType<BffError>,
+export const useUpdateCompetenceRating = <TError = ErrorType<BffProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCompetenceRating>>,

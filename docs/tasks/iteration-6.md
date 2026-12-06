@@ -56,7 +56,7 @@ then starts from a codebase that behaves as its docs say.
 | [07](iteration-6/07-loopback-only.md) | Nothing on the workstation listens beyond loopback | done |
 | [08](iteration-6/08-manager-roles.md) | Manager-only features enforced, from one shared security configuration | done |
 | [09](iteration-6/09-exact-skill-search.md) | Talent search finds the exact skill | refined |
-| [10](iteration-6/10-error-statuses.md) | Errors keep their status and meaning end to end | refined |
+| [10](iteration-6/10-error-statuses.md) | Errors keep their status and meaning end to end | in-progress |
 | [11](iteration-6/11-competence-notifications.md) | Subscribers notified exactly when a competence newly meets their minimum | refined |
 | [12](iteration-6/12-in-cluster-surfaces.md) | Actuator, employee creation and token audience locked down | refined |
 | [13](iteration-6/13-admin-bff-proxy.md) | Admin backend as one allowlisted streaming proxy | done |

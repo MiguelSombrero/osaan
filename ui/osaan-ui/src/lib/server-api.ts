@@ -1,6 +1,10 @@
 import { headers } from 'next/headers';
 import { getAccessToken } from './auth/tokens';
 import { isKeycloakEnabled } from './config';
+import { UpstreamError, UpstreamUnavailableError } from './upstream-errors';
+
+/** How long a service gets to answer before the call counts as unavailable. */
+const REQUEST_TIMEOUT_MS = 10_000;
 
 /**
  * Generic server-side API utility for authenticated requests to microservices.
@@ -8,7 +12,9 @@ import { isKeycloakEnabled } from './config';
  * token, renewed when it has run out; no session or a rejected refresh throws
  * SignInRequiredError and an unavailable one AuthUnavailableError (see
  * `authFailureResponse`). A manager route supplies the same token it used
- * for its role check.
+ * for its role check. A service that answers non-2xx raises UpstreamError with
+ * its status and ProblemDetail; one that cannot be reached, or takes more than
+ * ten seconds, raises UpstreamUnavailableError (see `handleRoute`).
  */
 export async function fetchWithAuth<T>(
   serviceUrl: string,
@@ -36,14 +42,20 @@ export async function fetchWithAuth<T>(
     });
   }
 
-  const response = await fetch(`${serviceUrl}${endpoint}`, {
-    ...requestOptions,
-    headers: requestHeaders,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${serviceUrl}${endpoint}`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      ...requestOptions,
+      headers: requestHeaders,
+    });
+  } catch (error) {
+    throw new UpstreamUnavailableError(error);
+  }
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.message || `API error: ${response.statusText}`);
+    const problem = await response.json().catch(() => null);
+    throw new UpstreamError(response.status, problem && typeof problem === 'object' ? problem : {});
   }
 
   if (response.status === 204) {

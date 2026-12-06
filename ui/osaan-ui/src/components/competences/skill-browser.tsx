@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '@/lib/api-error-message';
 import { useGetSkills } from '@/api/generated/skills/skills';
 import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
@@ -57,7 +58,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
         {error && !isLoading && (
           <ErrorState
             title={t('loadingError')}
-            message={error instanceof Error ? error.message : undefined}
+            message={apiErrorMessage(error, t)}
             onRetry={() => refetch()}
           />
         )}

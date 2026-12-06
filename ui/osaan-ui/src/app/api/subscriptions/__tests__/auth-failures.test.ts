@@ -7,10 +7,11 @@ vi.mock('@/lib/server-api', () => ({
 
 import { fetchWithAuth } from '@/lib/server-api';
 import { AuthUnavailableError, SignInRequiredError } from '@/lib/auth/errors';
+import { UpstreamError, UpstreamUnavailableError } from '@/lib/upstream-errors';
 import { GET, POST } from '../route';
 
 // The routes answer an authentication failure as one, not as a failed upstream call
-describe('a route when the session cannot give a token', () => {
+describe('a route when the session or the service fails', () => {
   beforeEach(() => {
     vi.mocked(fetchWithAuth).mockReset();
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -22,7 +23,8 @@ describe('a route when the session cannot give a token', () => {
     const response = await GET(new NextRequest('http://localhost/api/subscriptions'));
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'Unauthorized', message: 'Authentication required' });
+    expect(response.headers.get('content-type')).toContain('application/problem+json');
+    expect(await response.json()).toMatchObject({ title: 'Unauthorized', status: 401 });
   });
 
   it('answers a retryable 503 when the session could not be checked', async () => {
@@ -39,9 +41,36 @@ describe('a route when the session cannot give a token', () => {
     expect(response.headers.get('retry-after')).toBe('5');
   });
 
-  it('still answers 500 for a failed upstream call', async () => {
-    vi.mocked(fetchWithAuth).mockRejectedValue(new Error('upstream down'));
+  it('answers the sign-in 401 when the service rejects the token', async () => {
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamError(401, { title: 'Unauthorized', status: 401 }));
 
-    expect((await GET(new NextRequest('http://localhost/api/subscriptions'))).status).toBe(500);
+    const response = await GET(new NextRequest('http://localhost/api/subscriptions'));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get('content-type')).toContain('application/problem+json');
+  });
+
+  it('passes a service 404 through', async () => {
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamError(404, { title: 'Not Found', status: 404 }));
+
+    const response = await GET(new NextRequest('http://localhost/api/subscriptions'));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toContain('application/problem+json');
+  });
+
+  it('answers 503 when the service cannot be reached', async () => {
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamUnavailableError(new TypeError('fetch failed')));
+
+    const response = await GET(new NextRequest('http://localhost/api/subscriptions'));
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('content-type')).toContain('application/problem+json');
+  });
+
+  it('answers 502 for a failed upstream call', async () => {
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamError(500, { title: 'Internal Server Error', status: 500 }));
+
+    expect((await GET(new NextRequest('http://localhost/api/subscriptions'))).status).toBe(502);
   });
 });

@@ -1,6 +1,6 @@
 # Task 10: Errors keep their status and meaning end to end
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 

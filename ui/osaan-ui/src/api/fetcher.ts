@@ -1,6 +1,6 @@
 import { redirectToSignIn } from '@/lib/auth/redirect';
 
-/** A non-2xx answer from the Next.js API: the status and the body the BFF sent. */
+/** A non-2xx answer from the Next.js API: the status and the ProblemDetail the BFF sent. */
 export class ApiError<E = unknown> extends Error {
   constructor(
     message: string,
@@ -25,12 +25,8 @@ export async function customFetch<T>(url: string, init?: RequestInit): Promise<T
 
   if (!response.ok) {
     if (response.status === 401) redirectToSignIn();
-    const errorData = await response.json().catch(() => ({}));
-    throw new ApiError(
-      errorData.message || `API error: ${response.statusText}`,
-      response.status,
-      errorData
-    );
+    const problem = (await response.json().catch(() => null)) ?? {};
+    throw new ApiError(`API error ${response.status}: ${problem.title ?? response.statusText}`, response.status, problem);
   }
 
   if (response.status === 204) return undefined as T;
@@ -39,3 +35,12 @@ export async function customFetch<T>(url: string, init?: RequestInit): Promise<T
 
 export type ErrorType<E> = ApiError<E>;
 export type BodyType<B> = B;
+
+/**
+ * Query retry policy: a 4xx gets the same answer again, so it is shown at once; a 5xx or no answer
+ * at all (503 included) is retried, three times.
+ */
+export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && error.status < 500) return false;
+  return failureCount < 3;
+}

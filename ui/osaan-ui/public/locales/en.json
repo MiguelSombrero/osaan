@@ -68,7 +68,6 @@
   "savingProfile": "Saving…",
   "profileSaved": "Profile saved",
   "ratingUpdated": "{{skillName}} updated to {{ratingLabel}}",
-  "saveFailed": "Failed to save profile",
   "retryAction": "Try again",
   "cancel": "Cancel",
 
@@ -130,6 +129,18 @@
   "featureFindDesc": "Managers can search employees by skill and minimum rating.",
   "featureGrowTitle": "Track Growth",
   "featureGrowDesc": "Update your profile as you learn. Growth is visible to everyone.",
+
+  "errors": {
+    "network": "Cannot reach the server. Check your connection and try again.",
+    "generic": "Something went wrong. Please try again.",
+    "status400": "The request was not valid. Check the details and try again.",
+    "status401": "Your session has ended. Sign in again.",
+    "status403": "You are not allowed to do this.",
+    "status404": "Not found. It may have been removed, refresh the page.",
+    "status409": "The change conflicts with the current data. Refresh the page and try again.",
+    "status500": "Something went wrong in the service. Try again in a moment.",
+    "status503": "The service is not available right now. Try again in a moment."
+  },
 
   "validation": {
     "generic": "Please check your input and try again.",

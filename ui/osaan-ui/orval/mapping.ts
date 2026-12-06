@@ -26,55 +26,56 @@ export interface Route {
    * the properties the BFF fills in (`omit`) and with the ones the browser must send (`require`).
    */
   body?: { name: string; omit?: string[]; require?: string[] };
-  /** Statuses the BFF answers besides success. 401 and 503 (session) are always possible. */
+  /**
+   * Statuses the BFF answers besides success: its own 400 (validation) and the 4xx a service passes
+   * through; a manager route also hides itself from other users with 404. 401, 500, 502 and 503 are
+   * always possible and added to every operation.
+   */
   errors: number[];
 }
 
 /** Per spec key, then the service's operationId. */
 export type Mapping = Record<string, Record<string, Route>>;
 
-const READ_ERRORS = [500];
-const WRITE_ERRORS = [400, 500];
-
 export const MAPPING = {
   skills: {
-    getSkills: { path: '/api/skills', errors: WRITE_ERRORS },
+    getSkills: { path: '/api/skills', errors: [400] },
   },
   competences: {
     getProfile: {
       path: '/api/competences/{employeeId}',
       extraPathParams: ['employeeId'],
-      errors: READ_ERRORS,
+      errors: [],
     },
     createCompetences: {
       path: '/api/competences/{employeeId}',
       extraPathParams: ['employeeId'],
       body: { name: 'CreateCompetence', omit: ['id', 'employeeId'], require: ['rating'] },
-      errors: WRITE_ERRORS,
+      errors: [400, 409],
     },
     updateCompetenceRating: {
       path: '/api/competences/{employeeId}/{id}',
       extraPathParams: ['employeeId'],
       body: { name: 'UpdateCompetenceRatingRequest', require: ['rating'] },
-      errors: WRITE_ERRORS,
+      errors: [400, 404],
     },
     deleteCompetence: {
       path: '/api/competences/{employeeId}/{id}',
       extraPathParams: ['employeeId'],
-      errors: READ_ERRORS,
+      errors: [400, 404],
     },
     search: {
       path: '/api/employees/search',
       operationId: 'searchEmployees',
       renameQuery: { rating: 'minRating' },
       requireQuery: ['skillName', 'minRating'],
-      errors: [404, ...WRITE_ERRORS],
+      errors: [400, 404],
     },
   },
   subscriptions: {
-    getSubscriptions: { path: '/api/subscriptions', errors: [404, ...READ_ERRORS] },
-    createSubscription: { path: '/api/subscriptions', errors: [404, ...WRITE_ERRORS] },
-    deleteSubscription: { path: '/api/subscriptions/{id}', errors: [404, ...READ_ERRORS] },
+    getSubscriptions: { path: '/api/subscriptions', errors: [404] },
+    createSubscription: { path: '/api/subscriptions', errors: [400, 404] },
+    deleteSubscription: { path: '/api/subscriptions/{id}', errors: [400, 404] },
   },
 } satisfies Mapping;
 
@@ -82,27 +83,37 @@ export type MappingKey = keyof typeof MAPPING;
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
-// What the Next.js route handlers send for a failure.
-const BFF_ERROR = {
+// What the Next.js route handlers send for a failure: a ProblemDetail (RFC 9457), as the services do.
+const BFF_PROBLEM = {
   type: 'object',
-  description: 'An error from the Next.js backend-for-frontend',
-  properties: { error: { type: 'string' }, message: { type: 'string' }, details: {} },
-  required: ['error'],
+  description: 'An error from the Next.js backend-for-frontend, as application/problem+json',
+  properties: {
+    type: { type: 'string' },
+    title: { type: 'string' },
+    status: { type: 'integer', format: 'int32' },
+    detail: { type: 'string' },
+    errors: {},
+  },
+  required: ['title', 'status'],
 };
 
+// Statuses every route can answer: no usable session, the BFF's own failure, a service that
+// answered 5xx, and one that could not be reached or whose session could not be checked.
+const ALWAYS = [401, 500, 502, 503];
+
 const ERROR_DESCRIPTIONS: Record<number, string> = {
-  400: 'The request was rejected before it reached the service',
+  400: 'The request was rejected, by the BFF before it reached the service or by the service',
   401: 'The session has ended',
   404: 'The resource was not found',
-  500: 'The service call failed',
-  503: 'The session could not be checked right now; retry',
+  409: 'The change conflicts with what the service holds',
+  500: 'The BFF failed unexpectedly',
+  502: 'The service answered with a server error',
+  503: 'The service or the session could not be reached right now; retry',
 };
 
 const errorResponse = (status: number) => ({
   description: ERROR_DESCRIPTIONS[status],
-  content: status === 404
-    ? { 'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
-    : { 'application/json': { schema: { $ref: '#/components/schemas/BffError' } } },
+  content: { 'application/problem+json': { schema: { $ref: '#/components/schemas/BffProblem' } } },
 });
 
 const refName = (schema: Json | undefined) => String(schema?.$ref ?? '').replace('#/components/schemas/', '');
@@ -115,8 +126,7 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
   const routes: Mapping[string] = MAPPING[key];
   return (spec) => {
     const source = spec as unknown as { paths: Record<string, Record<string, Json>>; components?: { schemas?: Record<string, Json> } };
-    const schemas: Record<string, Json> = { ...source.components?.schemas, BffError: BFF_ERROR };
-    if (!Object.values(routes).some((route) => route.errors.includes(404))) delete schemas.ProblemDetail;
+    const schemas: Record<string, Json> = { ...source.components?.schemas, BffProblem: BFF_PROBLEM };
     const paths: Record<string, Record<string, unknown>> = {};
     const mapped = new Set<string>();
 
@@ -158,7 +168,7 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
   for (const [status, response] of Object.entries(operation.responses as Json)) {
     if (status.startsWith('2')) responses[status] = response;
   }
-  for (const status of new Set([...route.errors, 401, 503])) responses[String(status)] = errorResponse(status);
+  for (const status of new Set([...route.errors, ...ALWAYS])) responses[String(status)] = errorResponse(status);
 
   const { security: _security, requestBody, ...rest } = operation;
   void _security;

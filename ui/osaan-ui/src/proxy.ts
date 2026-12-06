@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import { isKeycloakEnabled } from './lib/config';
+import { authUnavailableResponse, signInRequiredResponse } from './lib/problem';
 
 const publicRoutes = [
   '/',
@@ -47,19 +48,13 @@ export async function proxy(request: NextRequest) {
     // The session could not be checked (PostgreSQL or Valkey is not answering):
     // say so, rather than send a signed-in user to sign in again
     console.error('[Auth] Failed to check the session:', error);
-    return NextResponse.json(
-      { error: 'ServiceUnavailable', message: 'Authentication is temporarily unavailable, try again' },
-      { status: 503, headers: { 'Retry-After': '5' } }
-    );
+    return authUnavailableResponse();
   }
 
   if (!signedIn) {
     if (pathname.startsWith('/api/')) {
       // For API routes, return 401
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Authentication required' },
-        { status: 401 }
-      );
+      return signInRequiredResponse();
     }
 
     // For page routes, redirect to signin

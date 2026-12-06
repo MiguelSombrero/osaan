@@ -21,7 +21,7 @@ describe('GET /api/employees/search', () => {
     const response = await GET(getRequest('?minRating=3'));
     expect(response.status).toBe(400);
     const json = await response.json();
-    expect(json.error).toBe('Validation failed');
+    expect(json.title).toBe('Validation failed');
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
