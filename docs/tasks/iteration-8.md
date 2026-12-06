@@ -66,11 +66,33 @@ Not yet refined. One line each:
   image digest that does not exist, a mistake that would otherwise show
   only in the cluster. A Testkube smoke run checks staging after each
   sync, and `make cluster-status` covers its apps. Open for refinement:
-  - whether `verify` may reach Docker Hub, or the check runs only in the
-    release workflow;
-  - how a rollback stays safe with forward-only Flyway migrations (a rule
-    that a release's migrations must not break the release before it, and
-    whether a test enforces it).
+  whether `verify` may reach Docker Hub, or the check runs only in the
+  release workflow.
+- **Upgrade and rollback tested on staging**: dev can't test this, because
+  it redeploys on every merge and its data is disposable. Staging runs the
+  previous release with data, promotes to the new one and checks that:
+  - the Flyway migrations apply to that data;
+  - RabbitMQ events keep flowing during the rolling update;
+  - sessions survive.
+
+  Then it rolls back to the previous release on the new schema and runs the
+  smoke suite again. That proves the rule that a release's migrations must
+  not break the release before it. Open for refinement: whether the test
+  runs on every promotion or only when a release contains migrations, and
+  where the rule is written down.
+- **`cluster-verify` only where a cluster is needed**: a change to a chart,
+  values, an ArgoCD app, a platform add-on, a Dockerfile, a gateway route,
+  the Keycloak realm or a secret still runs `make cluster-verify` before its
+  PR. A code-only change inside one service or UI relies on its unit and
+  Testcontainers tests before merge and on the Testkube runs that the image
+  update triggers in `osaan-dev` after merge. A failed dev run is fixed
+  forward at once, and the release workflow takes as a candidate only a
+  commit whose dev runs passed. The `implement-task` skill's step 7 changes
+  accordingly. Measured on 2026-12-06, the suites take about 1.5 minutes
+  per run, so the time saved is the local image builds, the rollout and the
+  wait for the shared cluster. Open for refinement: the exact list of paths
+  that still need a cluster, and whether `scripts/verify.mjs` or
+  `cluster-verify` tells which kind a change is.
 - **`main` follows the latest release**: the release workflow
   fast-forwards `main` to each release tag, or `main` is retired, so
   nobody mistakes its stale history for the product. Either needs a
