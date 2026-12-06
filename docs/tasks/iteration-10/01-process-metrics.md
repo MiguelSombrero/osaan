@@ -1,6 +1,6 @@
 # Task 01: Process metrics from git and pull request history
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1
 

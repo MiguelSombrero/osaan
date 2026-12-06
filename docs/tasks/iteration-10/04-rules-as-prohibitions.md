@@ -1,6 +1,6 @@
 # Task 04: Context rules as prohibitions, none a checker already enforces
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-3
 

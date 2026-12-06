@@ -1,6 +1,6 @@
 # Task 06: A read-only verifier checks each acceptance criterion
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-5
 

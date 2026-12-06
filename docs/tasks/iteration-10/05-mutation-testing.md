@@ -1,6 +1,6 @@
 # Task 05: Mutation testing on changed code, report-only
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-4
 
