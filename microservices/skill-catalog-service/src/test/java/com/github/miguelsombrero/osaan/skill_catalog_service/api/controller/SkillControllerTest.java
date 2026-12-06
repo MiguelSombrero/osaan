@@ -19,6 +19,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,6 +37,7 @@ class SkillControllerTest {
     private static final String SKILLS = "/v1/skills";
     private static final String ONE = SKILLS + "/{skillId}";
     private static final String BY_NAME = SKILLS + "/by-name";
+    private static final String BY_IDS = SKILLS + "/by-ids";
     private static final UUID SKILL_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
     private static final Skill JAVA = new Skill(SKILL_ID, "java");
 
@@ -81,6 +83,44 @@ class SkillControllerTest {
         mockMvc.perform(get(SKILLS))
                 .andExpect(status().isInternalServerError())
                 .andExpect(matchesExport(EXPORT, SKILLS));
+    }
+
+    @Test
+    void getSkillsByIds_returnsTheSkillsTheCatalogHas() throws Exception {
+        UUID unknownId = UUID.fromString("b3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
+        when(manageSkillsPort.getSkillsByIds(List.of(SKILL_ID, unknownId), PageRequest.of(0, 100, Sort.by("name"))))
+                .thenReturn(new PageImpl<>(List.of(JAVA), PageRequest.of(0, 100), 1));
+
+        mockMvc.perform(get(BY_IDS).param("ids", SKILL_ID.toString(), unknownId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, BY_IDS))
+                .andExpect(jsonPath("$.skills.length()").value(1))
+                .andExpect(jsonPath("$.skills[0].id").value(SKILL_ID.toString()))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void getSkillsByIds_noIds_returns400() throws Exception {
+        mockMvc.perform(get(BY_IDS))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, BY_IDS));
+    }
+
+    // A request line has a limit: the bound keeps a long list from failing as a 431 or a 414
+    @Test
+    void getSkillsByIds_moreIdsThanTheBound_returns400() throws Exception {
+        String[] ids = Stream.generate(UUID::randomUUID).limit(101).map(UUID::toString).toArray(String[]::new);
+
+        mockMvc.perform(get(BY_IDS).param("ids", ids))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, BY_IDS));
+    }
+
+    @Test
+    void getSkillsByIds_invalidUuid_returns400() throws Exception {
+        mockMvc.perform(get(BY_IDS).param("ids", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, BY_IDS));
     }
 
     @Test

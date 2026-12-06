@@ -7,6 +7,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.ZonedDateTime;
@@ -45,6 +46,15 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
             case 409 -> createProblemDetail(CONFLICT, CONFLICT_DETAIL, ex);
             default -> createProblemDetail(BAD_REQUEST, "The request was rejected", ex);
         };
+    }
+
+    /**
+     * A service this one calls did not answer in time, refused the connection or cannot be called
+     * now. It fails visibly: an empty answer would look like "no results".
+     */
+    @ExceptionHandler({ResourceAccessException.class, ServiceUnavailableException.class})
+    public ProblemDetail handleDownstreamNotAnswering(RuntimeException ex) {
+        return createProblemDetail(SERVICE_UNAVAILABLE, "A service this one depends on is not answering", ex);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

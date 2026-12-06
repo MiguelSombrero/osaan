@@ -59,11 +59,6 @@ management:
   health.rabbit.enabled: true
   health.circuitbreakers.enabled: true
 
-resilience4j.timelimiter:
-  instances:
-    competence:
-      timeoutDuration: 2s
-
 resilience4j.retry:
   configs:
     default:
@@ -85,8 +80,10 @@ resilience4j.circuitbreaker:
       waitDurationInOpenState: 10s
       permittedNumberOfCallsInHalfOpenState: 3
       automaticTransitionFromOpenToHalfOpenEnabled: true
+      # A refused connection and a timeout are both a ResourceAccessException
       recordExceptions:
-        - org.springframework.web.client.HttpServerErrorException$InternalServerError
+        - org.springframework.web.client.HttpServerErrorException
+        - org.springframework.web.client.ResourceAccessException
       ignoreExceptions:
         - com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException
         - org.springframework.web.client.HttpClientErrorException$NotFound

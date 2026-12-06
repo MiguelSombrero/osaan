@@ -18,7 +18,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +67,18 @@ class GlobalControllerExceptionHandlerTest {
                 .andExpect(content().string(not(containsString("internal-host"))));
     }
 
+    // A timeout, a refused connection and an open circuit breaker all mean the same to the caller:
+    // try again later. The address of the service stays in the log.
+    @ParameterizedTest
+    @CsvSource({"unreachable", "unavailable"})
+    void downstreamNotAnswering_returns503WithAFixedText(String kind) throws Exception {
+        mockMvc.perform(get("/fail/down/{kind}", kind))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("A service this one depends on is not answering"))
+                .andExpect(content().string(not(containsString("internal-host"))));
+    }
+
     @Test
     void illegalArgument_returns400WithoutItsMessage() throws Exception {
         mockMvc.perform(get("/fail/invalid"))
@@ -94,6 +108,15 @@ class GlobalControllerExceptionHandlerTest {
             throw HttpClientErrorException.create(HttpStatus.valueOf(status),
                     "GET http://internal-host/v1/employees failed", new HttpHeaders(),
                     "{\"stack\":\"internal-host\"}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+        }
+
+        @GetMapping("/fail/down/{kind}")
+        void down(@PathVariable String kind) {
+            if (kind.equals("unreachable")) {
+                throw new ResourceAccessException("I/O error on GET request for \"http://internal-host/v1\"",
+                        new SocketTimeoutException("Read timed out"));
+            }
+            throw new ServiceUnavailableException("The circuit breaker of internal-host is open");
         }
 
         @GetMapping("/fail/invalid")

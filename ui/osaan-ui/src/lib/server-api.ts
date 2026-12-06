@@ -1,10 +1,7 @@
 import { headers } from 'next/headers';
 import { getAccessToken } from './auth/tokens';
-import { isKeycloakEnabled } from './config';
+import { config, isKeycloakEnabled } from './config';
 import { UpstreamError, UpstreamUnavailableError } from './upstream-errors';
-
-/** How long a service gets to answer before the call counts as unavailable. */
-const REQUEST_TIMEOUT_MS = 10_000;
 
 /**
  * Generic server-side API utility for authenticated requests to microservices.
@@ -13,8 +10,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * SignInRequiredError and an unavailable one AuthUnavailableError (see
  * `authFailureResponse`). A manager route supplies the same token it used
  * for its role check. A service that answers non-2xx raises UpstreamError with
- * its status and ProblemDetail; one that cannot be reached, or takes more than
- * ten seconds, raises UpstreamUnavailableError (see `handleRoute`).
+ * its status and ProblemDetail; one that cannot be reached, or takes longer than
+ * `SERVICE_REQUEST_TIMEOUT_MS` (5 s unless set), raises UpstreamUnavailableError (see `handleRoute`).
  */
 export async function fetchWithAuth<T>(
   serviceUrl: string,
@@ -44,7 +41,7 @@ export async function fetchWithAuth<T>(
 
   try {
     const response = await fetch(`${serviceUrl}${endpoint}`, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(config.serviceRequestTimeoutMs),
       ...requestOptions,
       headers: requestHeaders,
     });

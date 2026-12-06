@@ -1,6 +1,6 @@
 # Task 16: Service calls bounded in time and batched
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 

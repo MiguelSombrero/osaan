@@ -63,8 +63,9 @@ class CompetenceSaveIT {
         SERVICES.stub("GET", "/v1/employees/" + subject, 200, """
                 {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
                 "email":"anna.korhonen@example.com","keycloakId":"%s"}""".formatted(employeeId, subject));
-        SERVICES.stub("GET", "/v1/skills/" + skillId, 200, """
-                {"id":"%s","name":"java"}""".formatted(skillId));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, """
+                {"skills":[{"id":"%s","name":"java"}],"page":0,"size":100,"totalElements":1,\
+                "totalPages":1,"first":true,"last":true}""".formatted(skillId));
     }
 
     @Test
