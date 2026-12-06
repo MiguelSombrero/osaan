@@ -1,6 +1,6 @@
 # Task 20: Gates and tests that catch what they claim
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-5
 
@@ -68,11 +68,11 @@ restate one file, or read source as text:
 
 ## Acceptance criteria
 
-- [ ] `verify.test.mjs` asserts that a change to only
+- [x] `verify.test.mjs` asserts that a change to only
       `e2e/tests/smoke/smoke.spec.ts`, or only the realm JSON, selects
       `scripts`. It fails today. `node --test scripts/verify.test.mjs`
-- [ ] A `cluster-status.test.mjs` case: an unchecked certificate makes it
+- [x] A `cluster-status.test.mjs` case: an unchecked certificate makes it
       exit non-zero. It fails today. `node --test scripts/cluster-status.test.mjs`
-- [ ] With one HTTPRoute removed on k3d (then restored), the smoke workflow
+- [x] With one HTTPRoute removed on k3d (then restored), the smoke workflow
       fails; with all routes in place, `make cluster-verify` passes it
-- [ ] `make verify` passes with the listed tests gone or reworked
+- [x] `make verify` passes with the listed tests gone or reworked
