@@ -6,7 +6,7 @@ image:
 
 configMap:
   data:
-    LOGGING_LEVEL_APPLICATION: INFO
+    LOGGING_LEVEL_APPLICATION: DEBUG
 
 istio:
   waypoint: waypoint
