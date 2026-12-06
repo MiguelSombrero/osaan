@@ -81,7 +81,7 @@ export const getGetSubscriptionsUrl = () => {
 }
 
 /**
- * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. The email in the user's token becomes the address of all the user's subscriptions.
  * @summary List own subscriptions
  */
 export const getSubscriptions = async ( options?: Parameters<typeof competenceMatchingFetch>[1]): Promise<SubscriptionDto[]> => {

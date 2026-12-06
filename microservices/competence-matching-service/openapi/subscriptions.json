@@ -124,7 +124,7 @@
   "paths" : {
     "/v1/subscriptions" : {
       "get" : {
-        "description" : "Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.",
+        "description" : "Returns the subscriptions owned by the authenticated user, with their skills' current names. The email in the user's token becomes the address of all the user's subscriptions.",
         "operationId" : "getSubscriptions",
         "responses" : {
           "200" : {
