@@ -73,7 +73,7 @@ export const CreateCompetencesResponse = zod.array(CreateCompetencesResponseItem
 
 
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export const searchEmployeesQueryMinRatingMin = 1;

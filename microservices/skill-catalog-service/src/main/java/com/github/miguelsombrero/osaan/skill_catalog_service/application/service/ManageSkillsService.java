@@ -39,7 +39,7 @@ public class ManageSkillsService implements ManageSkillsPort {
 
     @Override
     public Skill getSkillByName(String name) {
-        return repository.findByNameIgnoreCase(name)
+        return repository.findByNameIgnoreCase(name.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
     }
     
