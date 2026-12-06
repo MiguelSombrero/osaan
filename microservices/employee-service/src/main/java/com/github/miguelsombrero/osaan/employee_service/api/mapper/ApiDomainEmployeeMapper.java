@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.employee_service.api.mapper;
 
-import com.github.miguelsombrero.osaan.employee_service.api.dto.CreateEmployeeRequest;
+import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.employee_service.api.dto.EmployeeDto;
 import com.github.miguelsombrero.osaan.employee_service.domain.entity.Employee;
 import org.mapstruct.Mapper;
@@ -11,5 +11,5 @@ public interface ApiDomainEmployeeMapper {
     EmployeeDto domainToApi(Employee domain);
 
     @Mapping(target = "id", ignore = true)
-    Employee apiToDomain(CreateEmployeeRequest request);
+    Employee userToDomain(AuthenticatedUser user);
 }

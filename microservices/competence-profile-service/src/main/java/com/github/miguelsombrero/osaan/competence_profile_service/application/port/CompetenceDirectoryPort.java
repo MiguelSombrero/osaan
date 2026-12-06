@@ -2,7 +2,6 @@ package com.github.miguelsombrero.osaan.competence_profile_service.application.p
 
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
-import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,7 +11,7 @@ public interface CompetenceDirectoryPort {
 
     Optional<Employee> getEmployeeByKeycloakId(String keycloakId);
 
-    Employee createEmployee(AuthenticatedUser user);
+    Employee createEmployee();
 
     /** Empty when the catalog has no skill with the ID. Any other failure is thrown. */
     Optional<Skill> findSkillById(UUID skillId);

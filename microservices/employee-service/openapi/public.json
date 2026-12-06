@@ -1,29 +1,6 @@
 {
   "components" : {
     "schemas" : {
-      "CreateEmployeeRequest" : {
-        "properties" : {
-          "email" : {
-            "format" : "email",
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "firstName" : {
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "keycloakId" : {
-            "description" : "Keycloak user identifier (sub claim)",
-            "type" : "string"
-          },
-          "lastName" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "firstName", "lastName" ],
-        "type" : "object"
-      },
       "EmployeeDto" : {
         "properties" : {
           "email" : {
@@ -188,18 +165,8 @@
         "tags" : [ "Employee" ]
       },
       "post" : {
-        "description" : "Creates new employee and returns created employee with generated ID.",
+        "description" : "Creates the caller as an employee, from the Keycloak ID, name and email in the caller's token, and returns the created employee with generated ID.",
         "operationId" : "createEmployee",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/CreateEmployeeRequest"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "201" : {
             "content" : {

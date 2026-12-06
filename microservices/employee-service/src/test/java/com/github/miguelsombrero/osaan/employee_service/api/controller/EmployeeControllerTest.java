@@ -41,9 +41,6 @@ class EmployeeControllerTest {
     private static final UUID ID = UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532");
     private static final String KEYCLOAK_ID = "employee-subject";
     private static final Employee EMPLOYEE = new Employee(ID, "Ada", "Lovelace", "ada@example.com", KEYCLOAK_ID);
-    private static final String VALID_BODY = """
-            {"firstName":"Ada","lastName":"Lovelace","email":"ada@example.com","keycloakId":"employee-subject"}
-            """;
 
     @MockitoBean
     private ManageEmployeesPort manageEmployeesPort;
@@ -59,6 +56,9 @@ class EmployeeControllerTest {
                 .header("alg", "RS256")
                 .subject(KEYCLOAK_ID)
                 .claim("realm_access", Map.of("roles", List.of("USER")))
+                .claim("given_name", "Ada")
+                .claim("family_name", "Lovelace")
+                .claim("email", "ada@example.com")
                 .build();
         when(jwtDecoder.decode(token.getTokenValue())).thenReturn(token);
 
@@ -68,12 +68,15 @@ class EmployeeControllerTest {
                 .build();
     }
 
+    // The body names someone else: the caller's own token decides who is created
     @Test
-    void createEmployee_returns201WithTheCreatedEmployee() throws Exception {
+    void createEmployee_takesTheEmployeeFromTheTokenNotTheBody() throws Exception {
         Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", KEYCLOAK_ID);
         when(manageEmployeesPort.saveEmployee(newEmployee)).thenReturn(EMPLOYEE);
 
-        mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"firstName":"Eve","lastName":"Intruder","email":"eve@example.com","keycloakId":"victim-subject"}
+                        """))
                 .andExpect(status().isCreated())
                 .andExpect(matchesExport(EXPORT, EMPLOYEES))
                 .andExpect(header().string(HttpHeaders.LOCATION, EMPLOYEES + "/" + KEYCLOAK_ID))
@@ -84,42 +87,20 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.keycloakId").value(KEYCLOAK_ID));
     }
 
-    @Test
-    void createEmployee_withoutKeycloakId_returns201() throws Exception {
-        Employee newEmployee = new Employee(null, "Ada", "Lovelace", "ada@example.com", null);
-        when(manageEmployeesPort.saveEmployee(newEmployee))
-                .thenReturn(new Employee(ID, "Ada", "Lovelace", "ada@example.com", null));
-
-        mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content("""
-                        {"id":null,"firstName":"Ada","lastName":"Lovelace","email":"ada@example.com"}
-                        """))
-                .andExpect(status().isCreated())
-                .andExpect(matchesExport(EXPORT, EMPLOYEES))
-                .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
-                .andExpect(jsonPath("$.id").value(ID.toString()));
-    }
-
     @ParameterizedTest
-    @ValueSource(strings = {
-            """
-            {"firstName":" ","lastName":"Lovelace","email":"ada@example.com"}
-            """,
-            """
-            {"firstName":"Ada","lastName":" ","email":"ada@example.com"}
-            """,
-            """
-            {"firstName":"Ada","lastName":"Lovelace","email":"invalid-email"}
-            """,
-            """
-            {"firstName":"Ada","lastName":"Lovelace"}
-            """,
-            """
-            {"firstName":"Ada","lastName":"Lovelace","email":" "}
-            """,
-            "{"
-    })
-    void createEmployee_invalidBody_returns400BeforeCallingService(String body) throws Exception {
-        mockMvc.perform(post(EMPLOYEES).contentType(MediaType.APPLICATION_JSON).content(body))
+    @ValueSource(strings = {"given_name", "family_name", "email"})
+    void createEmployee_tokenWithoutAClaim_returns400BeforeCallingService(String missingClaim) throws Exception {
+        Jwt.Builder token = Jwt.withTokenValue("incomplete-token")
+                .header("alg", "RS256")
+                .subject(KEYCLOAK_ID)
+                .claim("realm_access", Map.of("roles", List.of("USER")))
+                .claim("given_name", "Ada")
+                .claim("family_name", "Lovelace")
+                .claim("email", "ada@example.com");
+        token.claims(claims -> claims.remove(missingClaim));
+        when(jwtDecoder.decode("incomplete-token")).thenReturn(token.build());
+
+        mockMvc.perform(post(EMPLOYEES).header(HttpHeaders.AUTHORIZATION, "Bearer incomplete-token"))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, EMPLOYEES));
 

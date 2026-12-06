@@ -93,13 +93,11 @@ class CompetenceIntegrationIT {
     void createEmployee_postsTheUserAndReturnsTheCreatedEmployee() {
         SERVICES.stub("POST", "/v1/employees", 201, EMPLOYEE_JSON);
 
-        Employee created = client.createEmployee(
-                new AuthenticatedUser("john-subject", "John", "Doe", "john@example.com"));
+        Employee created = client.createEmployee();
 
         assertThat(created).isEqualTo(EMPLOYEE);
-        String sent = SERVICES.requests().getFirst().body();
-        assertThat(JsonMapper.builder().build().readValue(sent, Employee.class))
-                .isEqualTo(new Employee(null, "John", "Doe", "john@example.com", "john-subject"));
+        // Who is created comes from the relayed token, not from anything sent
+        assertThat(SERVICES.requests().getFirst().body()).isEmpty();
     }
 
     @Test
