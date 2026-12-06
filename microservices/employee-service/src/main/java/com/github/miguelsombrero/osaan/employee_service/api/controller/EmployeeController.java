@@ -42,6 +42,7 @@ class EmployeeController {
                     + " token, and returns the created employee with generated ID.")
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "409", description = "An employee with this email or Keycloak ID exists")
     @PostMapping
     public ResponseEntity<EmployeeDto> createEmployee(@Parameter(hidden = true) AuthenticatedUser caller) {
         if (!StringUtils.hasText(caller.keycloakId()) || !StringUtils.hasText(caller.firstName())

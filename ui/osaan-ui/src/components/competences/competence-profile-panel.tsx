@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui/spinner';
+import { apiErrorMessage } from '@/lib/api-error-message';
 import { useDeleteCompetence, useUpdateCompetenceRating } from '@/hooks/use-competences';
 import type { CompetenceProfile } from '@/api/generated/competences/competences.schemas';
 import { isCompetence, type Competence } from '@/types/api';
@@ -142,11 +143,16 @@ function CompetenceProfilePanel({ profile, isLoading, error, employeeId, onRatin
   const deleteMutation = useDeleteCompetence(employeeId);
   const updateRatingMutation = useUpdateCompetenceRating(employeeId);
 
+  // The latest failed change, whichever it was: a new attempt clears the other one's error
+  const changeError = deleteMutation.error ?? updateRatingMutation.error;
+
   const handleDelete = (competenceId: string) => {
+    updateRatingMutation.reset();
     deleteMutation.mutate(competenceId);
   };
 
   const handleUpdateRating = (competenceId: string, rating: Rating, skillName: string) => {
+    deleteMutation.reset();
     updateRatingMutation.mutate(
       { competenceId, rating },
       { onSuccess: () => onRatingUpdated?.(skillName, rating) }
@@ -217,6 +223,12 @@ function CompetenceProfilePanel({ profile, isLoading, error, employeeId, onRatin
               />
             ))}
           </ul>
+        )}
+
+        {changeError && (
+          <p role="alert" className="px-5 py-3 text-sm text-red-600 font-sans border-t border-stone-100">
+            {apiErrorMessage(changeError, t)}
+          </p>
         )}
       </div>
     </section>

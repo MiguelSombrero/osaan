@@ -6,6 +6,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.mapper.DomainEntityCompetenceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,10 +19,15 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     private final CompetenceJdbcRepository repository;
     private final DomainEntityCompetenceMapper mapper;
 
+    /** One competence per employee and skill: a pair that is already saved, whoever saved it, gets the new rating. */
     @Override
+    @Transactional
     public List<Competence> saveAll(List<Competence> competences) {
-        List<CompetenceEntity> entities = competences.stream().map(mapper::toEntity).toList();
-        return toDomain(repository.saveAll(entities));
+        competences.forEach(c -> repository.upsert(c.getEmployeeId(), c.getSkillId(), c.getRating()));
+        return competences.stream()
+                .map(c -> repository.findByEmployeeIdAndSkillId(c.getEmployeeId(), c.getSkillId()).orElseThrow())
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

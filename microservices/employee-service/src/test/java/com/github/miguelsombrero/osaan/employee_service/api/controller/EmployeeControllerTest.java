@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -85,6 +87,15 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.lastName").value("Lovelace"))
                 .andExpect(jsonPath("$.email").value("ada@example.com"))
                 .andExpect(jsonPath("$.keycloakId").value(KEYCLOAK_ID));
+    }
+
+    @Test
+    void createEmployee_emailInUse_returns409() throws Exception {
+        when(manageEmployeesPort.saveEmployee(any())).thenThrow(new DuplicateKeyException("employees_email_key"));
+
+        mockMvc.perform(post(EMPLOYEES))
+                .andExpect(status().isConflict())
+                .andExpect(matchesExport(EXPORT, EMPLOYEES));
     }
 
     @ParameterizedTest

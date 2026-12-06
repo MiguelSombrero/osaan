@@ -50,7 +50,7 @@ describe('a signed-in browser', () => {
     expect(page.status).toBe(307);
     expect(new URL(page.headers.get('location')!).pathname).toBe('/auth/signin');
     expect(api.status).toBe(401);
-    expect(await api.json()).toEqual({ error: 'Unauthorized', message: 'Authentication required' });
+    expect(await api.json()).toMatchObject({ title: 'Unauthorized', status: 401 });
   });
 
   it('is signed out with a session cookie nothing signed', async () => {

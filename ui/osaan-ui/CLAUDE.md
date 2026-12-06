@@ -31,6 +31,16 @@ npm run build
   navigation check MANAGER or ADMIN against the current access token.
   Manager BFF handlers forward the token they checked. The navigation reads
   permissions through `/api/auth/manager`.
+- Errors keep their status: `fetchWithAuth` (`src/lib/server-api.ts`) raises `UpstreamError` (the
+  service's status and ProblemDetail) or `UpstreamUnavailableError` (unreachable or no answer in
+  10 s), and every route handler wraps its body in `handleRoute` (`src/lib/route-handler.ts`),
+  which answers `application/problem+json` (`src/lib/problem.ts`): input rejected by
+  `validate(schema, value)` is 400 with the field errors, a service 4xx passes through, a 401
+  (no session, or a token the service rejected) is the sign-in response, a 5xx is 502, no answer is
+  a retryable 503, anything else 500. Service text and stack traces stay in the server log. In
+  the browser `customFetch` throws `ApiError` (status and problem), `apiErrorMessage` (`src/lib/api-error-message.ts`) turns it into one
+  translated message per status (`errors.*` in the locale files), never the server's text, and
+  `QueryProvider` retries only a 5xx or a request with no answer (`shouldRetryQuery`)
 - Shared components in `src/components/`; hooks in `src/hooks/`
 - Orval generates the browser's API code in `src/api/generated/` from the
   service specs (`microservices/*/openapi/`): types, `fetch` functions,
@@ -46,7 +56,7 @@ npm run build
   `GET /api/employees/search?minRating`). Only mapped operations are
   generated; to consume another, add a row and the route handler. It also
   holds the places where the browser contract differs from the service spec
-  (the BFF's `{ error, message }` failures, the required `rating` of a write,
+  (the BFF's problem+json failures, the required `rating` of a write,
   `employee: null` allowed on a profile). A test checks that every mapped
   operation has a route handler for its method
 - Every generated call goes through `src/api/fetcher.ts` (`customFetch`)
@@ -138,8 +148,8 @@ harness.
 their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:
 
 - Import the handler (`import { GET } from '../route'`) and call it — no HTTP server, no MSW
-- Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`
+- Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`; a failing service is `mockRejectedValue(new UpstreamError(404, problem))` (`@/lib/upstream-errors`)
 - Build the request by hand: `new NextRequest(url, { method, body })`
 - Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ employeeId: 'e1' }) }`
-- A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; 400 `Validation failed` on a bad one), and the value goes into the URL through `encodeURIComponent`: Next decodes `%2F`, so an unchecked id climbs out of its route
+- A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; it throws, and `handleRoute` answers 400 `Validation failed` for a bad one), and the value goes into the URL through `encodeURIComponent`: Next decodes `%2F`, so an unchecked id climbs out of its route
 - Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); **one** invalid input returns 400 and leaves `fetchWithAuth` uncalled, proving the schema is wired in. Each validation rule is tested once, at its schema

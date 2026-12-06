@@ -229,7 +229,11 @@ them were written by hand and drifted from the spec.
 **The exported spec is a tested contract.** Every service answers every
 error, a rejected token included, with `application/problem+json`.
 `osaan-core` documents that once for all services, and tests compare the
-exports with fixed rules and with real responses. Annotating each error on
+exports with fixed rules and with real responses. osaan-ui's Next.js routes
+answer the same way: a service's 4xx keeps its status, a rejected token is the
+sign-in 401, a 5xx or an unreachable service is 502 or 503, and no service
+text or stack trace reaches the browser (a `{error, details}` body of their
+own was rejected, so there is one contract from service to screen). Annotating each error on
 each controller was rejected: that is how the exports came to describe errors
 with the success schema.
 

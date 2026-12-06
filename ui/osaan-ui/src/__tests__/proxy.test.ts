@@ -58,14 +58,15 @@ describe('route guard with Keycloak enabled', () => {
     expect(location.searchParams.get('callbackUrl')).toBe('/manager/search');
   });
 
-  it('answers a signed-out API request with 401 and a JSON body', async () => {
+  it('answers a signed-out API request with a 401 problem', async () => {
     const response = await guard(signedOutRequest('/api/competences/me'));
 
     expect(response.status).toBe(401);
-    expect(response.headers.get('content-type')).toContain('application/json');
+    expect(response.headers.get('content-type')).toContain('application/problem+json');
     expect(await response.json()).toEqual({
-      error: 'Unauthorized',
-      message: 'Authentication required',
+      title: 'Unauthorized',
+      status: 401,
+      detail: 'Authentication required',
     });
   });
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { apiErrorMessage } from '@/lib/api-error-message';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import {
@@ -65,7 +66,7 @@ export default function CompetencesPage() {
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t('saveFailed'));
+      setSaveError(apiErrorMessage(err, t));
     }
   };
 

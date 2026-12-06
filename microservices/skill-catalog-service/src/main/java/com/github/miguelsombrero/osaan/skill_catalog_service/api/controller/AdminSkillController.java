@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,8 +34,9 @@ class AdminSkillController {
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "409", description = "A skill with this name exists")
     @Operation(summary = "Create Skill", description = "Creates new skill and returns created skill with generated ID.")
-    public ResponseEntity<SkillDto> createSkill(@RequestBody SkillDto skill) {
+    public ResponseEntity<SkillDto> createSkill(@Valid @RequestBody SkillDto skill) {
         Skill created = manageSkillsPort.createSkill(skill.getName());
         SkillDto dto = apiMapper.domainToApi(created);
         URI location = URI.create("/v1/admin/skills/" + dto.getId());

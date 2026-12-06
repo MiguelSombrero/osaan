@@ -77,12 +77,14 @@ export interface UpdateRatingRequest {
 }
 
 /**
- * An error from the Next.js backend-for-frontend
+ * An error from the Next.js backend-for-frontend, as application/problem+json
  */
-export interface BffError {
-  error: string;
-  message?: string;
-  details?: unknown;
+export interface BffProblem {
+  type?: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: unknown;
 }
 
 export interface CreateCompetence {

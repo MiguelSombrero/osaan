@@ -89,6 +89,8 @@
           "name" : {
             "description" : "Name of the skill",
             "example" : "Java",
+            "maxLength" : 50,
+            "minLength" : 0,
             "type" : "string"
           }
         },
