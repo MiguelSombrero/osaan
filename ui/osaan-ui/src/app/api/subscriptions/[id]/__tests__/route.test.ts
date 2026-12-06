@@ -29,7 +29,7 @@ describe('DELETE /api/subscriptions/[id]', () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error: 'Validation failed' });
+    expect(await response.json()).toMatchObject({ title: 'Validation failed', status: 400 });
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 

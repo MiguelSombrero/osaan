@@ -25,8 +25,8 @@ describe('POST /api/subscriptions', () => {
 
     expect(response.status).toBe(400);
     const json = await response.json();
-    expect(json.error).toBe('Validation failed');
-    expect(json.details).toBeDefined();
+    expect(json.title).toBe('Validation failed');
+    expect(json.errors).toBeDefined();
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 

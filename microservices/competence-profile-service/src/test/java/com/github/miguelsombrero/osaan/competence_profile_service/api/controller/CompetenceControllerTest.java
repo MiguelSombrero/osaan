@@ -148,6 +148,16 @@ class CompetenceControllerTest {
     }
 
     @Test
+    void createCompetences_employeeCreatedByAnotherRequest_returns409() throws Exception {
+        when(service.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
+                HttpStatus.CONFLICT, "Conflict", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
+
+        mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
+                .andExpect(status().isConflict())
+                .andExpect(matchesExport(EXPORT, COMPETENCES));
+    }
+
+    @Test
     void getProfile_returnsOwnProfile() throws Exception {
         Employee employee = new Employee(EMPLOYEE_ID, "John", "Doe", "john@example.com", USER.keycloakId());
         when(service.getProfile(USER)).thenReturn(new CompetenceProfile(

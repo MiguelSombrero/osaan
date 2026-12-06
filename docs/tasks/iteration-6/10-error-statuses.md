@@ -1,6 +1,6 @@
 # Task 10: Errors keep their status and meaning end to end
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-3
 
@@ -81,16 +81,16 @@
 
 ## Acceptance criteria
 
-- [ ] `npm test` in `ui/osaan-ui`: route-handler tests show that a service 404 answers 404, a 401
+- [x] `npm test` in `ui/osaan-ui`: route-handler tests show that a service 404 answers 404, a 401
       answers the sign-in response, an unreachable service answers 503,
       each as problem+json. `auth-failures.test.ts`'s test pinning 500 is
       replaced. They fail today
-- [ ] A component test: a failed competence delete shows the translated
+- [x] A component test: a failed competence delete shows the translated
       Finnish error. It fails today. `npm test` in `ui/osaan-ui`
-- [ ] Service tests: `POST /v1/admin/skills {"name":""}` answers 400; a
+- [x] Service tests: `POST /v1/admin/skills {"name":""}` answers 400; a
       duplicate skill answers 409; a 500's body contains none of the
       exception's message; a downstream 403 is not answered as 400. They
       fail today. `(cd microservices && ./mvnw verify)`
-- [ ] An IT: a competence POST listing one skill twice saves one row and
+- [x] An IT: a competence POST listing one skill twice saves one row and
       answers 2xx. It fails today. Same command
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow

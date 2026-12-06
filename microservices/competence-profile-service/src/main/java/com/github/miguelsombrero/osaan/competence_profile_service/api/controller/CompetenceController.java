@@ -42,6 +42,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "409", description = "The employee was created by another request just now")
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
             @Parameter(hidden = true) AuthenticatedUser user,

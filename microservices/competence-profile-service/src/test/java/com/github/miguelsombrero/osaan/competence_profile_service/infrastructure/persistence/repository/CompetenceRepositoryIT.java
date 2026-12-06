@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -72,6 +73,22 @@ class CompetenceRepositoryIT {
 
         assertThatThrownBy(() -> repository.save(new Competence(null, employeeId, skillId, 5)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void saveAll_pairAlreadySavedByAnotherRequest_updatesItsRatingInsteadOfFailing() {
+        UUID employeeId = UUID.randomUUID();
+        UUID skillId = UUID.randomUUID();
+        Competence first = repository.save(new Competence(null, employeeId, skillId, 3));
+
+        // A request that looked for the pair before the first one saved it has no id to update
+        List<Competence> saved = repository.saveAll(List.of(new Competence(null, employeeId, skillId, 5)));
+
+        assertThat(saved).singleElement().satisfies(competence -> {
+            assertThat(competence.getId()).isEqualTo(first.getId());
+            assertThat(competence.getRating()).isEqualTo(5);
+        });
+        assertThat(repository.findByEmployeeId(employeeId)).hasSize(1);
     }
 
     @Test

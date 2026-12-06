@@ -19,7 +19,7 @@ describe('the generated API client', () => {
 
   it('sends the browser to sign in when the session has ended', async () => {
     server.use(
-      getGetSubscriptionsMockHandler401({ error: 'Unauthorized', message: 'Authentication required' })
+      getGetSubscriptionsMockHandler401({ title: 'Unauthorized', status: 401, detail: 'Authentication required' })
     );
 
     await expect(getSubscriptions()).rejects.toMatchObject({ status: 401 });
@@ -27,32 +27,30 @@ describe('the generated API client', () => {
     expect(redirectToSignIn).toHaveBeenCalledOnce();
   });
 
-  it('keeps the session on a retryable 503 and shows the message', async () => {
+  it('keeps the session on a retryable 503', async () => {
     server.use(
       getGetSubscriptionsMockHandler503({
-        error: 'ServiceUnavailable',
-        message: 'Authentication is temporarily unavailable, try again',
+        title: 'Service Unavailable',
+        status: 503,
+        detail: 'Authentication is temporarily unavailable, try again',
       })
     );
 
-    await expect(getSubscriptions()).rejects.toMatchObject({
-      status: 503,
-      message: 'Authentication is temporarily unavailable, try again',
-    });
+    await expect(getSubscriptions()).rejects.toMatchObject({ status: 503 });
 
     expect(redirectToSignIn).not.toHaveBeenCalled();
   });
 
-  it('throws an ApiError carrying the status and body of a failure', async () => {
-    server.use(getGetSubscriptionsMockHandler500({ error: 'Failed to fetch subscriptions' }));
+  it('throws an ApiError carrying the status and the ProblemDetail of a failure', async () => {
+    server.use(getGetSubscriptionsMockHandler500({ title: 'Internal Server Error', status: 500 }));
 
     const error = await getSubscriptions().catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
       status: 500,
-      message: 'API error: Internal Server Error',
-      data: { error: 'Failed to fetch subscriptions' },
+      message: 'API error 500: Internal Server Error',
+      data: { title: 'Internal Server Error', status: 500 },
     });
   });
 

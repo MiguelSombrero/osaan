@@ -21,7 +21,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  BffError,
+  BffProblem,
   GetSkillsParams,
   GetSkillsResponse
 } from './skills.schemas';
@@ -98,7 +98,7 @@ export const getGetSkillsQueryKey = (params?: GetSkillsParams,) => {
     }
 
 
-export const getGetSkillsQueryOptions = <TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffError>>(params?: GetSkillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetSkillsQueryOptions = <TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffProblem>>(params?: GetSkillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -117,14 +117,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetSkillsQueryResult = NonNullable<Awaited<ReturnType<typeof getSkills>>>
-export type GetSkillsQueryError = ErrorType<BffError>
+export type GetSkillsQueryError = ErrorType<BffProblem>
 
 
 /**
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
  */
-export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffError>>(
+export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffProblem>>(
  params: undefined |  GetSkillsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSkills>>,
@@ -138,7 +138,7 @@ export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TErr
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
  */
-export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffError>>(
+export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffProblem>>(
  params?: GetSkillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSkills>>,
@@ -152,7 +152,7 @@ export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TErr
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
  */
-export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffError>>(
+export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffProblem>>(
  params?: GetSkillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -160,7 +160,7 @@ export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TErr
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
  */
-export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffError>>(
+export function useGetSkills<TData = Awaited<ReturnType<typeof getSkills>>, TError = ErrorType<BffProblem>>(
  params?: GetSkillsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSkills>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

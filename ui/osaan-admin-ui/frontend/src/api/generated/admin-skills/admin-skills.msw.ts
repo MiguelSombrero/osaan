@@ -16,7 +16,7 @@ export const getCreateSkillResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
@@ -24,7 +24,7 @@ export const getCreateSkillResponseMock201 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
   id: faker.string.uuid(),
-  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
   ...overrideResponse,
 });
 
@@ -53,6 +53,18 @@ export const getCreateSkillResponseMock401 = (
 });
 
 export const getCreateSkillResponseMock403 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getCreateSkillResponseMock409 = (
   overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
 ): ProblemDetail => ({
   detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -238,6 +250,30 @@ export const getCreateSkillMockHandler403 = (
             : overrideResponse
           : getCreateSkillResponseMock403(),
         { status: 403, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getCreateSkillMockHandler409 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, SkillDto>(
+    '*/v1/admin/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCreateSkillResponseMock409(),
+        { status: 409, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options
