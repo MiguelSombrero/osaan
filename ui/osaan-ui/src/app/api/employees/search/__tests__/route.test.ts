@@ -17,13 +17,16 @@ describe('GET /api/employees/search', () => {
     vi.mocked(fetchWithAuth).mockReset();
   });
 
-  it('returns 400 and does not call the backend when skillName is missing', async () => {
-    const response = await GET(getRequest('?minRating=3'));
-    expect(response.status).toBe(400);
-    const json = await response.json();
-    expect(json.error).toBe('Validation failed');
-    expect(fetchWithAuth).not.toHaveBeenCalled();
-  });
+  it.each(['?minRating=3', '?skillName=%20%20&minRating=3'])(
+    'returns 400 and does not call the backend for %s',
+    async (query) => {
+      const response = await GET(getRequest(query));
+      expect(response.status).toBe(400);
+      const json = await response.json();
+      expect(json.error).toBe('Validation failed');
+      expect(fetchWithAuth).not.toHaveBeenCalled();
+    }
+  );
 
   it('forwards valid params to the backend', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue([]);

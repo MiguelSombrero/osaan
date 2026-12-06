@@ -79,9 +79,9 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void getSkillByName_secondLookup_isServedFromTheCache() {
+    void getSkillByName_mixedCaseWithPadding_isFoundAndCachedByName() {
+        assertThat(manageSkillsPort.getSkillByName(" JaVa ")).isEqualTo(JAVA);
         assertThat(manageSkillsPort.getSkillByName("java")).isEqualTo(JAVA);
-        assertThat(manageSkillsPort.getSkillByName("JAVA")).isEqualTo(JAVA);
 
         verify(skillRepositoryAdapter).findByNameIgnoreCase(anyString());
     }

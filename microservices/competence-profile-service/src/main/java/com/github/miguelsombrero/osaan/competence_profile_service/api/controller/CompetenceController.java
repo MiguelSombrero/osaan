@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -84,11 +85,11 @@ class CompetenceController {
     @GetMapping("/search")
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
-    @Operation(summary = "Search Competences", description = "Searches for employees having competences by skill and rating")
+    @Operation(summary = "Search Competences", description = "Searches for employees with the exact skill and an optional minimum rating")
     public List<EmployeeSearchResult> search(
             @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "java",
-                    description = "Skill name to search for (case-insensitive, partial match)."))
-            @RequestParam(required = false) String skillName,
+                    description = "Exact skill name to search for (case-insensitive)."))
+            @RequestParam @NotBlank String skillName,
             @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "number", example = "3",
                     description = "Minimum rating to filter competences (inclusive)."))
             @RequestParam(required = false) Integer rating) {

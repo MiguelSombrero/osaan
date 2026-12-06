@@ -1,6 +1,6 @@
 # Task 09: Talent search finds the exact skill
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -54,12 +54,12 @@ no endpoint exposes it.
 
 ## Acceptance criteria
 
-- [ ] An IT in competence-profile-service, against a stand-in catalog with
+- [x] An IT in competence-profile-service, against a stand-in catalog with
       more than 20 skills containing "r", asserts that a search for `r`
       returns only R's holders, and that an unknown skill returns an empty
       list. It fails today. `(cd microservices && ./mvnw -pl competence-profile-service -am verify)`
-- [ ] A controller test asserts that a search without `skillName`, or with a
+- [x] A controller test asserts that a search without `skillName`, or with a
       blank one, answers 400. It fails today. Same command
-- [ ] skill-catalog-service tests the exact lookup (found, case-insensitive,
+- [x] skill-catalog-service tests the exact lookup (found, case-insensitive,
       404), and its export test passes. `(cd microservices && ./mvnw -pl skill-catalog-service -am verify)`
-- [ ] `make verify` passes
+- [x] `make verify` passes

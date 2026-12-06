@@ -5,6 +5,8 @@ import com.github.miguelsombrero.osaan.competence_profile_service.Testcontainers
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -20,17 +22,26 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The REST client with the retry and circuit breaker settings of application.yaml
 @SpringBootTest(properties = {
@@ -42,6 +53,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CompetenceIntegrationIT {
 
     private static final StubHttpServer SERVICES = new StubHttpServer();
+    private static final String SEARCH = "/v1/competences/search";
+    private static final String EXPORT = "openapi/competence-profile.json";
+    private static final String LOOKUP = "/v1/skills/by-name";
 
     private static final UUID EMPLOYEE_ID = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID SKILL_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
@@ -63,11 +77,16 @@ class CompetenceIntegrationIT {
     @Autowired
     private CircuitBreakerRegistry circuitBreakers;
 
+    @Autowired
+    private CompetenceRepository competences;
+
     private CircuitBreaker circuitBreaker;
+    private MockMvc mockMvc;
 
     @BeforeEach
-    void setUp() {
+    void setUp(@Autowired WebApplicationContext context) {
         SERVICES.reset();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         circuitBreaker = circuitBreakers.circuitBreaker("competence");
         circuitBreaker.reset();
     }
@@ -130,40 +149,54 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillByName_prefersTheExactNameOverAPartialMatch() {
-        UUID javascriptId = UUID.randomUUID();
-        SERVICES.stub("GET", "/v1/skills", 200,
-                skillPageJson(skillJson(javascriptId, "JavaScript"), skillJson(SKILL_ID, "Java")));
-
-        assertThat(client.findSkillByName("java")).isEqualTo(new Skill(SKILL_ID, "Java"));
-    }
-
-    @Test
     void findSkillByName_encodesTheNameOnce() {
-        SERVICES.stub("GET", "/v1/skills", 200, skillPageJson(skillJson(SKILL_ID, "C++ & UX")));
+        SERVICES.stub("GET", LOOKUP + "?name=C%2B%2B%20%26%20UX", 200, skillJson(SKILL_ID, "C++ & UX"));
 
-        client.findSkillByName("C++ & UX");
-
-        assertThat(SERVICES.requests().getFirst().rawQuery()).isEqualTo("query=C%2B%2B%20%26%20UX");
-    }
-
-    // A search may leave the name out; skill-catalog-service reads a blank query as no filter
-    @Test
-    void findSkillByName_noName_sendsABlankQuery() {
-        SERVICES.stub("GET", "/v1/skills", 200, skillPageJson(skillJson(SKILL_ID, "Java")));
-
-        client.findSkillByName(null);
-
-        assertThat(SERVICES.requests().getFirst().rawQuery()).isEqualTo("query=");
+        assertThat(client.findSkillByName("C++ & UX")).contains(new Skill(SKILL_ID, "C++ & UX"));
     }
 
     @Test
-    void findSkillByName_nothingMatches_throwsNotFound() {
-        SERVICES.stub("GET", "/v1/skills", 200, skillPageJson());
+    void search_exactNameBeyondFirstPage_returnsOnlyItsEmployees() throws Exception {
+        UUID rEmployee = UUID.randomUUID();
+        UUID angularEmployee = UUID.randomUUID();
+        Skill r = new Skill(UUID.randomUUID(), "r");
+        Skill angular = new Skill(UUID.randomUUID(), "angular");
+        competences.save(new Competence(null, rEmployee, r.getId(), 5));
+        competences.save(new Competence(null, angularEmployee, angular.getId(), 4));
 
-        assertThatThrownBy(() -> client.findSkillByName("cobol"))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("404");
+        List<Skill> matches = new ArrayList<>(List.of(angular, r));
+        for (int i = 1; i <= 20; i++) {
+            matches.add(new Skill(UUID.randomUUID(), "framework " + i));
+        }
+        SERVICES.stub("GET", "/v1/skills?query=r", 200, firstPageJson(matches));
+        SERVICES.stub("GET", LOOKUP + "?name=r", 200, skillJson(r.getId(), r.getName()));
+        SERVICES.stub("GET", "/v1/employees?employeeIds=" + rEmployee, 200, employeesJson(rEmployee));
+        SERVICES.stub("GET", "/v1/employees?employeeIds=" + angularEmployee, 200, employeesJson(angularEmployee));
+
+        mockMvc.perform(get(SEARCH).param("skillName", "r").param("rating", "3"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, SEARCH))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(rEmployee.toString()))
+                .andExpect(jsonPath("$[0].matchedSkills[0].skillId").value(r.getId().toString()))
+                .andExpect(jsonPath("$[0].matchedSkills[0].rating").value(5));
+    }
+
+    @Test
+    void search_unknownNameWithPartialMatches_returnsNoEmployees() throws Exception {
+        UUID employeeId = UUID.randomUUID();
+        Skill angular = new Skill(UUID.randomUUID(), "angular");
+        competences.save(new Competence(null, employeeId, angular.getId(), 4));
+        SERVICES.stub("GET", "/v1/skills?query=angu", 200, firstPageJson(List.of(angular)));
+        SERVICES.stub("GET", LOOKUP + "?name=angu", 404, "{}");
+        SERVICES.stub("GET", "/v1/employees?employeeIds=" + employeeId, 200, employeesJson(employeeId));
+
+        mockMvc.perform(get(SEARCH).param("skillName", "angu"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, SEARCH))
+                .andExpect(jsonPath("$").isEmpty());
+
+        assertThat(SERVICES.requests()).noneMatch(request -> request.rawPath().equals("/v1/employees"));
     }
 
     @Test
@@ -214,8 +247,19 @@ class CompetenceIntegrationIT {
         return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\"}";
     }
 
-    private static String skillPageJson(String... skills) {
-        return "{\"skills\":[" + String.join(",", skills) + "],\"page\":0,\"size\":20,"
-                + "\"totalElements\":" + skills.length + ",\"totalPages\":1,\"first\":true,\"last\":true}";
+    private static String employeesJson(UUID id) {
+        return "[" + EMPLOYEE_JSON.replace(EMPLOYEE_ID.toString(), id.toString()) + "]";
+    }
+
+    private static String firstPageJson(List<Skill> matches) {
+        List<String> skills = matches.stream()
+                .sorted(Comparator.comparing(Skill::getName))
+                .limit(20)
+                .map(skill -> skillJson(skill.getId(), skill.getName()))
+                .toList();
+        return """
+                {"skills":[%s],"page":0,"size":20,"totalElements":%d,"totalPages":%d,"first":true,"last":%b}
+                """.formatted(String.join(",", skills), matches.size(),
+                        Math.ceilDiv(matches.size(), 20), matches.size() <= 20);
     }
 }
