@@ -5,17 +5,13 @@ import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEventExample;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import io.micrometer.tracing.CurrentTraceContext;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.AmqpAdmin;
-import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,23 +19,29 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static java.time.temporal.ChronoUnit.MINUTES;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 @SpringBootTest(properties = {
         "app.auth.disabled=true",
         "management.tracing.export.otlp.enabled=false"
 })
 @Import({TestcontainersConfiguration.class, RabbitMqTestcontainersConfiguration.class})
-class SkillCreatedEventProducerIT {
+class CompetenceRatedEventProducerIT {
 
     private static final StubHttpServer SERVICES = new StubHttpServer();
-    private static final SkillCreatedEventExample EXAMPLE = SkillCreatedEventExample.load();
+    private static final CompetenceRatedEventExample EXAMPLE = CompetenceRatedEventExample.load();
+    // The queue of the consumer's group, which the producer declares
+    private static final String GROUP_QUEUE = CompetenceRatedEventExample.DESTINATION + ".competence-matching-service";
 
     @DynamicPropertySource
     static void stubbedServices(DynamicPropertyRegistry registry) {
@@ -51,9 +53,6 @@ class SkillCreatedEventProducerIT {
     private ManageCompetencesPort competences;
 
     @Autowired
-    private AmqpAdmin amqpAdmin;
-
-    @Autowired
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
@@ -62,8 +61,8 @@ class SkillCreatedEventProducerIT {
     @Test
     void saveCompetences_publishesTheExampleMessage() {
         // The data of the example message, as the other services would answer it
-        UUID employeeId = UUID.randomUUID();
-        UUID skillId = UUID.randomUUID();
+        UUID employeeId = UUID.fromString(EXAMPLE.payload().get("employeeId").asString());
+        UUID skillId = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
         SERVICES.stub("GET", "/v1/employees/anna-subject", 200, """
                 {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
                 "email":"anna.korhonen@example.com","keycloakId":"anna-subject"}""".formatted(employeeId));
@@ -71,34 +70,36 @@ class SkillCreatedEventProducerIT {
                 {"id":"%s","name":"Java"}""".formatted(skillId));
         AuthenticatedUser anna = new AuthenticatedUser(
                 "anna-subject", "Anna", "Korhonen", "anna.korhonen@example.com");
-        Queue queue = listenOnTheDestination();
 
+        // The consumer has not run here: the producer declares its queue, or the events are dropped
         // Run inside the trace of the example, as a request carrying its traceparent would
         try (CurrentTraceContext.Scope ignored = tracer.currentTraceContext().newScope(exampleTrace())) {
+            competences.saveCompetences(anna, List.of(new Competence(null, null, skillId, 2)));
             competences.saveCompetences(anna, List.of(new Competence(null, null, skillId, 4)));
         }
 
-        Message published = rabbitTemplate.receive(queue.getName(), 10_000);
+        assertThat(rabbitTemplate.receive(GROUP_QUEUE, 10_000)).isNotNull();
+        Message published = rabbitTemplate.receive(GROUP_QUEUE, 10_000);
         assertThat(published).isNotNull();
-        assertThat(JsonMapper.builder().build().readTree(published.getBody())).isEqualTo(EXAMPLE.payload());
+        assertThat(rabbitTemplate.receive(GROUP_QUEUE)).isNull();
+        // The id and the time are the publisher's: only their form is the contract
+        ObjectNode payload = (ObjectNode) JsonMapper.builder().build().readTree(published.getBody());
+        assertThat(UUID.fromString(payload.remove("eventId").asString())).isNotNull();
+        assertThat(Instant.parse(payload.remove("ratedAt").asString())).isCloseTo(Instant.now(), within(1, MINUTES));
+        ObjectNode expected = (ObjectNode) EXAMPLE.payload().deepCopy();
+        expected.remove("eventId");
+        expected.remove("ratedAt");
+        assertThat(payload).isEqualTo(expected);
         Map<String, Object> headers = new HashMap<>(published.getMessageProperties().getHeaders());
         headers.put("contentType", published.getMessageProperties().getContentType());
+        // Added by the publisher's wait for the broker's confirm, not part of the message
+        headers.remove("spring_returned_message_correlation");
         assertThat(headers).containsOnlyKeys(EXAMPLE.headers().keySet().toArray(String[]::new));
         assertThat(headers.get("contentType")).isEqualTo(EXAMPLE.headers().get("contentType"));
         // Same trace as the example; publishing is a step of its own, so the span id is new
-        String[] expected = EXAMPLE.headers().get("traceparent").split("-");
+        String[] expectedTrace = EXAMPLE.headers().get("traceparent").split("-");
         assertThat(headers.get("traceparent").toString())
-                .matches(String.join("-", expected[0], expected[1], "[0-9a-f]{16}", expected[3]));
-    }
-
-    private Queue listenOnTheDestination() {
-        TopicExchange destination = new TopicExchange(SkillCreatedEventExample.DESTINATION);
-        // Durable: RabbitMQ 4.3 refuses a transient queue unless it is exclusive
-        Queue queue = new Queue("producer-it");
-        amqpAdmin.declareExchange(destination);
-        amqpAdmin.declareQueue(queue);
-        amqpAdmin.declareBinding(BindingBuilder.bind(queue).to(destination).with("#"));
-        return queue;
+                .matches(String.join("-", expectedTrace[0], expectedTrace[1], "[0-9a-f]{16}", expectedTrace[3]));
     }
 
     private TraceContext exampleTrace() {

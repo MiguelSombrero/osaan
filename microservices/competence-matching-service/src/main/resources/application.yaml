@@ -12,11 +12,11 @@ spring:
     table: flyway_competence_matching_service
   cloud:
     function:
-      definition: skillCreated;skillNotification
+      definition: competenceRated;skillNotification
     stream:
       bindings:
-        skillCreated-in-0:
-          destination: skill.created.queue
+        competenceRated-in-0:
+          destination: competence.rated.queue
           group: competence-matching-service
         # One message per recipient, so that a failing email is retried and
         # dead-lettered on its own
@@ -31,7 +31,7 @@ spring:
           group: competence-matching-service
       rabbit:
         bindings:
-          skillCreated-in-0:
+          competenceRated-in-0:
             consumer:
               autoBindDlq: true
               republishToDlq: true

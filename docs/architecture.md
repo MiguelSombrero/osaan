@@ -243,10 +243,20 @@ each controller was rejected: that is how the exports came to describe errors
 with the success schema.
 
 **RabbitMQ for domain events.** Spring Cloud Stream publishes events such
-as skill creation so interested services can react independently of the
+as a competence being rated so interested services can react independently of the
 request that changed the data. Synchronous REST callbacks were rejected for
 these notifications because they would couple the publisher's success to
-every consumer's availability.
+every consumer's availability. A producer declares its consumers' queues and
+waits for the broker to confirm each event, so none is dropped silently.
+
+**A rated competence is announced best effort.** competence-profile-service
+saves a competence, then publishes `CompetenceRatedEvent` with the previous and
+the new rating, once for each competence that is new or changed, from POST and
+PATCH alike. competence-matching-service emails the subscribers whose minimum
+the change newly meets, and not the employee's own. If the publish fails the
+save still succeeds and the lost event is logged at ERROR; an outbox was
+rejected because a missed notification costs less than the table, the relay
+and the duplicates they add.
 
 **A deleted skill is cleaned up by event.** skill-catalog-service deletes
 the skill and then publishes `SkillDeletedEvent`, and

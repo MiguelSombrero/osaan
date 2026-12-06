@@ -7,13 +7,8 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.Ma
 import io.micrometer.tracing.CurrentTraceContext;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.AmqpAdmin;
-import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,29 +30,18 @@ class SkillDeletedEventProducerIT {
 
     private static final SkillDeletedEventExample EXAMPLE = SkillDeletedEventExample.load();
     private static final UUID SKILL_ID = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
-    // Durable: RabbitMQ 4.3 refuses a transient queue unless it is exclusive
-    private static final Queue QUEUE = new Queue("producer-it");
+    // The consumer's queue, which the producer declares: no consumer runs in this test, and an
+    // event sent before the consumer has declared its queue would otherwise be dropped
+    private static final String QUEUE = SkillDeletedEventExample.DESTINATION + ".competence-profile-service";
 
     @Autowired
     private ManageSkillsPort skills;
-
-    @Autowired
-    private AmqpAdmin amqpAdmin;
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
     private Tracer tracer;
-
-    @BeforeEach
-    void listenOnTheDestination() {
-        TopicExchange destination = new TopicExchange(SkillDeletedEventExample.DESTINATION);
-        amqpAdmin.declareExchange(destination);
-        amqpAdmin.declareQueue(QUEUE);
-        amqpAdmin.declareBinding(BindingBuilder.bind(QUEUE).to(destination).with("#"));
-        amqpAdmin.purgeQueue(QUEUE.getName());
-    }
 
     @Test
     void deleteSkill_publishesTheExampleMessage() {
@@ -66,11 +50,13 @@ class SkillDeletedEventProducerIT {
             skills.deleteSkill(SKILL_ID);
         }
 
-        Message published = rabbitTemplate.receive(QUEUE.getName(), 10_000);
+        Message published = rabbitTemplate.receive(QUEUE, 10_000);
         assertThat(published).isNotNull();
         assertThat(JsonMapper.builder().build().readTree(published.getBody())).isEqualTo(EXAMPLE.payload());
         Map<String, Object> headers = new HashMap<>(published.getMessageProperties().getHeaders());
         headers.put("contentType", published.getMessageProperties().getContentType());
+        // Added by the publisher's wait for the broker's confirm, not part of the message
+        headers.remove("spring_returned_message_correlation");
         assertThat(headers).containsOnlyKeys(EXAMPLE.headers().keySet().toArray(String[]::new));
         assertThat(headers.get("contentType")).isEqualTo(EXAMPLE.headers().get("contentType"));
         // Same trace as the example; publishing is a step of its own, so the span id is new
@@ -88,8 +74,8 @@ class SkillDeletedEventProducerIT {
         skills.deleteSkill(skillId);
         skills.deleteSkill(skillId);
 
-        assertThat(rabbitTemplate.receive(QUEUE.getName(), 10_000)).isNotNull();
-        assertThat(rabbitTemplate.receive(QUEUE.getName(), 10_000)).isNotNull();
+        assertThat(rabbitTemplate.receive(QUEUE, 10_000)).isNotNull();
+        assertThat(rabbitTemplate.receive(QUEUE, 10_000)).isNotNull();
     }
 
     private TraceContext exampleTrace() {

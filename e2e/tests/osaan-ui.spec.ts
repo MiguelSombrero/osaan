@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import {
   authFile,
   signIn,
@@ -51,6 +51,9 @@ function skillCard(page: Page, skill: string) {
     .filter({ has: page.getByText(skill, { exact: true }) });
 }
 
+// A signed-in browser page, or a request context signed in without one
+type Requester = { request: APIRequestContext };
+
 interface Competence {
   id: string;
   skillName: string;
@@ -60,7 +63,7 @@ interface Competence {
 // The signed-in user's profile and subscriptions, read and cleaned up through
 // the UI's own API with the session's cookie. The API takes the user from the
 // token, not from the employee id in the path.
-async function competences(page: Page): Promise<Competence[]> {
+async function competences(page: Requester): Promise<Competence[]> {
   const response = await page.request.get("/api/competences/me");
   expect(response.status(), "read the profile").toBe(200);
   const profile: { competences: Competence[] } = await response.json();
@@ -68,12 +71,12 @@ async function competences(page: Page): Promise<Competence[]> {
 }
 
 // Every competence that no test created.
-async function otherCompetences(page: Page) {
+async function otherCompetences(page: Requester) {
   const testSkills = Object.values(testCompetenceSkills);
   return (await competences(page)).filter((c) => !testSkills.includes(c.skillName));
 }
 
-async function removeCompetence(page: Page, skill: string) {
+async function removeCompetence(page: Requester, skill: string) {
   for (const found of (await competences(page)).filter((c) => c.skillName === skill)) {
     const deleted = await page.request.delete(`/api/competences/me/${found.id}`);
     expect(deleted.status(), `delete the ${skill} competence`).toBe(204);
@@ -86,7 +89,7 @@ interface Subscription {
   rating: number;
 }
 
-async function subscriptions(page: Page): Promise<Subscription[]> {
+async function subscriptions(page: Requester): Promise<Subscription[]> {
   const response = await page.request.get("/api/subscriptions");
   expect(response.status(), "list the subscriptions").toBe(200);
   const found: Subscription[] = await response.json();
@@ -94,11 +97,11 @@ async function subscriptions(page: Page): Promise<Subscription[]> {
 }
 
 // Every subscription that no test created.
-async function otherSubscriptions(page: Page) {
+async function otherSubscriptions(page: Requester) {
   return (await subscriptions(page)).filter((s) => !s.skill.startsWith(testSubscriptionPrefix));
 }
 
-async function removeSubscriptions(page: Page, prefix: string) {
+async function removeSubscriptions(page: Requester, prefix: string) {
   for (const found of (await subscriptions(page)).filter((s) => s.skill.startsWith(prefix))) {
     const deleted = await page.request.delete(`/api/subscriptions/${found.id}`);
     expect(deleted.status(), `delete the ${found.skill} subscription`).toBe(204);
@@ -290,4 +293,73 @@ test.describe("signed in as petri", () => {
       expect(await otherCompetences(page), "the rest of the profile").toEqual(before);
     });
   });
+});
+
+// competence-matching-service sends its mail to Mailpit, which the tests reach through the
+// gateway as the smoke test does. From the Mac: MAIL_GW_HTTP=http://localhost:9080
+const mailGateway =
+  process.env.MAIL_GW_HTTP ?? "http://istio-ingressgateway.istio-system.svc.cluster.local";
+const managerMail = "mikko.virtanen@example.com";
+
+test("a rating that newly meets a subscription's minimum mails its subscriber once, and never its owner", async ({
+  playwright,
+}) => {
+  const skill = testCompetenceSkills[test.info().project.name];
+  const baseURL = process.env.BASE_URL ?? "https://osaan.local";
+  const signedIn = (user: string) =>
+    playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: authFile(user) });
+  const petri = await signedIn("petri");
+  const mikko = await signedIn("mikko");
+  const mail = await playwright.request.newContext({
+    baseURL: mailGateway,
+    extraHTTPHeaders: { Host: "mail.local" },
+  });
+  const mailsAboutTheSkill = async () => {
+    const found = await mail.get(
+      `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} subject:${skill}`)}`
+    );
+    expect(found.status(), "search the mail").toBe(200);
+    const body: { messages: { Subject: string }[] } = await found.json();
+    return body.messages.map((message) => message.Subject);
+  };
+  const clean = async () => {
+    await removeCompetence({ request: petri }, skill);
+    await removeCompetence({ request: mikko }, skill);
+    for (const found of (await subscriptions({ request: mikko })).filter((s) => s.skill === skill)) {
+      await mikko.delete(`/api/subscriptions/${found.id}`);
+    }
+  };
+
+  try {
+    await clean();
+    const skills = await (await petri.get(`/api/skills?query=${skill}`)).json();
+    const skillId: string = skills.skills.find((s: { name: string }) => s.name === skill).id;
+    const rated = (rating: number) => ({ data: [{ skillId, rating }] });
+    const before = (await mailsAboutTheSkill()).length;
+
+    // Mikko wants a petri-level skill: advanced or higher
+    const subscribed = await mikko.post("/api/subscriptions", { data: { skill, rating: 4 } });
+    expect(subscribed.status(), "subscribe").toBe(201);
+
+    // New competence, below his minimum
+    expect((await petri.post("/api/competences/me", rated(2))).status()).toBe(201);
+    // Raised across it: the one mail
+    const [competence] = (await competences({ request: petri })).filter((c) => c.skillName === skill);
+    const raised = await petri.patch(`/api/competences/me/${competence.id}`, { data: { rating: 4 } });
+    expect(raised.status(), "raise the rating").toBe(200);
+    await expect
+      .poll(async () => (await mailsAboutTheSkill()).length, { message: "the mail to mikko" })
+      .toBe(before + 1);
+
+    // Saved again unchanged, and his own competence meeting his own minimum: no mail
+    expect((await petri.post("/api/competences/me", rated(4))).status()).toBe(201);
+    expect((await mikko.post("/api/competences/me", rated(5))).status()).toBe(201);
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    const subjects = await mailsAboutTheSkill();
+    expect(subjects, "no mail but the one").toHaveLength(before + 1);
+    expect(subjects).toContain(`Petri Leinonen is rated 4 in ${skill}`);
+  } finally {
+    await clean();
+    await Promise.all([petri.dispose(), mikko.dispose(), mail.dispose()]);
+  }
 });

@@ -6,10 +6,10 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.SkillEventPublisher;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -20,9 +20,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,7 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class CompetenceServiceTest {
 
     @Mock
@@ -43,7 +46,7 @@ class CompetenceServiceTest {
     private CompetenceDirectoryPort integration;
 
     @Mock
-    private SkillEventPublisher producer;
+    private CompetenceEventPublisher producer;
 
     @InjectMocks
     private CompetenceService service;
@@ -108,24 +111,65 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void saveCompetences_publishesEventWithEmployeeInfo() {
-        Competence incoming = new Competence(null, null, SKILL_ID, 3);
+    void saveCompetences_newCompetence_publishesAnEventWithoutAPreviousRating() {
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
-
         when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
         when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
+        Instant before = Instant.now();
 
-        service.saveCompetences(user, List.of(incoming));
+        service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
 
-        ArgumentCaptor<SkillCreatedEvent> eventCaptor = ArgumentCaptor.captor();
-        verify(producer).publishSkillCreatedEvent(eventCaptor.capture());
-
-        SkillCreatedEvent published = eventCaptor.getValue();
-        assertThat(published.skill()).isEqualTo("Python");
-        assertThat(published.rating()).isEqualTo(3);
+        CompetenceRatedEvent published = publishedEvent();
+        assertThat(published.eventId()).isNotNull();
+        assertThat(published.ratedAt()).isBetween(before, Instant.now());
+        assertThat(published.employeeId()).isEqualTo(EMPLOYEE_ID);
         assertThat(published.firstName()).isEqualTo("John");
         assertThat(published.lastName()).isEqualTo("Doe");
         assertThat(published.email()).isEqualTo("john@example.com");
+        assertThat(published.skillId()).isEqualTo(SKILL_ID);
+        assertThat(published.skillName()).isEqualTo("Python");
+        assertThat(published.previousRating()).isNull();
+        assertThat(published.rating()).isEqualTo(3);
+    }
+
+    @Test
+    void saveCompetences_changedRating_publishesThePreviousAndTheNewRating() {
+        UUID existingId = UUID.randomUUID();
+        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID))
+                .thenReturn(Optional.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
+        when(repository.saveAll(anyList()))
+                .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 5)));
+
+        service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 5)));
+
+        assertThat(publishedEvent().previousRating()).isEqualTo(2);
+        assertThat(publishedEvent().rating()).isEqualTo(5);
+    }
+
+    @Test
+    void saveCompetences_unchangedRating_publishesNothing() {
+        UUID existingId = UUID.randomUUID();
+        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID))
+                .thenReturn(Optional.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
+        when(repository.saveAll(anyList()))
+                .thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2)));
+
+        service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 2)));
+
+        verifyNoInteractions(producer);
+    }
+
+    @Test
+    void saveCompetences_publishFails_answersTheSavedCompetencesAndLogsTheLostEvent(CapturedOutput output) {
+        Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
+        when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
+        doThrow(new IllegalStateException("broker down")).when(producer).publishCompetenceRated(any());
+
+        List<Competence> result = service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
+
+        assertThat(result).containsExactly(savedEntity);
+        assertThat(output.getAll()).contains("ERROR").contains("Lost CompetenceRatedEvent").contains(SKILL_ID.toString());
     }
 
     @Test
@@ -241,6 +285,48 @@ class CompetenceServiceTest {
     }
 
     @Test
+    void updateCompetenceRating_changedRating_publishesThePreviousAndTheNewRating() {
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 2);
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.save(own)).thenReturn(own);
+
+        service.updateCompetenceRating(user, own.getId(), 5);
+
+        CompetenceRatedEvent published = publishedEvent();
+        assertThat(published.employeeId()).isEqualTo(EMPLOYEE_ID);
+        assertThat(published.skillId()).isEqualTo(SKILL_ID);
+        assertThat(published.skillName()).isEqualTo("Python");
+        assertThat(published.previousRating()).isEqualTo(2);
+        assertThat(published.rating()).isEqualTo(5);
+    }
+
+    @Test
+    void updateCompetenceRating_sameRating_savesAndPublishesNothing() {
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+
+        Competence unchanged = service.updateCompetenceRating(user, own.getId(), 3);
+
+        assertThat(unchanged.getRating()).isEqualTo(3);
+        verify(repository, never()).save(any());
+        verifyNoInteractions(producer);
+    }
+
+    @Test
+    void updateCompetenceRating_skillGone_savesWithoutAnEvent() {
+        UUID deletedSkillId = UUID.randomUUID();
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, deletedSkillId, 2);
+        when(integration.findSkillById(deletedSkillId)).thenReturn(Optional.empty());
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.save(own)).thenReturn(own);
+
+        service.updateCompetenceRating(user, own.getId(), 5);
+
+        verify(repository).save(own);
+        verifyNoInteractions(producer);
+    }
+
+    @Test
     void updateCompetenceRating_refusesAnotherEmployeesCompetence() {
         Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
         when(repository.findById(other.getId())).thenReturn(Optional.of(other));
@@ -283,6 +369,12 @@ class CompetenceServiceTest {
 
         assertThat(result).hasSize(1);
         verify(repository, never()).findBySkillIdAndRatingGreaterThanEqual(any(), anyInt());
+    }
+
+    private CompetenceRatedEvent publishedEvent() {
+        ArgumentCaptor<CompetenceRatedEvent> captor = ArgumentCaptor.captor();
+        verify(producer).publishCompetenceRated(captor.capture());
+        return captor.getValue();
     }
 
     private static void assertStatus(ThrowingCallable call, HttpStatus status) {
