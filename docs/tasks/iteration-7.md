@@ -85,3 +85,22 @@ Not yet refined. One line each:
   infrastructure settings or the waypoint's deployment overrides); and
   flipping the label to `enforce: restricted` once a server-side dry run
   reports no violation.
+- **Pods restart when a Secret changes (Stakater Reloader)** (finding of
+  iteration 6 task 17, not a review finding): task 17's `checksum/config`
+  annotation restarts a pod when its ConfigMap changes, but Secrets come from
+  the `secrets` Application (SOPS/KSOPS) and from operators, so Helm never
+  sees their values and a Secret change still needs a manual restart. The PO
+  decided to add Stakater Reloader as its own task. Facts checked on
+  2026-12-06, to re-check at refinement: chart `reloader` 2.2.21 (app
+  v1.4.25) from `https://stakater.github.io/stakater-charts`, one replica,
+  default resources `{}`, docs suggest requests of 10m CPU and 128Mi memory
+  and limits of 150m and 512Mi; `reloader.watchGlobally=false` limits it to
+  the release namespace plus `reloader.namespaces`. Cost: one more ArgoCD
+  Application in `argocd/apps` declaring its pinned version and memory
+  requests, about 128Mi more against the 75% budget in
+  `scripts/memory-budget.mjs` (6944Mi of 10288Mi requested today, about 1.2
+  percentage points), and an annotation on the workloads in the one app
+  chart. Open for refinement: which namespaces it watches (`osaan-dev` only,
+  or also those holding operator-managed Secrets), the memory request after
+  measuring its real use, and annotating every workload or only the ones
+  that read Secrets.
