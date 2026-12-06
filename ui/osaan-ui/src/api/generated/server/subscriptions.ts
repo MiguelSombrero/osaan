@@ -16,11 +16,8 @@ export interface CreateSubscriptionRequest {
      * @maximum 5
      */
   rating?: number;
-  /**
-     * Skill name to watch
-     * @minLength 1
-     */
-  skill: string;
+  /** Id of the catalog skill to watch */
+  skillId: string;
 }
 
 /**
@@ -41,14 +38,16 @@ export interface ProblemDetail {
 export interface SubscriptionDto {
   /** Creation timestamp (UTC) */
   createdAt?: string;
-  /** Email address for notifications */
+  /** Email address for notifications, as the owner's token last carried it */
   email?: string;
   /** Unique subscription identifier */
   id?: string;
   /** Minimum competence rating (integer) */
   rating?: number;
-  /** Skill name or keyword */
-  skill?: string;
+  /** Id of the catalog skill the subscription watches */
+  skillId?: string;
+  /** The skill's current name in the catalog */
+  skillName?: string;
   /** Keycloak subject (sub) of the owning user */
   userId?: string;
 }
@@ -82,7 +81,7 @@ export const getGetSubscriptionsUrl = () => {
 }
 
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export const getSubscriptions = async ( options?: Parameters<typeof competenceMatchingFetch>[1]): Promise<SubscriptionDto[]> => {
@@ -107,7 +106,7 @@ export const getCreateSubscriptionUrl = () => {
 }
 
 /**
- * Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
 export const createSubscription = async (createSubscriptionRequest: CreateSubscriptionRequest, options?: Parameters<typeof competenceMatchingFetch>[1]): Promise<SubscriptionDto> => {

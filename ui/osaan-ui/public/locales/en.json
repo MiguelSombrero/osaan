@@ -164,6 +164,10 @@
       }
     },
     "fields": {
+      "skillId": {
+        "invalid_type": "Choose a skill from the list.",
+        "invalid_format": "Choose a skill from the list."
+      },
       "skill": {
         "too_small": "Enter a skill name."
       },

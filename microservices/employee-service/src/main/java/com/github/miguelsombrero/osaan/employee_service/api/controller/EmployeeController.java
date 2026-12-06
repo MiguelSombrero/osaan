@@ -12,6 +12,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -45,8 +47,7 @@ class EmployeeController {
     @ApiResponse(responseCode = "409", description = "An employee with this email or Keycloak ID exists")
     @PostMapping
     public ResponseEntity<EmployeeDto> createEmployee(@Parameter(hidden = true) AuthenticatedUser caller) {
-        if (!StringUtils.hasText(caller.keycloakId()) || !StringUtils.hasText(caller.firstName())
-                || !StringUtils.hasText(caller.lastName()) || !StringUtils.hasText(caller.email())) {
+        if (!hasIdentity(caller)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The token lacks the subject, given_name, family_name or email claim");
         }
@@ -74,11 +75,26 @@ class EmployeeController {
 
     @Operation(
             summary = "Get Employee",
-            description = "Get employee by Keycloak ID")
+            description = "Get employee by Keycloak ID. When the caller reads their own record, the first name,"
+                    + " last name and email in the caller's token replace the stored ones, so that the record"
+                    + " follows a change in Keycloak.")
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "409", description = "The email in the token belongs to another employee")
     @GetMapping("/{keycloakId}")
-    public EmployeeDto getEmployee(@PathVariable String keycloakId) {
+    public EmployeeDto getEmployee(@PathVariable String keycloakId, @Parameter(hidden = true) @AuthenticationPrincipal Jwt caller) {
+        if (caller != null && keycloakId.equals(caller.getSubject())) {
+            AuthenticatedUser user = new AuthenticatedUser(caller.getSubject(), caller.getClaimAsString("given_name"),
+                    caller.getClaimAsString("family_name"), caller.getClaimAsString("email"));
+            if (hasIdentity(user)) {
+                return apiMapper.domainToApi(manageEmployeesPort.refreshEmployee(apiMapper.userToDomain(user)));
+            }
+        }
         return apiMapper.domainToApi(manageEmployeesPort.getEmployeeByKeycloakId(keycloakId));
+    }
+
+    private static boolean hasIdentity(AuthenticatedUser user) {
+        return StringUtils.hasText(user.keycloakId()) && StringUtils.hasText(user.firstName())
+                && StringUtils.hasText(user.lastName()) && StringUtils.hasText(user.email());
     }
 }

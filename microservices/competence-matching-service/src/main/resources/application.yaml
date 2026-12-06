@@ -12,11 +12,14 @@ spring:
     table: flyway_competence_matching_service
   cloud:
     function:
-      definition: competenceRated;skillNotification
+      definition: competenceRated;skillDeleted;skillNotification
     stream:
       bindings:
         competenceRated-in-0:
           destination: competence.rated.queue
+          group: competence-matching-service
+        skillDeleted-in-0:
+          destination: skill.deleted.queue
           group: competence-matching-service
         # One message per recipient, so that a failing email is retried and
         # dead-lettered on its own
@@ -32,6 +35,10 @@ spring:
       rabbit:
         bindings:
           competenceRated-in-0:
+            consumer:
+              autoBindDlq: true
+              republishToDlq: true
+          skillDeleted-in-0:
             consumer:
               autoBindDlq: true
               republishToDlq: true
@@ -58,6 +65,10 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
+
+skill:
+  service:
+    url: ${SKILL_SERVICE_URL:http://skill-catalog-svc:80}
 
 api:
   title: Competence Matching Service API

@@ -8,48 +8,51 @@
 import * as zod from 'zod';
 
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export const getSubscriptionsResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getSubscriptionsResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const GetSubscriptionsResponseItem = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
-  "email": zod.string().optional().describe('Email address for notifications'),
+  "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
   "id": zod.string().regex(getSubscriptionsResponseIdRegExp).optional().describe('Unique subscription identifier'),
   "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skill": zod.string().optional().describe('Skill name or keyword'),
+  "skillId": zod.string().regex(getSubscriptionsResponseSkillIdRegExp).optional().describe('Id of the catalog skill the subscription watches'),
+  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
 }).describe('Subscription to a skill and rating threshold for matching notifications')
 export const GetSubscriptionsResponse = zod.array(GetSubscriptionsResponseItem)
 
 
 /**
- * Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
 export const createSubscriptionBodyRatingMin = 1;
 export const createSubscriptionBodyRatingMax = 5;
 
-export const createSubscriptionBodySkillMin = 1;
-
+export const createSubscriptionBodySkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const CreateSubscriptionBody = zod.object({
   "rating": zod.int().min(createSubscriptionBodyRatingMin).max(createSubscriptionBodyRatingMax).optional().describe('Minimum competence rating (1-5)'),
-  "skill": zod.string().min(createSubscriptionBodySkillMin).describe('Skill name to watch')
+  "skillId": zod.string().regex(createSubscriptionBodySkillIdRegExp).describe('Id of the catalog skill to watch')
 }).describe('Payload for creating a subscription')
 
 export const createSubscriptionResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const createSubscriptionResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const CreateSubscriptionResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
-  "email": zod.string().optional().describe('Email address for notifications'),
+  "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
   "id": zod.string().regex(createSubscriptionResponseIdRegExp).optional().describe('Unique subscription identifier'),
   "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skill": zod.string().optional().describe('Skill name or keyword'),
+  "skillId": zod.string().regex(createSubscriptionResponseSkillIdRegExp).optional().describe('Id of the catalog skill the subscription watches'),
+  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
 }).describe('Subscription to a skill and rating threshold for matching notifications')
 

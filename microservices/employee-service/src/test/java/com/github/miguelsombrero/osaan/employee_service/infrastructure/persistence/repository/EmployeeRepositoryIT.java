@@ -33,6 +33,19 @@ class EmployeeRepositoryIT {
     }
 
     @Test
+    void save_employeeWithId_updatesTheRowInsteadOfAddingOne() {
+        Employee saved = repository.save(employee("Ada", "Lovelace"));
+        String newEmail = UUID.randomUUID() + "@example.com";
+
+        repository.save(new Employee(saved.id(), "Augusta", "King", newEmail, saved.keycloakId()));
+
+        assertThat(repository.findAllById(List.of(saved.id())))
+                .containsExactly(new Employee(saved.id(), "Augusta", "King", newEmail, saved.keycloakId()));
+        assertThat(repository.findByKeycloakId(saved.keycloakId()))
+                .map(Employee::id).contains(saved.id());
+    }
+
+    @Test
     void findAllById_returnsOnlyTheMatchingEmployees() {
         Employee ada = repository.save(employee("Ada", "Lovelace"));
         Employee grace = repository.save(employee("Grace", "Hopper"));

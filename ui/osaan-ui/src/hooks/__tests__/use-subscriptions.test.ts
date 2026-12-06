@@ -14,6 +14,8 @@ import { Providers } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 import { mockSubscription } from '@/test/mocks/data';
 
+const GO_ID = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd3';
+
 /** The list read and one write in the same tree, as the page uses them, counting the reads. */
 function subscriptionReads() {
   const reads = vi.fn();
@@ -37,7 +39,7 @@ describe('useSubscriptions', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toHaveLength(1);
-    expect(result.current.data?.[0].skill).toBe('python');
+    expect(result.current.data?.[0].skillName).toBe('Python');
   });
 });
 
@@ -48,7 +50,7 @@ describe('useCreateSubscription', () => {
     server.use(
       getCreateSubscriptionMockHandler(async ({ request }) => {
         posted(await request.json());
-        return { ...mockSubscription, skill: 'go', rating: 4 };
+        return { ...mockSubscription, skillId: GO_ID, skillName: 'Go', rating: 4 };
       })
     );
 
@@ -58,11 +60,11 @@ describe('useCreateSubscription', () => {
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
-    result.current.create.mutate({ skill: 'go', rating: 4 });
+    result.current.create.mutate({ skillId: GO_ID, rating: 4 });
 
     await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
-    expect(result.current.create.data?.skill).toBe('go');
-    expect(posted).toHaveBeenCalledWith({ skill: 'go', rating: 4 });
+    expect(result.current.create.data?.skillName).toBe('Go');
+    expect(posted).toHaveBeenCalledWith({ skillId: GO_ID, rating: 4 });
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });

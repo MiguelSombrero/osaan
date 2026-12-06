@@ -3,12 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGetSkills } from '@/api/generated/skills/skills';
+import { isSkill } from '@/types/api';
 import { useDebounce } from '@/hooks/use-debounce';
 import { cn } from '@/lib/cn';
 
 interface SkillComboboxProps {
+  /** The text in the input */
   value: string;
+  /** The text changed by typing: no catalog skill is chosen any more */
   onChange: (value: string) => void;
+  /** A catalog skill was chosen from the list */
+  onSelect: (skill: { id: string; name: string }) => void;
   placeholder?: string;
   id?: string;
   className?: string;
@@ -17,6 +22,7 @@ interface SkillComboboxProps {
 export function SkillCombobox({
   value,
   onChange,
+  onSelect,
   placeholder,
   id,
   className,
@@ -33,7 +39,7 @@ export function SkillCombobox({
   });
 
   const suggestions = useMemo(() => {
-    const list = data?.skills ?? [];
+    const list = (data?.skills ?? []).filter(isSkill);
     if (!value.trim()) return list.slice(0, 8);
     const lower = value.trim().toLowerCase();
     return list.filter((s) => s.name.toLowerCase().includes(lower)).slice(0, 8);
@@ -51,8 +57,9 @@ export function SkillCombobox({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const select = (name: string) => {
-    onChange(name);
+  const select = (skill: { id: string; name: string }) => {
+    onChange(skill.name);
+    onSelect(skill);
     setOpen(false);
     setActiveIdx(-1);
   };
@@ -67,7 +74,7 @@ export function SkillCombobox({
       setActiveIdx((i) => Math.max(i - 1, 0));
     } else if (e.key === 'Enter' && open && activeIdx >= 0) {
       e.preventDefault();
-      select(suggestions[activeIdx].name);
+      select(suggestions[activeIdx]);
     } else if (e.key === 'Escape') {
       setOpen(false);
       setActiveIdx(-1);
@@ -126,7 +133,7 @@ export function SkillCombobox({
               <button
                 type="button"
                 onMouseEnter={() => setActiveIdx(i)}
-                onClick={() => select(s.name)}
+                onClick={() => select(s)}
                 className={cn(
                   'w-full text-left px-3 py-2 flex items-baseline gap-3',
                   'font-sans text-sm text-stone-800 transition-colors duration-100',

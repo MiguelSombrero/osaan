@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ class SubscriptionSecurityTest {
     private static final String BEARER = "Bearer subscription-token";
     private static final String SUBJECT = "subscription-subject";
     private static final String EMAIL = "subscriber@example.com";
+    private static final UUID SKILL_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
 
     @MockitoBean
     private ManageSubscriptionsPort manageSubscriptionsPort;
@@ -79,11 +81,11 @@ class SubscriptionSecurityTest {
     @ValueSource(strings = {"MANAGER", "ADMIN"})
     void createSubscription_managerOrAdmin_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
-        when(manageSubscriptionsPort.createSubscription(SUBJECT, EMAIL, "Java", 3))
-                .thenReturn(new Subscription(ID, SUBJECT, EMAIL, "Java", 3, Instant.EPOCH));
+        when(manageSubscriptionsPort.createSubscription(SUBJECT, EMAIL, SKILL_ID, 3))
+                .thenReturn(new SubscriptionDetail(new Subscription(ID, SUBJECT, EMAIL, SKILL_ID, 3, Instant.EPOCH), "Java"));
 
         mockMvc.perform(post(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"skill\":\"Java\",\"rating\":3}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"skillId\":\"" + SKILL_ID + "\",\"rating\":3}"))
                 .andExpect(status().isCreated())
                 .andExpect(matchesExport("openapi/subscriptions.json", SUBSCRIPTIONS));
     }
@@ -149,7 +151,7 @@ class SubscriptionSecurityTest {
         mockMvc.perform(delete(ONE).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isNoContent());
 
-        verify(manageSubscriptionsPort).getSubscriptions(SUBJECT);
+        verify(manageSubscriptionsPort).getSubscriptions(SUBJECT, EMAIL);
         verify(manageSubscriptionsPort).deleteSubscription(SUBJECT, ID);
     }
 

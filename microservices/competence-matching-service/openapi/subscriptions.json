@@ -12,14 +12,14 @@
             "minimum" : 1,
             "type" : "integer"
           },
-          "skill" : {
-            "description" : "Skill name to watch",
-            "example" : "python",
-            "minLength" : 1,
+          "skillId" : {
+            "description" : "Id of the catalog skill to watch",
+            "example" : "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
+            "format" : "uuid",
             "type" : "string"
           }
         },
-        "required" : [ "skill" ],
+        "required" : [ "skillId" ],
         "type" : "object"
       },
       "ProblemDetail" : {
@@ -60,7 +60,7 @@
             "type" : "string"
           },
           "email" : {
-            "description" : "Email address for notifications",
+            "description" : "Email address for notifications, as the owner's token last carried it",
             "example" : "anna.korhonen@example.com",
             "type" : "string"
           },
@@ -76,9 +76,15 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "skill" : {
-            "description" : "Skill name or keyword",
-            "example" : "python",
+          "skillId" : {
+            "description" : "Id of the catalog skill the subscription watches",
+            "example" : "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "description" : "The skill's current name in the catalog",
+            "example" : "Java",
             "type" : "string"
           },
           "userId" : {
@@ -118,7 +124,7 @@
   "paths" : {
     "/v1/subscriptions" : {
       "get" : {
-        "description" : "Returns the subscriptions owned by the authenticated user.",
+        "description" : "Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.",
         "operationId" : "getSubscriptions",
         "responses" : {
           "200" : {
@@ -172,7 +178,7 @@
         "tags" : [ "Subscriptions" ]
       },
       "post" : {
-        "description" : "Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.",
+        "description" : "Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.",
         "operationId" : "createSubscription",
         "requestBody" : {
           "content" : {
@@ -203,7 +209,7 @@
                 }
               }
             },
-            "description" : "Bad Request"
+            "description" : "Bad Request, or the catalog has no skill with that id"
           },
           "401" : {
             "content" : {

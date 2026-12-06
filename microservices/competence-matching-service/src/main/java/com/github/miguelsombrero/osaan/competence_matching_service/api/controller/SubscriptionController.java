@@ -4,7 +4,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.api.dto.Creat
 import com.github.miguelsombrero.osaan.competence_matching_service.api.dto.SubscriptionDto;
 import com.github.miguelsombrero.osaan.competence_matching_service.api.mapper.ApiDomainSubscriptionMapper;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
-import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -41,27 +41,28 @@ public class SubscriptionController {
     @GetMapping
     @ApiResponse(responseCode = "200", description = "OK")
     @Operation(summary = "List own subscriptions",
-            description = "Returns the subscriptions owned by the authenticated user.")
+            description = "Returns the subscriptions owned by the authenticated user, with their skills' current names."
+                    + " The email in the user's token becomes the address of all the user's subscriptions.")
     public List<SubscriptionDto> getSubscriptions(@AuthenticationPrincipal Jwt jwt) {
-        return manageSubscriptionsPort.getSubscriptions(jwt.getSubject()).stream()
+        return manageSubscriptionsPort.getSubscriptions(jwt.getSubject(), jwt.getClaimAsString("email")).stream()
                 .map(mapper::domainToApi)
                 .toList();
     }
 
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
-    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "400", description = "Bad Request, or the catalog has no skill with that id")
     @Operation(summary = "Create subscription",
-            description = "Registers interest in a skill at a minimum rating. " +
+            description = "Registers interest in a catalog skill at a minimum rating. " +
                     "Owner and recipient email are derived from the authenticated user.")
     public ResponseEntity<SubscriptionDto> createSubscription(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody @Valid CreateSubscriptionRequest request
     ) {
-        Subscription created = manageSubscriptionsPort.createSubscription(
+        SubscriptionDetail created = manageSubscriptionsPort.createSubscription(
                 jwt.getSubject(),
                 jwt.getClaimAsString("email"),
-                request.skill(),
+                request.skillId(),
                 request.rating()
         );
         SubscriptionDto dto = mapper.domainToApi(created);

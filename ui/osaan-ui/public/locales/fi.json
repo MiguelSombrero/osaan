@@ -164,6 +164,10 @@
       }
     },
     "fields": {
+      "skillId": {
+        "invalid_type": "Valitse osaaminen listasta.",
+        "invalid_format": "Valitse osaaminen listasta."
+      },
       "skill": {
         "too_small": "Anna osaamisen nimi."
       },

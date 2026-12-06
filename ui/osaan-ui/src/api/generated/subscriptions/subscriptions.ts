@@ -82,7 +82,7 @@ export const getGetSubscriptionsUrl = () => {
 }
 
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export const getSubscriptions = async ( options?: Parameters<typeof customFetch>[1]): Promise<SubscriptionDto[]> => {
@@ -130,7 +130,7 @@ export type GetSubscriptionsQueryError = ErrorType<BffProblem>
 
 
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffProblem>>(
@@ -144,7 +144,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffProblem>>(
@@ -158,7 +158,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffProblem>>(
@@ -166,7 +166,7 @@ export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscri
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Returns the subscriptions owned by the authenticated user.
+ * Returns the subscriptions owned by the authenticated user, with their skills' current names. Subscriptions of the user then send to the email of the user's token.
  * @summary List own subscriptions
  */
 export function useGetSubscriptions<TData = Awaited<ReturnType<typeof getSubscriptions>>, TError = ErrorType<BffProblem>>(
@@ -196,7 +196,7 @@ export const getCreateSubscriptionUrl = () => {
 }
 
 /**
- * Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
 export const createSubscription = async (createSubscriptionRequest: CreateSubscriptionRequest, options?: Parameters<typeof customFetch>[1]): Promise<SubscriptionDto> => {
@@ -249,7 +249,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateSubscriptionMutationVariables = {data: BodyType<CreateSubscriptionRequest>}
 
     /**
- * Registers interest in a skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
 export const useCreateSubscription = <TError = ErrorType<BffProblem>,

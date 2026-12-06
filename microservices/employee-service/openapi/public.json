@@ -238,7 +238,7 @@
     },
     "/v1/employees/{keycloakId}" : {
       "get" : {
-        "description" : "Get employee by Keycloak ID",
+        "description" : "Get employee by Keycloak ID. When the caller reads their own record, the first name, last name and email in the caller's token replace the stored ones, so that the record follows a change in Keycloak.",
         "operationId" : "getEmployee",
         "parameters" : [ {
           "in" : "path",
@@ -288,6 +288,16 @@
               }
             },
             "description" : "Not Found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The email in the token belongs to another employee"
           },
           "500" : {
             "content" : {

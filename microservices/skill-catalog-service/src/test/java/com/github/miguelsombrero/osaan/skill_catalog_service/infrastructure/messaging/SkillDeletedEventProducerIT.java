@@ -33,6 +33,7 @@ class SkillDeletedEventProducerIT {
     // The consumer's queue, which the producer declares: no consumer runs in this test, and an
     // event sent before the consumer has declared its queue would otherwise be dropped
     private static final String QUEUE = SkillDeletedEventExample.DESTINATION + ".competence-profile-service";
+    private static final String MATCHING_QUEUE = SkillDeletedEventExample.DESTINATION + ".competence-matching-service";
 
     @Autowired
     private ManageSkillsPort skills;
@@ -53,6 +54,10 @@ class SkillDeletedEventProducerIT {
         Message published = rabbitTemplate.receive(QUEUE, 10_000);
         assertThat(published).isNotNull();
         assertThat(JsonMapper.builder().build().readTree(published.getBody())).isEqualTo(EXAMPLE.payload());
+        // Every consumer has a queue of its own
+        Message forMatching = rabbitTemplate.receive(MATCHING_QUEUE, 10_000);
+        assertThat(forMatching).isNotNull();
+        assertThat(JsonMapper.builder().build().readTree(forMatching.getBody())).isEqualTo(EXAMPLE.payload());
         Map<String, Object> headers = new HashMap<>(published.getMessageProperties().getHeaders());
         headers.put("contentType", published.getMessageProperties().getContentType());
         // Added by the publisher's wait for the broker's confirm, not part of the message
@@ -76,6 +81,8 @@ class SkillDeletedEventProducerIT {
 
         assertThat(rabbitTemplate.receive(QUEUE, 10_000)).isNotNull();
         assertThat(rabbitTemplate.receive(QUEUE, 10_000)).isNotNull();
+        assertThat(rabbitTemplate.receive(MATCHING_QUEUE, 10_000)).isNotNull();
+        assertThat(rabbitTemplate.receive(MATCHING_QUEUE, 10_000)).isNotNull();
     }
 
     private TraceContext exampleTrace() {

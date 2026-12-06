@@ -1,6 +1,6 @@
 # Task 15: Subscriptions refer to catalog skills, and follow deletions and identity changes
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 

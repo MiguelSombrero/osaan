@@ -34,13 +34,13 @@ export default function SubscriptionsPage() {
     setToast({ kind, skill }, ms);
 
   // Resolves to whether the watch was opened, so the composer keeps its input when it was not
-  const handleCreate = async (draft: SubscriptionDraftInferred) => {
+  const handleCreate = async (draft: SubscriptionDraftInferred, skillName: string) => {
     try {
       await createMutation.mutateAsync(draft);
-      showToast('created', draft.skill);
+      showToast('created', skillName);
       return true;
     } catch {
-      showToast('error', draft.skill);
+      showToast('error', skillName);
       return false;
     }
   };
@@ -49,8 +49,8 @@ export default function SubscriptionsPage() {
     const found = subscriptions.find((s) => s.id === id);
     if (!found) return;
     deleteMutation.mutate(id, {
-      onSuccess: () => showToast('removed', found.skill, 2800),
-      onError: () => showToast('error', found.skill),
+      onSuccess: () => showToast('removed', found.skillName, 2800),
+      onError: () => showToast('error', found.skillName),
     });
   };
 

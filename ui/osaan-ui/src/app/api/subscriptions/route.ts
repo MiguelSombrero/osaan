@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const accessToken = await requireManagerAccess(request.headers);
     const draft = validate(subscriptionDraftSchema, await request.json().catch(() => null));
 
-    const created = await createSubscription({ skill: draft.skill, rating: draft.rating }, { accessToken });
+    const created = await createSubscription({ skillId: draft.skillId, rating: draft.rating }, { accessToken });
     return NextResponse.json(created, { status: 201 });
   });
 }
