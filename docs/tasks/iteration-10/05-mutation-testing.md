@@ -40,6 +40,11 @@ notices points to a test that proves nothing.
 - The `node:test` components (`scripts`, `osaan-admin-ui/backend`) are out
   of scope. Stryker has no `node:test` runner, and its generic command
   runner reruns the whole suite for each mutant.
+- **New dependencies approved:** PIT's Maven plugin with its JUnit 5
+  plugin, and Stryker's core with its Vitest runner. PO, 2026-12-06:
+  "Approve both".
+- **Runs locally in `implement-task` only.** No CI job. PO, 2026-12-06:
+  "Locally in implement-task".
 - **Window:** the next 10 task PRs that change Java or TypeScript.
   **Metric:** surviving mutants per PR, and how many of them led to a
   better test. **Keep if** survivors lead to a better test in at least 1
@@ -47,12 +52,7 @@ notices points to a test that proves nothing.
 
 ## Open questions
 
-- PIT and Stryker are new dependencies (PIT's Maven plugin with its JUnit
-  5 plugin; Stryker's core with its Vitest runner). Does the PO approve
-  them?
-- Where does it run: locally in `implement-task` only, or also as a
-  non-required CI job that writes the survivors to the job summary? The
-  CI job costs CI minutes on every PR that changes Java or TypeScript.
+**None.**
 
 ## Acceptance criteria
 

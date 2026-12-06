@@ -40,6 +40,9 @@ The PO adopted it on 2026-12-06, after the self-review, reversing the
 - **Read-only.** The tree must be the same before and after the
   verifier runs. `implement-task` checks this with `git status` and
   stops if it is not.
+- **It runs on the same model as the implementing session**, so an
+  equally strong model tries to refute the result. PO, 2026-12-06: "Same
+  model as the session".
 - The self-review stays as it is. The verifier adds to it and does not
   replace it.
 - **Window:** the next 10 task PRs. **Metric:** FAILs that led to a fix
@@ -49,9 +52,7 @@ The PO adopted it on 2026-12-06, after the self-review, reversing the
 
 ## Open questions
 
-- Which model runs the verifier: the session's own, or a cheaper one?
-  A cheaper model costs less per PR, but it may miss what an equal
-  model would refute.
+**None.**
 
 ## Acceptance criteria
 
