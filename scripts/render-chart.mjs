@@ -1,58 +1,67 @@
-// Renders an app's Deployment from its chart and returns it parsed, for the
-// tests of what the charts give each app.
+// Renders an Osaan app the way ArgoCD does, from the app chart and the value
+// files that its ApplicationSet lists, and returns the manifests parsed, for the
+// tests of what the chart and the environment's values give each app.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseYaml } from './test-support/read-yaml.mjs';
+import { applicationsIn, parseDocuments } from './memory-budget.mjs';
+import { readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
-export const chartDir = (chart) => fileURLToPath(new URL(`../charts/${chart}`, import.meta.url));
-// The values osaan-dev gives an app; the charts hold only defaults.
-export const appValues = (app) => fileURLToPath(new URL(`../environments/osaan-dev/values/${app}.yaml`, import.meta.url));
+const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
-export const SERVICES = [
-  'employee-service',
-  'skill-catalog-service',
-  'competence-profile-service',
-  'competence-matching-service',
-];
+export const APP_CHART = 'charts/osaan-app';
+
+const applicationsOf = (file) => applicationsIn(readYamlDocuments(root(`argocd/apps/${file}`)));
+const APPLICATIONS = {
+  services: applicationsOf('microservices-appset.yaml'),
+  uis: applicationsOf('ui-appset.yaml'),
+};
+
+// The Applications of both ApplicationSets, by name.
+export const OSAAN_APPLICATIONS = [...APPLICATIONS.services, ...APPLICATIONS.uis];
+export const APP_NAMES = OSAAN_APPLICATIONS.map((a) => a.metadata.name);
+export const SERVICES = APPLICATIONS.services.map((a) => a.metadata.name);
+export const UIS = APPLICATIONS.uis.map((a) => a.metadata.name);
+
+export function applicationOf(app) {
+  const found = OSAAN_APPLICATIONS.find((a) => a.metadata.name === app);
+  if (!found) throw new Error(`no ApplicationSet declares ${app}`);
+  return found;
+}
+
+// The files an app's values come from, in the order ArgoCD gives them to Helm.
+export const valueFiles = (app) => applicationOf(app).spec.source.helm.valueFiles.map((file) => root(file.replace(/^\//, '')));
+
+const merge = (base, over) => {
+  if (!over || typeof over !== 'object' || Array.isArray(over)) return over ?? base;
+  const out = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    out[key] = value && typeof value === 'object' && !Array.isArray(value) ? merge(base?.[key] ?? {}, value) : value;
+  }
+  return out;
+};
+
+// An app's values as Helm merges them: maps are merged, lists are replaced.
+export const effectiveValues = (app, chart = readYaml(root(`${APP_CHART}/values.yaml`))) =>
+  valueFiles(app).map((file) => readYaml(file)).reduce(merge, chart);
 
 // `setString` values are passed as strings, as Argo CD passes a parameter with
-// forceString. The charts have no default image tag, so a render that is given
-// no image.tag runs the placeholder tag `test`.
-export function renderDeployment(app, { chart = 'osaan-microservice', set = [], setString = [] } = {}) {
+// forceString. The chart has no default image tag, so a render that is given no
+// image.tag runs the placeholder tag `test`.
+export function renderApp(app, { set = [], setString = [], values = [] } = {}) {
   if (![...set, ...setString].some((value) => value.startsWith('image.tag='))) setString = ['image.tag=test', ...setString];
-  // Let Helm parse its rendered YAML offline, without a cluster or a YAML package.
-  const decoder = mkdtempSync(join(tmpdir(), 'render-chart-'));
-  try {
-    mkdirSync(join(decoder, 'templates'));
-    writeFileSync(join(decoder, 'Chart.yaml'), 'apiVersion: v2\nname: decoder\nversion: 0.1.0\n');
-    writeFileSync(join(decoder, 'templates/deployment.yaml'), '{{ .Values.deployment | fromYaml | mustToJson }}\n');
-    const dir = chartDir(chart);
-    const manifest = execFileSync('helm', [
-      'template', app, dir, '-f', appValues(app),
-      ...set.flatMap((value) => ['--set', value]),
-      ...setString.flatMap((value) => ['--set-string', value]),
-      '--show-only', 'templates/deployment.yaml',
-    ], { encoding: 'utf8' });
-    const rendered = join(decoder, 'deployment.yaml');
-    writeFileSync(rendered, manifest);
-    const json = execFileSync('helm', [
-      'template', 'decoder', decoder, '--set-file', `deployment=${rendered}`,
-    ], { encoding: 'utf8' });
-    return JSON.parse(json.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
-  } finally {
-    rmSync(decoder, { recursive: true, force: true });
-  }
+  const { source, destination } = applicationOf(app).spec;
+  const manifest = execFileSync('helm', [
+    'template', app, root(source.path), '--namespace', destination.namespace,
+    ...valueFiles(app).flatMap((file) => ['-f', file]),
+    ...values.flatMap((file) => ['-f', file]),
+    ...set.flatMap((value) => ['--set', value]),
+    ...setString.flatMap((value) => ['--set-string', value]),
+  ], { encoding: 'utf8' });
+  return parseDocuments(manifest);
 }
 
-// Renders an app's Service from its chart and returns it parsed.
-export function renderService(app, chart = 'osaan-microservice') {
-  const manifest = execFileSync(
-    'helm',
-    ['template', app, chartDir(chart), '-f', appValues(app), '--set-string', 'image.tag=test', '--show-only', 'templates/service.yaml'],
-    { encoding: 'utf8' },
-  );
-  return parseYaml(manifest.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
-}
+const only = (documents, kind) => documents.find((d) => d.kind === kind);
+
+export const renderDeployment = (app, options) => only(renderApp(app, options), 'Deployment');
+export const renderService = (app, options) => only(renderApp(app, options), 'Service');
+export const renderConfigMap = (app, options) => only(renderApp(app, options), 'ConfigMap');

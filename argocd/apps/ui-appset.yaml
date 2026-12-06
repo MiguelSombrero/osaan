@@ -15,8 +15,11 @@ spec:
           - list:
               elements:
                 - service: osaan-ui
+                  defaults: node-app
                 - service: osaan-admin-ui
+                  defaults: static-site
                 - service: osaan-admin-backend
+                  defaults: node-app
           - git:
               repoURL: https://github.com/MiguelSombrero/osaan.git
               revision: osaan-dev-images
@@ -33,9 +36,10 @@ spec:
       source:
         repoURL: https://github.com/MiguelSombrero/osaan.git
         targetRevision: dev
-        path: charts/osaan-ui
+        path: charts/osaan-app
         helm:
           valueFiles:
+            - /environments/osaan-dev/app-defaults/{{.defaults}}.yaml
             - /environments/osaan-dev/values/{{.service}}.yaml
           parameters:
             - name: image.tag

@@ -7,7 +7,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { SERVICES, renderService } from './render-chart.mjs';
+import { APP_NAMES, renderService } from './render-chart.mjs';
 import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -35,11 +35,9 @@ const hours = (duration) => {
 const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/waypoint.yaml'));
 
 // The services the waypoint serves: every Osaan app's, the infrastructure's (databases, broker) are left on ztunnel.
-const APPS = [...SERVICES.map((name) => [name, 'osaan-microservice']), ...['osaan-ui', 'osaan-admin-ui', 'osaan-admin-backend'].map((name) => [name, 'osaan-ui'])];
-
 test('every Osaan service goes through the waypoint that osaan-dev has, from the mesh and from the ingress gateway', () => {
-  for (const [name, chart] of APPS) {
-    const { metadata } = renderService(name, chart);
+  for (const name of APP_NAMES) {
+    const { metadata } = renderService(name);
     assert.equal(metadata.labels?.['istio.io/use-waypoint'], waypoint.metadata.name, name);
     assert.equal(metadata.labels?.['istio.io/ingress-use-waypoint'], 'true', name);
   }

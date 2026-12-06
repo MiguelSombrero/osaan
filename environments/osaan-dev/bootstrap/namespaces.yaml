@@ -16,6 +16,8 @@ metadata:
   labels:
     name: osaan-dev
     istio.io/dataplane-mode: ambient
+    # A pod that breaks the restricted level is admitted with a warning.
+    pod-security.kubernetes.io/warn: restricted
 ---
 kind: Namespace
 apiVersion: v1

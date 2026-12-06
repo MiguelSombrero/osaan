@@ -127,7 +127,7 @@ for (const { app, dockerfile } of UI_APPS) {
   test(`${app}: the pod runs as the image's non-root user with all capabilities dropped`, () => {
     const user = imageUser(read(dockerfile));
     assert.ok(user, `${dockerfile} must end with a numeric non-root USER`);
-    const pod = renderDeployment(app, { chart: 'osaan-ui' }).spec.template.spec;
+    const pod = renderDeployment(app).spec.template.spec;
     assert.deepEqual(
       { runAsNonRoot: pod.securityContext?.runAsNonRoot, runAsUser: pod.securityContext?.runAsUser, runAsGroup: pod.securityContext?.runAsGroup },
       { runAsNonRoot: true, runAsUser: user[0], runAsGroup: user[1] },
@@ -143,7 +143,7 @@ test('the admin frontend listens on unprivileged port 8080, and the chart follow
   const listens = [...read('ui/osaan-admin-ui/frontend/default.conf').matchAll(/^\s*listen\s+(\S+?);/gm)].map((m) => m[1]);
   assert.deepEqual(listens, ['8080']);
   assert.match(read('ui/osaan-admin-ui/frontend/Dockerfile'), /^EXPOSE 8080$/m);
-  const container = renderDeployment('osaan-admin-ui', { chart: 'osaan-ui' }).spec.template.spec.containers[0];
+  const container = renderDeployment('osaan-admin-ui').spec.template.spec.containers[0];
   assert.deepEqual(container.ports, [{ containerPort: 8080 }]);
   assert.equal(container.readinessProbe.httpGet.port, 8080);
   assert.equal(container.livenessProbe.httpGet.port, 8080);

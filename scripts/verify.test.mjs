@@ -109,20 +109,20 @@ test('a change to Compose or to a file that declares a k3d version selects the v
   assert.ok(scripts.steps.some((s) => s.args?.includes('scripts/check-compose-versions.mjs')));
 });
 
-test('a change to a service image definition or its chart selects the image check', () => {
+test('a change to a service image definition or the chart selects the image check', () => {
   for (const file of [
     'microservices/Dockerfile',
     'microservices/employee-service/Dockerfile',
-    'charts/osaan-microservice/values.yaml',
-    'charts/osaan-microservice/templates/deployment.yaml',
+    'charts/osaan-app/values.yaml',
+    'charts/osaan-app/templates/deployment.yaml',
   ]) {
     assert.ok(selectComponents([file]).includes('scripts'), file);
   }
   assert.deepEqual(selectComponents(['microservices/Dockerfile']), ['scripts']);
 });
 
-test('a change to the UI chart selects its rollout tests', () => {
-  for (const file of ['charts/osaan-ui/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
+test('a change to the chart or a UI values file selects its rollout tests', () => {
+  for (const file of ['charts/osaan-app/templates/deployment.yaml', 'environments/osaan-dev/values/osaan-ui.yaml']) {
     assert.deepEqual(selectComponents([file]), ['scripts'], file);
   }
 });

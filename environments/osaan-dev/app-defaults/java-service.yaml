@@ -1,0 +1,56 @@
+# What the four Spring Boot services share in osaan-dev. Listed before a
+# service's own file in argocd/apps/microservices-appset.yaml, so that the
+# service's file only adds to it or overrides it.
+
+# The user that microservices/Dockerfile declares.
+podSecurityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
+
+postgres:
+  enabled: true
+
+redis:
+  passwordEnv: SPRING_DATA_REDIS_PASSWORD
+
+resources:
+  requests:
+    memory: "288Mi"
+    cpu: "100m"
+  limits:
+    # The JVM's heap is a share of this: see microservices/Dockerfile.
+    memory: "400Mi"
+    cpu: "500m"
+
+# The management port (4004) is the pod's own, for kubelet probes and
+# Prometheus's scrape: no Service publishes it, so that only they reach it.
+probes:
+  startup:
+    # Startup gates readiness and liveness for up to 24 x 5 seconds.
+    enabled: true
+  readiness:
+    path: /actuator/health/readiness
+    port: 4004
+    initialDelaySeconds: 10
+    periodSeconds: 5
+  liveness:
+    path: /actuator/health/liveness
+    port: 4004
+    periodSeconds: 10
+
+prometheus:
+  enabled: true
+  port: "4004"
+  path: /actuator/prometheus
+
+configMap:
+  data:
+    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
+    ISSUER_URI: https://keycloak.local/realms/osaan
+    # Verifies osaan-db's certificate against the JVM's truststore, which holds the
+    # cluster CA below. pgjdbc reads its own root.crt file unless told otherwise.
+    POSTGRES_URL_PARAMS: sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory
+    JAVA_TOOL_OPTIONS: >-
+      -Djavax.net.ssl.trustStore=/etc/osaan-ca/truststore.p12
+      -Djavax.net.ssl.trustStoreType=PKCS12
+      -Djavax.net.ssl.trustStorePassword=changeit

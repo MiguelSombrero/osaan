@@ -2,23 +2,10 @@ name: osaan-admin-ui
 svcName: osaan-admin-ui-svc
 image:
   repository: miguelsombrero/osaan-admin-ui-frontend
-port: 8080
-probes:
-  readiness:
-    path: /health
-    port: 8080
-  liveness:
-    path: /health
-    port: 8080
 # The nginx user that the image runs as.
 podSecurityContext:
-  runAsNonRoot: true
   runAsUser: 101
   runAsGroup: 101
-securityContext:
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop: [ALL]
 resources:
   requests:
     memory: "16Mi"
