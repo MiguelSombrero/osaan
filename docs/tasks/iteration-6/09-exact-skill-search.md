@@ -1,6 +1,6 @@
 # Task 09: Talent search finds the exact skill
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
