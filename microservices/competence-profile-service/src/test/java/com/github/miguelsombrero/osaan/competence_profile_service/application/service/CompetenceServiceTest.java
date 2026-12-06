@@ -131,14 +131,14 @@ class CompetenceServiceTest {
     @Test
     void saveCompetences_userHasNoEmployee_createsOne() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
-        when(integration.createEmployee(user)).thenReturn(employee);
+        when(integration.createEmployee()).thenReturn(employee);
         when(repository.findByEmployeeIdAndSkillId(EMPLOYEE_ID, SKILL_ID)).thenReturn(Optional.empty());
         when(repository.saveAll(anyList()))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3)));
 
         service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
 
-        verify(integration).createEmployee(user);
+        verify(integration).createEmployee();
         verify(repository).saveAll(List.of(new Competence(null, EMPLOYEE_ID, SKILL_ID, 3)));
     }
 

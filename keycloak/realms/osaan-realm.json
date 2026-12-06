@@ -46,7 +46,20 @@
       "implicitFlowEnabled": false,
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:3002/*##https://localhost:3000/*##https://localhost:3002/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "osaan-services-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "osaan-services",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "clientId": "osaan-admin-ui",
@@ -74,7 +87,20 @@
       "implicitFlowEnabled": false,
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8085/*##http://localhost:3000/*##http://localhost:3001/*##http://keycloak:8443/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "osaan-services-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "osaan-services",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "clientId": "osaan-swagger",
@@ -92,7 +118,20 @@
       "implicitFlowEnabled": false,
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:8092/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "osaan-services-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "osaan-services",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [

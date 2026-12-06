@@ -26,8 +26,9 @@ POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-
 | competence-matching-service | 8094 | 4003 | [Swagger](http://localhost:8094/swagger-ui/index.html) |
 | osaan-core | — | — | Shared library |
 
-Health is on the management port, for example
-`curl http://localhost:4004/actuator/health` for employee-service.
+Health and Prometheus metrics are on the management port, for example
+`curl http://localhost:4004/actuator/health` for employee-service. They are
+the only actuator endpoints, and the only ones that answer without a token.
 
 ### Sign-in off (the default)
 
@@ -43,7 +44,9 @@ To validate access tokens of the Compose Keycloak and apply the role checks,
 also set `APP_AUTH_DISABLED=false`. Set it for every service the UI calls:
 competence-profile-service passes the token on to employee-service and
 skill-catalog-service. The signed-in user then owns what they read and write;
-the [seeded users](../README.md#test-data) work.
+the [seeded users](../README.md#test-data) work. The services accept only tokens
+whose audience is `osaan-services`, which the Compose realm gives the UI clients'
+and Swagger's tokens: a Keycloak volume from an earlier checkout needs `make clean`.
 
 ```bash
 APP_AUTH_DISABLED=false POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-*.jar --spring.profiles.active=local

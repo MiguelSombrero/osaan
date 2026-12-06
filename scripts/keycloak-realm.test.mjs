@@ -108,6 +108,26 @@ test('the Compose realm has the users and roles of the cluster realm', () => {
   for (const id of ids(realm)) assert.ok(ids(compose).includes(id), `${id} is a client in the Compose realm too`);
 });
 
+// The services accept only tokens whose aud holds this (osaan-defaults.yaml), so
+// a client that lacks the mapper gets 401 from every service.
+test('every client in both realms puts the audience the services require in its access tokens', () => {
+  const [defaults] = readYamlDocuments(join(ROOT, 'microservices/osaan-core/src/main/resources/osaan-defaults.yaml'));
+  const required = defaults.spring.security.oauth2.resourceserver.jwt.audiences;
+  assert.equal(required.length, 1, 'the services require one audience');
+  const compose = JSON.parse(readFileSync(join(ROOT, 'keycloak/realms/osaan-realm.json'), 'utf8'));
+  for (const [name, clients] of [['the cluster realm', realm.clients], ['the Compose realm', compose.clients]]) {
+    assert.ok(clients.length >= 2, `${name} has clients`);
+    for (const client of clients) {
+      const mappers = (client.protocolMappers ?? []).filter((m) => m.protocolMapper === 'oidc-audience-mapper');
+      assert.deepEqual(
+        mappers.map((m) => [m.config['included.custom.audience'], m.config['access.token.claim']]),
+        [[required[0], 'true']],
+        `${client.clientId} in ${name}`,
+      );
+    }
+  }
+});
+
 // ensure-admin.sh against a stand-in for kcadm.sh that keeps Keycloak's admins
 // in a directory, so the branches that only run in the cluster run here.
 function ensureAdmin({ users, env = {} }) {
