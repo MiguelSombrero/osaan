@@ -158,8 +158,8 @@ const osaan = 'https://github.com/MiguelSombrero/osaan.git';
 test("a service's pod is rendered from its chart and the environment's values", () => {
   const source = {
     repoURL: osaan,
-    path: 'charts/osaan-microservice',
-    helm: { valueFiles: ['/environments/osaan-dev/values/employee-service.yaml'], parameters: [{ name: 'image.tag', value: 'abc', forceString: true }] },
+    path: 'charts/osaan-app',
+    helm: { valueFiles: ['/environments/osaan-dev/app-defaults/java-service.yaml', '/environments/osaan-dev/values/employee-service.yaml'], parameters: [{ name: 'image.tag', value: 'abc', forceString: true }] },
   };
   const [pod] = podsOf(renderSource(source, { namespace: 'osaan-dev', name: 'employee-service' }));
   assert.equal(pod.name, 'employee-service-dep');

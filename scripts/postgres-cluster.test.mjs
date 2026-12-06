@@ -52,9 +52,8 @@ test('Keycloak reads its own copy of its user\'s secret from the keycloak namesp
 });
 
 test('every service and the User UI get host, database and credentials that the Cluster serves', () => {
-  const apps = [...SERVICES.map((app) => [app]), ['osaan-ui', { chart: 'osaan-ui', set: ['postgres.enabled=true'] }]];
-  for (const [app, options] of apps) {
-    const deployment = renderDeployment(app, options);
+  for (const app of [...SERVICES, 'osaan-ui']) {
+    const deployment = renderDeployment(app);
     const env = Object.fromEntries(deployment.spec.template.spec.containers[0].env.map((e) => [e.name, e]));
     assert.equal(env.POSTGRESQL_HOST.value, `${cluster.metadata.name}-rw`, `${app} connects to the read-write service`);
     assert.equal(env.POSTGRES_DB.value, cluster.spec.bootstrap.initdb.database, app);

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
-import { appValues, chartDir, renderDeployment } from './render-chart.mjs';
+import { APP_CHART, renderDeployment, SERVICES, valueFiles } from './render-chart.mjs';
 import { readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -20,13 +20,11 @@ const SHA = (c) => c.repeat(40);
 const filesUnder = (dir, pattern) =>
   readdirSync(join(ROOT, dir), { recursive: true }).filter((f) => pattern.test(f)).map((f) => `${dir}/${f}`);
 const APPLICATION_FILES = filesUnder('argocd', /\.ya?ml$/);
-const VALUES_FILES = [...filesUnder('environments/osaan-dev/values', /\.ya?ml$/), 'charts/osaan-microservice/values.yaml', 'charts/osaan-ui/values.yaml'];
+const VALUES_FILES = [...filesUnder('environments/osaan-dev/values', /\.ya?ml$/), 'charts/osaan-app/values.yaml'];
 const BUILD = '.github/workflows/build.yml';
 const UI_BUILD_FILE = '.github/workflows/build-ui-image.yml';
 const REPOSITORY = 'https://github.com/MiguelSombrero/osaan.git';
 
-const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
-const CHART = (app) => (SERVICES.includes(app) ? 'osaan-microservice' : 'osaan-ui');
 
 // --- no latest ---------------------------------------------------------------
 
@@ -99,8 +97,8 @@ for (const set of appSets) {
     assert.equal(template.spec.sources, undefined);
     assert.equal(source.repoURL, REPOSITORY);
     assert.equal(source.targetRevision, 'dev');
-    assert.match(source.path, /^charts\/osaan-(microservice|ui)$/);
-    assert.deepEqual(source.helm.valueFiles, ['/environments/osaan-dev/values/{{.service}}.yaml']);
+    assert.equal(source.path, APP_CHART);
+    assert.equal(source.helm.valueFiles.at(-1), '/environments/osaan-dev/values/{{.service}}.yaml', 'the app\'s own file comes last');
     // forceString keeps a tag of only digits a string.
     assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .service }}', forceString: true }]);
   });
@@ -133,7 +131,7 @@ test('every app runs the tag images.yaml names for it, on its own repository', (
     const { images } = readYamlDocuments(file)[0];
     for (const app of IMAGE_APPS) {
       // What the Application's parameter gives the chart.
-      const container = renderDeployment(app, { chart: CHART(app), setString: [`image.tag=${images[app]}`] }).spec.template.spec.containers[0];
+      const container = renderDeployment(app, { setString: [`image.tag=${images[app]}`] }).spec.template.spec.containers[0];
       assert.match(container.image, new RegExp(`^miguelsombrero/osaan-[a-z-]+:${tags[app]}$`), app);
     }
   });
@@ -141,7 +139,7 @@ test('every app runs the tag images.yaml names for it, on its own repository', (
 
 test('an app that has no tag fails to render instead of falling back to latest', () => {
   for (const app of ['employee-service', 'osaan-ui']) {
-    const result = spawnSync('helm', ['template', app, chartDir(CHART(app)), '-f', appValues(app)], { encoding: 'utf8' });
+    const result = spawnSync('helm', ['template', app, join(ROOT, APP_CHART), ...valueFiles(app).flatMap((file) => ['-f', file])], { encoding: 'utf8' });
     assert.notEqual(result.status, 0, app);
     assert.match(result.stderr, new RegExp(`no image tag for ${app}`), app);
   }

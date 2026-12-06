@@ -276,6 +276,18 @@ broken. Values files next to each chart were rejected: a second environment
 would have to edit the chart directories. Keeping `default` was rejected: any
 Application could then deploy anything from any repository to any namespace.
 
+**One app chart, hardened by default.** All seven Osaan workloads deploy
+from `charts/osaan-app`, with optional blocks for what only some need (a
+Postgres or Redis password, a RabbitMQ login, an app Secret, extra writable
+paths). What the apps of one kind share lives once in
+`environments/osaan-dev/app-defaults/`, listed before the app's own values
+file. The chart's defaults are the restricted Pod Security profile and a
+read-only root filesystem with an `emptyDir` per path an app writes, so a new
+values file cannot forget them, and a checksum of the ConfigMap in the pod
+template restarts a pod whose configuration changed. Two charts (services and
+UIs) were rejected: they had drifted into near copies, and every fix had to be
+made twice.
+
 **SOPS and age for secrets, decrypted by ArgoCD.** Git records every secret
 as a SOPS-encrypted manifest (age), and ArgoCD's repo-server decrypts it with
 KSOPS, so a changed value in git reaches the cluster on sync and one mechanism
@@ -336,8 +348,8 @@ tracing would then require separate mechanisms.
 **Istio in ambient mode, with the Gateway API.** The pods of `osaan-dev` are
 in the ambient mesh: istio-cni and ztunnel give them mTLS at L4, and one
 waypoint serves the Osaan services (their Services carry
-`istio.io/use-waypoint`) for HTTP telemetry, traces and the charts'
-DestinationRules, while the database, cache and broker stay on ztunnel. Ingress
+`istio.io/use-waypoint`) for HTTP telemetry and traces, while the database,
+cache and broker stay on ztunnel. Ingress
 is one Gateway API `Gateway` with a listener and an `HTTPRoute` per host, which
 Istio provisions into the `istio-ingressgateway` Deployment. Sidecars were
 rejected: they cost 64 Mi per pod and a `Sidecar` resource to keep that down,

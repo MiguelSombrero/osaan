@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { verifyClientAddress } from './check-client-address.mjs';
@@ -42,13 +42,17 @@ export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e', 'osaan-admin-ui-e2e']
 const TRIGGERS = 'testtriggers.tests.testkube.io';
 
 const SERVICE_DOCKERFILE = 'microservices/Dockerfile';
+// One chart serves every app. `defaults` names the environment's file of what
+// apps of the kind share (app-defaults/<defaults>.yaml); the ApplicationSets
+// list it first, and a test keeps the two in step.
+const CHART = 'charts/osaan-app';
 const service = (name) => ({
   name,
-  chart: 'osaan-microservice',
+  defaults: 'java-service',
   build: { dir: `microservices/${name}`, dockerfile: SERVICE_DOCKERFILE, maven: true },
   paths: [`microservices/${name}/`, SERVICE_DOCKERFILE, ...MAVEN_SHARED_PATHS],
 });
-const ui = (name, dir) => ({ name, chart: 'osaan-ui', build: { dir }, paths: [`${dir}/`] });
+const ui = (name, dir, defaults) => ({ name, defaults, build: { dir }, paths: [`${dir}/`] });
 
 // Names are the ArgoCD application names.
 export const APPS = [
@@ -56,9 +60,9 @@ export const APPS = [
   service('skill-catalog-service'),
   service('competence-profile-service'),
   service('competence-matching-service'),
-  ui('osaan-ui', 'ui/osaan-ui'),
-  ui('osaan-admin-ui', 'ui/osaan-admin-ui/frontend'),
-  ui('osaan-admin-backend', 'ui/osaan-admin-ui/backend'),
+  ui('osaan-ui', 'ui/osaan-ui', 'node-app'),
+  ui('osaan-admin-ui', 'ui/osaan-admin-ui/frontend', 'static-site'),
+  ui('osaan-admin-backend', 'ui/osaan-admin-ui/backend', 'node-app'),
 ];
 const NAMES = APPS.map((a) => a.name);
 // What cluster-verify deploys and runs belongs to the one environment it verifies.
@@ -68,8 +72,9 @@ const TEST_PATHS = ['e2e/', ...WORKFLOWS.map((w) => `${ENVIRONMENT}/testkube/${w
 function appsFor(file) {
   const values = file.match(new RegExp(`^${ENVIRONMENT}/values/(.+)\\.yaml$`));
   if (values) return APPS.filter((a) => a.name === values[1]);
-  const chart = file.match(/^charts\/([^/]+)\//);
-  if (chart) return APPS.filter((a) => a.chart === chart[1]);
+  const defaults = file.match(new RegExp(`^${ENVIRONMENT}/app-defaults/(.+)\\.yaml$`));
+  if (defaults) return APPS.filter((a) => a.defaults === defaults[1]);
+  if (file.startsWith(`${CHART}/`)) return APPS;
   return APPS.filter((a) => a.paths.some((p) => file.startsWith(p)));
 }
 
@@ -564,14 +569,15 @@ function clusterOps({ runId }) {
     },
 
     async deploy(name, image) {
-      const app = appOf(name);
       const at = image.lastIndexOf(':');
+      // The value files the app's ApplicationSet lists, in its order.
+      const { valueFiles } = await import('./render-chart.mjs');
       const yaml = sh(
         'helm',
         [
-          'template', name, `charts/${app.chart}`,
+          'template', name, CHART,
           '--namespace', NAMESPACE,
-          '-f', `${ENVIRONMENT}/values/${name}.yaml`,
+          ...valueFiles(name).flatMap((file) => ['-f', relative(ROOT, file)]),
           '--set-string', `image.repository=${image.slice(0, at)}`,
           '--set-string', `image.tag=${image.slice(at + 1)}`,
           '--set-string', 'image.pullPolicy=IfNotPresent',

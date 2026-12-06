@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APP_PATHS } from './changed-apps.mjs';
+import { renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DOCKERFILE = 'microservices/Dockerfile';
@@ -110,10 +111,14 @@ test('CI pushes both architectures, with timestamps that keep unchanged layers u
   assert.match(job, /platforms: linux\/amd64,linux\/arm64\n/);
 });
 
-test("the chart's pod security context runs the image's user", () => {
-  const [uid, gid] = imageUser(read(DOCKERFILE)).split(':');
-  const block = read('charts/osaan-microservice/values.yaml').match(/^podSecurityContext:\n((?: .*\n)+)/m)?.[1];
-  assert.deepEqual(block?.trim().split(/\n\s+/), ['runAsNonRoot: true', `runAsUser: ${uid}`, `runAsGroup: ${gid}`]);
-  const deployment = read('charts/osaan-microservice/templates/deployment.yaml');
-  assert.match(deployment, /securityContext:\n\s+\{\{- toYaml \.Values\.podSecurityContext \| nindent 8 \}\}/);
+test("every service's pod runs the image's user", () => {
+  const [uid, gid] = imageUser(read(DOCKERFILE)).split(':').map(Number);
+  for (const service of SERVICES) {
+    const { securityContext } = renderDeployment(service).spec.template.spec;
+    assert.deepEqual(
+      { runAsNonRoot: securityContext.runAsNonRoot, runAsUser: securityContext.runAsUser, runAsGroup: securityContext.runAsGroup },
+      { runAsNonRoot: true, runAsUser: uid, runAsGroup: gid },
+      service,
+    );
+  }
 });

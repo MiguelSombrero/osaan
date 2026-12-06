@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
-import { renderDeployment, SERVICES } from './render-chart.mjs';
+import { effectiveValues, renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ENVIRONMENT = join(ROOT, 'environments/osaan-dev');
@@ -18,7 +18,7 @@ const certificate = readYamlDocuments(join(ENVIRONMENT, 'platform/postgres/serve
 const issuers = readYamlDocuments(join(ENVIRONMENT, 'platform/certificate/selfsigned-issuer.yaml'));
 const bundle = readYamlDocuments(join(ENVIRONMENT, 'platform/certificate/osaan-ca-bundle.yaml')).find((d) => d.kind === 'Bundle');
 const keycloak = readYaml(join(ENVIRONMENT, 'platform/keycloak/keycloak.yaml'));
-const appValues = (app) => readYaml(join(ENVIRONMENT, 'values', `${app}.yaml`));
+const appValues = (app) => effectiveValues(app);
 
 test('the server certificate is issued by the CA that the Bundle publishes, and CloudNativePG serves it', () => {
   const issuer = issuers.find((d) => d.kind === 'ClusterIssuer' && d.metadata.name === certificate.spec.issuerRef.name);
@@ -42,7 +42,7 @@ test('the Secret is labelled for reload, so that a renewed certificate reaches t
 test('the certificate names every host that a client connects to', () => {
   const hosts = new Set();
   for (const app of SERVICES) hosts.add(renderDeployment(app).spec.template.spec.containers[0].env.find((e) => e.name === 'POSTGRESQL_HOST').value);
-  const ui = renderDeployment('osaan-ui', { chart: 'osaan-ui', set: ['postgres.enabled=true'] });
+  const ui = renderDeployment('osaan-ui');
   hosts.add(ui.spec.template.spec.containers[0].env.find((e) => e.name === 'POSTGRESQL_HOST').value);
   hosts.add(keycloak.spec.db.host);
   for (const host of hosts) {

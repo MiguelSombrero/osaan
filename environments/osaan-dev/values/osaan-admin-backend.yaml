@@ -3,53 +3,29 @@ svcName: osaan-admin-backend-svc
 image:
   repository: miguelsombrero/osaan-admin-ui-backend
 port: 3001
-probes:
-  readiness:
-    path: /health
-    port: 3001
-  liveness:
-    path: /health
-    port: 3001
 # The node user that the image runs as.
 podSecurityContext:
-  runAsNonRoot: true
   runAsUser: 1000
   runAsGroup: 1000
-securityContext:
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop: [ALL]
 prometheus:
   enabled: true
-  port: "3001"
-  scheme: http
-  path: /metrics
 appSecret:
   enabled: true
   secretName: osaan-admin-backend-secret
-redis:
-  enabled: true
 istio:
   waypoint: waypoint
-  destinationRule:
-    enabled: true
 configMap:
   data:
     NODE_ENV: production
     PORT: "3001"
-    NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
     TARGET_API: http://skill-catalog-svc:80
     SESSION_COOKIE_SECURE: "true"
-    REDIS_ENABLED: "true"
-    REDIS_HOST: valkey.osaan-dev.svc.cluster.local
-    REDIS_PORT: "6379"
     BASE_URL: https://osaan.admin.local
     LOGIN_REDIRECT_URL: https://osaan.admin.local/skills
     LOGOUT_REDIRECT_URL: https://osaan.admin.local
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER_BASE_URL: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-admin-ui
-    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
 resources:
   requests:
     memory: "80Mi"

@@ -76,8 +76,8 @@ do, and fails on a repeated setting.
 The service images start the JVM with settings for a small container, listed
 with their reasons in the [`Dockerfile`](Dockerfile); `java -jar` and IDE
 runs keep the JVM's defaults. The heap is a share of the container's memory
-limit, which the chart's [`values.yaml`](../charts/osaan-microservice/values.yaml)
-sets. The Tomcat thread pool is in `osaan-defaults.yaml`, so it applies
+limit, which the environment's [Java-service values](../environments/osaan-dev/app-defaults/java-service.yaml)
+set. The Tomcat thread pool is in `osaan-defaults.yaml`, so it applies
 everywhere.
 
 ## Test and build
