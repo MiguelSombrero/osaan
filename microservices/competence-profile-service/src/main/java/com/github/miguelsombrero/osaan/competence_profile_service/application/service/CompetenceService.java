@@ -211,7 +211,7 @@ class CompetenceService implements ManageCompetencesPort {
         return integration.getEmployeeByKeycloakId(user.keycloakId())
                 .orElseGet(() -> {
                     log.info("Creating new employee for Keycloak user {}", user.keycloakId());
-                    return integration.createEmployee(user);
+                    return integration.createEmployee();
                 });
     }
 

@@ -57,7 +57,9 @@ public class ServiceSecurityConfiguration {
         ProblemDetailSecurityHandler problems = new ProblemDetailSecurityHandler();
         stateless(http)
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/actuator/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll();
+                    // Only what kubelet and Prometheus read: the rest of the actuator needs a token
+                    auth.requestMatchers("/actuator/health/**", "/actuator/prometheus",
+                            "/swagger-ui/**", "/v3/api-docs/**").permitAll();
                     rules.routes().customize(auth);
                     auth.anyRequest().authenticated();
                 })

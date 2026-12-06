@@ -35,6 +35,16 @@ clients:
     attributes:
       post.logout.redirect.uris: >-
         https://osaan.local/*
+    protocolMappers:
+      # What the services require of a token's aud (osaan-defaults.yaml)
+      - name: osaan-services-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: osaan-services
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
   - clientId: osaan-admin-ui
     name: Osaan Admin UI
     secret: $(env:OSAAN_ADMIN_UI_CLIENT_SECRET)
@@ -53,6 +63,16 @@ clients:
     attributes:
       post.logout.redirect.uris: >-
         https://osaan.admin.local/*
+    protocolMappers:
+      # What the services require of a token's aud (osaan-defaults.yaml)
+      - name: osaan-services-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: osaan-services
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
 users:
   - id: a1b2c3d4-0001-4000-a000-000000000001
     username: anna

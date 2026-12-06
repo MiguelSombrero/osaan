@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseYaml } from './test-support/read-yaml.mjs';
 
 export const chartDir = (chart) => fileURLToPath(new URL(`../charts/${chart}`, import.meta.url));
 // The values osaan-dev gives an app; the charts hold only defaults.
@@ -44,4 +45,14 @@ export function renderDeployment(app, { chart = 'osaan-microservice', set = [], 
   } finally {
     rmSync(decoder, { recursive: true, force: true });
   }
+}
+
+// Renders an app's Service from its chart and returns it parsed.
+export function renderService(app, chart = 'osaan-microservice') {
+  const manifest = execFileSync(
+    'helm',
+    ['template', app, chartDir(chart), '-f', appValues(app), '--set-string', 'image.tag=test', '--show-only', 'templates/service.yaml'],
+    { encoding: 'utf8' },
+  );
+  return parseYaml(manifest.replace(/^---\r?\n# Source: [^\n]*\n/, ''));
 }
