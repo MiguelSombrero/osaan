@@ -27,7 +27,7 @@ export default function LanguageSelector() {
           'transition-colors duration-150 border border-transparent',
           isOpen && 'bg-stone-100 text-stone-950'
         )}
-        aria-label="Change language"
+        aria-label={t('changeLanguage')}
         aria-haspopup="true"
         aria-expanded={isOpen}
       >
@@ -51,7 +51,7 @@ export default function LanguageSelector() {
                 currentLanguage.startsWith('fi') && 'bg-saffron-50 text-stone-950 font-medium'
               )}
             >
-              <span aria-label="Finnish">🇫🇮</span>
+              <span aria-hidden="true">🇫🇮</span>
               <span>{t('fi')}</span>
             </button>
             <button
@@ -62,7 +62,7 @@ export default function LanguageSelector() {
                 currentLanguage.startsWith('en') && 'bg-saffron-50 text-stone-950 font-medium'
               )}
             >
-              <span aria-label="English">🇬🇧</span>
+              <span aria-hidden="true">🇬🇧</span>
               <span>{t('en')}</span>
             </button>
           </div>

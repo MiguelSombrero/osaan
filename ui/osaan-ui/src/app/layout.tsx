@@ -40,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="fi"
       className={`${fraunces.variable} ${dmSans.variable} ${dmMono.variable}`}
       suppressHydrationWarning
     >

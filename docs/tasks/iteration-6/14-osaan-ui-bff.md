@@ -1,6 +1,6 @@
 # Task 14: osaan-ui routes without a fake employee id, and complete translations
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -61,14 +61,14 @@ next feature, "a manager views an employee's profile", would call
 
 ## Acceptance criteria
 
-- [ ] `npm test` in `ui/osaan-ui`: A test asserts that every literal
+- [x] `npm test` in `ui/osaan-ui`: A test asserts that every literal
       `t()` key in `src/` exists in both the Finnish and English locale
       files. It fails today on the three missing keys
-- [ ] Route-handler and hook tests use the new competence routes, with no
+- [x] Route-handler and hook tests use the new competence routes, with no
       employee id anywhere in the browser contract. `npm test` and
       `npm run generate:client` with no drift, in `ui/osaan-ui`
-- [ ] A component test: with a selected skill outside the first 100, the
+- [x] A component test: with a selected skill outside the first 100, the
       save dialog names it. A failed subscription create keeps the chosen
       skill and rating. They fail today. `npm test` in `ui/osaan-ui`
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow on the new
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow on the new
       routes

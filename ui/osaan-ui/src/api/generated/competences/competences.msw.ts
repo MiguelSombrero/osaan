@@ -15,6 +15,7 @@ import {
 } from 'msw';
 import type {
   HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
@@ -137,8 +138,8 @@ export const getUpdateCompetenceRatingResponseMock502 = (overrideResponse: Parti
 export const getUpdateCompetenceRatingResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getGetProfileMockHandler = (overrideResponse?: CompetenceProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<CompetenceProfile> | CompetenceProfile), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler = (overrideResponse?: CompetenceProfile | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CompetenceProfile> | CompetenceProfile), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -150,8 +151,8 @@ export const getGetProfileMockHandler = (overrideResponse?: CompetenceProfile | 
 }
 
 
-export const getGetProfileMockHandler200 = (overrideResponse?: CompetenceProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<CompetenceProfile> | CompetenceProfile), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler200 = (overrideResponse?: CompetenceProfile | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CompetenceProfile> | CompetenceProfile), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -163,8 +164,8 @@ export const getGetProfileMockHandler200 = (overrideResponse?: CompetenceProfile
 }
 
 
-export const getGetProfileMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -176,8 +177,8 @@ export const getGetProfileMockHandler401 = (overrideResponse?: BffProblem | ((in
 }
 
 
-export const getGetProfileMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -189,8 +190,8 @@ export const getGetProfileMockHandler500 = (overrideResponse?: BffProblem | ((in
 }
 
 
-export const getGetProfileMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -202,8 +203,8 @@ export const getGetProfileMockHandler502 = (overrideResponse?: BffProblem | ((in
 }
 
 
-export const getGetProfileMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.get<{ employeeId: string }>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+export const getGetProfileMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -214,8 +215,8 @@ export const getGetProfileMockHandler503 = (overrideResponse?: BffProblem | ((in
   }, options)
 }
 
-export const getCreateCompetencesMockHandler = (overrideResponse?: Competence[] | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<Competence[]> | Competence[]), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler = (overrideResponse?: Competence[] | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<Competence[]> | Competence[]), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -227,8 +228,8 @@ export const getCreateCompetencesMockHandler = (overrideResponse?: Competence[] 
 }
 
 
-export const getCreateCompetencesMockHandler201 = (overrideResponse?: Competence[] | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<Competence[]> | Competence[]), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler201 = (overrideResponse?: Competence[] | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<Competence[]> | Competence[]), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -240,8 +241,8 @@ export const getCreateCompetencesMockHandler201 = (overrideResponse?: Competence
 }
 
 
-export const getCreateCompetencesMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -253,8 +254,8 @@ export const getCreateCompetencesMockHandler400 = (overrideResponse?: BffProblem
 }
 
 
-export const getCreateCompetencesMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -266,8 +267,8 @@ export const getCreateCompetencesMockHandler401 = (overrideResponse?: BffProblem
 }
 
 
-export const getCreateCompetencesMockHandler409 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler409 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -279,8 +280,8 @@ export const getCreateCompetencesMockHandler409 = (overrideResponse?: BffProblem
 }
 
 
-export const getCreateCompetencesMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -292,8 +293,8 @@ export const getCreateCompetencesMockHandler500 = (overrideResponse?: BffProblem
 }
 
 
-export const getCreateCompetencesMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -305,8 +306,8 @@ export const getCreateCompetencesMockHandler502 = (overrideResponse?: BffProblem
 }
 
 
-export const getCreateCompetencesMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.post<{ employeeId: string }, CreateCompetence[]>('*/api/competences/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }, CreateCompetence[]>>[0]) => {
+export const getCreateCompetencesMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -420,8 +421,8 @@ export const getSearchEmployeesMockHandler503 = (overrideResponse?: BffProblem |
   }, options)
 }
 
-export const getDeleteCompetenceMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -431,8 +432,8 @@ export const getDeleteCompetenceMockHandler = (overrideResponse?: void | ((info:
 }
 
 
-export const getDeleteCompetenceMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -442,8 +443,8 @@ export const getDeleteCompetenceMockHandler204 = (overrideResponse?: void | ((in
 }
 
 
-export const getDeleteCompetenceMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -455,8 +456,8 @@ export const getDeleteCompetenceMockHandler400 = (overrideResponse?: BffProblem 
 }
 
 
-export const getDeleteCompetenceMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -468,8 +469,8 @@ export const getDeleteCompetenceMockHandler401 = (overrideResponse?: BffProblem 
 }
 
 
-export const getDeleteCompetenceMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -481,8 +482,8 @@ export const getDeleteCompetenceMockHandler404 = (overrideResponse?: BffProblem 
 }
 
 
-export const getDeleteCompetenceMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -494,8 +495,8 @@ export const getDeleteCompetenceMockHandler500 = (overrideResponse?: BffProblem 
 }
 
 
-export const getDeleteCompetenceMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -507,8 +508,8 @@ export const getDeleteCompetenceMockHandler502 = (overrideResponse?: BffProblem 
 }
 
 
-export const getDeleteCompetenceMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.delete<{ employeeId: string; id: string }>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }>>[0]) => {
+export const getDeleteCompetenceMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -519,8 +520,8 @@ export const getDeleteCompetenceMockHandler503 = (overrideResponse?: BffProblem 
   }, options)
 }
 
-export const getUpdateCompetenceRatingMockHandler = (overrideResponse?: Competence | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<Competence> | Competence), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler = (overrideResponse?: Competence | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<Competence> | Competence), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -532,8 +533,8 @@ export const getUpdateCompetenceRatingMockHandler = (overrideResponse?: Competen
 }
 
 
-export const getUpdateCompetenceRatingMockHandler200 = (overrideResponse?: Competence | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<Competence> | Competence), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler200 = (overrideResponse?: Competence | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<Competence> | Competence), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -545,8 +546,8 @@ export const getUpdateCompetenceRatingMockHandler200 = (overrideResponse?: Compe
 }
 
 
-export const getUpdateCompetenceRatingMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -558,8 +559,8 @@ export const getUpdateCompetenceRatingMockHandler400 = (overrideResponse?: BffPr
 }
 
 
-export const getUpdateCompetenceRatingMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -571,8 +572,8 @@ export const getUpdateCompetenceRatingMockHandler401 = (overrideResponse?: BffPr
 }
 
 
-export const getUpdateCompetenceRatingMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -584,8 +585,8 @@ export const getUpdateCompetenceRatingMockHandler404 = (overrideResponse?: BffPr
 }
 
 
-export const getUpdateCompetenceRatingMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -597,8 +598,8 @@ export const getUpdateCompetenceRatingMockHandler500 = (overrideResponse?: BffPr
 }
 
 
-export const getUpdateCompetenceRatingMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -610,8 +611,8 @@ export const getUpdateCompetenceRatingMockHandler502 = (overrideResponse?: BffPr
 }
 
 
-export const getUpdateCompetenceRatingMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
-  return http.patch<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>('*/api/competences/:employeeId/:id', async (info: Parameters<HttpResponseResolver<{ employeeId: string; id: string }, UpdateCompetenceRatingRequest>>[0]) => {
+export const getUpdateCompetenceRatingMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateCompetenceRatingRequest>('*/api/competences/me/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateCompetenceRatingRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

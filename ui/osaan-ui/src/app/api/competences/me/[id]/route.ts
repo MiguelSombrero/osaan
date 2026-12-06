@@ -9,15 +9,14 @@ import {
   UpdateCompetenceRatingParams,
 } from '@/api/generated/zod/competences';
 
-type Context = { params: Promise<{ employeeId: string; competenceId: string }> };
+type Context = { params: Promise<{ id: string }> };
 
 export async function DELETE(
   _request: NextRequest,
   context: Context
 ) {
   return handleRoute('deleting a competence', async () => {
-    const { employeeId, competenceId } = await context.params;
-    const { id } = parsePathParams(DeleteCompetenceParams, { employeeId, id: competenceId });
+    const { id } = parsePathParams(DeleteCompetenceParams, await context.params);
     await fetchWithAuth(config.competenceProfileApiUrl, `/v1/competences/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
@@ -30,8 +29,7 @@ export async function PATCH(
   context: Context
 ) {
   return handleRoute('updating a competence rating', async () => {
-    const { employeeId, competenceId } = await context.params;
-    const { id } = parsePathParams(UpdateCompetenceRatingParams, { employeeId, id: competenceId });
+    const { id } = parsePathParams(UpdateCompetenceRatingParams, await context.params);
     const body = validate(UpdateCompetenceRatingBody, await request.json().catch(() => null));
     const data = await fetchWithAuth(config.competenceProfileApiUrl, `/v1/competences/${encodeURIComponent(id)}`, {
       method: 'PATCH',

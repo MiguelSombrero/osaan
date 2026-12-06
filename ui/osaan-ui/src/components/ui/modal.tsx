@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
 
@@ -15,6 +16,7 @@ interface ModalProps {
 }
 
 function Modal({ open, onClose, title, description, children, footer, className }: ModalProps) {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -62,7 +64,7 @@ function Modal({ open, onClose, title, description, children, footer, className 
           size="sm"
           className="ml-4 shrink-0 -mr-1 -mt-0.5"
           onClick={onClose}
-          aria-label="Close dialog"
+          aria-label={t('closeDialog')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />

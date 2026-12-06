@@ -1,6 +1,6 @@
 // The browser's API is the Next.js backend-for-frontend (src/app/api/), not the services'. Its
 // paths differ from the services' (the profile of the signed-in user is read at
-// /api/competences/{employeeId}, the service reads /v1/competences), so the generated browser
+// /api/competences/me, the service reads /v1/competences), so the generated browser
 // code is built from a *view* of each service spec: this table says which operations the User UI
 // consumes and which Next.js route serves each one. Everything else in the generated code
 // (schemas, constraints, response shapes) still comes from the spec.
@@ -15,8 +15,6 @@ export interface Route {
   path: string;
   /** Names the generated function and hook, when the service's operationId would not fit. */
   operationId?: string;
-  /** Path parameters the browser sends that the service does not have; the BFF ignores them. */
-  extraPathParams?: string[];
   /** Query parameters the browser names differently from the service: service name to browser name. */
   renameQuery?: Record<string, string>;
   /** Query parameters the browser always sends, though the service treats them as optional. */
@@ -43,25 +41,21 @@ export const MAPPING = {
   },
   competences: {
     getProfile: {
-      path: '/api/competences/{employeeId}',
-      extraPathParams: ['employeeId'],
+      path: '/api/competences/me',
       errors: [],
     },
     createCompetences: {
-      path: '/api/competences/{employeeId}',
-      extraPathParams: ['employeeId'],
+      path: '/api/competences/me',
       body: { name: 'CreateCompetence', omit: ['id', 'employeeId'], require: ['rating'] },
       errors: [400, 409],
     },
     updateCompetenceRating: {
-      path: '/api/competences/{employeeId}/{id}',
-      extraPathParams: ['employeeId'],
+      path: '/api/competences/me/{id}',
       body: { name: 'UpdateCompetenceRatingRequest', require: ['rating'] },
       errors: [400, 404],
     },
     deleteCompetence: {
-      path: '/api/competences/{employeeId}/{id}',
-      extraPathParams: ['employeeId'],
+      path: '/api/competences/me/{id}',
       errors: [400, 404],
     },
     search: {
@@ -160,9 +154,6 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
     if (name === 'minRating') Object.assign(schema, { type: 'integer', format: 'int32', minimum: 1, maximum: 5 });
     return { ...parameter, name, required: route.requireQuery?.includes(name) || parameter.required === true, schema };
   });
-  for (const name of [...(route.extraPathParams ?? [])].reverse()) {
-    parameters.unshift({ name, in: 'path', required: true, schema: { type: 'string' } });
-  }
 
   const responses: Record<string, unknown> = {};
   for (const [status, response] of Object.entries(operation.responses as Json)) {

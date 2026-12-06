@@ -35,7 +35,7 @@ describe('useCompetences', () => {
   it('fetches and returns the competence profile', async () => {
     server.use(getGetProfileMockHandler(mockCompetenceProfile));
 
-    const { result } = renderHook(() => useCompetences(MOCK_EMPLOYEE_ID), {
+    const { result } = renderHook(() => useCompetences(), {
       wrapper: Providers,
     });
 
@@ -49,21 +49,12 @@ describe('useCompetences', () => {
   it('accepts a profile without an employee, as the service sends for a new user', async () => {
     server.use(getGetProfileMockHandler({ competences: [], employee: null }));
 
-    const { result } = renderHook(() => useCompetences(MOCK_EMPLOYEE_ID), {
+    const { result } = renderHook(() => useCompetences(), {
       wrapper: Providers,
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.employee).toBeNull();
-  });
-
-  it('does not fetch when employeeId is undefined', () => {
-    const { result } = renderHook(() => useCompetences(undefined), {
-      wrapper: Providers,
-    });
-
-    expect(result.current.fetchStatus).toBe('idle');
-    expect(result.current.data).toBeUndefined();
   });
 });
 
@@ -78,17 +69,15 @@ describe('useDeleteCompetence', () => {
     );
 
     const { result } = renderHook(
-      () => ({ profile: useCompetences(MOCK_EMPLOYEE_ID), remove: useDeleteCompetence(MOCK_EMPLOYEE_ID) }),
+      () => ({ profile: useCompetences(), remove: useDeleteCompetence() }),
       { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
-    result.current.remove.mutate(java.id);
+    result.current.remove.mutate({ id: java.id });
 
     await waitFor(() => expect(result.current.remove.isSuccess).toBe(true));
-    expect(deleted).toHaveBeenCalledWith(
-      expect.objectContaining({ employeeId: MOCK_EMPLOYEE_ID, id: java.id })
-    );
+    expect(deleted).toHaveBeenCalledWith(expect.objectContaining({ id: java.id }));
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });
@@ -106,20 +95,17 @@ describe('useUpdateCompetenceRating', () => {
 
     const { result } = renderHook(
       () => ({
-        profile: useCompetences(MOCK_EMPLOYEE_ID),
-        update: useUpdateCompetenceRating(MOCK_EMPLOYEE_ID),
+        profile: useCompetences(),
+        update: useUpdateCompetenceRating(),
       }),
       { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
-    result.current.update.mutate({ competenceId: java.id, rating: 5 });
+    result.current.update.mutate({ id: java.id, data: { rating: 5 } });
 
     await waitFor(() => expect(result.current.update.isSuccess).toBe(true));
-    expect(patched).toHaveBeenCalledWith(
-      expect.objectContaining({ employeeId: MOCK_EMPLOYEE_ID, id: java.id }),
-      { rating: 5 }
-    );
+    expect(patched).toHaveBeenCalledWith(expect.objectContaining({ id: java.id }), { rating: 5 });
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });
@@ -136,12 +122,12 @@ describe('useSaveCompetences', () => {
     );
 
     const { result } = renderHook(
-      () => ({ profile: useCompetences(MOCK_EMPLOYEE_ID), save: useSaveCompetences(MOCK_EMPLOYEE_ID) }),
+      () => ({ profile: useCompetences(), save: useSaveCompetences() }),
       { wrapper: Providers }
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
-    result.current.save.mutate([{ skillId: SKILL_ID, rating: 3 }]);
+    result.current.save.mutate({ data: [{ skillId: SKILL_ID, rating: 3 }] });
 
     await waitFor(() => expect(result.current.save.isSuccess).toBe(true));
     expect(posted).toHaveBeenCalledWith([{ skillId: SKILL_ID, rating: 3 }]);

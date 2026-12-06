@@ -9,15 +9,13 @@ import { fetchWithAuth } from '@/lib/server-api';
 import { GET, POST } from '../route';
 
 function postRequest(body: unknown) {
-  return new NextRequest('http://localhost/api/competences/e1', {
+  return new NextRequest('http://localhost/api/competences/me', {
     method: 'POST',
     body: JSON.stringify(body),
   });
 }
 
-const ctx = { params: Promise.resolve({ employeeId: 'e1' }) };
-
-describe('GET /api/competences/[employeeId]', () => {
+describe('GET /api/competences/me', () => {
   beforeEach(() => {
     vi.mocked(fetchWithAuth).mockReset();
   });
@@ -28,7 +26,7 @@ describe('GET /api/competences/[employeeId]', () => {
     ['an absent employee and absent competences', {}],
   ])('passes %s through', async (_name, body) => {
     vi.mocked(fetchWithAuth).mockResolvedValue(body);
-    const response = await GET(new NextRequest('http://localhost/api/competences/e1'), ctx);
+    const response = await GET();
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(json).toEqual(body);
@@ -36,7 +34,7 @@ describe('GET /api/competences/[employeeId]', () => {
   });
 });
 
-describe('POST /api/competences/[employeeId]', () => {
+describe('POST /api/competences/me', () => {
   beforeEach(() => {
     vi.mocked(fetchWithAuth).mockReset();
   });
@@ -44,14 +42,14 @@ describe('POST /api/competences/[employeeId]', () => {
   const SKILL_ID = '55555555-5555-4555-8555-555555555551';
 
   it('returns 400 for an invalid rating in the array', async () => {
-    const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 0 }]), ctx);
+    const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 0 }]));
     expect(response.status).toBe(400);
     expect(fetchWithAuth).not.toHaveBeenCalled();
   });
 
   it('forwards a valid array body and returns 201', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue([]);
-    const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 3 }]), ctx);
+    const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 3 }]));
     expect(response.status).toBe(201);
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),

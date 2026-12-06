@@ -40,7 +40,7 @@ function SelectionList({ selected, onRemove }: SelectionListProps) {
                 variant="ghost"
                 size="sm"
                 onClick={() => onRemove(emp.id!)}
-                aria-label={`Remove ${emp.firstName} ${emp.lastName}`}
+                aria-label={t('removeNamed', { name: `${emp.firstName} ${emp.lastName}` })}
                 className="shrink-0 text-stone-400 hover:text-error"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

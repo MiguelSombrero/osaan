@@ -7,11 +7,13 @@ import { useGetSkills } from '@/api/generated/skills/skills';
 import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
 import { SkillCard } from './skill-card';
+import type { SelectedSkill } from '@/hooks/use-competence-selection';
 import type { Rating } from '@/types/rating';
+import type { Skill } from '@/types/api';
 
 interface SkillBrowserProps {
-  selectedSkills: Map<string, Rating | null>;
-  onToggle: (skillId: string) => void;
+  selectedSkills: Map<string, SelectedSkill>;
+  onToggle: (skill: Skill) => void;
   onRate: (skillId: string, rating: Rating) => void;
 }
 
@@ -84,7 +86,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
                       key={skill.id}
                       skill={skill}
                       selected={selectedSkills.has(skill.id)}
-                      rating={selectedSkills.get(skill.id) ?? null}
+                      rating={selectedSkills.get(skill.id)?.rating ?? null}
                       onToggle={onToggle}
                       onRate={onRate}
                     />

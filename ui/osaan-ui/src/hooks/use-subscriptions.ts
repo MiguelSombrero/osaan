@@ -25,6 +25,7 @@ export function useCreateSubscription() {
     ...mutation,
     mutate: (draft: CreateSubscriptionRequest, options?: Parameters<typeof mutation.mutate>[1]) =>
       mutation.mutate({ data: draft }, options),
+    mutateAsync: (draft: CreateSubscriptionRequest) => mutation.mutateAsync({ data: draft }),
   };
 }
 
