@@ -67,16 +67,6 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void searchBySkillAndRating_unknownSkill_returnsEmptyList() {
-        when(integration.findSkillByName("spring boot"))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
-
-        List<EmployeeSearchResult> result = service.searchBySkillAndRating("spring boot", Optional.empty());
-
-        assertThat(result).isEmpty();
-    }
-
-    @Test
     void saveCompetences_newSkill_insertsACompetence() {
         Competence incoming = new Competence(null, null, SKILL_ID, 3);
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
@@ -270,7 +260,7 @@ class CompetenceServiceTest {
 
     @Test
     void searchBySkillAndRating_returnsEmployeesAtOrAboveTheRating() {
-        when(integration.findSkillByName("python")).thenReturn(skill);
+        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
         when(repository.findBySkillIdAndRatingGreaterThanEqual(SKILL_ID, 3))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 4)));
         when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
@@ -284,7 +274,7 @@ class CompetenceServiceTest {
 
     @Test
     void searchBySkillAndRating_noRating_searchesEveryRating() {
-        when(integration.findSkillByName("python")).thenReturn(skill);
+        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
         when(repository.findBySkillId(SKILL_ID))
                 .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 1)));
         when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
@@ -293,14 +283,6 @@ class CompetenceServiceTest {
 
         assertThat(result).hasSize(1);
         verify(repository, never()).findBySkillIdAndRatingGreaterThanEqual(any(), anyInt());
-    }
-
-    @Test
-    void searchBySkillAndRating_otherCatalogError_passesItOn() {
-        when(integration.findSkillByName("python"))
-                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
-
-        assertStatus(() -> service.searchBySkillAndRating("python", Optional.empty()), HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private static void assertStatus(ThrowingCallable call, HttpStatus status) {

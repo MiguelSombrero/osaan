@@ -251,12 +251,22 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_noParams_returns200WithEmptyList() throws Exception {
-        when(service.searchBySkillAndRating(null, Optional.empty())).thenReturn(List.of());
-
+    void search_missingSkillName_returns400() throws Exception {
         mockMvc.perform(get(COMPETENCES + "/search"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
+
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void search_blankSkillName_returns400(String name) throws Exception {
+        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", name))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
+
+        verifyNoInteractions(service);
     }
 
     @Test

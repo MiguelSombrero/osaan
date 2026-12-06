@@ -285,7 +285,7 @@ export const getSearchEmployeesUrl = (params: SearchEmployeesParams,) => {
 }
 
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export const searchEmployees = async (params: SearchEmployeesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeSearchResult[]> => {
@@ -333,7 +333,7 @@ export type SearchEmployeesQueryError = ErrorType<BffError | ProblemDetail>
 
 
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
@@ -347,7 +347,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
@@ -361,7 +361,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(
@@ -369,7 +369,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees having competences by skill and rating
+ * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffError | ProblemDetail>>(

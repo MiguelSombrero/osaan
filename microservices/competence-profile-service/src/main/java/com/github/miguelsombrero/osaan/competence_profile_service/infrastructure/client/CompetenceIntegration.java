@@ -12,10 +12,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -74,37 +72,27 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
 
     @Override
     public Optional<Skill> findSkillById(UUID skillId) {
+        return getCatalogSkill("/v1/skills/{skillId}", skillId);
+    }
+
+    @Override
+    public Optional<Skill> findSkillByName(String name) {
+        return getCatalogSkill("/v1/skills/by-name?name={name}", name);
+    }
+
+    private Optional<Skill> getCatalogSkill(String path, Object uriVariable) {
         try {
             Skill skill = client.get()
-                    .uri(skillCatalogServiceUrl + "/v1/skills/{skillId}", skillId)
+                    .uri(skillCatalogServiceUrl + path, uriVariable)
                     .retrieve()
                     .body(Skill.class);
 
-            // Not ofNullable: an empty answer is a failure, not a skill that is gone
+            // A 200 without a body is an invalid catalog response.
             return Optional.of(skill);
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
         }
     }
-
-    @Override
-    public Skill findSkillByName(String name) {
-        SkillPageResponse response = client.get()
-                .uri(skillCatalogServiceUrl + "/v1/skills?query={query}", name)
-                .retrieve()
-                .body(SkillPageResponse.class);
-
-        if (response == null || response.skills() == null || response.skills().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Skill not found: " + name);
-        }
-
-        return response.skills().stream()
-                .filter(s -> s.getName().equalsIgnoreCase(name))
-                .findFirst()
-                .orElse(response.skills().get(0));
-    }
-
-    private record SkillPageResponse(List<Skill> skills) {}
 
     @Retry(name = "competence")
     @CircuitBreaker(name = "competence", fallbackMethod = "getEmployeesFallbackValue")

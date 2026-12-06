@@ -35,6 +35,7 @@ class SkillControllerTest {
     private static final String EXPORT = "openapi/public.json";
     private static final String SKILLS = "/v1/skills";
     private static final String ONE = SKILLS + "/{skillId}";
+    private static final String BY_NAME = SKILLS + "/by-name";
     private static final UUID SKILL_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
     private static final Skill JAVA = new Skill(SKILL_ID, "java");
 
@@ -100,6 +101,33 @@ class SkillControllerTest {
         mockMvc.perform(get(ONE, SKILL_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, ONE));
+    }
+
+    @Test
+    void getSkillByName_returnsTheExactSkill() throws Exception {
+        when(manageSkillsPort.getSkillByName("JaVa")).thenReturn(JAVA);
+
+        mockMvc.perform(get(BY_NAME).param("name", "JaVa"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, BY_NAME))
+                .andExpect(jsonPath("$.id").value(SKILL_ID.toString()))
+                .andExpect(jsonPath("$.name").value("java"));
+    }
+
+    @Test
+    void getSkillByName_unknownName_returns404() throws Exception {
+        when(manageSkillsPort.getSkillByName("jav")).thenThrow(new ResourceNotFoundException("Skill not found"));
+
+        mockMvc.perform(get(BY_NAME).param("name", "jav"))
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, BY_NAME));
+    }
+
+    @Test
+    void getSkillByName_blankName_returns400() throws Exception {
+        mockMvc.perform(get(BY_NAME).param("name", "   "))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, BY_NAME));
     }
 
     @Test
