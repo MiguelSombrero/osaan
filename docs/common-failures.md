@@ -40,7 +40,6 @@ the row. If not, leave it out.
 | Symptom | Cause | Fix |
 |---|---|---|
 | A Testkube workflow ends with `get signed URL: ... The specified bucket does not exist` | The Testkube API creates its MinIO bucket only at startup, and MinIO was not running yet | `kubectl -n testkube rollout restart deploy/testkube-api-server` |
-| A changed value under `configMap.data` in `environments/*/values/*.yaml` is synced by ArgoCD but the app still uses the old value | The charts have no checksum annotation, so a ConfigMap change does not restart the pods | `kubectl -n osaan-dev rollout restart deploy/<name>-dep` after the sync |
 | The desktop app's browser pane refuses `https://*.local`: `ERR_CERT_AUTHORITY_INVALID` | The gateway certificate is signed by the cluster's self-signed CA, which the Mac does not trust | Drive the UIs with Playwright (`ignoreHTTPSErrors: true`), as `e2e/` does |
 | A service crash-loops in k3d, or its `contextLoads` test fails locally: `ConflictingBeanDefinitionException` for two classes of the same name | `./mvnw package` without `clean` keeps classes that another branch's build left in `target/`, and Spring loads both | Build with `./mvnw clean`, as `make verify` and `make cluster-verify` do |
 | A service started with `spring-boot:run` and `-Dspring.profiles.active=local` logs `No active profile set` and cannot reach its database | `spring-boot:run` forks a JVM, and the Maven property does not reach it | Use `-Dspring-boot.run.profiles=local` with the Maven goal or `--spring.profiles.active=local` with the packaged service |

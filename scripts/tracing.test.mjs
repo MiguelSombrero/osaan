@@ -5,10 +5,11 @@
 // past the Collector.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { APP_NAMES, effectiveValues } from './render-chart.mjs';
 import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -41,18 +42,18 @@ test('nothing exports to a Zipkin endpoint', () => {
 });
 
 test('every trace exporter is pointed at the Collector’s OTLP/HTTP traces URL', () => {
-  const valuesDir = 'environments/osaan-dev/values';
-  const configured = readdirSync(join(ROOT, valuesDir))
-    .map((f) => [f, read(`${valuesDir}/${f}`).match(/^\s*TRACING_ENDPOINT:\s*(\S+)/m)?.[1]])
+  // What each app is given, its kind's defaults included.
+  const configured = APP_NAMES
+    .map((app) => [app, effectiveValues(app).configMap.data.TRACING_ENDPOINT])
     .filter(([, endpoint]) => endpoint !== undefined);
   // The four services, the admin backend and osaan-ui
-  assert.deepEqual(configured.map(([f]) => f).sort(), [
-    'competence-matching-service.yaml',
-    'competence-profile-service.yaml',
-    'employee-service.yaml',
-    'osaan-admin-backend.yaml',
-    'osaan-ui.yaml',
-    'skill-catalog-service.yaml',
+  assert.deepEqual(configured.map(([app]) => app).sort(), [
+    'competence-matching-service',
+    'competence-profile-service',
+    'employee-service',
+    'osaan-admin-backend',
+    'osaan-ui',
+    'skill-catalog-service',
   ]);
   for (const [file, endpoint] of configured) assert.equal(endpoint, TRACES_URL, file);
   // What a service or the admin backend uses when nothing sets it

@@ -40,7 +40,7 @@ import java.util.Set;
 public final class ServiceConfiguration {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Path CHART_VALUES = Path.of("..", "..", "environments", "osaan-dev", "values");
+    private static final Path ENVIRONMENT = Path.of("..", "..", "environments", "osaan-dev");
     private static final String PROFILE_KEY = "spring.config.activate.on-profile";
     private static final String IMPORT_KEY = "spring.config.import";
 
@@ -104,18 +104,22 @@ public final class ServiceConfiguration {
                 .toList();
     }
 
+    /** The ConfigMap the ApplicationSet gives a service: the Java services' defaults, then its own file. */
     private static Map<String, String> chartConfigMap(String service) {
-        Path values = CHART_VALUES.resolve(service + ".yaml");
-        try (Reader reader = Files.newBufferedReader(values)) {
-            Map<String, Object> chart = new Yaml().load(reader);
-            Map<?, ?> configMap = (Map<?, ?>) chart.get("configMap");
-            Map<?, ?> data = (Map<?, ?>) configMap.get("data");
-            Map<String, String> variables = new LinkedHashMap<>();
-            data.forEach((name, value) -> variables.put(name.toString(), value.toString()));
-            return variables;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        Map<String, String> variables = new LinkedHashMap<>();
+        for (Path values : List.of(
+                ENVIRONMENT.resolve("app-defaults").resolve("java-service.yaml"),
+                ENVIRONMENT.resolve("values").resolve(service + ".yaml"))) {
+            try (Reader reader = Files.newBufferedReader(values)) {
+                Map<String, Object> chart = new Yaml().load(reader);
+                Map<?, ?> configMap = (Map<?, ?>) chart.get("configMap");
+                Map<?, ?> data = (Map<?, ?>) configMap.get("data");
+                data.forEach((name, value) -> variables.put(name.toString(), value.toString()));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
+        return variables;
     }
 
     /**

@@ -6,19 +6,16 @@ port: 3000
 probes:
   readiness:
     path: /api/health
-    port: 3000
   liveness:
     path: /api/health
-    port: 3000
 # The nextjs account that the image runs as.
 podSecurityContext:
-  runAsNonRoot: true
   runAsUser: 1001
   runAsGroup: 1001
-securityContext:
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop: [ALL]
+# Next.js's prerender and image caches, the one place besides /tmp that it writes.
+writablePaths:
+  - /tmp
+  - /app/.next/cache
 appSecret:
   enabled: true
   secretName: osaan-ui-secret
@@ -27,12 +24,9 @@ betterAuth:
   secretKey: NEXTAUTH_SECRET
 postgres:
   enabled: true
-redis:
-  enabled: true
 configMap:
   data:
     NODE_ENV: production
-    NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
     NEXT_PUBLIC_APP_URL: https://osaan.local
     BETTER_AUTH_URL: https://osaan.local
     # The pods of k3d's one node, 10.42.0.2 to 10.42.0.255: the gateway, the
@@ -42,14 +36,10 @@ configMap:
     # node's bridge, where Docker's NAT makes every request from the host arrive,
     # so in k3d it is the one client address that can be seen.
     AUTH_TRUSTED_PROXIES: 10.42.0.2/31,10.42.0.4/30,10.42.0.8/29,10.42.0.16/28,10.42.0.32/27,10.42.0.64/26,10.42.0.128/25
-    TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui
     POSTGRES_SSL: "true"
-    REDIS_ENABLED: "true"
-    REDIS_HOST: valkey.osaan-dev.svc.cluster.local
-    REDIS_PORT: "6379"
     SKILL_CATALOG_API_URL: http://skill-catalog-svc:80
     EMPLOYEE_API_URL: http://employee-svc:80
     COMPETENCE_PROFILE_API_URL: http://competence-profile-svc:80

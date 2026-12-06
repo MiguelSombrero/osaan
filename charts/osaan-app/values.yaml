@@ -1,0 +1,117 @@
+# Defaults for every Osaan workload. What differs between a Java service, a
+# Next.js app and an nginx frontend is set by the values files that come after
+# this one: an app's own file, and the environment's file for its kind.
+
+name: ""       # e.g. employee-service — used for deployment, configmap, pod label
+svcName: ""    # e.g. employee-svc    — kubernetes Service resource name
+
+image:
+  repository: ""
+  # Empty: Argo CD sets it from images.yaml on the osaan-dev-images branch.
+  tag: ""
+  # The tags are immutable commit SHAs, so a pod pulls an image once.
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+# The port the container serves on; the Service's targetPort.
+port: 8080
+
+# Hardened, so that a values file cannot forget it: the restricted Pod Security
+# level asks for all of this. An app names its own numeric user (the one its
+# image declares) and nothing else. A map given here is merged with these.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# The root filesystem is read-only, so each path an app writes is an emptyDir.
+# A list replaces this one: name /tmp again when you set it.
+writablePaths:
+  - /tmp
+
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "100m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+# A probe without a port uses the container's. The startup probe, when enabled,
+# asks what the liveness probe asks and gates readiness and liveness for up to
+# failureThreshold x periodSeconds.
+probes:
+  startup:
+    enabled: false
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 24
+  readiness:
+    path: /health
+    port: ""
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    path: /health
+    port: ""
+    initialDelaySeconds: 30
+    periodSeconds: 20
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+# Prometheus scrapes the pod's port, which is the container's when empty.
+prometheus:
+  enabled: false
+  port: ""
+  scheme: http
+  path: /metrics
+
+# The cluster CA, which trust-manager's Bundle publishes as a ConfigMap (a PEM
+# and a Java truststore): the apps verify Keycloak's certificate against it.
+trustBundle:
+  configMapName: osaan-ca
+  mountPath: /etc/osaan-ca
+
+# An app's own Secret, from the separate `secrets` Application: all its keys
+# become environment variables.
+appSecret:
+  enabled: false
+  secretName: ""
+
+# Better Auth reads its secret from BETTER_AUTH_SECRET. Name the key of the app
+# secret that holds it, to have it set; empty sets nothing.
+betterAuth:
+  secretKey: ""
+
+# CloudNativePG's read-write service, and the secret that holds the database
+# user's `username` and `password`
+postgres:
+  enabled: false
+  host: osaan-db-rw
+  database: osaan-db
+  secretName: osaan-db-osaan-user
+
+# The variable that carries the password: Spring reads SPRING_DATA_REDIS_PASSWORD.
+redis:
+  enabled: false
+  secretName: redis-secret
+  passwordEnv: REDIS_PASSWORD
+
+rabbitmq:
+  enabled: false
+  secretName: rabbitmq-default-user
+
+istio:
+  # The name of the ambient waypoint, in this namespace, that serves the Service.
+  waypoint: ""
+
+configMap:
+  data: {}

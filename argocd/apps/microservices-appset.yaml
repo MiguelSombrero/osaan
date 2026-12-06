@@ -34,9 +34,10 @@ spec:
       source:
         repoURL: https://github.com/MiguelSombrero/osaan.git
         targetRevision: dev
-        path: charts/osaan-microservice
+        path: charts/osaan-app
         helm:
           valueFiles:
+            - /environments/osaan-dev/app-defaults/java-service.yaml
             - /environments/osaan-dev/values/{{.service}}.yaml
           parameters:
             - name: image.tag

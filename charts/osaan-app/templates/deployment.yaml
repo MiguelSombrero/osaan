@@ -1,8 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "osaan-ui.name" . }}-dep
-  namespace: {{ .Values.namespace }}
+  name: {{ include "osaan-app.name" . }}-dep
 spec:
   replicas: {{ .Values.replicas }}
   {{- if eq (int .Values.replicas) 1 }}
@@ -12,51 +11,41 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      app: {{ include "osaan-ui.name" . }}
+      app: {{ include "osaan-app.name" . }}
   template:
     metadata:
       labels:
-        app: {{ include "osaan-ui.name" . }}
-      {{- if .Values.prometheus.enabled }}
+        app: {{ include "osaan-app.name" . }}
       annotations:
+        # A changed ConfigMap changes the pod template, so the pod restarts with it.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.prometheus.enabled }}
         prometheus.io/scrape: "true"
-        prometheus.io/port: {{ .Values.prometheus.port | quote }}
+        prometheus.io/port: {{ .Values.prometheus.port | default .Values.port | quote }}
         prometheus.io/scheme: {{ .Values.prometheus.scheme | quote }}
         prometheus.io/path: {{ .Values.prometheus.path | quote }}
-      {{- end }}
+        {{- end }}
     spec:
-      {{- with .Values.podSecurityContext }}
       securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: {{ include "osaan-ui.name" . }}
-          image: {{ .Values.image.repository }}:{{ include "osaan-ui.imageTag" . }}
+        - name: {{ include "osaan-app.name" . }}
+          image: {{ .Values.image.repository }}:{{ include "osaan-app.imageTag" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          {{- with .Values.securityContext }}
           securityContext:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+            {{- toYaml .Values.securityContext | nindent 12 }}
           ports:
             - containerPort: {{ .Values.port }}
           envFrom:
             - configMapRef:
-                name: {{ include "osaan-ui.configMapName" . }}
+                name: {{ include "osaan-app.configMapName" . }}
             {{- if .Values.appSecret.enabled }}
             - secretRef:
                 name: {{ .Values.appSecret.secretName }}
             {{- end }}
-          {{- if or .Values.redis.enabled .Values.postgres.enabled .Values.betterAuth.secretKey }}
+          {{- if or .Values.postgres.enabled .Values.redis.enabled .Values.rabbitmq.enabled .Values.betterAuth.secretKey }}
           env:
-            {{- if .Values.redis.enabled }}
-            - name: REDIS_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.redis.secretName }}
-                  key: redis-password
-            {{- end }}
             {{- if .Values.postgres.enabled }}
-            # The same variables as the microservices get
             - name: POSTGRESQL_HOST
               value: {{ .Values.postgres.host | quote }}
             - name: POSTGRES_DB
@@ -72,6 +61,35 @@ spec:
                   name: {{ .Values.postgres.secretName }}
                   key: password
             {{- end }}
+            {{- if .Values.redis.enabled }}
+            - name: {{ .Values.redis.passwordEnv }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.redis.secretName }}
+                  key: redis-password
+            {{- end }}
+            {{- if .Values.rabbitmq.enabled }}
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rabbitmq.secretName }}
+                  key: username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rabbitmq.secretName }}
+                  key: password
+            - name: SPRING_RABBITMQ_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rabbitmq.secretName }}
+                  key: host
+            - name: SPRING_RABBITMQ_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rabbitmq.secretName }}
+                  key: port
+            {{- end }}
             {{- if .Values.betterAuth.secretKey }}
             # Better Auth's secret, from the key of the app secret that holds it
             - name: BETTER_AUTH_SECRET
@@ -81,10 +99,19 @@ spec:
                   key: {{ .Values.betterAuth.secretKey }}
             {{- end }}
           {{- end }}
+          {{- if .Values.probes.startup.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: {{ .Values.probes.liveness.port | default .Values.port }}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+          {{- end }}
           readinessProbe:
             httpGet:
               path: {{ .Values.probes.readiness.path }}
-              port: {{ .Values.probes.readiness.port }}
+              port: {{ .Values.probes.readiness.port | default .Values.port }}
             initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
             periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
             timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
@@ -92,7 +119,7 @@ spec:
           livenessProbe:
             httpGet:
               path: {{ .Values.probes.liveness.path }}
-              port: {{ .Values.probes.liveness.port }}
+              port: {{ .Values.probes.liveness.port | default .Values.port }}
             initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
             periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
             timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
@@ -103,7 +130,15 @@ spec:
             - name: cluster-ca
               mountPath: {{ .Values.trustBundle.mountPath }}
               readOnly: true
+            {{- range $i, $path := .Values.writablePaths }}
+            - name: writable-{{ $i }}
+              mountPath: {{ $path }}
+            {{- end }}
       volumes:
         - name: cluster-ca
           configMap:
             name: {{ .Values.trustBundle.configMapName }}
+        {{- range $i, $path := .Values.writablePaths }}
+        - name: writable-{{ $i }}
+          emptyDir: {}
+        {{- end }}

@@ -48,10 +48,8 @@ export const COMPONENTS = [
       'AGENTS.md',
       '.agents/',
       'renovate.json',
-      // What service-images.test.mjs reads, besides .github/workflows/.
-      'charts/osaan-microservice/',
-      // What deployment-rollout.test.mjs renders, with the chart above.
-      'charts/osaan-ui/',
+      // What the chart tests render, and service-images.test.mjs reads, besides .github/workflows/.
+      'charts/osaan-app/',
       // What ui-images.test.mjs reads.
       'ui/osaan-ui/Dockerfile',
       'ui/osaan-admin-ui/backend/Dockerfile',

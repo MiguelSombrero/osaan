@@ -165,7 +165,8 @@ declares is overwritten. Client secrets are `$(env:NAME)` placeholders filled
 from the `keycloak-realm-clients` secret, which holds the same values as the
 UIs' `KEYCLOAK_CLIENT_SECRET`: change both
 [secret files](environments/osaan-dev/secrets/) together, then restart the
-UI that uses the new value (a changed Secret does not restart a pod).
+UI that uses the new value (the chart restarts a pod when its ConfigMap
+changes, not when a Secret does).
 
 Keycloak's admin API gives a created user a random id, but the services find
 a user's profile by the id the seed data names (`keycloak_id` in

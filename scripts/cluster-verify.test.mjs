@@ -63,8 +63,9 @@ test("an app's values file selects only that app", () => {
 });
 
 test("a change to a chart's templates or defaults selects every app on that chart", () => {
-  assert.deepEqual(selectApps(['charts/osaan-microservice/templates/deployment.yaml']).apps, SERVICES);
-  assert.deepEqual(selectApps(['charts/osaan-ui/values.yaml']).apps, UIS);
+  assert.deepEqual(selectApps(['charts/osaan-app/templates/deployment.yaml']).apps, [...SERVICES, ...UIS]);
+  assert.deepEqual(selectApps(['environments/osaan-dev/app-defaults/java-service.yaml']).apps, SERVICES);
+  assert.deepEqual(selectApps(['environments/osaan-dev/app-defaults/node-app.yaml']).apps, ['osaan-ui', 'osaan-admin-backend']);
 });
 
 test('a change to the e2e tests or the workflows runs the tests without deploying anything', () => {
@@ -95,10 +96,10 @@ test('apps come back in the declared order, each once', () => {
   assert.deepEqual(apps, ['employee-service', 'osaan-ui']);
 });
 
-test('the app names are the ArgoCD application names, and every app has a chart and a build', () => {
+test('the app names are the ArgoCD application names, and every app has defaults and a build', () => {
   assert.deepEqual(APPS.map((a) => a.name), [...SERVICES, ...UIS]);
   for (const app of APPS) {
-    assert.ok(['osaan-microservice', 'osaan-ui'].includes(app.chart), app.name);
+    assert.ok(app.defaults, app.name);
     assert.ok(app.build.dir, app.name);
   }
 });
