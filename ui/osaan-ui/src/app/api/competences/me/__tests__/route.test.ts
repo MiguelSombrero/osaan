@@ -30,7 +30,7 @@ describe('GET /api/competences/me', () => {
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(json).toEqual(body);
-    expect(fetchWithAuth).toHaveBeenCalledWith(expect.any(String), '/v1/competences');
+    expect(fetchWithAuth).toHaveBeenCalledWith(expect.any(String), '/v1/competences', expect.objectContaining({ method: 'GET' }));
   });
 });
 

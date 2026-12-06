@@ -59,7 +59,15 @@ npm run build
   (the BFF's problem+json failures, the required `rating` of a write,
   `employee: null` allowed on a profile). A test checks that every mapped
   operation has a route handler for its method
-- Every generated call goes through `src/api/fetcher.ts` (`customFetch`)
+- Every generated browser call goes through `src/api/fetcher.ts` (`customFetch`)
+- The route handlers call the services through a second Orval target,
+  `src/api/generated/server/` (one file per service, from the unchanged
+  service specs, so the service's own paths, methods and parameter names). Its mutators are in
+  `src/lib/service-clients.ts` and call `fetchWithAuth`, which keeps the token, the timeout
+  and the error contract. A handler never builds a service path itself (ESLint
+  forbids importing `@/lib/server-api` in a `route.ts`); a manager route passes its
+  checked token as `{ accessToken }`. After a service spec renames a parameter, `generate:client` renames it in the
+  generated function and `type-check` fails on the handler that still sends the old name
 - TanStack Query wired in `src/providers/query-provider.tsx`
 - Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
   the theme (`@theme` colours, font families, line heights) and the custom
@@ -152,5 +160,5 @@ their tests pin it down. Follow `src/app/api/skills/__tests__/route.test.ts`:
 - Stub upstream with `vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }))`; `vi.mocked(fetchWithAuth).mockReset()` in `beforeEach`; a failing service is `mockRejectedValue(new UpstreamError(404, problem))` (`@/lib/upstream-errors`)
 - Build the request by hand: `new NextRequest(url, { method, body })`
 - Dynamic segments are the second argument, with **async params**: `{ params: Promise.resolve({ id }) }`
-- A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; it throws, and `handleRoute` answers 400 `Validation failed` for a bad one), and the value goes into the URL through `encodeURIComponent`: Next decodes `%2F`, so an unchecked id climbs out of its route
+- A dynamic segment is validated before the upstream call with `parsePathParams(<generated Params schema>, params)` (`src/lib/validation/path-params.ts`; it throws, and `handleRoute` answers 400 `Validation failed` for a bad one): the generated server function puts the id into the path as it is, and Next decodes `%2F`, so an unchecked id would climb out of its route. The ids are UUIDs
 - Per endpoint: valid input forwards upstream with the expected path and method (`expect.objectContaining`); **one** invalid input returns 400 and leaves `fetchWithAuth` uncalled, proving the schema is wired in. Each validation rule is tested once, at its schema

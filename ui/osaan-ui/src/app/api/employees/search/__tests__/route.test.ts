@@ -37,7 +37,7 @@ describe('GET /api/employees/search', () => {
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
       '/v1/competences/search?skillName=Rust&rating=3',
-      { accessToken: null }
+      expect.objectContaining({ accessToken: null })
     );
   });
 });

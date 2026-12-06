@@ -64,7 +64,7 @@ describe('manager-only BFF routes', () => {
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
       '/v1/competences/search?skillName=Rust&rating=3',
-      { accessToken: token }
+      expect.objectContaining({ accessToken: token })
     );
   });
 });

@@ -1,6 +1,6 @@
 # Task 19: osaan-ui's calls to the services checked against their specs
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
