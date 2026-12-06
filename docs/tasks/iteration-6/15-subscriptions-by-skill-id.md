@@ -64,14 +64,14 @@ again if a skill of that name is created later.
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-matching-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-matching-service -am verify` in `microservices`:
       creating a subscription for an
       unknown skill id is refused; a `SkillDeletedEvent` removes that
       skill's subscriptions, and handling it twice is harmless; a
       notification goes to the subscriber's current email. They fail today
-- [ ] A consumer IT handles osaan-core's `SkillDeletedEvent` example message.
+- [x] A consumer IT handles osaan-core's `SkillDeletedEvent` example message.
       `(cd microservices && ./mvnw verify)`
-- [ ] An employee-service test: a request whose token carries a changed
+- [x] An employee-service test: a request whose token carries a changed
       email updates the stored email. It fails today. Same command
 - [ ] `make cluster-verify` passes the osaan-ui e2e workflow, with the
       subscription test choosing a catalog skill instead of free text
