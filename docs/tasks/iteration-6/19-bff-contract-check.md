@@ -1,6 +1,6 @@
 # Task 19: osaan-ui's calls to the services checked against their specs
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-4
 
@@ -51,4 +51,4 @@ manager search returns everyone regardless of rating, and no check fails.
 - [x] Every route handler's upstream call goes through the checked contract.
       `npm test` and `npm run generate:client` with no drift, in
       `ui/osaan-ui`
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow
