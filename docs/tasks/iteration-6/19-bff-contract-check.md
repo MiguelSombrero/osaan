@@ -45,10 +45,10 @@ manager search returns everyone regardless of rating, and no check fails.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=osaan-ui` fails, naming the route handler's
+- [x] `make verify COMPONENTS=osaan-ui` fails, naming the route handler's
       call, when a query parameter is renamed in a committed service spec
       (tried on the branch, then reverted). Today it passes
-- [ ] Every route handler's upstream call goes through the checked contract.
+- [x] Every route handler's upstream call goes through the checked contract.
       `npm test` and `npm run generate:client` with no drift, in
       `ui/osaan-ui`
 - [ ] `make cluster-verify` passes the osaan-ui e2e workflow
