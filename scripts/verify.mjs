@@ -40,35 +40,9 @@ export const COMPONENTS = [
   {
     name: 'scripts',
     dir: '.',
-    paths: [
-      'scripts/',
-      'docs/',
-      'CLAUDE.md',
-      '.claude/',
-      'AGENTS.md',
-      '.agents/',
-      'renovate.json',
-      // What the chart tests render, and service-images.test.mjs reads, besides .github/workflows/.
-      'charts/osaan-app/',
-      // What ui-images.test.mjs reads.
-      'ui/osaan-ui/Dockerfile',
-      'ui/osaan-admin-ui/backend/Dockerfile',
-      'ui/osaan-admin-ui/frontend/Dockerfile',
-      // What the TypeScript pin checks read.
-      'ui/osaan-ui/package.json',
-      'ui/osaan-admin-ui/frontend/package.json',
-      'e2e/package.json',
-      // What the Playwright workflow and test-listing checks read.
-      'e2e/package-lock.json',
-      'e2e/playwright',
-      // What check-compose-versions reads.
-      'docker-compose.yaml',
-      'setup-cluster.sh',
-      // What the environment and ArgoCD tests read, and the layout check scans.
-      'environments/',
-      'argocd/',
-      '.sops.yaml',
-    ],
+    // Selected by every change, so it has no paths: its tests read files all over
+    // the repository, and a list of them goes stale (see selectComponents).
+    paths: [],
     steps: [
       run('node', '--test', 'scripts/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
@@ -147,11 +121,11 @@ const NAMES = COMPONENTS.map((c) => c.name);
 
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
-  // Markdown, tsconfigs and service Dockerfiles are checked wherever they are.
-  const checkedByScripts = (f) => /\.md$/i.test(f) || TSCONFIG_FILE.test(f) || /^microservices\/(.*\/)?Dockerfile[^/]*$/.test(f);
-  return COMPONENTS.filter((c) => changedFiles.some((f) =>
-    (c.name === 'scripts' && checkedByScripts(f)) || c.paths.some((p) => f === p || f.startsWith(p)),
-  )).map((c) => c.name);
+  if (changedFiles.length === 0) return [];
+  // The scripts component's tests read the realm, the smoke test, the Dockerfiles,
+  // the Helm values and more, and its checks scan the whole repository. A list of
+  // those files went stale and let a breaking change pass, so it runs every time.
+  return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => f === p || f.startsWith(p)))).map((c) => c.name);
 }
 
 export function parseArgs(argv) {

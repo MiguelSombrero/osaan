@@ -12,8 +12,13 @@ const GW_HTTPS =
   process.env.SMOKE_GW_HTTPS ??
   "https://istio-ingressgateway.istio-system.svc.cluster.local";
 
-const endpoints = [
-  { gw: GW_HTTP,  host: "kiali.local",      path: "/" },
+// What each endpoint answers when its route is in place: 200, or the redirect
+// its application gives. Istio answers 404 when no HTTPRoute matches the host,
+// and 503 when the route's backend is down, so neither passes.
+type Endpoint = { gw: string; host: string; path: string; status?: number; redirectsTo?: string };
+
+const endpoints: Endpoint[] = [
+  { gw: GW_HTTP,  host: "kiali.local",      path: "/", status: 302, redirectsTo: "/kiali/" },
   { gw: GW_HTTP,  host: "grafana.local",     path: "/login" },
   { gw: GW_HTTP,  host: "jaeger.local",      path: "/" },
   { gw: GW_HTTP,  host: "prometheus.local",  path: "/-/healthy" },
@@ -25,10 +30,12 @@ const endpoints = [
   { gw: GW_HTTPS, host: "osaan.admin.local", path: "/" },
 ];
 
+type Answer = { status: number; location?: string };
+
 // The Istio gateway picks a TLS server by SNI, so an HTTPS request must
 // present the virtual host as its server name, not the gateway's address.
 // Playwright's request context cannot set SNI apart from the URL.
-function httpsStatus(gw: string, host: string, path: string): Promise<number> {
+function httpsAnswer(gw: string, host: string, path: string): Promise<Answer> {
   const url = new URL(gw);
   return new Promise((resolve, reject) => {
     const req = httpsRequest(
@@ -44,7 +51,7 @@ function httpsStatus(gw: string, host: string, path: string): Promise<number> {
       },
       (res) => {
         res.resume();
-        resolve(res.statusCode ?? 0);
+        resolve({ status: res.statusCode ?? 0, location: res.headers.location });
       }
     );
     req.on("timeout", () => req.destroy(new Error(`${host}${path} timed out`)));
@@ -53,16 +60,23 @@ function httpsStatus(gw: string, host: string, path: string): Promise<number> {
   });
 }
 
-for (const { gw, host, path } of endpoints) {
+for (const { gw, host, path, status = 200, redirectsTo } of endpoints) {
   test(`${host} responds`, async ({ request }) => {
-    const status = gw.startsWith("https:")
-      ? await httpsStatus(gw, host, path)
-      : (
-          await request.get(`${gw}${path}`, {
-            headers: { Host: host },
-            failOnStatusCode: false,
-          })
-        ).status();
-    expect(status, `${host}${path} returned ${status}`).toBeLessThan(500);
+    let answer: Answer;
+    if (gw.startsWith("https:")) {
+      answer = await httpsAnswer(gw, host, path);
+    } else {
+      const response = await request.get(`${gw}${path}`, {
+        headers: { Host: host },
+        failOnStatusCode: false,
+        maxRedirects: 0,
+      });
+      answer = { status: response.status(), location: response.headers()["location"] };
+    }
+    expect(answer.status, `${host}${path} returned ${answer.status}`).toBe(status);
+    if (redirectsTo) {
+      // The redirect names the host the request carried, so only its path is compared.
+      expect(new URL(answer.location ?? "", `http://${host}`).pathname).toBe(redirectsTo);
+    }
   });
 }
