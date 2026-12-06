@@ -66,6 +66,27 @@ export type GetSkillsParams = {
   sort?: string[];
 };
 
+export type GetSkillsByIdsParams = {
+  /**
+   * Between 1 and 100 skill IDs.
+   * @minItems 1
+   * @maxItems 100
+   */
+  ids: string[];
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /** Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+  sort?: string[];
+};
+
 export type GetSkillByNameParams = {
   name: string;
 };
@@ -100,6 +121,46 @@ export const getGetSkillsUrl = (params?: GetSkillsParams,) => {
 export const getSkills = async (params?: GetSkillsParams, options?: Parameters<typeof skillCatalogFetch>[1]): Promise<GetSkillsResponse> => {
 
   return skillCatalogFetch<GetSkillsResponse>(getGetSkillsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetSkillsByIdsUrl = (params: GetSkillsByIdsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["ids","sort"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/skills/by-ids?${stringifiedParams}` : `/v1/skills/by-ids`
+}
+
+/**
+ * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
+ * @summary Get skills by IDs
+ */
+export const getSkillsByIds = async (params: GetSkillsByIdsParams, options?: Parameters<typeof skillCatalogFetch>[1]): Promise<GetSkillsResponse> => {
+
+  return skillCatalogFetch<GetSkillsResponse>(getGetSkillsByIdsUrl(params),
   {
     ...options,
     method: 'GET'

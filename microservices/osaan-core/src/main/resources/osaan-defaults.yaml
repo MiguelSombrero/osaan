@@ -51,6 +51,13 @@ management:
   tracing.sampling.probability: ${SAMPLING_PROBABILITY:1.0}
 
 spring:
+  http:
+    clients:
+      # Every call to another service is bounded: without a read timeout a hung service holds a
+      # request thread of the caller (25 of them) until the TCP connection dies. Override with
+      # SPRING_HTTP_CLIENTS_CONNECT_TIMEOUT and SPRING_HTTP_CLIENTS_READ_TIMEOUT.
+      connect-timeout: 2s
+      read-timeout: 5s
   security:
     oauth2:
       resourceserver:

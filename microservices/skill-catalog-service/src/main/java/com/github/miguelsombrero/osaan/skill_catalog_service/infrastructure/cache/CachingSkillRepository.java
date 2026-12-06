@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -104,6 +105,16 @@ public class CachingSkillRepository implements SkillRepository {
     @Override
     public long countByNameContainingIgnoreCase(String name) {
         return delegate.countByNameContainingIgnoreCase(name);
+    }
+
+    @Override
+    public List<Skill> findByIdIn(Collection<UUID> ids, Pageable pageable) {
+        return delegate.findByIdIn(ids, pageable);
+    }
+
+    @Override
+    public long countByIdIn(Collection<UUID> ids) {
+        return delegate.countByIdIn(ids);
     }
 
     private static String normalizeForCacheKey(String name) {
