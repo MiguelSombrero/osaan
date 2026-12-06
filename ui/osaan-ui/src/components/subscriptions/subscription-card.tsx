@@ -100,7 +100,7 @@ export function SubscriptionCard({
           {t('cardWatchingSkill', { defaultValue: 'Skill on watch' })}
         </p>
         <h3 className="font-display text-2xl sm:text-[28px] font-semibold text-stone-950 leading-[1.1] tracking-tight text-balance">
-          {subscription.skill}
+          {subscription.skillName}
         </h3>
 
         <div className="mt-5 flex items-center gap-3">

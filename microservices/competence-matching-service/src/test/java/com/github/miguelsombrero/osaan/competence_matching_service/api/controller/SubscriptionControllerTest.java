@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
@@ -44,10 +45,11 @@ class SubscriptionControllerTest {
     private static final String USER_ID = "11111111-2222-3333-4444-555555555555";
     private static final String EMAIL = "anna.korhonen@example.com";
     private static final UUID SUB_ID = UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8");
-    private static final Subscription SUBSCRIPTION =
-            new Subscription(SUB_ID, USER_ID, EMAIL, "python", 3, Instant.parse("2026-06-19T10:00:00Z"));
+    private static final UUID SKILL_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
+    private static final SubscriptionDetail SUBSCRIPTION = new SubscriptionDetail(
+            new Subscription(SUB_ID, USER_ID, EMAIL, SKILL_ID, 3, Instant.parse("2026-06-19T10:00:00Z")), "Python");
     private static final String VALID_BODY = """
-            {"skill":"python","rating":3}
+            {"skillId":"e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12","rating":3}
             """;
 
     @MockitoBean
@@ -76,7 +78,7 @@ class SubscriptionControllerTest {
 
     @Test
     void getSubscriptions_returnsListForAuthenticatedUser() throws Exception {
-        when(manageSubscriptionsPort.getSubscriptions(USER_ID)).thenReturn(List.of(SUBSCRIPTION));
+        when(manageSubscriptionsPort.getSubscriptions(USER_ID, EMAIL)).thenReturn(List.of(SUBSCRIPTION));
 
         mockMvc.perform(get(SUBSCRIPTIONS))
                 .andExpect(status().isOk())
@@ -84,30 +86,32 @@ class SubscriptionControllerTest {
                 .andExpect(jsonPath("$[0].id").value(SUB_ID.toString()))
                 .andExpect(jsonPath("$[0].userId").value(USER_ID))
                 .andExpect(jsonPath("$[0].email").value(EMAIL))
-                .andExpect(jsonPath("$[0].skill").value("python"))
+                .andExpect(jsonPath("$[0].skillId").value(SKILL_ID.toString()))
+                .andExpect(jsonPath("$[0].skillName").value("Python"))
                 .andExpect(jsonPath("$[0].rating").value(3));
     }
 
     @Test
     void createSubscription_validBody_returns201WithLocationHeader() throws Exception {
-        when(manageSubscriptionsPort.createSubscription(USER_ID, EMAIL, "python", 3)).thenReturn(SUBSCRIPTION);
+        when(manageSubscriptionsPort.createSubscription(USER_ID, EMAIL, SKILL_ID, 3)).thenReturn(SUBSCRIPTION);
 
         mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS))
                 .andExpect(header().string(HttpHeaders.LOCATION, SUBSCRIPTIONS + "/" + SUB_ID))
                 .andExpect(jsonPath("$.id").value(SUB_ID.toString()))
-                .andExpect(jsonPath("$.skill").value("python"));
+                .andExpect(jsonPath("$.skillId").value(SKILL_ID.toString()))
+                .andExpect(jsonPath("$.skillName").value("Python"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "{\"skill\":\"\",\"rating\":3}",
-            "{\"skill\":\" \",\"rating\":3}",
             "{\"rating\":3}",
-            "{\"skill\":\"python\",\"rating\":0}",
-            "{\"skill\":\"python\",\"rating\":6}",
-            "{\"skill\":\"python\"}",
+            "{\"skillId\":null,\"rating\":3}",
+            "{\"skillId\":\"python\",\"rating\":3}",
+            "{\"skillId\":\"e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12\",\"rating\":0}",
+            "{\"skillId\":\"e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12\",\"rating\":6}",
+            "{\"skillId\":\"e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12\"}",
             "{"
     })
     void createSubscription_invalidBody_returns400BeforeCallingService(String body) throws Exception {
@@ -116,6 +120,16 @@ class SubscriptionControllerTest {
                 .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
 
         verifyNoInteractions(manageSubscriptionsPort);
+    }
+
+    @Test
+    void createSubscription_unknownSkill_returns400() throws Exception {
+        when(manageSubscriptionsPort.createSubscription(USER_ID, EMAIL, SKILL_ID, 3))
+                .thenThrow(new IllegalArgumentException("The catalog has no skill " + SKILL_ID));
+
+        mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
     }
 
     @Test
@@ -149,7 +163,7 @@ class SubscriptionControllerTest {
 
     @Test
     void getSubscriptions_unexpectedFailure_returns500ProblemDetail() throws Exception {
-        when(manageSubscriptionsPort.getSubscriptions(USER_ID)).thenThrow(new IllegalStateException("boom"));
+        when(manageSubscriptionsPort.getSubscriptions(USER_ID, EMAIL)).thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get(SUBSCRIPTIONS))
                 .andExpect(status().isInternalServerError())

@@ -18,8 +18,14 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -34,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CompetenceProfileReadIT {
 
     private static final StubHttpServer SERVICES = new StubHttpServer();
+    private static final String BY_IDS = "/v1/skills/by-ids";
 
     @DynamicPropertySource
     static void stubbedServices(DynamicPropertyRegistry registry) {
@@ -57,8 +64,7 @@ class CompetenceProfileReadIT {
         SERVICES.stub("GET", "/v1/employees/anna-subject", 200, """
                 {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
                 "email":"anna.korhonen@example.com","keycloakId":"anna-subject"}""".formatted(employeeId));
-        SERVICES.stub("GET", "/v1/skills/" + javaId, 200, """
-                {"id":"%s","name":"java"}""".formatted(javaId));
+        SERVICES.stub("GET", BY_IDS, 200, skillsJson(javaId));
         repository.save(new Competence(null, employeeId, javaId, 4));
         repository.save(new Competence(null, employeeId, deletedId, 2));
     }
@@ -72,11 +78,45 @@ class CompetenceProfileReadIT {
     }
 
     @Test
+    void getProfile_tenCompetences_asksTheCatalogOnce() throws Exception {
+        List<UUID> skillIds = Stream.generate(UUID::randomUUID).limit(8).toList();
+        skillIds.forEach(skillId -> repository.save(new Competence(null, employeeId, skillId, 3)));
+        SERVICES.stub("GET", BY_IDS, 200, skillsJson(Stream.concat(Stream.of(javaId), skillIds.stream()).toArray(UUID[]::new)));
+
+        mockMvc.perform(get("/v1/competences").with(anna()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.competences.length()").value(9));
+
+        assertThat(SERVICES.requests()).filteredOn(request -> request.rawPath().startsWith("/v1/skills")).hasSize(1);
+    }
+
+    // The default read timeout of osaan-core's settings: a catalog that hangs must not hang the request
+    @Test
+    void getProfile_catalogNeverAnswers_returns503AfterTheReadTimeout() throws Exception {
+        SERVICES.stubNeverAnswers("GET", BY_IDS);
+        long start = System.nanoTime();
+
+        mockMvc.perform(get("/v1/competences").with(anna()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(matchesExport("openapi/competence-profile.json", "/v1/competences"));
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isBetween(Duration.ofSeconds(5), Duration.ofSeconds(8));
+    }
+
+    @Test
     void getProfile_otherCatalogFailure_failsTheRead() throws Exception {
-        SERVICES.stub("GET", "/v1/skills/" + deletedId, 503, "{}");
+        SERVICES.stub("GET", BY_IDS, 503, "{}");
 
         mockMvc.perform(get("/v1/competences").with(anna()))
                 .andExpect(status().isInternalServerError());
+    }
+
+    private String skillsJson(UUID... skillIds) {
+        String skills = Stream.of(skillIds)
+                .map(id -> "{\"id\":\"%s\",\"name\":\"%s\"}".formatted(id, id.equals(javaId) ? "java" : "skill " + id))
+                .collect(Collectors.joining(","));
+        return "{\"skills\":[" + skills + "],\"page\":0,\"size\":100,\"totalElements\":"
+                + skillIds.length + ",\"totalPages\":1,\"first\":true,\"last\":true}";
     }
 
     private static RequestPostProcessor anna() {

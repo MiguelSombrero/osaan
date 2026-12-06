@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 // The mail sender is a mock, which the mail health check cannot use.
 @SpringBootTest(properties = "management.health.mail.enabled=false")
@@ -44,9 +45,9 @@ class SubscriptionRepositoryIT {
     @Test
     void findByUserId_returnsOnlyThatUsersSubscriptionsNewestFirst() {
         String user = unique("user");
-        Subscription older = repository.save(subscription(user, "Java", 3, CREATED_AT));
-        Subscription newer = repository.save(subscription(user, "Docker", 2, CREATED_AT.plusSeconds(60)));
-        repository.save(subscription(unique("user"), "Java", 3, CREATED_AT));
+        Subscription older = repository.save(subscription(user, UUID.randomUUID(), 3, CREATED_AT));
+        Subscription newer = repository.save(subscription(user, UUID.randomUUID(), 2, CREATED_AT.plusSeconds(60)));
+        repository.save(subscription(unique("user"), UUID.randomUUID(), 3, CREATED_AT));
 
         assertThat(repository.findByUserId(user)).containsExactly(newer, older);
     }
@@ -54,8 +55,8 @@ class SubscriptionRepositoryIT {
     @Test
     void deleteByIdAndUserId_deletesTheOwnersSubscriptionOnly() {
         String user = unique("user");
-        Subscription deleted = repository.save(subscription(user, "Java", 3, CREATED_AT));
-        Subscription kept = repository.save(subscription(user, "Docker", 3, CREATED_AT));
+        Subscription deleted = repository.save(subscription(user, UUID.randomUUID(), 3, CREATED_AT));
+        Subscription kept = repository.save(subscription(user, UUID.randomUUID(), 3, CREATED_AT));
 
         assertThat(repository.deleteByIdAndUserId(deleted.getId(), user)).isEqualTo(1);
         assertThat(repository.findByUserId(user)).containsExactly(kept);
@@ -64,39 +65,58 @@ class SubscriptionRepositoryIT {
     @Test
     void deleteByIdAndUserId_leavesAnotherUsersSubscription() {
         String owner = unique("user");
-        Subscription subscription = repository.save(subscription(owner, "Java", 3, CREATED_AT));
+        Subscription subscription = repository.save(subscription(owner, UUID.randomUUID(), 3, CREATED_AT));
 
         assertThat(repository.deleteByIdAndUserId(subscription.getId(), unique("user"))).isZero();
         assertThat(repository.findByUserId(owner)).containsExactly(subscription);
     }
 
     @Test
-    void findBySkillAndRating_matchesThatSkillUpToTheRating() {
-        String skill = unique("skill");
-        Subscription below = repository.save(subscription(unique("user"), skill, 2, CREATED_AT));
-        Subscription exact = repository.save(subscription(unique("user"), skill, 3, CREATED_AT));
-        repository.save(subscription(unique("user"), skill, 4, CREATED_AT));
-        repository.save(subscription(unique("user"), unique("skill"), 1, CREATED_AT));
+    void findBySkillIdAndRating_matchesThatSkillUpToTheRating() {
+        UUID skillId = UUID.randomUUID();
+        Subscription below = repository.save(subscription(unique("user"), skillId, 2, CREATED_AT));
+        Subscription exact = repository.save(subscription(unique("user"), skillId, 3, CREATED_AT));
+        repository.save(subscription(unique("user"), skillId, 4, CREATED_AT));
+        repository.save(subscription(unique("user"), UUID.randomUUID(), 1, CREATED_AT));
 
-        assertThat(repository.findBySkillAndRatingLessThanEqual(skill, 3))
+        assertThat(repository.findBySkillIdAndRatingLessThanEqual(skillId, 3))
                 .containsExactlyInAnyOrder(below, exact);
     }
 
-    // Subscriptions are typed by hand, while events carry the catalog's spelling
     @Test
-    void findBySkillAndRating_ignoresTheCaseOfTheSkillName() {
-        String skill = unique("TypeScript");
-        Subscription typedInLowerCase =
-                repository.save(subscription(unique("user"), skill.toLowerCase(), 3, CREATED_AT));
+    void deleteBySkillId_deletesThatSkillsSubscriptionsOnly() {
+        UUID deletedSkill = UUID.randomUUID();
+        String user = unique("user");
+        repository.save(subscription(user, deletedSkill, 2, CREATED_AT));
+        repository.save(subscription(unique("user"), deletedSkill, 5, CREATED_AT));
+        Subscription kept = repository.save(subscription(user, UUID.randomUUID(), 3, CREATED_AT));
 
-        assertThat(repository.findBySkillAndRatingLessThanEqual(skill, 3)).containsExactly(typedInLowerCase);
+        assertThat(repository.deleteBySkillId(deletedSkill)).isEqualTo(2);
+
+        assertThat(repository.findBySkillIdAndRatingLessThanEqual(deletedSkill, 5)).isEmpty();
+        assertThat(repository.findByUserId(user)).containsExactly(kept);
+    }
+
+    @Test
+    void updateEmailByUserId_changesEverySubscriptionOfThatUserOnly() {
+        String user = unique("user");
+        Subscription first = repository.save(subscription(user, UUID.randomUUID(), 2, CREATED_AT));
+        Subscription second = repository.save(subscription(user, UUID.randomUUID(), 3, CREATED_AT.plusSeconds(60)));
+        Subscription other = repository.save(subscription(unique("user"), UUID.randomUUID(), 3, CREATED_AT));
+
+        repository.updateEmailByUserId(user, "new@example.com");
+
+        assertThat(repository.findByUserId(user))
+                .extracting(Subscription::getId, Subscription::getEmail)
+                .containsExactly(tuple(second.getId(), "new@example.com"), tuple(first.getId(), "new@example.com"));
+        assertThat(repository.findByUserId(other.getUserId())).containsExactly(other);
     }
 
     private static String unique(String prefix) {
         return prefix + "-" + UUID.randomUUID();
     }
 
-    private static Subscription subscription(String user, String skill, int rating, Instant createdAt) {
-        return new Subscription(null, user, "anna@example.com", skill, rating, createdAt);
+    private static Subscription subscription(String user, UUID skillId, int rating, Instant createdAt) {
+        return new Subscription(null, user, "anna@example.com", skillId, rating, createdAt);
     }
 }

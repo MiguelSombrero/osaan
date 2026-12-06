@@ -1,4 +1,4 @@
-package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.client;
+package com.github.miguelsombrero.osaan.core.security;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpRequest;

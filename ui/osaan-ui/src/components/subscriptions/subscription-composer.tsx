@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ import { SkillCombobox } from './skill-combobox';
 interface SubscriptionComposerProps {
   recipientEmail?: string;
   /** Resolves to whether the watch was created; the form is emptied only then. */
-  onCreate: (draft: SubscriptionDraftInferred) => Promise<boolean>;
+  onCreate: (draft: SubscriptionDraftInferred, skillName: string) => Promise<boolean>;
   submitting?: boolean;
 }
 
@@ -28,6 +28,8 @@ export function SubscriptionComposer({
 }: SubscriptionComposerProps) {
   const { t } = useTranslation();
   const skillInputId = useId();
+  // What the input shows. The form holds the id of the catalog skill chosen from the list.
+  const [skillText, setSkillText] = useState('');
   const {
     control,
     handleSubmit,
@@ -36,11 +38,14 @@ export function SubscriptionComposer({
   } = useForm<SubscriptionDraftInferred>({
     resolver: zodResolver(subscriptionDraftSchema),
     mode: 'onChange',
-    defaultValues: { skill: '', rating: undefined },
+    defaultValues: { skillId: '', rating: undefined },
   });
 
   const onSubmit = async (data: SubscriptionDraftInferred) => {
-    if (await onCreate(data)) reset();
+    if (await onCreate(data, skillText)) {
+      reset();
+      setSkillText('');
+    }
   };
 
   return (
@@ -83,14 +88,23 @@ export function SubscriptionComposer({
           })}
         >
           <Controller
-            name="skill"
+            name="skillId"
             control={control}
             render={({ field }) => (
               <>
-                <SkillCombobox id={skillInputId} value={field.value} onChange={field.onChange} />
-                {errors.skill && (
+                <SkillCombobox
+                  id={skillInputId}
+                  value={skillText}
+                  onChange={(text) => {
+                    // Typing leaves the chosen skill behind: only a skill picked from the list counts
+                    setSkillText(text);
+                    field.onChange('');
+                  }}
+                  onSelect={(skill) => field.onChange(skill.id)}
+                />
+                {errors.skillId && (
                   <p className="text-xs text-error font-sans mt-1">
-                    {getFieldErrorMessage('skill', errors.skill, t)}
+                    {getFieldErrorMessage('skillId', errors.skillId, t)}
                   </p>
                 )}
               </>

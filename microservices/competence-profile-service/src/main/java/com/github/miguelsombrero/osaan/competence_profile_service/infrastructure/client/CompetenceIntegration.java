@@ -3,6 +3,8 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
+import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
+import com.github.miguelsombrero.osaan.core.security.BearerTokenRelayInterceptor;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -14,6 +16,8 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +28,11 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
 
     private final String employeeServiceUrl;
     private final String skillCatalogServiceUrl;
+
+    private static final int MAX_IDS_PER_REQUEST = 100;
+
+    record SkillPage(List<Skill> skills) {
+    }
 
     private final RestClient client;
 
@@ -67,6 +76,23 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
     }
 
     @Override
+    public List<Skill> findSkillsByIds(Collection<UUID> skillIds) {
+        List<Skill> skills = new ArrayList<>();
+        // The catalog takes at most MAX_IDS_PER_REQUEST IDs in a request
+        List<UUID> remaining = List.copyOf(skillIds);
+        for (int from = 0; from < remaining.size(); from += MAX_IDS_PER_REQUEST) {
+            List<UUID> ids = remaining.subList(from, Math.min(from + MAX_IDS_PER_REQUEST, remaining.size()));
+            String url = UriComponentsBuilder
+                    .fromUriString(skillCatalogServiceUrl + "/v1/skills/by-ids")
+                    .queryParam("ids", ids.toArray())
+                    .toUriString();
+            SkillPage page = client.get().uri(url).retrieve().body(SkillPage.class);
+            skills.addAll(page.skills());
+        }
+        return skills;
+    }
+
+    @Override
     public Optional<Skill> findSkillByName(String name) {
         return getCatalogSkill("/v1/skills/by-name?name={name}", name);
     }
@@ -86,7 +112,7 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
     }
 
     @Retry(name = "competence")
-    @CircuitBreaker(name = "competence", fallbackMethod = "getEmployeesFallbackValue")
+    @CircuitBreaker(name = "competence", fallbackMethod = "getEmployeesCircuitOpen")
     @Override
     public List<Employee> getEmployees(List<UUID> employeeIds) {
         String url = UriComponentsBuilder
@@ -100,8 +126,8 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
                 });
     }
 
-    private List<Employee> getEmployeesFallbackValue(List<UUID> employeeIds, CallNotPermittedException ex) {
-        log.info("Error fetching employees with ids {}: {}", employeeIds, ex.getMessage());
-        return List.of();
+    /** An empty list would look like "nobody knows the skill": the caller is told employee-service is down. */
+    private List<Employee> getEmployeesCircuitOpen(List<UUID> employeeIds, CallNotPermittedException ex) {
+        throw new ServiceUnavailableException(ex.getMessage());
     }
 }

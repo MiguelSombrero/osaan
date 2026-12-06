@@ -31,12 +31,12 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -53,6 +53,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class CompetenceRatedEventConsumerIT {
 
     private static final CompetenceRatedEventExample EXAMPLE = CompetenceRatedEventExample.load();
+    private static final UUID JAVA_ID = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String EVENT_DEAD_LETTER_QUEUE =
             CompetenceRatedEventExample.DESTINATION + ".competence-matching-service.dlq";
@@ -87,12 +88,12 @@ class CompetenceRatedEventConsumerIT {
     // The example rates Anna's Java from 2 to 4
     @Test
     void competenceRated_exampleMessage_emailsOnlyTheSubscribersItNewlyMeets() {
-        subscribe("newly@example.com", "Java", 4);
-        subscribe("newly-lower@example.com", "java", 3);
-        subscribe("already-met@example.com", "Java", 2);
-        subscribe("too-high@example.com", "Java", 5);
-        subscribe("other-skill@example.com", "Python", 3);
-        subscribe(EXAMPLE.payload().get("email").asString(), "Java", 4);
+        subscribe("newly@example.com", JAVA_ID, 4);
+        subscribe("newly-lower@example.com", JAVA_ID, 3);
+        subscribe("already-met@example.com", JAVA_ID, 2);
+        subscribe("too-high@example.com", JAVA_ID, 5);
+        subscribe("other-skill@example.com", UUID.randomUUID(), 3);
+        subscribe(EXAMPLE.payload().get("email").asString(), JAVA_ID, 4);
         List<String> traceIds = new CopyOnWriteArrayList<>();
         doAnswer(invocation -> {
             Span span = tracer.currentSpan();
@@ -116,11 +117,11 @@ class CompetenceRatedEventConsumerIT {
 
     @Test
     void competenceRated_oneRecipientFails_neitherRepeatsNorBlocksTheOthers() {
-        subscribe("first@example.com", "Java", 4);
-        subscribe("failing@example.com", "Java", 3);
-        subscribe("twice@example.com", "Java", 3);
-        subscribe("twice@example.com", "java", 4);
-        subscribe("last@example.com", "Java", 3);
+        subscribe("first@example.com", JAVA_ID, 4);
+        subscribe("failing@example.com", JAVA_ID, 3);
+        subscribe("twice@example.com", JAVA_ID, 3);
+        subscribe("twice@example.com", JAVA_ID, 4);
+        subscribe("last@example.com", JAVA_ID, 3);
         doAnswer(invocation -> {
             SimpleMailMessage mail = invocation.getArgument(0);
             if (mail.getTo()[0].equals("failing@example.com")) {
@@ -155,14 +156,14 @@ class CompetenceRatedEventConsumerIT {
     @Test
     void competenceRated_subscriptionsUnreadable_retriesThenDeadLetters() {
         doThrow(new DataAccessResourceFailureException("database down"))
-                .when(subscriptions).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
+                .when(subscriptions).findBySkillIdAndRatingLessThanEqual(any(UUID.class), anyInt());
 
         publish(EXAMPLE.payloadBytes());
 
         Message deadLetter = rabbitTemplate.receive(EVENT_DEAD_LETTER_QUEUE, 20_000);
         assertThat(deadLetter).isNotNull();
         assertThat(JSON.readTree(deadLetter.getBody())).isEqualTo(EXAMPLE.payload());
-        verify(subscriptions, times(3)).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
+        verify(subscriptions, times(3)).findBySkillIdAndRatingLessThanEqual(any(UUID.class), anyInt());
         verifyNoInteractions(mailSender);
     }
 
@@ -178,8 +179,8 @@ class CompetenceRatedEventConsumerIT {
         verifyNoInteractions(mailSender);
     }
 
-    private void subscribe(String email, String skill, int rating) {
-        subscriptions.save(new Subscription(null, "user-" + email, email, skill, rating, Instant.now()));
+    private void subscribe(String email, UUID skillId, int rating) {
+        subscriptions.save(new Subscription(null, "user-" + email, email, skillId, rating, Instant.now()));
     }
 
     // As the producer sends it: to the destination's exchange, with the example's headers

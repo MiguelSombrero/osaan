@@ -65,6 +65,27 @@ export type GetSkillsParams = {
   sort?: string[];
 };
 
+export type GetSkillsByIdsParams = {
+  /**
+   * Between 1 and 100 skill IDs.
+   * @minItems 1
+   * @maxItems 100
+   */
+  ids: string[];
+  /**
+   * Zero-based page index (0..N)
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * The size of the page to be returned
+   * @minimum 1
+   */
+  size?: number;
+  /** Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+  sort?: string[];
+};
+
 export type GetSkillByNameParams = {
   name: string;
 };

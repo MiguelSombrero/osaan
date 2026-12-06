@@ -14,6 +14,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,5 +47,34 @@ class ManageEmployeesServiceTest {
         assertThatThrownBy(() -> service.getEmployeeByKeycloakId("unknown-subject"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found");
+    }
+
+    @Test
+    void refreshEmployee_changedEmailAndName_savesThemOnTheSameEmployee() {
+        when(repository.findByKeycloakId(EMPLOYEE.keycloakId())).thenReturn(Optional.of(EMPLOYEE));
+        Employee fromToken = new Employee(null, "Augusta", "King", "augusta@example.com", EMPLOYEE.keycloakId());
+        Employee updated = new Employee(EMPLOYEE.id(), "Augusta", "King", "augusta@example.com", EMPLOYEE.keycloakId());
+        when(repository.save(updated)).thenReturn(updated);
+
+        assertThat(service.refreshEmployee(fromToken)).isEqualTo(updated);
+    }
+
+    @Test
+    void refreshEmployee_nothingChanged_savesNothing() {
+        when(repository.findByKeycloakId(EMPLOYEE.keycloakId())).thenReturn(Optional.of(EMPLOYEE));
+        Employee fromToken = new Employee(null, "Ada", "Lovelace", "ada@example.com", EMPLOYEE.keycloakId());
+
+        assertThat(service.refreshEmployee(fromToken)).isEqualTo(EMPLOYEE);
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void refreshEmployee_unknownEmployee_throwsResourceNotFound() {
+        when(repository.findByKeycloakId("unknown-subject")).thenReturn(Optional.empty());
+        Employee fromToken = new Employee(null, "Ada", "Lovelace", "ada@example.com", "unknown-subject");
+
+        assertThatThrownBy(() -> service.refreshEmployee(fromToken))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

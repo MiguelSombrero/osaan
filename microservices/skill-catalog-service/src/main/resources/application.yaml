@@ -23,7 +23,7 @@ spring:
           producer:
             # Declares the consumer's queue before the first publish, whether or not
             # the consumer has done so yet; without it the event is dropped
-            requiredGroups: competence-profile-service
+            requiredGroups: competence-profile-service,competence-matching-service
       rabbit:
         bindings:
           skillDeleted-out-0:

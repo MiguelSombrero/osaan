@@ -1,6 +1,6 @@
 # Task 15: Subscriptions refer to catalog skills, and follow deletions and identity changes
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -47,10 +47,13 @@ again if a skill of that name is created later.
   development, we may clear the DB and cache every time our task needs. So
   we don't have to migrate data yet, just clear the old data or the whole
   volumes. Seeded data is seeded anyway again so we lost nothing
-  important." The schema change is a new Flyway migration
-  ([task 02](02-flyway.md)) that replaces the column. Existing
-  subscriptions are cleared, and the osaan-dev database is reset if
-  needed.
+  important." Following the PO's review comment on the pull request, the
+  schema change is made in competence-matching-service's `V1` migration
+  ([task 02](02-flyway.md)) itself, which creates `subscriptions` with
+  `skill_id`, with no `ALTER` or `DROP`. A database that already applied
+  the old `V1` has the wrong checksum and shape: its competence-matching
+  tables and `flyway_competence_matching_service` are dropped, and the
+  service recreates them.
 - Matching does not call skill-catalog on each event: the event carries the
   skill id. Checking a skill when a subscription is created is one
   synchronous call, with [task 16](16-bounded-calls.md)'s timeouts once
@@ -64,14 +67,14 @@ again if a skill of that name is created later.
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-matching-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-matching-service -am verify` in `microservices`:
       creating a subscription for an
       unknown skill id is refused; a `SkillDeletedEvent` removes that
       skill's subscriptions, and handling it twice is harmless; a
       notification goes to the subscriber's current email. They fail today
-- [ ] A consumer IT handles osaan-core's `SkillDeletedEvent` example message.
+- [x] A consumer IT handles osaan-core's `SkillDeletedEvent` example message.
       `(cd microservices && ./mvnw verify)`
-- [ ] An employee-service test: a request whose token carries a changed
+- [x] An employee-service test: a request whose token carries a changed
       email updates the stored email. It fails today. Same command
-- [ ] `make cluster-verify` passes the osaan-ui e2e workflow, with the
+- [x] `make cluster-verify` passes the osaan-ui e2e workflow, with the
       subscription test choosing a catalog skill instead of free text

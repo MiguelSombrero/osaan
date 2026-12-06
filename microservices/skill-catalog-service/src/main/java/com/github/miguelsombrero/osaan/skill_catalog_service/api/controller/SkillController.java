@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,9 @@ import java.util.UUID;
 @SecurityRequirement(name = "bearer")
 @Tag(name = "PublicSkills", description = "REST API for public operations on skills")
 class SkillController {
+
+    // Each ID is 37 characters of the request line, which a server limits to a few kilobytes
+    private static final int MAX_IDS = 100;
 
     private final ManageSkillsPort manageSkillsPort;
     private final ApiDomainSkillMapper apiMapper;
@@ -47,19 +51,7 @@ class SkillController {
             @ParameterObject @PageableDefault(size = 20, sort = "name")
             Pageable pageable
     ) {
-        Page<Skill> page = manageSkillsPort.getSkills(query, pageable);
-        List<SkillDto> skills = page.getContent().stream()
-                .map(apiMapper::domainToApi)
-                .toList();
-        return new GetSkillsResponse(
-                skills,
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalElements(),
-                page.getTotalPages(),
-                page.isFirst(),
-                page.isLast()
-        );
+        return toResponse(manageSkillsPort.getSkills(query, pageable));
     }
 
     @GetMapping("/by-name")
@@ -72,6 +64,20 @@ class SkillController {
             @RequestParam @NotBlank String name
     ) {
         return apiMapper.domainToApi(manageSkillsPort.getSkillByName(name));
+    }
+
+    @GetMapping("/by-ids")
+    @Operation(summary = "Get skills by IDs",
+            description = "Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    public GetSkillsResponse getSkillsByIds(
+            @Parameter(in = ParameterIn.QUERY, description = "Between 1 and " + MAX_IDS + " skill IDs.")
+            @RequestParam @Size(min = 1, max = MAX_IDS) List<UUID> ids,
+            @ParameterObject @PageableDefault(size = MAX_IDS, sort = "name")
+            Pageable pageable
+    ) {
+        return toResponse(manageSkillsPort.getSkillsByIds(ids, pageable));
     }
 
     @Operation(summary = "Get skill", description = "Get skill by ID")
@@ -87,4 +93,18 @@ class SkillController {
         return apiMapper.domainToApi(skill);
     }
 
+    private GetSkillsResponse toResponse(Page<Skill> page) {
+        List<SkillDto> skills = page.getContent().stream()
+                .map(apiMapper::domainToApi)
+                .toList();
+        return new GetSkillsResponse(
+                skills,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast()
+        );
+    }
 }

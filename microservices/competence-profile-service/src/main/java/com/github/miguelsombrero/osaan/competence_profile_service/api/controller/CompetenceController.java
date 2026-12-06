@@ -34,6 +34,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class CompetenceController {
 
+    private static final String UNAVAILABLE = "employee-service or skill-catalog-service did not answer in time";
+
     private final ManageCompetencesPort service;
     private final ApiDomainCompetenceMapper mapper;
 
@@ -43,6 +45,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "404", description = "Not Found")
     @ApiResponse(responseCode = "409", description = "The employee was created by another request just now")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
             @Parameter(hidden = true) AuthenticatedUser user,
@@ -54,6 +57,7 @@ class CompetenceController {
     @GetMapping
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
     public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
         return service.getProfile(user);
@@ -64,6 +68,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "204", description = "No Content")
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Delete Competence", description = "Deletes a competence from the authenticated user's profile")
     public void deleteCompetence(@Parameter(hidden = true) AuthenticatedUser user, @PathVariable UUID id) {
         service.deleteCompetence(user, id);
@@ -73,6 +78,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Update Competence Rating", description = "Updates the rating of a competence in the authenticated user's profile")
     public CompetenceDto updateCompetenceRating(
             @Parameter(hidden = true) AuthenticatedUser user,
@@ -86,6 +92,7 @@ class CompetenceController {
     @GetMapping("/search")
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Search Competences", description = "Searches for employees with the exact skill and an optional minimum rating")
     public List<EmployeeSearchResult> search(
             @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "java",

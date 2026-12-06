@@ -36,8 +36,12 @@ const testCompetenceSkills: Record<string, string> = {
   firefox: "ruby",
   webkit: "scala",
 };
-// Subscriptions: a skill is free text, so mikko watches one that does not exist.
-const testSubscriptionPrefix = "e2e-ui-";
+// Subscriptions: mikko's watch on a catalog skill that no other test uses.
+const testSubscriptionSkills: Record<string, string> = {
+  chromium: "cucumber",
+  firefox: "mocha",
+  webkit: "selenium",
+};
 
 // The session of a user that osaan-ui.setup.ts signed in, opened on its start page
 async function openSignedIn(page: Page) {
@@ -85,7 +89,7 @@ async function removeCompetence(page: Requester, skill: string) {
 
 interface Subscription {
   id: string;
-  skill: string;
+  skillName: string;
   rating: number;
 }
 
@@ -98,13 +102,14 @@ async function subscriptions(page: Requester): Promise<Subscription[]> {
 
 // Every subscription that no test created.
 async function otherSubscriptions(page: Requester) {
-  return (await subscriptions(page)).filter((s) => !s.skill.startsWith(testSubscriptionPrefix));
+  const testSkills = Object.values(testSubscriptionSkills);
+  return (await subscriptions(page)).filter((s) => !testSkills.includes(s.skillName));
 }
 
-async function removeSubscriptions(page: Requester, prefix: string) {
-  for (const found of (await subscriptions(page)).filter((s) => s.skill.startsWith(prefix))) {
+async function removeSubscriptions(page: Requester, skill: string) {
+  for (const found of (await subscriptions(page)).filter((s) => s.skillName === skill)) {
     const deleted = await page.request.delete(`/api/subscriptions/${found.id}`);
-    expect(deleted.status(), `delete the ${found.skill} subscription`).toBe(204);
+    expect(deleted.status(), `delete the ${found.skillName} subscription`).toBe(204);
   }
 }
 
@@ -182,20 +187,22 @@ test.describe("signed in as mikko", () => {
   });
 
   test.describe("subscriptions", () => {
-    const ownPrefix = () => `${testSubscriptionPrefix}${test.info().project.name}-`;
+    const ownSkill = () => testSubscriptionSkills[test.info().project.name];
 
     test.afterEach(async ({ page }) => {
-      await removeSubscriptions(page, ownPrefix());
+      await removeSubscriptions(page, ownSkill());
     });
 
     test("a created subscription survives a reload", async ({ page }) => {
-      const skill = `${ownPrefix()}${Date.now()}`;
+      const skill = ownSkill();
       await openSignedIn(page);
-      await removeSubscriptions(page, ownPrefix());
+      await removeSubscriptions(page, ownSkill());
       const before = await otherSubscriptions(page);
 
       await page.goto("/subscriptions");
+      // The skill is chosen from the catalog, not typed in full
       await page.getByPlaceholder(skillComboPlaceholder).fill(skill);
+      await page.getByRole("listbox").getByRole("button", { name: skill }).click();
       await page.getByRole("button", { name: rate(4) }).click();
       await page.getByRole("button", { name: openWatch }).click();
       const card = page
@@ -207,7 +214,7 @@ test.describe("signed in as mikko", () => {
       await expect(card).toContainText(advancedOrHigher);
       await expect(card).toContainText("mikko.virtanen@example.com");
 
-      await removeSubscriptions(page, ownPrefix());
+      await removeSubscriptions(page, ownSkill());
       expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
     });
   });
@@ -325,7 +332,7 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
   const clean = async () => {
     await removeCompetence({ request: petri }, skill);
     await removeCompetence({ request: mikko }, skill);
-    for (const found of (await subscriptions({ request: mikko })).filter((s) => s.skill === skill)) {
+    for (const found of (await subscriptions({ request: mikko })).filter((s) => s.skillName === skill)) {
       await mikko.delete(`/api/subscriptions/${found.id}`);
     }
   };
@@ -338,7 +345,7 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     const before = (await mailsAboutTheSkill()).length;
 
     // Mikko wants a petri-level skill: advanced or higher
-    const subscribed = await mikko.post("/api/subscriptions", { data: { skill, rating: 4 } });
+    const subscribed = await mikko.post("/api/subscriptions", { data: { skillId, rating: 4 } });
     expect(subscribed.status(), "subscribe").toBe(201);
 
     // New competence, below his minimum

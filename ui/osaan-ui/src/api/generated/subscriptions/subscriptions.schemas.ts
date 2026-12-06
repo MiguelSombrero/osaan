@@ -16,10 +16,10 @@ export interface CreateSubscriptionRequest {
      */
   rating?: number;
   /**
-     * Skill name to watch
-     * @minLength 1
+     * Id of the catalog skill to watch
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
-  skill: string;
+  skillId: string;
 }
 
 /**
@@ -40,7 +40,7 @@ export interface ProblemDetail {
 export interface SubscriptionDto {
   /** Creation timestamp (UTC) */
   createdAt?: string;
-  /** Email address for notifications */
+  /** Email address for notifications, as the owner's token last carried it */
   email?: string;
   /**
      * Unique subscription identifier
@@ -49,8 +49,13 @@ export interface SubscriptionDto {
   id?: string;
   /** Minimum competence rating (integer) */
   rating?: number;
-  /** Skill name or keyword */
-  skill?: string;
+  /**
+     * Id of the catalog skill the subscription watches
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
+  skillId?: string;
+  /** The skill's current name in the catalog */
+  skillName?: string;
   /** Keycloak subject (sub) of the owning user */
   userId?: string;
 }

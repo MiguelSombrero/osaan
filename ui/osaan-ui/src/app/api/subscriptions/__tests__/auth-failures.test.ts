@@ -33,7 +33,7 @@ describe('a route when the session or the service fails', () => {
     const response = await POST(
       new NextRequest('http://localhost/api/subscriptions', {
         method: 'POST',
-        body: JSON.stringify({ skill: 'Java', rating: 3 }),
+        body: JSON.stringify({ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 3 }),
       })
     );
 

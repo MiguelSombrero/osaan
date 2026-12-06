@@ -18,7 +18,7 @@ public class SubscriptionEntity {
     private UUID id;
     private String userId;
     private String email;
-    private String skill;
+    private UUID skillId;
     private int rating;
     private Instant createdAt;
 }

@@ -21,7 +21,7 @@ public class ProcessCompetenceRatedService implements ProcessCompetenceRatedPort
         int previousRating = event.previousRating() == null ? 0 : event.previousRating();
 
         // Queued rather than sent here, so that one failing send is retried on its own
-        repository.findBySkillAndRatingLessThanEqual(event.skillName(), event.rating()).stream()
+        repository.findBySkillIdAndRatingLessThanEqual(event.skillId(), event.rating()).stream()
                 // The change newly meets the minimum: it was not met before, and is met now
                 .filter(subscription -> subscription.getRating() > previousRating)
                 .filter(subscription -> !isOwner(subscription, event))

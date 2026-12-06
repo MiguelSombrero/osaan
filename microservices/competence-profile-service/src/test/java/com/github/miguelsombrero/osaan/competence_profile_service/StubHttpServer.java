@@ -11,12 +11,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
 /**
  * Stands in for the employee and skill catalog services: answers each stubbed path with a fixed
  * response and records what the client sent. A stub may include the raw query to distinguish
- * requests to the same path. Anything else gets 404.
+ * requests to the same path. Anything else gets 404. A path can also be stubbed to never answer
+ * until the stub is reset, as a hung service does.
  */
 public class StubHttpServer {
 
@@ -28,6 +32,8 @@ public class StubHttpServer {
 
     private final Map<String, Response> responses = new ConcurrentHashMap<>();
     private final List<Request> requests = new CopyOnWriteArrayList<>();
+    private final Set<String> hanging = ConcurrentHashMap.newKeySet();
+    private volatile CountDownLatch release = new CountDownLatch(1);
     private final HttpServer server;
 
     public StubHttpServer() {
@@ -36,6 +42,12 @@ public class StubHttpServer {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        // A request that hangs must not hold up the next one
+        server.setExecutor(Executors.newCachedThreadPool(runnable -> {
+            Thread thread = new Thread(runnable);
+            thread.setDaemon(true);
+            return thread;
+        }));
         server.createContext("/", this::handle);
         server.start();
     }
@@ -48,6 +60,11 @@ public class StubHttpServer {
         responses.put(method + " " + path, new Response(status, json));
     }
 
+    /** The request is read and then left without an answer until {@link #reset()}. */
+    public void stubNeverAnswers(String method, String path) {
+        hanging.add(method + " " + path);
+    }
+
     public List<Request> requests() {
         return requests;
     }
@@ -55,6 +72,9 @@ public class StubHttpServer {
     public void reset() {
         responses.clear();
         requests.clear();
+        hanging.clear();
+        release.countDown();
+        release = new CountDownLatch(1);
     }
 
     private void handle(HttpExchange exchange) throws IOException {
@@ -67,6 +87,15 @@ public class StubHttpServer {
                 new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
 
         String path = method + " " + exchange.getRequestURI().getPath();
+        if (hanging.contains(path)) {
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+            return;
+        }
         String query = exchange.getRequestURI().getRawQuery();
         Response response = responses.get(path + "?" + query);
         if (response == null) {

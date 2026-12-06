@@ -33,7 +33,7 @@ npm run build
   permissions through `/api/auth/manager`.
 - Errors keep their status: `fetchWithAuth` (`src/lib/server-api.ts`) raises `UpstreamError` (the
   service's status and ProblemDetail) or `UpstreamUnavailableError` (unreachable or no answer in
-  10 s), and every route handler wraps its body in `handleRoute` (`src/lib/route-handler.ts`),
+  `SERVICE_REQUEST_TIMEOUT_MS`, 5 s), and every route handler wraps its body in `handleRoute` (`src/lib/route-handler.ts`),
   which answers `application/problem+json` (`src/lib/problem.ts`): input rejected by
   `validate(schema, value)` is 400 with the field errors, a service 4xx passes through, a 401
   (no session, or a token the service rejected) is the sign-in response, a 5xx is 502, no answer is

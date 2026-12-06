@@ -1,106 +1,83 @@
 # Iteration 7 — Code review polish
 
 Goal: the COULD findings of the code review of 2026-12-05 are fixed or
-dropped with a reason, so nothing from that review is left undecided.
+dropped with a reason, so nothing from that review is left undecided. The
+findings that came up since (image scanning, rate limiting, Kiali's traces,
+Pod Security, restarts on Secret changes) are closed the same way.
 
-The PO held these for this iteration at iteration 6's refinement ("Hold for
-iteration 7"). The finding IDs (AR = across components, MS = microservices,
-AU = admin UI, UI = osaan-ui, PL = platform) refer to the review report,
-whose details are restated in each task file when this iteration is
-refined.
+The PO held the review's COULD bundles for this iteration at iteration 6's
+refinement ("Hold for iteration 7"). The finding IDs (AR = across
+components, MS = microservices, AU = admin UI, UI = osaan-ui, PL = platform)
+refer to the review report. Each task file restates what its findings say,
+checked against the code on 2026-12-06. Some findings were already fixed by
+iteration 6, and the task files say which.
+
+The review's "Platform small fixes" bundle is four tasks (10 to 13),
+decided by the PO at refinement on 2026-12-06 ("Four tasks"): one PR each,
+and iteration 8 waits only on the app registry.
+
+## Done when
+
+- **DW-1:** Both UIs answer with `X-Content-Type-Options`, `Referrer-Policy`
+  and a CSP `frame-ancestors`, and without `X-Powered-By`. Neither loads
+  anything from Google Fonts. The admin UI's nginx serves gzip and
+  cache headers, and no admin UI chunk exceeds 500 kB.
+- **DW-2:** Keycloak's database connection verifies the server certificate,
+  and the keycloak namespace is in the mesh. The services and BFFs reach
+  Keycloak's back channel through its in-cluster Service, not the ingress
+  gateway. The admin backend's sign-in routes are rate limited, and no
+  CodeQL alert is left open without a decision.
+- **DW-3:** A 4xx is logged once, as a warning without a stack trace, and a
+  5xx once, with its stack. No app runs at TRACE or DEBUG in the cluster.
+  Kiali's Traces tab shows traces for the Osaan services.
+- **DW-4:** Both UIs pass their keyboard and screen-reader checks: no nested
+  interactive controls, no control that only appears on hover, comboboxes
+  with their ARIA roles, and navigation as links. Every visible text is
+  translated, MUI included, and the chosen language survives a reload. The
+  admin skill list keeps its rows while loading, sends one request per
+  search, and accepts only valid names and URL state.
+- **DW-5:** Both BFFs answer a session that cannot be renewed in the same
+  way and look the session up once per request. A skill that is deleted
+  while it is read or rated leaves no stale cache entry and no orphan
+  competence.
+- **DW-6:** One app registry lists the Osaan apps, and every script,
+  workflow and ApplicationSet reads it. The unused code, configuration and
+  dependencies the review found are gone, and the READMEs and architecture
+  doc say what the code does. The small platform fixes are in, each with
+  its check.
+- **DW-7:** Dependency and image vulnerabilities show in the Security tab,
+  from every build and a weekly scan of the running images. A fixable HIGH
+  or CRITICAL finding in a dependency fails the pull request. Security
+  updates arrive from Renovate outside the Monday window.
+- **DW-8:** `osaan-dev` enforces Pod Security `restricted`. A changed Secret
+  restarts the pods that read it, with no manual step.
 
 ## Tasks
 
-Not yet refined. One line each:
+| ID | Task | Status |
+|---|---|---|
+| [01](iteration-7/01-security-headers.md) | Security headers and static delivery in both UIs | refined |
+| [02](iteration-7/02-keycloak-traffic.md) | Keycloak traffic verified and off the public gateway | refined |
+| [03](iteration-7/03-logging.md) | Logging that helps | refined |
+| [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | refined |
+| [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | refined |
+| [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |
+| [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | refined |
+| [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | refined |
+| [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | refined |
+| [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | refined |
+| [11](iteration-7/11-app-registry.md) | One app registry | refined |
+| [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | refined |
+| [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | refined |
+| [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | refined |
+| [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
 
-- **Security headers and static delivery** (AU-16, AU-17, UI-14): CSP
-  `frame-ancestors`, `X-Content-Type-Options` and `Referrer-Policy` in both
-  UIs, no `X-Powered-By`, self-hosted fonts; gzip and cache headers for the
-  admin UI's nginx, and route-level splitting of its 696 kB chunk.
-- **Keycloak traffic verified and off the public gateway** (PL-17, PL-19):
-  Keycloak's database connection with `sslmode=verify-full`, the keycloak
-  namespace in the mesh or served on 8443, the unused certificate removed;
-  in-cluster JWKS and token calls to Keycloak's service, not through the
-  ingress gateway.
-- **Logging that helps** (MS-18, PL-27): the controller aspect stops
-  logging every 4xx at ERROR with a stack trace; the exception handler
-  logs a 5xx with its stack; no TRACE logging in the cluster.
-- **Accessibility and translation polish** (UI-15, AU-15, AU-21): no
-  nested interactive controls in the skill card, a delete button visible
-  on keyboard focus, combobox roles; MUI's Finnish locale; the
-  ErrorBoundary translated; navigation as links; the chosen language
-  remembered.
-- **Admin skill list details** (AU-11, AU-18, AU-19, AU-20): keep the
-  previous page while loading, one request per search change, a check on
-  the trimmed name, a duplicate check beyond the current page, validated
-  URL state, and a redirect instead of JSON on a sign-in callback error.
-- **Dead code and doc drift** (UI-12, UI-13, UI-17, AU-14, MS-14, MS-19,
-  AR-11, PL-21, PL-27): unused components, config and dependencies in both
-  UIs and in osaan-core and the services; `appVersion: latest` in the
-  charts; a stale realm URI; Dex and ArgoCD notifications off (144 Mi);
-  README corrections (the ID token, Server Components); an ArchUnit rule
-  banning web types from the application layer.
-- **Vulnerability scanning** (added by the PO after Renovate landed, not a
-  review finding): Renovate only proposes newer versions, and
-  `vulnerabilityAlerts` is disabled in `renovate.json`. Turn it on, with
-  Dependabot alerts enabled in the repository settings, so a security fix
-  skips the Monday window and the release-age delay. Add Trivy (or an
-  equivalent) to CI to scan the images `build.yml` builds, which is where
-  OS-layer CVEs in the Node, nginx and JRE bases show up, plus the lockfiles
-  and `pom.xml`, with results in the Security tab and a gate on fixable HIGH
-  and CRITICAL findings only. Open for refinement: the gate threshold,
-  whether Helm and Kubernetes misconfiguration scanning is in scope, and
-  whether a scheduled scan of the images the cluster runs is wanted.
-- **Rate limiting on the admin backend** (CodeQL `js/missing-rate-limiting`,
-  open alerts #3 to #6, raised again on iteration 6's task 04): the sign-in
-  and API routes in `login.js` and `server.js` have no limiter. The PO moved
-  it here from iteration 6 ("Rate limit fix to iteration 7"). Open for
-  refinement: the limiter (`express-rate-limit` is a new dependency, so the
-  PO approves it first), its limits, and whether it sits in front of task
-  13's proxy instead of on each route.
-- **Kiali finds the mesh's traces** (iteration 4 finding, not a review
-  finding): Kiali's Traces tab finds no traces because the spans carry
-  `service.name` and Kiali looks them up by `app.namespace`. The PO moved it
-  here from iteration 5 when iteration 4 closed.
-- **Platform small fixes** (PL-18, PL-20, PL-22, PL-23, PL-25, PL-26, UI-9,
-  AR-12, MS-17):
-  - a retry on the `secrets` Application;
-  - a rule that values needing a new image ship after it;
-  - a Valkey ACL user per app;
-  - `make delete-cluster` leaving volumes behind;
-  - one app registry instead of 8 hand-kept lists;
-  - a YAML parser in `check-secrets`;
-  - fewer session lookups in osaan-ui;
-  - one error and token-renewal contract for both BFFs;
-  - the cache and skill-delete races.
-- **Pod Security `restricted` enforced on `osaan-dev`** (finding of
-  iteration 6 task 17, not a review finding): task 17 labelled the namespace
-  `warn: restricted` instead of `enforce: restricted`, because its
-  server-side dry run found two pods without a `seccompProfile`: `mailpit`
-  (`environments/osaan-dev/platform/mail-server`) and the Istio ambient
-  `waypoint`, a Deployment istiod generates from the Gateway. The seven Osaan
-  apps, `osaan-db-1`, `rabbitmq-server-0` and `valkey` pass. Open for
-  refinement: setting `seccompProfile: RuntimeDefault` on Mailpit's manifest;
-  how Istio ambient lets one set it on the waypoint (the Gateway's
-  infrastructure settings or the waypoint's deployment overrides); and
-  flipping the label to `enforce: restricted` once a server-side dry run
-  reports no violation.
-- **Pods restart when a Secret changes (Stakater Reloader)** (finding of
-  iteration 6 task 17, not a review finding): task 17's `checksum/config`
-  annotation restarts a pod when its ConfigMap changes, but Secrets come from
-  the `secrets` Application (SOPS/KSOPS) and from operators, so Helm never
-  sees their values and a Secret change still needs a manual restart. The PO
-  decided to add Stakater Reloader as its own task. Facts checked on
-  2026-12-06, to re-check at refinement: chart `reloader` 2.2.21 (app
-  v1.4.25) from `https://stakater.github.io/stakater-charts`, one replica,
-  default resources `{}`, docs suggest requests of 10m CPU and 128Mi memory
-  and limits of 150m and 512Mi; `reloader.watchGlobally=false` limits it to
-  the release namespace plus `reloader.namespaces`. Cost: one more ArgoCD
-  Application in `argocd/apps` declaring its pinned version and memory
-  requests, about 128Mi more against the 75% budget in
-  `scripts/memory-budget.mjs` (6944Mi of 10288Mi requested today, about 1.2
-  percentage points), and an annotation on the workloads in the one app
-  chart. Open for refinement: which namespaces it watches (`osaan-dev` only,
-  or also those holding operator-managed Secrets), the memory request after
-  measuring its real use, and annotating every workload or only the ones
-  that read Secrets.
+**Order.** Tasks that edit the same files go one after another:
+
+1. Independent, first: 01, 02, 03, 04, 07, 08, 09, 14.
+2. After 04: 05 (both edit the admin skill list).
+3. After 08: 12 (both edit the admin backend's sign-in routes).
+4. After iteration 6's tasks 15 and 16: 13 (all edit `CompetenceService`
+   and `CompetenceIntegration`).
+5. 11 before 10 and 15, which touch the lists it replaces and the chart.
+6. Last, 06, so its sweep also finds what the others leave unused.

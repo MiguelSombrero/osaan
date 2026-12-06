@@ -66,8 +66,9 @@ class CompetenceRatedEventProducerIT {
         SERVICES.stub("GET", "/v1/employees/anna-subject", 200, """
                 {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
                 "email":"anna.korhonen@example.com","keycloakId":"anna-subject"}""".formatted(employeeId));
-        SERVICES.stub("GET", "/v1/skills/" + skillId, 200, """
-                {"id":"%s","name":"Java"}""".formatted(skillId));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, """
+                {"skills":[{"id":"%s","name":"Java"}],"page":0,"size":100,"totalElements":1,\
+                "totalPages":1,"first":true,"last":true}""".formatted(skillId));
         AuthenticatedUser anna = new AuthenticatedUser(
                 "anna-subject", "Anna", "Korhonen", "anna.korhonen@example.com");
 

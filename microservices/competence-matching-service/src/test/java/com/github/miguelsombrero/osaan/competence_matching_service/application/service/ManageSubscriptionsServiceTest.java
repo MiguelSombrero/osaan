@@ -1,22 +1,31 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.application.service;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.SkillCatalogPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,31 +34,92 @@ class ManageSubscriptionsServiceTest {
     private static final String USER_ID = "11111111-2222-3333-4444-555555555555";
     private static final String EMAIL = "anna.korhonen@example.com";
     private static final UUID SUB_ID = UUID.fromString("c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8");
+    private static final UUID JAVA_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
+    private static final UUID GONE_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
 
     @Mock
     private SubscriptionRepository repository;
+
+    @Mock
+    private SkillCatalogPort skillCatalog;
 
     @InjectMocks
     private ManageSubscriptionsService service;
 
     @Test
-    void createSubscription_populatesUserIdEmailAndCreatedAt_andTrimsSkill_thenSaves() {
-        Subscription saved = new Subscription(SUB_ID, USER_ID, EMAIL, "python", 3, Instant.now());
+    void createSubscription_catalogSkill_savesItWithTheUserAndShowsTheCatalogName() {
+        when(skillCatalog.findSkillName(JAVA_ID)).thenReturn(Optional.of("Java"));
+        Subscription saved = new Subscription(SUB_ID, USER_ID, EMAIL, JAVA_ID, 3, Instant.now());
         when(repository.save(any(Subscription.class))).thenReturn(saved);
 
-        Subscription result = service.createSubscription(USER_ID, EMAIL, "  python  ", 3);
+        SubscriptionDetail result = service.createSubscription(USER_ID, EMAIL, JAVA_ID, 3);
 
-        assertThat(result).isEqualTo(saved);
-
+        assertThat(result).isEqualTo(new SubscriptionDetail(saved, "Java"));
         ArgumentCaptor<Subscription> captor = ArgumentCaptor.forClass(Subscription.class);
         verify(repository).save(captor.capture());
         Subscription persisted = captor.getValue();
         assertThat(persisted.getId()).isNull();
         assertThat(persisted.getUserId()).isEqualTo(USER_ID);
         assertThat(persisted.getEmail()).isEqualTo(EMAIL);
-        assertThat(persisted.getSkill()).isEqualTo("python");
+        assertThat(persisted.getSkillId()).isEqualTo(JAVA_ID);
         assertThat(persisted.getRating()).isEqualTo(3);
         assertThat(persisted.getCreatedAt()).isNotNull();
+    }
+
+    @Test
+    void createSubscription_unknownSkill_isRefusedAndSavesNothing() {
+        when(skillCatalog.findSkillName(GONE_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL, GONE_ID, 3))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(repository);
+    }
+
+    // The user changed their address in Keycloak since they subscribed: the token has the current one
+    @Test
+    void getSubscriptions_emailOfTheTokenDiffers_storesItBeforeReading() {
+        when(repository.findByUserId(USER_ID)).thenReturn(List.of());
+
+        service.getSubscriptions(USER_ID, "new.address@example.com");
+
+        InOrder order = inOrder(repository);
+        order.verify(repository).updateEmailByUserId(USER_ID, "new.address@example.com");
+        order.verify(repository).findByUserId(USER_ID);
+    }
+
+    @Test
+    void getSubscriptions_tokenWithoutEmail_keepsTheStoredEmail() {
+        when(repository.findByUserId(USER_ID)).thenReturn(List.of());
+
+        service.getSubscriptions(USER_ID, null);
+
+        verify(repository, never()).updateEmailByUserId(any(), any());
+    }
+
+    @Test
+    void getSubscriptions_showsCurrentSkillNamesWithOneLookupPerSkill() {
+        Subscription first = new Subscription(UUID.randomUUID(), USER_ID, EMAIL, JAVA_ID, 3, Instant.now());
+        Subscription second = new Subscription(UUID.randomUUID(), USER_ID, EMAIL, JAVA_ID, 5, Instant.now());
+        when(repository.findByUserId(USER_ID)).thenReturn(List.of(first, second));
+        when(skillCatalog.findSkillName(JAVA_ID)).thenReturn(Optional.of("Java"));
+
+        assertThat(service.getSubscriptions(USER_ID, EMAIL))
+                .containsExactly(new SubscriptionDetail(first, "Java"), new SubscriptionDetail(second, "Java"));
+
+        verify(skillCatalog, times(1)).findSkillName(JAVA_ID);
+    }
+
+    // The skill's SkillDeletedEvent has not been handled yet
+    @Test
+    void getSubscriptions_skillDeletedFromTheCatalog_leavesTheSubscriptionOut() {
+        Subscription kept = new Subscription(UUID.randomUUID(), USER_ID, EMAIL, JAVA_ID, 3, Instant.now());
+        Subscription orphan = new Subscription(UUID.randomUUID(), USER_ID, EMAIL, GONE_ID, 3, Instant.now());
+        when(repository.findByUserId(USER_ID)).thenReturn(List.of(orphan, kept));
+        when(skillCatalog.findSkillName(JAVA_ID)).thenReturn(Optional.of("Java"));
+        when(skillCatalog.findSkillName(GONE_ID)).thenReturn(Optional.empty());
+
+        assertThat(service.getSubscriptions(USER_ID, EMAIL)).containsExactly(new SubscriptionDetail(kept, "Java"));
     }
 
     @Test
