@@ -4,7 +4,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.RabbitMqTestc
 import com.github.miguelsombrero.osaan.competence_matching_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEventExample;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,12 +50,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
         "management.health.mail.enabled=false"
 })
 @Import({TestcontainersConfiguration.class, RabbitMqTestcontainersConfiguration.class})
-class SkillCreatedEventConsumerIT {
+class CompetenceRatedEventConsumerIT {
 
-    private static final SkillCreatedEventExample EXAMPLE = SkillCreatedEventExample.load();
+    private static final CompetenceRatedEventExample EXAMPLE = CompetenceRatedEventExample.load();
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String EVENT_DEAD_LETTER_QUEUE =
-            SkillCreatedEventExample.DESTINATION + ".competence-matching-service.dlq";
+            CompetenceRatedEventExample.DESTINATION + ".competence-matching-service.dlq";
     private static final String NOTIFICATION_DEAD_LETTER_QUEUE =
             "subscription.notification.queue.competence-matching-service.dlq";
 
@@ -84,12 +84,15 @@ class SkillCreatedEventConsumerIT {
         amqpAdmin.purgeQueue(NOTIFICATION_DEAD_LETTER_QUEUE);
     }
 
+    // The example rates Anna's Java from 2 to 4
     @Test
-    void skillCreated_exampleMessage_sendsAnEmailPerMatchingSubscription() {
-        subscribe("exact@example.com", "Java", 4);
-        subscribe("lower@example.com", "java", 2);
+    void competenceRated_exampleMessage_emailsOnlyTheSubscribersItNewlyMeets() {
+        subscribe("newly@example.com", "Java", 4);
+        subscribe("newly-lower@example.com", "java", 3);
+        subscribe("already-met@example.com", "Java", 2);
         subscribe("too-high@example.com", "Java", 5);
-        subscribe("other-skill@example.com", "Python", 1);
+        subscribe("other-skill@example.com", "Python", 3);
+        subscribe(EXAMPLE.payload().get("email").asString(), "Java", 4);
         List<String> traceIds = new CopyOnWriteArrayList<>();
         doAnswer(invocation -> {
             Span span = tracer.currentSpan();
@@ -105,17 +108,19 @@ class SkillCreatedEventConsumerIT {
         verify(mailSender, times(2)).send(sent.capture());
         assertThat(sent.getAllValues())
                 .extracting(mail -> mail.getTo()[0])
-                .containsExactlyInAnyOrder("exact@example.com", "lower@example.com");
+                .containsExactlyInAnyOrder("newly@example.com", "newly-lower@example.com");
+        assertThat(sent.getAllValues()).allSatisfy(mail -> assertThat(mail.getText())
+                .contains("Anna Korhonen", "Java", "4"));
         assertThat(traceIds).containsOnly(EXAMPLE.headers().get("traceparent").split("-")[1]);
     }
 
     @Test
-    void skillCreated_oneRecipientFails_neitherRepeatsNorBlocksTheOthers() {
+    void competenceRated_oneRecipientFails_neitherRepeatsNorBlocksTheOthers() {
         subscribe("first@example.com", "Java", 4);
         subscribe("failing@example.com", "Java", 3);
-        subscribe("twice@example.com", "Java", 1);
-        subscribe("twice@example.com", "java", 2);
-        subscribe("last@example.com", "Java", 2);
+        subscribe("twice@example.com", "Java", 3);
+        subscribe("twice@example.com", "java", 4);
+        subscribe("last@example.com", "Java", 3);
         doAnswer(invocation -> {
             SimpleMailMessage mail = invocation.getArgument(0);
             if (mail.getTo()[0].equals("failing@example.com")) {
@@ -148,7 +153,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void skillCreated_subscriptionsUnreadable_retriesThenDeadLetters() {
+    void competenceRated_subscriptionsUnreadable_retriesThenDeadLetters() {
         doThrow(new DataAccessResourceFailureException("database down"))
                 .when(subscriptions).findBySkillAndRatingLessThanEqual(anyString(), anyInt());
 
@@ -162,7 +167,7 @@ class SkillCreatedEventConsumerIT {
     }
 
     @Test
-    void skillCreated_unreadableMessage_landsInTheDeadLetterQueue() {
+    void competenceRated_unreadableMessage_landsInTheDeadLetterQueue() {
         byte[] unreadable = "not an event".getBytes(StandardCharsets.UTF_8);
 
         publish(unreadable);
@@ -187,7 +192,7 @@ class SkillCreatedEventConsumerIT {
                 properties.setHeader(name, value);
             }
         });
-        rabbitTemplate.send(SkillCreatedEventExample.DESTINATION, SkillCreatedEventExample.DESTINATION,
+        rabbitTemplate.send(CompetenceRatedEventExample.DESTINATION, CompetenceRatedEventExample.DESTINATION,
                 MessageBuilder.withBody(payload).andProperties(properties).build());
     }
 }

@@ -15,13 +15,21 @@ spring:
       definition: skillDeleted
     stream:
       bindings:
-        skillCreated-out-0:
-          destination: skill.created.queue
+        competenceRated-out-0:
+          destination: competence.rated.queue
+          producer:
+            # Declares the consumer's queue before the first publish, whether or not
+            # the consumer has done so yet; without it the event is dropped
+            requiredGroups: competence-matching-service
         skillDeleted-in-0:
           destination: skill.deleted.queue
           group: competence-profile-service
       rabbit:
         bindings:
+          competenceRated-out-0:
+            producer:
+              # The queue's arguments must match what the consumer declares
+              autoBindDlq: true
           skillDeleted-in-0:
             consumer:
               autoBindDlq: true
@@ -32,6 +40,8 @@ spring:
     # in as guest, which the Compose broker accepts.
     host: ${SPRING_RABBITMQ_HOST:rabbitmq.osaan-dev.svc.cluster.local}
     port: ${SPRING_RABBITMQ_PORT:5672}
+    # The publisher waits for the broker to confirm each event
+    publisher-confirm-type: correlated
 
 api:
   title: Competence Service API

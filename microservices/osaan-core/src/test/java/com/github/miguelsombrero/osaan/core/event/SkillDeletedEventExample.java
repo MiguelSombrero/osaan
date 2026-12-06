@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * The example {@link SkillDeletedEvent} message that the producer and the consumer agree on, as
- * {@link SkillCreatedEventExample} is for the created event.
+ * {@link CompetenceRatedEventExample} is for the rated event.
  */
 public record SkillDeletedEventExample(Map<String, String> headers, JsonNode payload) {
 

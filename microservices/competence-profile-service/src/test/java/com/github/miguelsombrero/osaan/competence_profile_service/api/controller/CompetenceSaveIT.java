@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.api.controlle
 
 import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer;
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -44,6 +46,10 @@ class CompetenceSaveIT {
 
     @Autowired
     private CompetenceRepository repository;
+
+    // The test binder confirms nothing, and the save is what this test is about
+    @MockitoBean
+    private CompetenceEventPublisher events;
 
     private MockMvc mockMvc;
 

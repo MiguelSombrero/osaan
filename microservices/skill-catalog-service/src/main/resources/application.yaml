@@ -20,12 +20,24 @@ spring:
       bindings:
         skillDeleted-out-0:
           destination: skill.deleted.queue
+          producer:
+            # Declares the consumer's queue before the first publish, whether or not
+            # the consumer has done so yet; without it the event is dropped
+            requiredGroups: competence-profile-service
+      rabbit:
+        bindings:
+          skillDeleted-out-0:
+            producer:
+              # The queue's arguments must match what the consumer declares
+              autoBindDlq: true
   rabbitmq:
     # The credentials are not declared: k3d sets SPRING_RABBITMQ_USERNAME and
     # SPRING_RABBITMQ_PASSWORD from a Secret, and without them Spring Boot signs
     # in as guest, which the Compose broker accepts.
     host: ${SPRING_RABBITMQ_HOST:rabbitmq.osaan-dev.svc.cluster.local}
     port: ${SPRING_RABBITMQ_PORT:5672}
+    # The publisher waits for the broker to confirm each event
+    publisher-confirm-type: correlated
 
 api:
   title: Skill Catalog Service API

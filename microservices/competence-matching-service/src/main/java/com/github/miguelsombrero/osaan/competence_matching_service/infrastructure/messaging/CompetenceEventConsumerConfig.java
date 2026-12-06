@@ -1,8 +1,8 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
-import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessSkillEventPort;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessCompetenceRatedPort;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -17,18 +17,18 @@ import java.util.function.Consumer;
 @Slf4j
 @Configuration
 @RequiredArgsConstructor
-public class SkillEventConsumerConfig {
+public class CompetenceEventConsumerConfig {
 
-    private final ProcessSkillEventPort processSkillEventPort;
+    private final ProcessCompetenceRatedPort processCompetenceRatedPort;
     private final NotificationPort notificationPort;
     private final Tracer tracer;
     private final Propagator propagator;
 
     @Bean
-    public Consumer<Message<SkillCreatedEvent>> skillCreated() {
-        return message -> inSpan("skillCreated process", message, () -> {
-            log.debug("Consuming skillCreatedEvent: {}", message.getPayload());
-            processSkillEventPort.processEvent(message.getPayload());
+    public Consumer<Message<CompetenceRatedEvent>> competenceRated() {
+        return message -> inSpan("competenceRated process", message, () -> {
+            log.debug("Consuming competenceRatedEvent: {}", message.getPayload());
+            processCompetenceRatedPort.processEvent(message.getPayload());
         });
     }
 

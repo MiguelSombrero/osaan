@@ -7,10 +7,10 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.SkillEventPublisher;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +19,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,7 +35,7 @@ class CompetenceService implements ManageCompetencesPort {
 
     private final CompetenceRepository repository;
     private final CompetenceDirectoryPort integration;
-    private final SkillEventPublisher producer;
+    private final CompetenceEventPublisher producer;
 
     @Override
     public List<Competence> saveCompetences(AuthenticatedUser user, List<Competence> requested) {
@@ -48,31 +51,32 @@ class CompetenceService implements ManageCompetencesPort {
                         .orElseThrow(() -> new ResourceNotFoundException("Skill not found")))
                 .toList();
 
+        // The rating each skill had before, for the skills the employee already has
+        Map<UUID, Integer> previousRatings = new HashMap<>();
         List<Competence> toSave = competences.stream()
                 .map(c -> {
                     UUID id = repository.findByEmployeeIdAndSkillId(employeeId, c.getSkillId())
-                            .map(Competence::getId)
+                            .map(existing -> {
+                                previousRatings.put(existing.getSkillId(), existing.getRating());
+                                return existing.getId();
+                            })
                             .orElse(null);
                     return new Competence(id, employeeId, c.getSkillId(), c.getRating());
                 })
                 .toList();
 
+        // Saved and committed here, so every event below describes data that is there
         List<Competence> savedCompetences = repository.saveAll(toSave);
 
-        savedCompetences.forEach(c -> {
-            String skillName = skills.stream()
-                    .filter(s -> s.getId().equals(c.getSkillId()))
-                    .findFirst()
-                    .map(Skill::getName)
-                    .orElseThrow();
-
-            producer.publishSkillCreatedEvent(new SkillCreatedEvent(
-                    skillName,
-                    c.getRating(),
-                    employee.getFirstName(),
-                    employee.getLastName(),
-                    employee.getEmail()));
-        });
+        savedCompetences.stream()
+                .filter(c -> !Integer.valueOf(c.getRating()).equals(previousRatings.get(c.getSkillId())))
+                .forEach(c -> {
+                    Skill skill = skills.stream()
+                            .filter(s -> s.getId().equals(c.getSkillId()))
+                            .findFirst()
+                            .orElseThrow();
+                    publishRated(employee, skill, previousRatings.get(c.getSkillId()), c.getRating());
+                });
 
         return savedCompetences;
     }
@@ -116,8 +120,22 @@ class CompetenceService implements ManageCompetencesPort {
         if (!competence.getEmployeeId().equals(employee.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        if (competence.getRating() == rating) {
+            return competence;
+        }
+        // Looked up before saving: an outage then fails the request while nothing has changed
+        Optional<Skill> skill = integration.findSkillById(competence.getSkillId());
+        int previousRating = competence.getRating();
+
         competence.setRating(rating);
-        return repository.save(competence);
+        Competence saved = repository.save(competence);
+
+        // A deleted skill's competences stay until its SkillDeletedEvent is handled
+        skill.ifPresentOrElse(
+                s -> publishRated(employee, s, previousRating, saved.getRating()),
+                () -> log.warn("Competence {} was rated without an event: its skill {} is gone",
+                        competenceId, competence.getSkillId()));
+        return saved;
     }
 
     @Override
@@ -162,6 +180,31 @@ class CompetenceService implements ManageCompetencesPort {
                     );
                 })
                 .toList();
+    }
+
+    /**
+     * Best effort: the competence is already saved, so a failed publish is logged, with what was
+     * lost, and does not fail the request. There is no outbox.
+     */
+    private void publishRated(Employee employee, Skill skill, Integer previousRating, int rating) {
+        CompetenceRatedEvent event = new CompetenceRatedEvent(
+                UUID.randomUUID(),
+                Instant.now(),
+                employee.getId(),
+                employee.getFirstName(),
+                employee.getLastName(),
+                employee.getEmail(),
+                skill.getId(),
+                skill.getName(),
+                previousRating,
+                rating);
+        try {
+            producer.publishCompetenceRated(event);
+        } catch (RuntimeException e) {
+            log.error("Lost CompetenceRatedEvent: the competence in skill {} of employee {} was saved with rating {}"
+                            + " (previously {}), but subscribers were not notified: {}",
+                    skill.getId(), employee.getId(), rating, previousRating, event, e);
+        }
     }
 
     private Employee resolveOrCreateEmployee(AuthenticatedUser user) {

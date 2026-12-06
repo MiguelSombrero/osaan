@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
-import com.github.miguelsombrero.osaan.core.event.SkillCreatedEvent;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import org.junit.jupiter.api.Test;
@@ -14,6 +14,9 @@ import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.messaging.Message;
 
+import java.time.Instant;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,8 +27,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class NotificationQueueAdapterTest {
 
-    private static final SkillCreatedEvent EVENT =
-            new SkillCreatedEvent("Python", 3, "John", "Doe", "john@example.com");
+    private static final CompetenceRatedEvent EVENT =
+            new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
+                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3);
 
     @Mock
     private StreamBridge streamBridge;

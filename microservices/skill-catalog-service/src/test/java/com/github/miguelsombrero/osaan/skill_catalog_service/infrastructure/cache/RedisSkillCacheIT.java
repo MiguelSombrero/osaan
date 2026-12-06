@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cac
 import com.github.miguelsombrero.osaan.core.testcontainers.ComposeImages;
 import com.github.miguelsombrero.osaan.skill_catalog_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
+import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.repository.SkillRepositoryAdapter;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.containers.GenericContainer;
 
@@ -63,6 +65,10 @@ class RedisSkillCacheIT {
 
     @MockitoSpyBean
     private SkillRepositoryAdapter skillRepositoryAdapter;
+
+    // The test binder confirms nothing, and the cache is what this test is about
+    @MockitoBean
+    private SkillEventPublisher events;
 
     @BeforeEach
     void emptyCache() {
