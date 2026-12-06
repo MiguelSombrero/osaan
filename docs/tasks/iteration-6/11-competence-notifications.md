@@ -1,6 +1,6 @@
 # Task 11: Subscribers notified exactly when a competence newly meets their minimum
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [6](../iteration-6.md)
 - **Covers:** DW-2
 
@@ -77,16 +77,16 @@ subscription appears. In competence-profile-service's
 
 ## Acceptance criteria
 
-- [ ] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
+- [x] `./mvnw -pl competence-profile-service -am verify` in `microservices`:
       a PATCH from 2 to 5
       publishes one event with previous 2 and new 5; a POST that re-saves
       an unchanged rating publishes none; a failed publish still answers
       success and logs the loss. The first two fail today
-- [ ] Tests in competence-matching-service: with subscriptions Java ≥ 1,
+- [x] Tests in competence-matching-service: with subscriptions Java ≥ 1,
       ≥ 4 and ≥ 6, a change from 2 to 5 notifies only ≥ 4; the owner's own
       subscription is skipped. They fail today.
       `(cd microservices && ./mvnw -pl competence-matching-service -am verify)`
-- [ ] The producer and consumer ITs meet at the new example message
+- [x] The producer and consumer ITs meet at the new example message
       (`(cd microservices && ./mvnw verify)`)
 - [ ] On k3d, raising a seeded user's Java rating across a manager's
       minimum puts exactly one mail in Mailpit (`/api/v1/messages`), and

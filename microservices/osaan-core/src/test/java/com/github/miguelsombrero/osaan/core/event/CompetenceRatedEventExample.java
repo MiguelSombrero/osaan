@@ -11,20 +11,20 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The example {@link SkillCreatedEvent} message that the producer and the consumer agree on.
+ * The example {@link CompetenceRatedEvent} message that the producer and the consumer agree on.
  * The producer must put it on the destination and the consumer must handle it, so a change to
  * the message fails a test until both sides follow it.
  */
-public record SkillCreatedEventExample(Map<String, String> headers, JsonNode payload) {
+public record CompetenceRatedEventExample(Map<String, String> headers, JsonNode payload) {
 
-    public static final String DESTINATION = "skill.created.queue";
+    public static final String DESTINATION = "competence.rated.queue";
 
-    private static final String RESOURCE = "/messages/skill-created-event.json";
+    private static final String RESOURCE = "/messages/competence-rated-event.json";
 
-    public static SkillCreatedEventExample load() {
+    public static CompetenceRatedEventExample load() {
         try (InputStream json = Objects.requireNonNull(
-                SkillCreatedEventExample.class.getResourceAsStream(RESOURCE), RESOURCE)) {
-            return JsonMapper.builder().build().readValue(json, SkillCreatedEventExample.class);
+                CompetenceRatedEventExample.class.getResourceAsStream(RESOURCE), RESOURCE)) {
+            return JsonMapper.builder().build().readValue(json, CompetenceRatedEventExample.class);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
