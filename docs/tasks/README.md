@@ -26,6 +26,7 @@ upgraded in the same task, so nothing is changed twice.
 | 7 | [Code review polish](iteration-7.md) | The review's COULD findings fixed or dropped with a reason | ⬜ Todo |
 | 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ⬜ Todo |
 | 9 | [Progressive delivery on staging](iteration-9.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
+| 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
 
 Every iteration has task files, written when it was refined, because
 earlier iterations change what later ones need. Status: ⬜ Todo → 🔄 In progress → ✅ Done.

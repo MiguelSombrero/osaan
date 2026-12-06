@@ -1,0 +1,112 @@
+# Iteration 10 — Process betterments
+
+Goal: the spec-driven process is measured, and each betterment that
+evidence supports is adopted one at a time and kept only if it pays off
+here. That covers checks while the agent edits, tests that can fail for
+the right reason, and an independent check of the acceptance criteria.
+
+Today the process has strong gates: PO-gated refinement, criteria that
+must be checkable on the branch, `make verify` on pre-push and in CI, and
+`cluster-verify`. Three gaps remain:
+
+- Nothing checks whether a test the agent wrote can fail for the right
+  reason.
+- Only the implementing session reviews its own criteria.
+- Nothing measures whether any part of the process pays off.
+
+Feedback also reaches the agent only at pre-push, not while it edits.
+
+## Decided before refinement
+
+The PO decided on 2026-12-06, after an evidence review of spec-driven
+practice compared with Osaan's process:
+
+- **One betterment at a time.** Each task is one PR. The next starts only
+  after the previous one is merged and measured over its window, and the
+  PO has decided to keep, adjust or drop it. This way a change in the
+  numbers has one cause.
+- **A window is the next 10 task PRs** merged after the betterment.
+  Osaan merges about 12 PRs a day, so a window takes about a day where two
+  iterations would take about five. Only product task PRs count (branches
+  `iteration-N/<topic>` of another iteration): not refinement PRs, not
+  maintenance, not this iteration's own PRs. A betterment that changes no
+  metric (task 03) has no window, and it may land while another is in its
+  window.
+- **The baseline is the history.** Task 01 computes it from the PRs
+  merged since 2026-11-27, so no betterment waits for new iterations.
+- **The process iteration runs alongside the product iterations**, whose
+  task PRs are what each window measures.
+- **The acceptance-criteria verifier is adopted after the self-review**
+  (task 06). This reverses the 2026-11-28 decision that review stays only
+  in the implementing session: the self-review stays, and the verifier
+  runs after it.
+- **Kept conditionally:** the tests-first pilot (task 07). **Dropped:**
+  Given/When/Then criteria (weak evidence, and a documented risk of
+  criteria inflation), and a trial of an external spec-driven tool (the
+  evidence suggests it would confirm the current design).
+
+Not taken up:
+
+- **AI review in CI:** only if task 01's numbers show the PO's review time
+  is the constraint.
+- **Property-based API tests from the committed specs:** product test work
+  after [iteration 6 task 19](iteration-6/19-bff-contract-check.md); if
+  wanted, it becomes a task in a product iteration.
+- **Syncing task status into the iteration table:** `check-tasks` already
+  reports a mismatch, and task 02 shows it at edit time.
+
+## How a window closes
+
+Each task's file states its metric and its keep rule before it is
+implemented. When its window closes, `make process-metrics` gives the
+before and after numbers. The next task's PR opens by recording them and
+the PO's decision under [Results](#results), one line per task. The PO's
+own observation of the window counts too: ten PRs is a small sample, and
+the mix of tasks changes between iterations. A betterment the PO drops is
+reverted in its own PR. One the PO adjusts gets a new task in this
+iteration.
+
+## Done when
+
+- **DW-1:** The process is measured. `make process-metrics` prints the
+  baseline for every merged PR, and the before and after numbers of each
+  betterment's window. Every task with a window has its result and the
+  PO's decision under Results.
+- **DW-2:** Checks run while the agent works. Editing a file runs the fast
+  checkers that cover it, and a failure reaches the agent in the same
+  turn. A session start removes the worktrees whose PR has merged and
+  warns when free disk space is low.
+- **DW-3:** The context files and skills state their rules as
+  prohibitions where one exists, and repeat no rule a checker enforces.
+- **DW-4:** Test quality is checked. Mutants that survive in changed code
+  are reported, and each one is killed or justified in the PR. The
+  tests-first pilot ran on five tasks, or was dropped because the numbers
+  showed no weak tests.
+- **DW-5:** The criteria are checked independently. A read-only verifier
+  that sees only the task file and the diff reports each criterion with
+  its evidence, and every task PR carries its table.
+
+## Tasks
+
+| ID | Task | Status |
+|---|---|---|
+| [01](iteration-10/01-process-metrics.md) | Process metrics from git and pull request history | refined |
+| [02](iteration-10/02-edit-time-checks.md) | Checkers run on every edit and report to the agent | refined |
+| [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | refined |
+| [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | refined |
+| [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
+| [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
+| [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
+
+**Order.** Strictly in ID order, one at a time. Task 01 comes first
+because every window needs it. Task 02 has the strongest evidence and the
+lowest cost. Task 03 lands during task 02's window. Task 04 follows task
+02, because task 02 decides which rules a checker now enforces. Task 05
+waits for [iteration 6 task 20](iteration-6/20-honest-gates.md), so that
+it measures the tests that task leaves. Task 07 starts only if task 05 or
+06 shows weak tests.
+
+## Results
+
+One line per task once its window closes: the window's PRs, the metric
+before and after, and the PO's decision.
