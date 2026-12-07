@@ -6,7 +6,7 @@ import { realmRoles } from '../utils/roles.js';
 
 const router = express.Router();
 
-router.get('/login', (_req, res) /* CodeQL probe */ => {
+router.get('/login', (_req, res) => {
   if (!appConfig.keycloak.enabled) {
     return res.status(404).json({ error: 'Login disabled' });
   }
