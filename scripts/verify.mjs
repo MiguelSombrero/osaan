@@ -44,7 +44,7 @@ export const COMPONENTS = [
     // the repository, and a list of them goes stale (see selectComponents).
     paths: [],
     steps: [
-      run('node', '--test', 'scripts/*.test.mjs'),
+      run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),

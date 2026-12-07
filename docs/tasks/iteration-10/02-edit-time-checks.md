@@ -1,6 +1,6 @@
 # Task 02: Checkers run on every edit and report to the agent
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 

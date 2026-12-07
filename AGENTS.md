@@ -10,3 +10,8 @@ Use [implement-task](.claude/skills/implement-task/SKILL.md) for an implementati
 request, [refine-iteration](.claude/skills/refine-iteration/SKILL.md) for refinement,
 and [upgrade-component](.claude/skills/upgrade-component/SKILL.md) for version changes.
 If your harness does not discover a skill automatically, read its linked procedure.
+
+Only Claude Code runs the edit-time check (`scripts/hooks/post-edit-check.mjs`,
+a `PostToolUse` hook in `.claude/settings.json`) that reports a failing checker
+right after an edit. In another harness the first check is the `pre-push` hook
+(`make install-hooks`), then CI.
