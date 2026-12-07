@@ -38,6 +38,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // osaan-ui has its dependencies installed; the admin backend has none.
   const bin = join(root, 'ui', 'osaan-ui', 'node_modules', '.bin');
   mkdirSync(bin, { recursive: true });
+  mkdirSync(join(root, 'ui', 'osaan-ui', 'src', 'app'), { recursive: true });
+  writeFileSync(join(root, 'ui', 'osaan-ui', 'src', 'app', 'page.tsx'), '');
   mkdirSync(join(root, 'ui', 'osaan-admin-ui', 'backend', 'src'), { recursive: true });
   writeFileSync(join(bin, 'eslint'), `#!/bin/sh
 echo "eslint $*" >> '${log}'
@@ -159,10 +161,13 @@ test('a Codex patch routes the files it adds, deletes and moves to', (t) => {
   assert.deepEqual(ran.toSorted(), ['check-compose-versions', 'check-gitops-layout', 'check-markdown-links', 'check-secrets', 'check-tasks']);
 });
 
-test('a Codex patch to two source files of one UI lints them in one ESLint run', (t) => {
+test('a Codex patch to two source files of one UI lints them in one ESLint run, and not a deleted one', (t) => {
   const w = worktree();
   t.after(w.cleanup);
+  mkdirSync(join(w.root, 'ui', 'osaan-ui', 'src', 'lib'));
+  writeFileSync(join(w.root, 'ui', 'osaan-ui', 'src', 'lib', 'format.ts'), '');
   const { ran } = w.patch([
+    '*** Delete File: ui/osaan-ui/src/lib/old.ts',
     '*** Update File: ui/osaan-ui/src/app/page.tsx',
     '@@',
     '-a',

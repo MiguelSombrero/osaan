@@ -50,7 +50,8 @@ export function checksFor(files) {
 
     const pkg = LINTED.find(({ dir }) => file.startsWith(`${dir}/`));
     const inPackage = pkg && file.slice(pkg.dir.length + 1);
-    if (pkg && SOURCE.test(file) && !inPackage.split('/').includes('node_modules')) {
+    // A deleted or moved-away file would fail ESLint for not being there.
+    if (pkg && SOURCE.test(file) && !inPackage.split('/').includes('node_modules') && existsSync(join(ROOT, file))) {
       linted.set(pkg, [...(linted.get(pkg) ?? []), inPackage]);
     }
   }
