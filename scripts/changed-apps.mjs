@@ -7,23 +7,13 @@
 //
 // Usage: node scripts/changed-apps.mjs --sha <commit sha> [--all]
 // Run in a checkout of dev with its full history, whose `origin` has the
-// osaan-dev-images branch. Writes the changed_services (a JSON array),
-// admin_backend_changed, admin_frontend_changed and osaan_ui_changed outputs
-// to $GITHUB_OUTPUT, or to stdout without it. --all builds every app, for a
-// manual run.
+// osaan-dev-images branch. Writes the output `matrix`, a JSON array of what
+// build-image.yml needs for each app to build, to $GITHUB_OUTPUT, or to stdout
+// without it. --all builds every app, for a manual run.
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { IMAGES_BRANCH, IMAGE_APPS, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
-
-const SERVICES = ['competence-matching-service', 'competence-profile-service', 'employee-service', 'skill-catalog-service'];
-// What goes into each image, as git pathspecs.
-const SERVICE_SHARED = ['microservices/osaan-core/', 'microservices/Dockerfile', 'microservices/pom.xml', 'microservices/mvnw', 'microservices/mvnw.cmd', 'microservices/.mvn/'];
-export const APP_PATHS = {
-  ...Object.fromEntries(SERVICES.map((service) => [service, [`microservices/${service}/`, ...SERVICE_SHARED]])),
-  'osaan-admin-backend': ['ui/osaan-admin-ui/backend/'],
-  'osaan-admin-ui': ['ui/osaan-admin-ui/frontend/'],
-  'osaan-ui': ['ui/osaan-ui/'],
-};
+import { APPS, APP_NAMES, appNamed, sourcePaths } from './apps.mjs';
+import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
 // The tags on the images branch; none when the branch does not exist yet, so
 // that every app is then built.
@@ -39,10 +29,10 @@ function recordedTags({ git, cwd, remote }) {
 
 // The apps whose last change up to `sha` is not in their recorded commit.
 export function appsToBuild({ sha, cwd = '.', remote = 'origin', all = false, git = defaultGit }) {
-  if (all) return [...IMAGE_APPS];
+  if (all) return [...APP_NAMES];
   const recorded = recordedTags({ git, cwd, remote });
-  return IMAGE_APPS.filter((app) => {
-    const lastChange = git(cwd, ['log', '-1', '--format=%H', sha, '--', ...APP_PATHS[app]]);
+  return APP_NAMES.filter((app) => {
+    const lastChange = git(cwd, ['log', '-1', '--format=%H', sha, '--', ...sourcePaths(appNamed(app))]);
     if (lastChange === '') return false;
     const was = recorded[app];
     if (was === undefined || !hasCommit(git, cwd, remote, was)) return true;
@@ -56,15 +46,16 @@ export function appsToBuild({ sha, cwd = '.', remote = 'origin', all = false, gi
   });
 }
 
-// The job outputs the workflow's build jobs read.
-export function githubOutputs(apps) {
-  return [
-    `changed_services=${JSON.stringify(SERVICES.filter((app) => apps.includes(app)))}`,
-    `admin_backend_changed=${apps.includes('osaan-admin-backend')}`,
-    `admin_frontend_changed=${apps.includes('osaan-admin-ui')}`,
-    `osaan_ui_changed=${apps.includes('osaan-ui')}`,
-    '',
-  ].join('\n');
+// The inputs of build-image.yml, one matrix leg per app to build.
+export function buildMatrix(apps) {
+  return APPS.filter((app) => apps.includes(app.name)).map((app) => ({
+    app: app.name,
+    kind: app.kind,
+    image: app.image,
+    context: app.source,
+    dockerfile: app.dockerfile,
+    'test-directory': app.npmTest ? app.source : '',
+  }));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -76,7 +67,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!sha || unknown.length > 0) throw new Error('usage: changed-apps.mjs --sha <commit sha> [--all]');
     const apps = appsToBuild({ sha, all: args.includes('--all') });
     console.log(apps.length === 0 ? 'No image to build' : `Building ${apps.join(', ')}`);
-    const outputs = githubOutputs(apps);
+    const outputs = `matrix=${JSON.stringify(buildMatrix(apps))}\n`;
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputs);
     else console.log(outputs);
   } catch (err) {

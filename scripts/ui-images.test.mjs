@@ -5,15 +5,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { APPS } from './apps.mjs';
 import { renderDeployment } from './render-chart.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-const UI_APPS = [
-  { app: 'osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile' },
-  { app: 'osaan-admin-backend', dockerfile: 'ui/osaan-admin-ui/backend/Dockerfile' },
-  { app: 'osaan-admin-ui', dockerfile: 'ui/osaan-admin-ui/frontend/Dockerfile' },
-];
+const UI_APPS = APPS.filter((app) => app.kind === 'ui').map(({ name, dockerfile }) => ({ app: name, dockerfile }));
 
 // The stages of a Dockerfile: each FROM with the instructions that follow it.
 function stages(dockerfile) {

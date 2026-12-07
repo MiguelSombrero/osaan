@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { APP_NAMES, APPS } from './apps.mjs';
 import { parseYaml, readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -44,10 +45,7 @@ const triggerNamed = (name) => {
 };
 
 const deployments = (app) => `${readYaml(join(ROOT, `environments/osaan-dev/values/${app}.yaml`)).name}-dep`;
-const OSAAN_DEPLOYMENTS = [
-  'competence-matching-service', 'competence-profile-service', 'employee-service',
-  'osaan-admin-backend', 'osaan-admin-ui', 'osaan-ui', 'skill-catalog-service',
-].map(deployments);
+const OSAAN_DEPLOYMENTS = APP_NAMES.map(deployments);
 
 test('the model of Testkube 2.16 ignores a namespace that sits beside a nameRegex', () => {
   const trigger = { metadata: { namespace: TESTKUBE_NAMESPACE }, spec: { resourceSelector: { namespace: 'osaan-dev', nameRegex: '.*' } } };
@@ -98,13 +96,12 @@ test('every TestTrigger fires for each deployment of its namespace and for no ot
   }
 });
 
-test('the image update of an osaan-dev deployment runs the smoke, UI e2e and, for either admin UI deployment and no other, the admin e2e workflow', () => {
-  const admin = ['cluster-smoke', 'osaan-admin-ui-e2e', 'osaan-ui-e2e'];
+test("the image update of an app's deployment runs the workflows the registry names for the app", () => {
   const runs = (event) => triggers.filter((t) => matches(t, event)).map((t) => t.spec.testSelector.name).sort();
-  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-ui') }), ['cluster-smoke', 'osaan-ui-e2e']);
-  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-admin-ui') }), admin);
-  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('osaan-admin-backend') }), admin);
-  assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments('skill-catalog-service') }), ['cluster-smoke', 'osaan-ui-e2e']);
+  for (const app of APPS) {
+    assert.deepEqual(runs({ namespace: 'osaan-dev', name: deployments(app.name) }), [...app.workflows].sort(), app.name);
+  }
+  // A deployment whose name only begins like an admin one is not the admin UI.
   assert.deepEqual(runs({ namespace: 'osaan-dev', name: `${deployments('osaan-admin-ui')}-canary` }), ['cluster-smoke', 'osaan-ui-e2e']);
   assert.deepEqual(runs({ namespace: 'keycloak', name: 'keycloak-operator' }), ['cluster-smoke']);
   assert.deepEqual(runs({ namespace: TESTKUBE_NAMESPACE, name: 'testkube-api-server' }), []);

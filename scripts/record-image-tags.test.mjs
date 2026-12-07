@@ -10,7 +10,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { IMAGE_APPS, IMAGES_BRANCH, parseImages, pushedApps, recordImageTags, withTags } from './record-image-tags.mjs';
+import { APP_NAMES } from './apps.mjs';
+import { IMAGES_BRANCH, parseImages, pushedApps, recordImageTags, withTags } from './record-image-tags.mjs';
 
 const exec = promisify(execFile);
 const SCRIPT = fileURLToPath(new URL('./record-image-tags.mjs', import.meta.url));
@@ -18,7 +19,7 @@ const sha = (n) => String(n).repeat(40).slice(0, 40);
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 // The seeded file the PO commits to the branch: every app at some commit.
-const seeded = (tag = sha(1)) => withTags('', Object.fromEntries(IMAGE_APPS.map((app) => [app, tag])));
+const seeded = (tag = sha(1)) => withTags('', Object.fromEntries(APP_NAMES.map((app) => [app, tag])));
 
 let scratch;
 let counter = 0;
@@ -79,7 +80,7 @@ test('the tags are written under images:, one line per app, in a fixed order', (
 });
 
 test('recording one app leaves the others exactly as they were', () => {
-  const before = withTags('', Object.fromEntries(IMAGE_APPS.map((app, i) => [app, sha(i + 1)])));
+  const before = withTags('', Object.fromEntries(APP_NAMES.map((app, i) => [app, sha(i + 1)])));
   const after = withTags(before, { 'skill-catalog-service': sha('a') });
   const changed = before.split('\n').filter((line, i) => line !== after.split('\n')[i]);
   assert.deepEqual(changed, [`  skill-catalog-service: "${sha(2)}"`]);
@@ -108,11 +109,6 @@ test('a file that is not the expected shape is refused rather than rewritten', (
   assert.throws(() => parseImages(`images:\n  osaan-ui: ${sha(1)}\n  osaan-ui: ${sha(2)}\n`), /twice/);
 });
 
-test('the app list is the list of Osaan applications that cluster-verify and the ApplicationSets use', async () => {
-  const { APPS } = await import('./cluster-verify.mjs');
-  assert.deepEqual([...IMAGE_APPS].sort(), APPS.map((a) => a.name).sort());
-});
-
 // --- the branch ----------------------------------------------------------------
 
 test('the tag is committed to the branch, which holds images.yaml and nothing else', () => {
@@ -126,12 +122,12 @@ test('the tag is committed to the branch, which holds images.yaml and nothing el
 });
 
 test('a build that changes one app leaves every other app on the branch untouched', () => {
-  const remote = origin({ seed: withTags('', Object.fromEntries(IMAGE_APPS.map((app, i) => [app, sha(i + 1)]))) });
+  const remote = origin({ seed: withTags('', Object.fromEntries(APP_NAMES.map((app, i) => [app, sha(i + 1)]))) });
   const was = tagsOn(remote);
   recordImageTags({ cwd: clone(remote), tags: { 'competence-profile-service': sha('b') } });
   const now = tagsOn(remote);
   assert.deepEqual(Object.keys(now), Object.keys(was));
-  for (const app of IMAGE_APPS) assert.equal(now[app], app === 'competence-profile-service' ? sha('b') : was[app], app);
+  for (const app of APP_NAMES) assert.equal(now[app], app === 'competence-profile-service' ? sha('b') : was[app], app);
 });
 
 test('the checkout of dev is left as it was: no branch switch, no file written', () => {
@@ -192,7 +188,7 @@ test('two builds that overlap on the same app keep the one that pushes last', ()
 
 test('separate script runs started together all land', async () => {
   const remote = origin();
-  const apps = IMAGE_APPS.slice(0, 5);
+  const apps = APP_NAMES.slice(0, 5);
   await Promise.all(
     apps.map((app, i) => exec('node', [SCRIPT, '--sha', sha(i + 2), app], { cwd: clone(remote) })),
   );

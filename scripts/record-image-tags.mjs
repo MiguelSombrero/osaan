@@ -25,19 +25,11 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// The apps are the registry's: each Application's chart reads images.<name>.
+import { APP_NAMES } from './apps.mjs';
 
 export const IMAGES_BRANCH = 'osaan-dev-images';
 const FILE = 'images.yaml';
-// The ArgoCD application names; each Application's chart reads images.<name>.
-export const IMAGE_APPS = [
-  'employee-service',
-  'skill-catalog-service',
-  'competence-profile-service',
-  'competence-matching-service',
-  'osaan-ui',
-  'osaan-admin-ui',
-  'osaan-admin-backend',
-];
 const HEADER = [
   '# The image tag each Osaan application runs: the commit its image was built from.',
   `# CI writes this file with scripts/record-image-tags.mjs; nothing else commits to`,
@@ -59,7 +51,7 @@ export function parseImages(text) {
     const entry = line.match(/^ {2}([a-z][a-z0-9-]*): "?([^"\s]+)"?$/);
     if (!entry) throw new Error(`${FILE}: expected '  <app>: "<sha>"', found "${line}"`);
     const [, app, tag] = entry;
-    if (!IMAGE_APPS.includes(app)) throw new Error(`${FILE}: unknown app "${app}"`);
+    if (!APP_NAMES.includes(app)) throw new Error(`${FILE}: unknown app "${app}"`);
     if (app in tags) throw new Error(`${FILE}: "${app}" is listed twice`);
     if (!COMMIT_SHA.test(tag)) throw new Error(`${FILE}: the tag of ${app} is not a full commit SHA: ${tag}`);
     tags[app] = tag;
@@ -71,23 +63,23 @@ export function parseImages(text) {
 export function withTags(text, tags) {
   const all = parseImages(text);
   for (const [app, tag] of Object.entries(tags)) {
-    if (!IMAGE_APPS.includes(app)) throw new Error(`unknown app "${app}"; known: ${IMAGE_APPS.join(', ')}`);
+    if (!APP_NAMES.includes(app)) throw new Error(`unknown app "${app}"; known: ${APP_NAMES.join(', ')}`);
     if (!COMMIT_SHA.test(tag)) throw new Error(`the tag of ${app} is not a full commit SHA: ${tag}`);
     all[app] = tag;
   }
-  const lines = IMAGE_APPS.filter((app) => app in all).map((app) => `  ${app}: "${all[app]}"`);
+  const lines = APP_NAMES.filter((app) => app in all).map((app) => `  ${app}: "${all[app]}"`);
   return `${[...HEADER, ...lines].join('\n')}\n`;
 }
 
 // The apps whose images the build legs pushed: one marker file per app in
-// `dir`, which does not exist when no leg ran. In the order of IMAGE_APPS.
+// `dir`, which does not exist when no leg ran. In the order of APP_NAMES.
 export function pushedApps(dir) {
   if (!existsSync(dir)) return [];
   const found = readdirSync(dir);
   for (const app of found) {
-    if (!IMAGE_APPS.includes(app)) throw new Error(`unknown app "${app}" in ${dir}; known: ${IMAGE_APPS.join(', ')}`);
+    if (!APP_NAMES.includes(app)) throw new Error(`unknown app "${app}" in ${dir}; known: ${APP_NAMES.join(', ')}`);
   }
-  return IMAGE_APPS.filter((app) => found.includes(app));
+  return APP_NAMES.filter((app) => found.includes(app));
 }
 
 export const defaultGit = (cwd, args, { env, input } = {}) =>

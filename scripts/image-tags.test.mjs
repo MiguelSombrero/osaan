@@ -9,8 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
-import { APP_CHART, renderDeployment, SERVICES, valueFiles } from './render-chart.mjs';
+import { APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
+import { APP_CHART, applicationOf, renderDeployment, valueFiles } from './render-chart.mjs';
 import { readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -22,7 +23,7 @@ const filesUnder = (dir, pattern) =>
 const APPLICATION_FILES = filesUnder('argocd', /\.ya?ml$/);
 const VALUES_FILES = [...filesUnder('environments/osaan-dev/values', /\.ya?ml$/), 'charts/osaan-app/values.yaml'];
 const BUILD = '.github/workflows/build.yml';
-const UI_BUILD_FILE = '.github/workflows/build-ui-image.yml';
+const IMAGE_BUILD_FILE = '.github/workflows/build-image.yml';
 const REPOSITORY = 'https://github.com/MiguelSombrero/osaan.git';
 
 
@@ -61,7 +62,7 @@ test('a commit tag, an empty tag and a comment about latest are not a latest tag
   }
 });
 
-for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, UI_BUILD_FILE]) {
+for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, IMAGE_BUILD_FILE]) {
   test(`${file} uses no latest tag`, () => {
     assert.ok(!usesLatest(read(file)), `${file} pins an image to latest`);
   });
@@ -73,14 +74,11 @@ for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, UI_BUILD_FILE]
 // source with `ref: images`: Argo CD (3.3 to 3.6) rejects a source that
 // references another revision of the repository it renders from.
 const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f))).filter((d) => d.kind === 'ApplicationSet');
-const generated = (set) => {
-  const [list, git] = set.spec.generators[0].matrix.generators;
-  return { services: list.list.elements.map((e) => e.service), git: git.git };
-};
+const generators = (set) => set.spec.generators[0].matrix.generators.map((g) => g.git);
 
-test('the two ApplicationSets generate every Osaan app', () => {
+test('the two ApplicationSets take every Osaan app from the registry', () => {
   assert.equal(appSets.filter((s) => s.spec.template.spec.project === 'osaan').length, 2);
-  assert.deepEqual(appSets.flatMap((s) => generated(s).services).sort(), [...IMAGE_APPS].sort());
+  assert.deepEqual(appSets.map((s) => s.spec.generators[0].selector.matchLabels.kind).sort(), ['service', 'ui']);
 });
 
 for (const set of appSets) {
@@ -88,27 +86,30 @@ for (const set of appSets) {
   const { template } = set.spec;
 
   // The contract with record-image-tags.mjs: the file, the branch and the key it writes.
-  test(`${name}: the chart and values come from dev and the tag from ${IMAGES_BRANCH}`, () => {
-    const { services, git } = generated(set);
-    assert.ok(services.length > 0);
+  test(`${name}: the registry, the chart and values come from dev and the tag from ${IMAGES_BRANCH}`, () => {
     assert.deepEqual(set.spec.generators.length, 1);
-    assert.deepEqual(git, { repoURL: REPOSITORY, revision: IMAGES_BRANCH, files: [{ path: 'images.yaml' }] });
     const { source } = template.spec;
+    const [registry, images] = generators(set);
+    // The registry is read at the revision the chart and values are read at.
+    assert.deepEqual(registry, { repoURL: REPOSITORY, revision: source.targetRevision, pathParamPrefix: 'registry', files: [{ path: REGISTRY_FILE }] });
+    assert.deepEqual(images, { repoURL: REPOSITORY, revision: IMAGES_BRANCH, files: [{ path: 'images.yaml' }] });
     assert.equal(template.spec.sources, undefined);
     assert.equal(source.repoURL, REPOSITORY);
     assert.equal(source.targetRevision, 'dev');
     assert.equal(source.path, APP_CHART);
-    assert.equal(source.helm.valueFiles.at(-1), '/environments/osaan-dev/values/{{.service}}.yaml', 'the app\'s own file comes last');
+    assert.equal(source.helm.valueFiles.at(-1), '/environments/osaan-dev/values/{{.name}}.yaml', 'the app\'s own file comes last');
     // forceString keeps a tag of only digits a string.
-    assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .service }}', forceString: true }]);
+    assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .name }}', forceString: true }]);
   });
-
 }
 
-test('the file the generator reads has a tag, as text, for every service an ApplicationSet generates', () => {
+test('the file the generator reads has a tag, as text, for every app an ApplicationSet generates', () => {
   withImagesFile((file, tags) => {
     const { images } = readYamlDocuments(file)[0];
-    for (const set of appSets) for (const service of generated(set).services) assert.equal(images[service], tags[service], service);
+    for (const app of APP_NAMES) {
+      assert.ok(applicationOf(app));
+      assert.equal(images[app], tags[app], app);
+    }
   });
 });
 
@@ -117,7 +118,7 @@ test('the file the generator reads has a tag, as text, for every service an Appl
 function withImagesFile(fn) {
   const dir = mkdtempSync(join(tmpdir(), 'image-tags-'));
   try {
-    const tags = Object.fromEntries(IMAGE_APPS.map((app, i) => [app, SHA('0123456'[i])]));
+    const tags = Object.fromEntries(APP_NAMES.map((app, i) => [app, SHA(i.toString(16))]));
     const file = join(dir, 'images.yaml');
     writeFileSync(file, withTags('', tags));
     return fn(file, tags);
@@ -129,7 +130,7 @@ function withImagesFile(fn) {
 test('every app runs the tag images.yaml names for it, on its own repository', () => {
   withImagesFile((file, tags) => {
     const { images } = readYamlDocuments(file)[0];
-    for (const app of IMAGE_APPS) {
+    for (const app of APP_NAMES) {
       // What the Application's parameter gives the chart.
       const container = renderDeployment(app, { setString: [`image.tag=${images[app]}`] }).spec.template.spec.containers[0];
       assert.match(container.image, new RegExp(`^miguelsombrero/osaan-[a-z-]+:${tags[app]}$`), app);
@@ -149,42 +150,38 @@ test('an app that has no tag fails to render instead of falling back to latest',
 
 const workflow = read(BUILD);
 const job = (name) => workflow.match(new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)+`, 'm'))?.[0];
-const BUILD_JOBS = ['build-and-push-services', 'build-and-push-admin-backend', 'build-and-push-admin-ui', 'build-and-push-osaan-ui'];
-const UI_BUILD = read(UI_BUILD_FILE);
+const IMAGE_BUILD = read(IMAGE_BUILD_FILE);
 
 test('only the job that records the tags may write to the repository, and it does not build', () => {
   assert.equal([...workflow.matchAll(/contents: write/g)].length, 1);
-  assert.doesNotMatch(UI_BUILD, /contents: write/);
+  assert.doesNotMatch(IMAGE_BUILD, /contents: write/);
   assert.doesNotMatch(workflow.split(/^jobs:/m)[0], /permissions:/, 'no workflow-wide permissions');
   const record = job('record-image-tags');
   assert.ok(record, 'there is a record-image-tags job');
   assert.match(record, /permissions:\n {6}contents: write\n/);
   assert.doesNotMatch(record, /docker\/|mvnw|npm /);
-  for (const name of ['detect-changes', ...BUILD_JOBS]) {
+  for (const name of ['detect-changes', 'build-and-push']) {
     assert.doesNotMatch(job(name), /contents: write/, name);
   }
 });
 
 test('the record job waits for every build, runs on dev only, and records what the legs marked as pushed', () => {
   const record = job('record-image-tags');
-  for (const name of ['detect-changes', ...BUILD_JOBS]) assert.match(record, new RegExp(`^ {6}- ${name}$`, 'm'), name);
+  for (const name of ['detect-changes', 'build-and-push']) assert.match(record, new RegExp(`^ {6}- ${name}$`, 'm'), name);
   assert.match(record, /^ {4}if: .*!cancelled\(\).*refs\/heads\/dev/m, 'it runs although another app failed to build, but not for a dispatch from another branch');
   assert.match(record, /node scripts\/record-image-tags\.mjs --sha "\$SHA" --pushed pushed/);
   assert.match(record, /fetch-depth: 0/, 'the script compares commits, so it needs the history');
 });
 
+// The matrix names the app, and build-image.yml marks it under that name, for a
+// service and for a UI.
 test('every image a leg pushes is marked under the name of the app the record job will record', () => {
-  const marked = new Set();
-  for (const [, name, path] of workflow.matchAll(/name: pushed-(.+)\n\s+path: (.+)\n/g)) {
+  assert.match(job('build-and-push'), /^ {6}app: \$\{\{ matrix\.image\.app \}\}$/m);
+  const marks = [...IMAGE_BUILD.matchAll(/name: pushed-(.+)\n\s+path: (.+)\n/g)];
+  assert.equal(marks.length, 2);
+  for (const [, name, path] of marks) {
+    assert.equal(name, '${{ inputs.app }}');
     assert.equal(path, `pushed/${name}`, 'the artifact holds the marker file of the same name');
-    if (name === '${{ matrix.service }}') SERVICES.forEach((service) => marked.add(service));
-    else marked.add(name);
   }
-  assert.match(workflow, /touch "pushed\/\$\{\{ matrix\.service \}\}"/);
-
-  // The UI images are marked by the workflow they call, under the app they name.
-  assert.match(UI_BUILD, /name: pushed-\$\{\{ inputs\.app \}\}\n\s+path: pushed\/\$\{\{ inputs\.app \}\}\n/);
-  assert.match(UI_BUILD, /touch "pushed\/\$\{\{ inputs\.app \}\}"/);
-  for (const [, app] of workflow.matchAll(/^ {6}app: (.+)$/gm)) marked.add(app);
-  assert.deepEqual([...marked].sort(), [...IMAGE_APPS].sort());
+  assert.equal([...IMAGE_BUILD.matchAll(/touch "pushed\/\$\{\{ inputs\.app \}\}"/g)].length, 2);
 });

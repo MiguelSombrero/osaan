@@ -5,13 +5,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS, TSCONFIG_FILE, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
+import { SERVICE_APPS } from './apps.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
 // The scripts component runs on every change (see the first test below), so the
 // mapping tests name the other components a file selects.
 const selectedBesidesScripts = (files) => selectComponents(files).filter((name) => name !== 'scripts');
-const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
+const SERVICES = SERVICE_APPS.map((app) => app.name);
 
 test('the e2e check lists every Playwright config, and config or pin changes check the workflows', () => {
   const configs = readdirSync(new URL('../e2e', import.meta.url)).filter((f) => /^playwright.*config\.ts$/.test(f));

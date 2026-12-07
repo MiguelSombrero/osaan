@@ -4,30 +4,33 @@ metadata:
   name: osaan-ui-services
   namespace: argocd
 spec:
-  # One Application per service, with the commit tag that images.yaml on the
-  # osaan-dev-images branch records for it. (A second source with `ref: images`
-  # cannot read it: Argo CD rejects another revision of the same repository.)
+  # One Application per UI app in apps.json, with the commit tag that
+  # images.yaml on the osaan-dev-images branch records for it. (A second source
+  # with `ref: images` cannot read it: Argo CD rejects another revision of the
+  # same repository.)
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
   generators:
     - matrix:
         generators:
-          - list:
-              elements:
-                - service: osaan-ui
-                  defaults: node-app
-                - service: osaan-admin-ui
-                  defaults: static-site
-                - service: osaan-admin-backend
-                  defaults: node-app
+          # The app registry: one parameter set per app.
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: dev
+              pathParamPrefix: registry
+              files:
+                - path: apps.json
           - git:
               repoURL: https://github.com/MiguelSombrero/osaan.git
               revision: osaan-dev-images
               files:
                 - path: images.yaml
+      selector:
+        matchLabels:
+          kind: ui
   template:
     metadata:
-      name: "{{.service}}"
+      name: "{{.name}}"
       namespace: argocd
       annotations:
         argocd.argoproj.io/sync-wave: "1"
@@ -40,10 +43,10 @@ spec:
         helm:
           valueFiles:
             - /environments/osaan-dev/app-defaults/{{.defaults}}.yaml
-            - /environments/osaan-dev/values/{{.service}}.yaml
+            - /environments/osaan-dev/values/{{.name}}.yaml
           parameters:
             - name: image.tag
-              value: '{{ index .images .service }}'
+              value: '{{ index .images .name }}'
               forceString: true
       destination:
         server: https://kubernetes.default.svc

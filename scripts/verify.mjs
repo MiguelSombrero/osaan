@@ -12,16 +12,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
-export const MAVEN_SHARED_PATHS = [
-  'microservices/osaan-core/',
-  'microservices/pom.xml',
-  'microservices/mvnw',
-  'microservices/mvnw.cmd',
-  'microservices/.mvn/',
-];
 
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
@@ -57,21 +51,18 @@ export const COMPONENTS = [
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
-  mavenModule('employee-service'),
-  mavenModule('skill-catalog-service'),
-  mavenModule('competence-profile-service'),
-  mavenModule('competence-matching-service'),
+  ...SERVICE_APPS.map((app) => mavenModule(app.name)),
   {
     name: 'admin-backend',
-    dir: 'ui/osaan-admin-ui/backend',
+    dir: appNamed('osaan-admin-backend').source,
     // The sign-in test compares .env.development with the Compose realm.
-    paths: ['ui/osaan-admin-ui/backend/', 'ui/osaan-admin-ui/package.json', 'keycloak/realms/'],
+    paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/'],
     steps: [npmCi, run('npm', 'run', 'lint'), run('npm', 'test')],
   },
   {
     name: 'admin-frontend',
-    dir: 'ui/osaan-admin-ui/frontend',
-    paths: ['ui/osaan-admin-ui/frontend/', 'microservices/skill-catalog-service/openapi/', 'ui/osaan-admin-ui/package.json'],
+    dir: appNamed('osaan-admin-ui').source,
+    paths: [`${appNamed('osaan-admin-ui').source}/`, 'microservices/skill-catalog-service/openapi/', 'ui/osaan-admin-ui/package.json'],
     steps: [
       npmCi,
       { kind: 'generated-unchanged', generate: run('npm', 'run', 'generate:client'), path: 'src/api/generated' },
@@ -83,10 +74,10 @@ export const COMPONENTS = [
   },
   {
     name: 'osaan-ui',
-    dir: 'ui/osaan-ui',
+    dir: appNamed('osaan-ui').source,
     // The specs orval.config.ts generates from; the admin skill spec and the employee spec are not read.
     paths: [
-      'ui/osaan-ui/',
+      `${appNamed('osaan-ui').source}/`,
       'microservices/skill-catalog-service/openapi/public.json',
       'microservices/competence-profile-service/openapi/',
       'microservices/competence-matching-service/openapi/',
@@ -115,7 +106,7 @@ export const COMPONENTS = [
 ];
 
 // A change to any of these can change what every component's check means.
-const GATE_FILES = ['Makefile', '.node-version', 'scripts/verify.mjs'];
+const GATE_FILES = ['Makefile', '.node-version', 'scripts/verify.mjs', 'scripts/apps.mjs', REGISTRY_FILE];
 const GATE_DIRS = ['.github/workflows/'];
 
 const NAMES = COMPONENTS.map((c) => c.name);
