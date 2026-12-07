@@ -166,6 +166,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pr = process.argv.indexOf('--pr');
   if (pr !== -1) {
     const base = process.argv[pr + 1];
+    if (!base) {
+      console.error('Usage: node scripts/check-tasks.mjs --pr <base>');
+      process.exit(2);
+    }
     const changed = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
       .split('\n')
       .filter(Boolean);

@@ -129,8 +129,6 @@ export function reworkedAfterMerge(prs) {
   return reworked;
 }
 
-const iterationOf = (path) => path.match(/^docs\/tasks\/iteration-(\d+)\//)?.[1];
-
 // The task files a PR moved into in-progress or done: the tasks it implements.
 export const implementedTasks = (pr) =>
   pr.taskMoves.filter((m) => m.from !== m.to && ['in-progress', 'done'].includes(m.to)).map((m) => m.file);
@@ -141,7 +139,7 @@ export const implementedTasks = (pr) =>
 export function isProductTaskPr(pr) {
   const iteration = pr.branch.match(/^iteration-(\d+)\//)?.[1];
   if (!iteration || iteration === PROCESS_ITERATION) return false;
-  return implementedTasks(pr).some((file) => iterationOf(file) !== PROCESS_ITERATION);
+  return implementedTasks(pr).length > 0;
 }
 
 // Baseline: every product task PR merged before the cutoff. Window: the next
@@ -254,7 +252,7 @@ function refinedCommit(commit, file) {
   return null;
 }
 
-export function readPrs(since) {
+function readPrs(since) {
   const [owner, name] = run('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim().split('/');
   const nodes = run('gh', [
     'api', 'graphql', '--paginate', '-f', `query=${PR_QUERY}`, '-F', `owner=${owner}`, '-F', `name=${name}`,
