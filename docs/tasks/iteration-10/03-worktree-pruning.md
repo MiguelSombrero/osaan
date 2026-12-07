@@ -1,6 +1,6 @@
 # Task 03: Merged worktrees removed at session start, low disk reported
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
@@ -46,12 +46,12 @@ agents' sessions also use, and a full disk breaks the cluster first.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/prune-worktrees.test.mjs` passes, against a
+- [x] `node --test scripts/prune-worktrees.test.mjs` passes, against a
       throwaway repository. It holds a worktree merged by a merge commit
       (removed), a branch merely contained in `dev` (kept), a merged but
       dirty worktree (kept), a locked one (kept) and the current one
       (kept).
-- [ ] `node scripts/prune-worktrees.mjs --dry-run` on this machine lists
+- [x] `node scripts/prune-worktrees.mjs --dry-run` on this machine lists
       only worktrees whose PR has merged. The PR says how many it found,
       without paths.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
