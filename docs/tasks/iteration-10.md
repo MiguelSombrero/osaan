@@ -97,7 +97,7 @@ iteration.
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
-| [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | needs-refinement |
+| [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | refined |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
@@ -105,8 +105,9 @@ lowest cost. Task 03 lands during task 02's window. Task 04 follows task
 02, because task 02 decides which rules a checker now enforces. Task 05
 waits for [iteration 6 task 20](iteration-6/20-honest-gates.md), so that
 it measures the tests that task leaves. Task 07 starts only if task 05 or
-06 shows weak tests. Task 08 extends task 02 to Codex; when it
-lands relative to task 02's window is for its refinement to decide.
+06 shows weak tests. Task 08 is the exception to ID order: it extends
+task 02 to Codex, so it lands during task 02's window and shares that
+window and its decision.
 
 ## Results
 
