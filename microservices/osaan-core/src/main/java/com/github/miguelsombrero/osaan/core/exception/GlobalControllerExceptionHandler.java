@@ -101,9 +101,9 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
     private void logFailure(HttpStatusCode status, String reason, Exception ex) {
         if (status.is5xxServerError()) {
-            log.error("Returning HTTP status: {}, message: {}", status, reason, ex);
+            log.error("Returning HTTP status: {}, reason: {}", status, reason, ex);
         } else {
-            log.warn("Returning HTTP status: {}, message: {}", status, reason);
+            log.warn("Returning HTTP status: {}, reason: {}", status, reason);
         }
     }
 
