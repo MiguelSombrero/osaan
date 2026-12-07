@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Removes the worktrees under .claude/worktrees/ whose pull request has
 // merged, with their local branches, and warns when free disk space is low.
-// Claude Code runs it at session start (.claude/settings.json).
+// Claude Code and Codex run it at session start (.claude/settings.json,
+// .codex/hooks.json).
 //
 // A worktree goes only when all of these hold, and is kept on any doubt:
 // - its HEAD is the second parent of a first-parent merge commit on a freshly
