@@ -82,6 +82,7 @@ const ROUTES = [
   ['charts/osaan-app/templates/_helpers.tpl', ['check-gitops-layout']],
   ['argocd/apps/valkey-app.yaml', ['check-gitops-layout', 'check-secrets', 'memory-budget']],
   ['argocd/projects/osaan.yaml', ['check-gitops-layout', 'check-secrets']],
+  ['apps.json', ['memory-budget']],
   ['docker-compose.yaml', ['check-compose-versions', 'check-gitops-layout', 'check-secrets']],
   ['environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml', ['check-compose-versions', 'check-gitops-layout', 'check-secrets']],
   ['ui/osaan-ui/src/app/page.tsx', ['eslint --no-warn-ignored src/app/page.tsx']],
