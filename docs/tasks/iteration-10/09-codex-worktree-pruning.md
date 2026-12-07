@@ -1,6 +1,6 @@
 # Task 09: Merged worktrees pruned at Codex session start too
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
@@ -70,13 +70,13 @@ model, and `systemMessage` is shown to the user. Those are the fields
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/prune-worktrees.test.mjs` passes. It includes a
+- [x] `node --test scripts/prune-worktrees.test.mjs` passes. It includes a
       case that runs the `SessionStart` command from `.codex/hooks.json`,
       as Codex would, in a throwaway repository, and the merged worktree
       is removed.
-- [ ] In a Codex session in a fresh clone of the branch, which holds a
+- [x] In a Codex session in a fresh clone of the branch, which holds a
       merged worktree under `.claude/worktrees/`, the session start
       removes that worktree, and the low-disk warning, forced by raising
       the threshold in the clone's copy of the script, reaches the agent.
       The PR describes, in words, what the agent saw.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

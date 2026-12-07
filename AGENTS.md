@@ -22,5 +22,5 @@ is the `pre-push` hook (`make install-hooks`), then CI.
 Both also run `scripts/prune-worktrees.mjs` at session start, a `SessionStart`
 hook in the same two files: it removes the worktrees under `.claude/worktrees/`
 whose pull request has merged, with their branches, and warns when free disk
-space is low. Codex trusts it with `/hooks` like the edit-time check. It never
-touches Codex's own worktrees; the Codex app removes those.
+space is low. In Codex, trust it with `/hooks` like the edit-time check. It
+never touches Codex's own worktrees; the Codex app removes those.
