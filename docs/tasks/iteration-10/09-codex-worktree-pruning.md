@@ -1,6 +1,6 @@
 # Task 09: Merged worktrees pruned at Codex session start too
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
