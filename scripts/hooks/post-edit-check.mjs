@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Claude Code PostToolUse hook on Edit|Write (.claude/settings.json): runs the
-// fast checkers that cover the edited file and reports a failure to the agent
-// in the same turn. It only warns: a checker may be red mid-task, and
+// PostToolUse hook for Claude Code's Edit|Write (.claude/settings.json) and
+// Codex's apply_patch (.codex/hooks.json): runs the fast checkers that cover
+// the edited files, each once, and reports a failure to the agent in the same
+// turn. It only warns: a checker may be red mid-task, and
 // `make verify`, the pre-push hook and CI stay the gates. A pass prints
 // nothing.
 //
@@ -13,7 +14,7 @@
 // Usage: the hook payload (JSON) on stdin.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS as COMPOSE_COMPONENTS } from '../check-compose-versions.mjs';
 
@@ -32,26 +33,54 @@ const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
 const checker = (name) => ({ label: `node scripts/${name}.mjs`, cmd: process.execPath, args: [join(ROOT, 'scripts', `${name}.mjs`)], cwd: ROOT });
 
-// The checks that cover `file`, a path relative to the root.
-export function checksFor(file) {
-  const checks = [];
-  if (file.startsWith('docs/tasks/')) checks.push(checker('check-tasks'));
-  if (/\.md$/i.test(file)) checks.push(checker('check-markdown-links'));
-  if (YAML.test(file) || (file.startsWith('environments/') && file.endsWith('.json'))) checks.push(checker('check-secrets'));
-  // The layout check also catches an ArgoCD resource written anywhere outside argocd/.
-  if (YAML.test(file) || /^(argocd|charts|environments)\//.test(file)) checks.push(checker('check-gitops-layout'));
-  if (COMPOSE_FILES.has(file)) checks.push(checker('check-compose-versions'));
-  // About 5 s: it renders every Application, so only an Application edit runs it.
-  if (file.startsWith('argocd/apps/')) checks.push(checker('memory-budget'));
+// The checks that cover `files`, paths relative to the root: each checker
+// once, and ESLint once per UI package for all of its edited files.
+export function checksFor(files) {
+  const names = new Set();
+  const linted = new Map();
+  for (const file of files) {
+    if (file.startsWith('docs/tasks/')) names.add('check-tasks');
+    if (/\.md$/i.test(file)) names.add('check-markdown-links');
+    if (YAML.test(file) || (file.startsWith('environments/') && file.endsWith('.json'))) names.add('check-secrets');
+    // The layout check also catches an ArgoCD resource written anywhere outside argocd/.
+    if (YAML.test(file) || /^(argocd|charts|environments)\//.test(file)) names.add('check-gitops-layout');
+    if (COMPOSE_FILES.has(file)) names.add('check-compose-versions');
+    // About 5 s: it renders every Application, so only an Application edit runs it.
+    if (file.startsWith('argocd/apps/')) names.add('memory-budget');
 
-  const pkg = LINTED.find(({ dir }) => file.startsWith(`${dir}/`));
-  const eslint = pkg && join(ROOT, pkg.dir, 'node_modules', '.bin', 'eslint');
-  const inPackage = pkg && file.slice(pkg.dir.length + 1);
-  if (pkg && SOURCE.test(file) && !inPackage.split('/').includes('node_modules') && existsSync(eslint)) {
-    const args = [...pkg.flags, '--no-warn-ignored', inPackage];
+    const pkg = LINTED.find(({ dir }) => file.startsWith(`${dir}/`));
+    const inPackage = pkg && file.slice(pkg.dir.length + 1);
+    if (pkg && SOURCE.test(file) && !inPackage.split('/').includes('node_modules')) {
+      linted.set(pkg, [...(linted.get(pkg) ?? []), inPackage]);
+    }
+  }
+  const checks = [...names].map(checker);
+  for (const [pkg, inPackage] of linted) {
+    const eslint = join(ROOT, pkg.dir, 'node_modules', '.bin', 'eslint');
+    if (!existsSync(eslint)) continue;
+    const args = [...pkg.flags, '--no-warn-ignored', ...inPackage];
     checks.push({ label: `cd ${pkg.dir} && npx eslint ${args.join(' ')}`, cmd: eslint, args, cwd: join(ROOT, pkg.dir) });
   }
   return checks;
+}
+
+// A file header of an apply_patch patch. Its content lines start with +, -
+// or a space, so they never match.
+const PATCH_FILE = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
+
+// The absolute paths a hook payload edited. Claude Code's Edit and Write name
+// one in tool_input.file_path. Codex's apply_patch has only the patch text in
+// tool_input.command, whose headers name the files relative to the session's
+// cwd.
+export function editedPaths(payload) {
+  const input = payload?.tool_input;
+  if (typeof input?.file_path === 'string') return [input.file_path];
+  if (typeof input?.command !== 'string') return [];
+  const cwd = typeof payload.cwd === 'string' && isAbsolute(payload.cwd) ? payload.cwd : null;
+  return [...input.command.matchAll(PATCH_FILE)]
+    .map(([, path]) => path.trim())
+    .map((path) => (isAbsolute(path) ? path : cwd && resolve(cwd, path)))
+    .filter(Boolean);
 }
 
 // The edited path relative to the root, or null when it lies outside this
@@ -79,11 +108,12 @@ function run({ label, cmd, args, cwd }) {
   return result.status === 0 ? null : { label, output };
 }
 
-export function report(file, failures) {
+export function report(files, failures) {
+  const file = files.join(', ');
   const names = failures.map((f) => f.label).join(', ');
   const details = failures.map((f) => `$ ${f.label}\n${f.output.slice(-4000)}`).join('\n\n');
   return {
-    systemMessage: `post-edit-check: ${file} fails ${names}; reported to Claude`,
+    systemMessage: `post-edit-check: ${file} fails ${names}; reported to the agent`,
     hookSpecificOutput: {
       hookEventName: 'PostToolUse',
       additionalContext:
@@ -101,10 +131,10 @@ function main() {
   } catch {
     return;
   }
-  const file = repositoryPath(payload?.tool_input?.file_path);
-  if (!file) return;
-  const failures = checksFor(file).map(run).filter(Boolean);
-  if (failures.length > 0) process.stdout.write(JSON.stringify(report(file, failures)));
+  const files = [...new Set(editedPaths(payload).map(repositoryPath).filter(Boolean))];
+  if (files.length === 0) return;
+  const failures = checksFor(files).map(run).filter(Boolean);
+  if (failures.length > 0) process.stdout.write(JSON.stringify(report(files, failures)));
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();

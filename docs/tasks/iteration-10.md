@@ -97,7 +97,7 @@ iteration.
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
-| [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | refined |
+| [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | in-progress |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
