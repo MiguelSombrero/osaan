@@ -16,7 +16,7 @@ const line = (source) => new RegExp(source + END, 'm');
 
 // One entry per Compose service: where k3d declares the version, and the image
 // Compose must run for it.
-const COMPONENTS = [
+export const COMPONENTS = [
   {
     service: 'osaan-db',
     file: 'environments/osaan-dev/platform/postgres/postgres.yaml',
