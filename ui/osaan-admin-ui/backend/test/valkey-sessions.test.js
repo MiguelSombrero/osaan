@@ -70,6 +70,9 @@ test(`the session is written to Valkey (${VALKEY_IMAGE}) and read back on the ne
 
   const res = await cookies.fetch(`${app.url}/api/v1/skills`);
   assert.equal(res.status, 200);
+  // The session is saved before the response ends, not before its headers:
+  // read the body so that save cannot land after the delete below.
+  await res.text();
   assert.equal(
     upstream.requests.at(-1).headers.authorization,
     `Bearer ${provider.issuedAccessTokens[0]}`

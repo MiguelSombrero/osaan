@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'prune-worktrees.mjs');
+const CODEX_HOOKS = join(dirname(SCRIPT), '..', '.codex', 'hooks.json');
 
 // Git with no user or system configuration, so signing or hooks set on the
 // host cannot change what the sandbox does.
@@ -145,3 +146,41 @@ test('a failed fetch removes nothing and still exits 0', () => {
     s.cleanup();
   }
 });
+
+// What Codex does at a session start: it runs, in the session's directory and
+// through a shell, every SessionStart command hook whose matcher, a regular
+// expression, matches the start's source, with the event's payload on stdin.
+function codexSessionStart(cwd, source) {
+  const { hooks } = JSON.parse(readFileSync(CODEX_HOOKS, 'utf8'));
+  const payload = JSON.stringify({
+    session_id: 'test', transcript_path: null, cwd, hook_event_name: 'SessionStart',
+    model: 'test', permission_mode: 'default', source,
+  });
+  return (hooks.SessionStart ?? [])
+    .filter((entry) => new RegExp(entry.matcher ?? '').test(source))
+    .flatMap((entry) => entry.hooks.filter((hook) => hook.type === 'command'))
+    .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], { cwd, env: ENV, encoding: 'utf8', input: payload }));
+}
+
+for (const source of ['startup', 'resume']) {
+  test(`a Codex session ${source} in the main checkout removes the merged worktree through .codex/hooks.json`, () => {
+    const s = sandbox();
+    try {
+      s.worktree('merged', { merged: true });
+      s.worktree('open', { merged: false });
+      s.push();
+
+      const results = codexSessionStart(s.repo, source);
+
+      assert.equal(results.length, 1, `one SessionStart command matches ${source}`);
+      const [result] = results;
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(s.exists('merged'), false);
+      assert.equal(s.branch('merged'), false);
+      assert.equal(s.exists('open'), true);
+      assert.match(JSON.parse(result.stdout).systemMessage, /removed 1 merged worktree: merged\b/);
+    } finally {
+      s.cleanup();
+    }
+  });
+}
