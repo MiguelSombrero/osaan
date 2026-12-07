@@ -73,3 +73,7 @@ for the iteration to be closed ("no need to test any other DW").
 
 TypeScript 7 is dropped: typescript-eslint 8.74.0, still the latest on
 2026-12-07, accepts TypeScript below 6.1 only.
+
+The dashboard also reports `prom-client`, in the admin backend, as
+deprecated. The PO added it to the next open iteration as
+[iteration 7 task 16](iteration-7/16-prometheus-client.md).
