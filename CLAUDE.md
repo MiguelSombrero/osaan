@@ -44,8 +44,8 @@ The product owner (PO) decides; agents write all code and docs and advise.
 - **No backlog.** A finding becomes a task in the current or next iteration,
   or is dropped with a reason when the iteration closes.
 - **Docs stay light.** Update only `CLAUDE.md` files and READMEs (when how to
-  run or test changes), the Key decisions in `docs/architecture.md` (main
-  architectural decisions only, no ADRs), and `docs/common-failures.md`
+  run or test changes), the Key decisions in `docs/architecture.md` (one
+  table row per main decision, within its budget), and `docs/common-failures.md`
   (an unexpected failure that can happen again; its rules say what does
   not belong there, upgrade breakage included).
 - **Versions come from the registry, never memory.** Next.js 16, Spring Boot

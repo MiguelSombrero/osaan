@@ -42,9 +42,10 @@ this orders them.
    change is called on its endpoint. Report what you saw, not what you
    expected. Screenshots stay in the scratchpad, never in a commit or PR.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the
-   change alters how something is run or tested. Add a paragraph to
+   change alters how something is run or tested. Add a row to
    `docs/architecture.md`'s Key decisions only for a main architectural
-   decision, with the alternative rejected. An unexpected failure that can
+   decision, with the alternative rejected; within its budget, or merge or
+   drop a row. A reason tied to one line of configuration is a comment there. An unexpected failure that can
    happen again gets a row in `docs/common-failures.md` when it happens;
    read its rules on what to leave out first.
 9. **Review your own changes in this session.** The implementing agent does

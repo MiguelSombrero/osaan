@@ -47,6 +47,7 @@ export const COMPONENTS = [
       run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
+      run('node', 'scripts/check-architecture-doc.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),
       run('node', 'scripts/check-gitops-layout.mjs'),
       run('node', 'scripts/check-secrets.mjs'),
