@@ -1,6 +1,6 @@
 # Task 01: Security headers and static delivery in both UIs
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-1
 
