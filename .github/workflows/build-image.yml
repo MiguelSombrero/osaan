@@ -1,15 +1,23 @@
-name: Build a UI image
+name: Build an image
 
-# Called by build.yml once for each UI image. Each architecture is built on a
-# runner of its own architecture, so nothing runs under an emulator, and the
-# layers of each build are kept between runs. The two builds push their image
-# by digest only; once both have, one manifest list ties them together under
-# the commit's tag, which is the only tag the image ever has.
+# Called by build.yml once for each app of apps.json that has to be built, and
+# publishes one image for both architectures under the commit's tag, which is
+# the only tag the image ever has.
+#
+# A service is tested and packaged with Maven, and one runner builds both
+# architectures, since nothing in its Dockerfile runs in the target one. A UI
+# image is built per architecture on a runner of that architecture, so nothing
+# runs under an emulator, and the layers of each build are kept between runs;
+# the two builds push by digest only, and one manifest list ties them together.
 on:
   workflow_call:
     inputs:
       app:
-        description: The app's name in images.yaml, which the mark for the record job carries.
+        description: The app's name in apps.json and images.yaml, which the mark for the record job carries.
+        required: true
+        type: string
+      kind:
+        description: service or ui.
         required: true
         type: string
       image:
@@ -17,11 +25,15 @@ on:
         required: true
         type: string
       context:
-        description: The build context, which holds the Dockerfile.
+        description: The build context, which is the app's source directory.
+        required: true
+        type: string
+      dockerfile:
+        description: The image definition.
         required: true
         type: string
       test-directory:
-        description: Where `npm ci` and `npm test` run before the image is published; none when empty.
+        description: Where a UI's `npm ci` and `npm test` run before the image is published; none when empty.
         required: false
         default: ""
         type: string
@@ -34,7 +46,71 @@ on:
 permissions:
   contents: read
 
+env:
+  JAVA_VERSION: "25"
+
 jobs:
+  service:
+    name: Build & push the service
+    if: inputs.kind == 'service'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker-container
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: |
+            microservices/pom.xml
+            microservices/*/pom.xml
+            microservices/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Build and test with the Maven Wrapper
+        working-directory: microservices
+        env:
+          APP: ${{ inputs.app }}
+        run: ./mvnw -B --no-transfer-progress -pl "$APP" -am clean verify
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Fixed timestamps give unchanged layers the same digest on every run, so
+      # a code change ships only the application layer.
+      - name: Build and push Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          SOURCE_DATE_EPOCH: 0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          outputs: type=registry,rewrite-timestamp=true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }}:${{ github.sha }}
+
+      - name: Mark the image as pushed
+        run: mkdir -p pushed && touch "pushed/${{ inputs.app }}"
+
+      - name: Keep the mark for the record job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pushed-${{ inputs.app }}
+          path: pushed/${{ inputs.app }}
+          retention-days: 1
+          overwrite: true
+
   test:
     name: Test
     if: inputs.test-directory != ''
@@ -51,6 +127,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.arch }}
+    if: inputs.kind == 'ui'
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
@@ -84,6 +161,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ inputs.app }}-${{ matrix.arch }}

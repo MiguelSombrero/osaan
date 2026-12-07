@@ -66,6 +66,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
 | `ui/osaan-admin-ui/` | Admin UI: React SPA (`frontend/`) + Express proxy (`backend/`) |
 | `ui/osaan-ui/` | User UI: Next.js App Router |
 | `e2e/` | Playwright e2e and smoke tests, run in-cluster by Testkube |
+| `apps.json` | The app registry: each Osaan app once. ApplicationSets, scripts and `build.yml` read it ([fields](scripts/apps.mjs)) |
 | `charts/` | `osaan-app`, the one Helm chart every Osaan app deploys from: defaults only |
 | `environments/osaan-dev/` | What only `osaan-dev` uses: Helm values per app and per kind of app, platform, gateway and Testkube manifests, bootstrap files, secrets |
 | `argocd/` | Every ArgoCD resource: the root application, `projects/` (AppProjects `platform` and `osaan`) and `apps/` |

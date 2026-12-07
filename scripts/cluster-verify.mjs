@@ -24,9 +24,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { APPS, APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
-import { changedFiles, MAVEN_SHARED_PATHS } from './verify.mjs';
+import { changedFiles } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLUSTER = 'osaan-dev';
@@ -38,33 +39,10 @@ const REPO_MOUNT = '/data/repo';
 const MANAGED_BY = { 'app.kubernetes.io/managed-by': 'cluster-verify' };
 
 export const ROOT_APP = 'osaan-apps';
-export const WORKFLOWS = ['cluster-smoke', 'osaan-ui-e2e', 'osaan-admin-ui-e2e'];
 const TRIGGERS = 'testtriggers.tests.testkube.io';
 
-const SERVICE_DOCKERFILE = 'microservices/Dockerfile';
-// One chart serves every app. `defaults` names the environment's file of what
-// apps of the kind share (app-defaults/<defaults>.yaml); the ApplicationSets
-// list it first, and a test keeps the two in step.
+// One chart serves every app.
 const CHART = 'charts/osaan-app';
-const service = (name) => ({
-  name,
-  defaults: 'java-service',
-  build: { dir: `microservices/${name}`, dockerfile: SERVICE_DOCKERFILE, maven: true },
-  paths: [`microservices/${name}/`, SERVICE_DOCKERFILE, ...MAVEN_SHARED_PATHS],
-});
-const ui = (name, dir, defaults) => ({ name, defaults, build: { dir }, paths: [`${dir}/`] });
-
-// Names are the ArgoCD application names.
-export const APPS = [
-  service('employee-service'),
-  service('skill-catalog-service'),
-  service('competence-profile-service'),
-  service('competence-matching-service'),
-  ui('osaan-ui', 'ui/osaan-ui', 'node-app'),
-  ui('osaan-admin-ui', 'ui/osaan-admin-ui/frontend', 'static-site'),
-  ui('osaan-admin-backend', 'ui/osaan-admin-ui/backend', 'node-app'),
-];
-const NAMES = APPS.map((a) => a.name);
 // What cluster-verify deploys and runs belongs to the one environment it verifies.
 const ENVIRONMENT = 'environments/osaan-dev';
 const TEST_PATHS = ['e2e/', ...WORKFLOWS.map((w) => `${ENVIRONMENT}/testkube/${w}.yaml`)];
@@ -74,8 +52,8 @@ function appsFor(file) {
   if (values) return APPS.filter((a) => a.name === values[1]);
   const defaults = file.match(new RegExp(`^${ENVIRONMENT}/app-defaults/(.+)\\.yaml$`));
   if (defaults) return APPS.filter((a) => a.defaults === defaults[1]);
-  if (file.startsWith(`${CHART}/`)) return APPS;
-  return APPS.filter((a) => a.paths.some((p) => file.startsWith(p)));
+  if (file === REGISTRY_FILE || file.startsWith(`${CHART}/`)) return APPS;
+  return APPS.filter((a) => sourcePaths(a).some((p) => file.startsWith(p)));
 }
 
 export function selectApps(files) {
@@ -272,15 +250,14 @@ export function workflowCopy(manifest, files) {
 // branch's build left in target/, which Spring would load as well.
 export function buildCommands(app, image) {
   const commands = [];
-  if (app.build.maven) {
+  if (app.kind === 'service') {
     commands.push([
       './mvnw',
       ['-B', '--no-transfer-progress', '-q', '-pl', app.name, '-am', 'clean', 'package', '-DskipTests'],
       { cwd: 'microservices' },
     ]);
   }
-  const file = app.build.dockerfile ? ['-f', app.build.dockerfile] : [];
-  commands.push(['docker', ['build', ...file, '-t', image, app.build.dir]]);
+  commands.push(['docker', ['build', '-f', app.dockerfile, '-t', image, app.source]]);
   return commands;
 }
 
@@ -518,14 +495,13 @@ function clusterOps({ runId }) {
     }
     return join(kubeconfigDir, 'config');
   };
-  const appOf = (name) => APPS.find((a) => a.name === name);
 
   return {
     ...imageStorageOps({ runId }),
     ...triggerOps({ runId }),
     async build(name) {
       const image = `osaan-local/${name}:${runId}`;
-      for (const [cmd, args, options] of buildCommands(appOf(name), image)) sh(cmd, args, options);
+      for (const [cmd, args, options] of buildCommands(appNamed(name), image)) sh(cmd, args, options);
       return image;
     },
 

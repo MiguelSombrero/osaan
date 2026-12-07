@@ -4,28 +4,33 @@ metadata:
   name: osaan-microservices
   namespace: argocd
 spec:
-  # One Application per service, with the commit tag that images.yaml on the
-  # osaan-dev-images branch records for it. (A second source with `ref: images`
-  # cannot read it: Argo CD rejects another revision of the same repository.)
+  # One Application per service in apps.json, with the commit tag that
+  # images.yaml on the osaan-dev-images branch records for it. (A second source
+  # with `ref: images` cannot read it: Argo CD rejects another revision of the
+  # same repository.)
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
   generators:
     - matrix:
         generators:
-          - list:
-              elements:
-                - service: employee-service
-                - service: competence-profile-service
-                - service: competence-matching-service
-                - service: skill-catalog-service
+          # The app registry: one parameter set per app.
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: dev
+              pathParamPrefix: registry
+              files:
+                - path: apps.json
           - git:
               repoURL: https://github.com/MiguelSombrero/osaan.git
               revision: osaan-dev-images
               files:
                 - path: images.yaml
+      selector:
+        matchLabels:
+          kind: service
   template:
     metadata:
-      name: "{{.service}}"
+      name: "{{.name}}"
       namespace: argocd
       annotations:
         argocd.argoproj.io/sync-wave: "1"
@@ -37,11 +42,11 @@ spec:
         path: charts/osaan-app
         helm:
           valueFiles:
-            - /environments/osaan-dev/app-defaults/java-service.yaml
-            - /environments/osaan-dev/values/{{.service}}.yaml
+            - /environments/osaan-dev/app-defaults/{{.defaults}}.yaml
+            - /environments/osaan-dev/values/{{.name}}.yaml
           parameters:
             - name: image.tag
-              value: '{{ index .images .service }}'
+              value: '{{ index .images .name }}'
               forceString: true
       destination:
         server: https://kubernetes.default.svc

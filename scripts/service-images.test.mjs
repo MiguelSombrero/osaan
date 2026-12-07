@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APP_PATHS } from './changed-apps.mjs';
+import { SERVICE_APPS, sourcePaths } from './apps.mjs';
 import { renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -97,15 +97,15 @@ test('the service image definition has a JRE base and a non-root user', () => {
 });
 
 test('CI builds every service from that definition, and rebuilds all of them when it changes', () => {
-  const workflow = read('.github/workflows/build.yml');
-  assert.match(workflow, /context: \.\/microservices\/\$\{\{ matrix\.service \}\}\n\s+file: \.\/microservices\/Dockerfile\n/);
-  for (const service of ['employee-service', 'skill-catalog-service']) {
-    assert.ok(APP_PATHS[service].includes(DOCKERFILE), `${service} is rebuilt when ${DOCKERFILE} changes`);
+  for (const app of SERVICE_APPS) {
+    assert.equal(app.dockerfile, DOCKERFILE, app.name);
+    assert.ok(sourcePaths(app).includes(DOCKERFILE), `${app.name} is rebuilt when ${DOCKERFILE} changes`);
   }
+  assert.match(read('.github/workflows/build-image.yml'), /context: \$\{\{ inputs\.context \}\}\n\s+file: \$\{\{ inputs\.dockerfile \}\}\n/);
 });
 
 test('CI pushes both architectures, with timestamps that keep unchanged layers unchanged', () => {
-  const job = read('.github/workflows/build.yml').match(/^  build-and-push-services:\n(?:(?:    .*)?\n)+/m)[0];
+  const job = read('.github/workflows/build-image.yml').match(/^  service:\n(?:(?:    .*)?\n)+/m)[0];
   assert.match(job, /SOURCE_DATE_EPOCH: 0\n/);
   assert.match(job, /outputs: type=registry,rewrite-timestamp=true\n/);
   assert.match(job, /platforms: linux\/amd64,linux\/arm64\n/);

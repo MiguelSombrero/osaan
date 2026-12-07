@@ -10,11 +10,12 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { appsToBuild } from './changed-apps.mjs';
-import { IMAGE_APPS, IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
+import { APP_NAMES, SERVICE_APPS } from './apps.mjs';
+import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./changed-apps.mjs', import.meta.url));
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const SERVICES = ['competence-matching-service', 'competence-profile-service', 'employee-service', 'skill-catalog-service'];
+const SERVICES = SERVICE_APPS.map((app) => app.name);
 const sorted = (list) => [...list].sort();
 
 let scratch;
@@ -64,7 +65,7 @@ function project() {
   return { commit, checkout, record, remote };
 }
 
-const allAppsAt = (tag) => Object.fromEntries(IMAGE_APPS.map((app) => [app, tag]));
+const allAppsAt = (tag) => Object.fromEntries(APP_NAMES.map((app) => [app, tag]));
 const SOURCES = ['microservices/pom.xml', ...SERVICES.map((s) => `microservices/${s}/src/Main.java`), 'ui/osaan-admin-ui/backend/app.js', 'ui/osaan-admin-ui/frontend/app.tsx', 'ui/osaan-ui/page.tsx'];
 
 test('an app whose recorded image predates its last change is built, although the latest push touched only another app', () => {
@@ -107,7 +108,7 @@ test('an app that was never recorded, or recorded at a commit that is gone, is b
 test('without the images branch every app is built', () => {
   const p = project();
   const first = p.commit(...SOURCES);
-  assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: first })), sorted(IMAGE_APPS));
+  assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: first })), sorted(APP_NAMES));
 });
 
 test('what each app is built from: the shared Maven files and core reach every service, the UIs and admin parts stay apart', () => {
@@ -133,7 +134,7 @@ test('what each app is built from: the shared Maven files and core reach every s
   }
 });
 
-test('the command writes the four workflow outputs, and builds everything for a manual run', () => {
+test('the command writes the matrix output, and builds everything for a manual run', () => {
   const p = project();
   const first = p.commit(...SOURCES);
   const change = p.commit('microservices/employee-service/src/Main.java', 'ui/osaan-ui/page.tsx');
@@ -142,18 +143,18 @@ test('the command writes the four workflow outputs, and builds everything for a 
     const output = join(scratch, `output-${++counter}`);
     writeFileSync(output, '');
     execFileSync('node', [SCRIPT, '--sha', change, ...args], { cwd: p.checkout(), env: { ...process.env, GITHUB_OUTPUT: output } });
-    return Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map((line) => line.split(/=(.*)/s).slice(0, 2)));
+    return JSON.parse(readFileSync(output, 'utf8').match(/^matrix=(.*)\n$/)[1]);
   };
-  assert.deepEqual(run(), {
-    changed_services: '["employee-service"]',
-    admin_backend_changed: 'false',
-    admin_frontend_changed: 'false',
-    osaan_ui_changed: 'true',
-  });
-  assert.deepEqual(run('--all'), {
-    changed_services: JSON.stringify(SERVICES),
-    admin_backend_changed: 'true',
-    admin_frontend_changed: 'true',
-    osaan_ui_changed: 'true',
-  });
+  assert.deepEqual(run(), [
+    {
+      app: 'employee-service',
+      kind: 'service',
+      image: 'osaan-employee-service',
+      context: 'microservices/employee-service',
+      dockerfile: 'microservices/Dockerfile',
+      'test-directory': '',
+    },
+    { app: 'osaan-ui', kind: 'ui', image: 'osaan-ui', context: 'ui/osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile', 'test-directory': 'ui/osaan-ui' },
+  ]);
+  assert.deepEqual(run('--all').map((entry) => entry.app), APP_NAMES);
 });
