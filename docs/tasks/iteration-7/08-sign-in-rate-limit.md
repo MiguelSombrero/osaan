@@ -1,6 +1,6 @@
 # Task 08: Rate limiting on the admin sign-in routes, and the open CodeQL alerts
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-2
 
@@ -54,10 +54,13 @@ CodeQL raised `js/missing-rate-limiting` on the admin backend. Checked on
 
 ## Acceptance criteria
 
-- [ ] A backend test: the 121st `/api/user` request from one peer within a
+- [x] A backend test: the 121st `/api/user` request from one peer within a
       minute answers 429 problem+json. It fails today.
       `npm test` in `ui/osaan-admin-ui/backend`
-- [ ] After the PR's CodeQL run, alerts #1, #3, #8 and #9 show as fixed
-      on the PR, and #2 and #7 are dismissed with their reason
-- [ ] `make verify` passes, and `make cluster-verify` passes the admin e2e
+- [x] After the PR's CodeQL run, alerts #1, #3, #8 and #9 show as fixed
+      on the PR, and #2 and #7 are dismissed with their reason.
+      Shown at `f593ee83`, with the first line of all four in the diff: no
+      result. GitHub marks them fixed once `dev` is analysed after the merge.
+      #2 had been reopened as #22, which is the one dismissed
+- [x] `make verify` passes, and `make cluster-verify` passes the admin e2e
       workflow
