@@ -16,6 +16,8 @@ jobs:
   detect-changes:
     name: Detect changed components
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       changed_services: ${{ steps.detect.outputs.changed_services }}
       admin_backend_changed: ${{ steps.detect.outputs.admin_backend_changed }}
