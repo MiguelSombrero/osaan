@@ -1,6 +1,6 @@
 # Task 08: Edit-time checks in Codex sessions too
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
