@@ -61,7 +61,7 @@ and iteration 8 waits only on the app registry.
 |---|---|---|
 | [01](iteration-7/01-security-headers.md) | Security headers and static delivery in both UIs | refined |
 | [02](iteration-7/02-keycloak-traffic.md) | Keycloak traffic verified and off the public gateway | refined |
-| [03](iteration-7/03-logging.md) | Logging that helps | in-progress |
+| [03](iteration-7/03-logging.md) | Logging that helps | done |
 | [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | refined |
 | [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | refined |
 | [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |

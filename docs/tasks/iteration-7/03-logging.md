@@ -1,6 +1,6 @@
 # Task 03: Logging that helps
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-3
 
@@ -40,10 +40,10 @@ Review findings MS-18 and PL-27, checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] An osaan-core test with an output capture: a controller's 404 writes
+- [x] An osaan-core test with an output capture: a controller's 404 writes
       one WARN line and no stack trace, and a 500 writes one ERROR line
       with the stack. It fails today. `./mvnw -pl osaan-core test`
-- [ ] On k3d, a request for an unknown skill id leaves one WARN line in
+- [x] On k3d, a request for an unknown skill id leaves one WARN line in
       Loki for that request
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
