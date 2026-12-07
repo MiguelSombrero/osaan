@@ -4,5 +4,19 @@
       "Edit(./ui/osaan-admin-ui/frontend/src/api/generated/**)",
       "Write(./ui/osaan-admin-ui/frontend/src/api/generated/**)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/post-edit-check.mjs\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
   }
 }

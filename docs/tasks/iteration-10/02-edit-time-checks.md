@@ -1,6 +1,6 @@
 # Task 02: Checkers run on every edit and report to the agent
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
@@ -60,12 +60,12 @@ strongest evidence.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/hooks/post-edit-check.test.mjs` passes. For a
+- [x] `node --test scripts/hooks/post-edit-check.test.mjs` passes. For a
       payload per route it asserts which checkers ran. A failing checker's
       output reaches `additionalContext`. A passing edit prints nothing.
       An edit outside the worktree, and a payload with no file path, run
       nothing.
-- [ ] In a Claude Code session on the branch, an edit that breaks a task
+- [x] In a Claude Code session on the branch, an edit that breaks a task
       file's status row is reported in the same turn. The PR describes
       what the agent saw, in words.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
