@@ -49,7 +49,7 @@ test("a changed ConfigMap value changes the pod template's checksum, an unchange
   const before = checksum();
   assert.match(before, /^[0-9a-f]{64}$/);
   assert.equal(checksum(), before);
-  assert.notEqual(checksum({ set: ['configMap.data.LOGGING_LEVEL_APPLICATION=INFO'] }), before);
+  assert.notEqual(checksum({ set: ['configMap.data.LOGGING_LEVEL_APPLICATION=ERROR'] }), before);
   // The ConfigMap the checksum covers is the one the pod reads.
   const { name } = renderConfigMap('employee-service').metadata;
   assert.equal(renderDeployment('employee-service').spec.template.spec.containers[0].envFrom[0].configMapRef.name, name);

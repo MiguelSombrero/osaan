@@ -7,11 +7,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
@@ -75,7 +78,11 @@ class ControllerExceptionLoggingTest {
         return output.getOut().substring(before).lines().toList();
     }
 
-    @SpringBootApplication(scanBasePackages = "com.github.miguelsombrero.osaan.core")
+    // @SpringBootApplication without @Configuration: the services' MVC slices scan this package of
+    // the test jar, and must not find an application in it.
+    @EnableAutoConfiguration
+    @ComponentScan(basePackages = "com.github.miguelsombrero.osaan.core",
+            excludeFilters = @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class))
     @Import(FailingController.class)
     static class Service {
 
