@@ -92,12 +92,13 @@ iteration.
 |---|---|---|
 | [01](iteration-10/01-process-metrics.md) | Process metrics from git and pull request history | done |
 | [02](iteration-10/02-edit-time-checks.md) | Checkers run on every edit and report to the agent | done |
-| [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | refined |
+| [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | done |
 | [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | refined |
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
+| [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | needs-refinement |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
@@ -107,7 +108,9 @@ waits for [iteration 6 task 20](iteration-6/20-honest-gates.md), so that
 it measures the tests that task leaves. Task 07 starts only if task 05 or
 06 shows weak tests. Task 08 is the exception to ID order: it extends
 task 02 to Codex, so it lands during task 02's window and shares that
-window and its decision.
+window and its decision. Task 09 extends task 03 to Codex and follows
+task 08, whose `.codex/hooks.json` it adds to; like task 03, it has no
+window.
 
 ## Results
 
