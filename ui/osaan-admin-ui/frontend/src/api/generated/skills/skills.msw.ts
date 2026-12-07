@@ -560,8 +560,7 @@ export const getGetSkillsByIdsMockHandler500 = (
 
 export const getGetSkillByNameMockHandler = (
   overrideResponse?:
-    | SkillDto
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SkillDto> | SkillDto),
+    SkillDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SkillDto> | SkillDto),
   options?: RequestHandlerOptions
 ) => {
   return http.get(
@@ -582,8 +581,7 @@ export const getGetSkillByNameMockHandler = (
 
 export const getGetSkillByNameMockHandler200 = (
   overrideResponse?:
-    | SkillDto
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SkillDto> | SkillDto),
+    SkillDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SkillDto> | SkillDto),
   options?: RequestHandlerOptions
 ) => {
   return http.get(
