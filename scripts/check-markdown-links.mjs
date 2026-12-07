@@ -41,11 +41,16 @@ function anchors(text) {
     const setext = /^ {0,3}(?:=+|-+)[ \t]*$/.test(lines[index + 1] ?? '');
     const heading = atx?.[1] ?? (setext ? line.trim() : '');
     if (!heading) continue;
-    const base = heading
-      .replace(inlineLink, '$1')
-      // One pass drops tags, entities and punctuation, so no `<` survives
-      .replace(/<[^>]+>|&(?:#\w+|\w+);|[^\p{L}\p{M}\p{N}_ -]/gu, '')
+    let text = heading.replace(inlineLink, '$1');
+    let previous;
+    // Repeat until stable: removing one tag or entity can complete another
+    do {
+      previous = text;
+      text = text.replace(/<[^>]+>|&(?:#\w+|\w+);/g, '');
+    } while (text !== previous);
+    const base = text
       .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}_ -]/gu, '')
       .replace(/ /g, '-');
     let id = base;
     for (let count = 1; headings.has(id); count++) id = base + '-' + count;
