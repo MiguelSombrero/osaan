@@ -98,7 +98,7 @@ iteration.
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
-| [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | needs-refinement |
+| [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | refined |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the

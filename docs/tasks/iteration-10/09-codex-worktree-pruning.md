@@ -1,6 +1,6 @@
 # Task 09: Merged worktrees pruned at Codex session start too
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
@@ -40,20 +40,33 @@ model, and `systemMessage` is shown to the user. Those are the fields
   fails the session start, and a failed fetch removes nothing.
 - **No window.** Like task 03, it changes no process metric.
 - **After task 08**, whose `.codex/hooks.json` it extends.
+- **Only `.claude/worktrees/`.** PO, 2026-12-07: "No, only
+  .claude/worktrees/". The Codex app removes its own worktrees: on
+  2026-12-07 its worktree folder held only empty marker folders, three of
+  them from Osaan's iteration 6, and none was attached to Osaan. A hook
+  that removed one would leave the app holding a thread whose folder is
+  gone.
+- **A Codex session waits for the hook.** Checked in the source of Codex
+  0.174.0-alpha.17 (`core/src/session/turn.rs`, `hook_runtime.rs`): a
+  `SessionStart` command hook runs synchronously at the start of the
+  first turn, before the model is called, unless it sets `async`. The
+  hook stays synchronous, so its `additionalContext` reaches the model,
+  and task 03's 60 s removal budget holds. Its entry sets a 120 s
+  `timeout`, as `.claude/settings.json` does; Codex's default is 600 s.
+- **The implementing agent runs the Codex check**, as in
+  [task 08](08-codex-edit-time-checks.md#constraints). PO, 2026-12-07:
+  "Agent, like task 08". It runs `codex exec` from the CLI bundled with
+  the ChatGPT app, with the PO's sign-in, in a throwaway clone of the
+  branch, trusting that clone and passing
+  `--dangerously-bypass-hook-trust` for that run only.
+- **The low-disk warning is forced in the clone only.** PO, 2026-12-07:
+  "Edit the clone's copy". For the check, the agent raises
+  `MIN_FREE_GB` in the throwaway clone's copy of
+  `scripts/prune-worktrees.mjs`. The script gains no setting for it.
 
 ## Open questions
 
-1. **Codex's own worktrees.** Codex keeps its worktrees outside the
-   repository, under its home directory, and the Codex app manages them.
-   Today none is attached to Osaan. Should the hook also remove a merged
-   one there, or keep to `.claude/worktrees/`? The recommendation is to
-   keep to `.claude/worktrees/` and leave Codex's worktrees to the app.
-2. **Who runs the Codex check.** Should it follow task 08's decision?
-   That is: the implementing agent runs `codex exec` from the bundled CLI
-   in a throwaway clone, with hook trust bypassed for that run only.
-3. **Does a Codex session start wait for the hook?** The docs do not
-   say. Check this on the machine at refinement. If it does not wait,
-   task 03's 60 s removal budget may not be needed for Codex.
+**None.**
 
 ## Acceptance criteria
 
@@ -62,7 +75,8 @@ model, and `systemMessage` is shown to the user. Those are the fields
       as Codex would, in a throwaway repository, and the merged worktree
       is removed.
 - [ ] In a Codex session in a fresh clone of the branch, which holds a
-      merged worktree, the session start removes that worktree, and a
-      forced low-disk warning reaches the agent. The PR describes, in
-      words, what the agent saw.
+      merged worktree under `.claude/worktrees/`, the session start
+      removes that worktree, and the low-disk warning, forced by raising
+      the threshold in the clone's copy of the script, reaches the agent.
+      The PR describes, in words, what the agent saw.
 - [ ] `make verify` is green.
