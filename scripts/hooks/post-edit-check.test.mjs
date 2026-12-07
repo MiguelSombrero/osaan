@@ -38,6 +38,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // osaan-ui has its dependencies installed; the admin backend has none.
   const bin = join(root, 'ui', 'osaan-ui', 'node_modules', '.bin');
   mkdirSync(bin, { recursive: true });
+  mkdirSync(join(root, 'ui', 'osaan-ui', 'src', 'app'), { recursive: true });
+  writeFileSync(join(root, 'ui', 'osaan-ui', 'src', 'app', 'page.tsx'), '');
   mkdirSync(join(root, 'ui', 'osaan-admin-ui', 'backend', 'src'), { recursive: true });
   writeFileSync(join(bin, 'eslint'), `#!/bin/sh
 echo "eslint $*" >> '${log}'
@@ -60,8 +62,16 @@ if [ -e '${join(root, 'fail', 'eslint')}' ]; then echo "src/app/page.tsx: 'x' is
     tool_name: tool,
     tool_input: { file_path: join(root, file) },
   });
+  // Codex's apply_patch: no file path, only the patch text, whose headers name
+  // the files relative to the session's cwd.
+  const patch = (lines, cwd = root) => run({
+    hook_event_name: 'PostToolUse',
+    cwd,
+    tool_name: 'apply_patch',
+    tool_input: { command: ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n') },
+  });
   const fail = (name) => writeFileSync(join(root, 'fail', name), '');
-  return { root, run, edit, fail, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, run, edit, patch, fail, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 const ROUTES = [
@@ -113,6 +123,76 @@ test("a failing checker's command and output reach the agent, and the user gets 
   assert.equal(output.decision, undefined);
   assert.match(output.systemMessage, /check-tasks/);
   assert.doesNotMatch(output.systemMessage, /\n/);
+  assert.doesNotMatch(stdout, /Claude|Codex/, 'the report names no harness');
+});
+
+test('a Codex patch to a task file and a README runs check-tasks and check-markdown-links once each', (t) => {
+  const w = worktree();
+  t.after(w.cleanup);
+  // Relative paths resolve against the payload's cwd, here a subdirectory.
+  const { status, stdout, ran } = w.patch([
+    '*** Update File: tasks/iteration-3/04-thing.md',
+    '@@',
+    '-- **Status:** refined',
+    '+- **Status:** in-progress',
+    '*** Update File: ../README.md',
+    '@@',
+    '-old line',
+    '+new line',
+  ], join(w.root, 'docs'));
+  assert.equal(status, 0);
+  assert.deepEqual(ran.toSorted(), ['check-markdown-links', 'check-tasks']);
+  assert.equal(stdout, '');
+});
+
+test('a Codex patch routes the files it adds, deletes and moves to', (t) => {
+  const w = worktree();
+  t.after(w.cleanup);
+  const { ran } = w.patch([
+    '*** Add File: docs/tasks/iteration-3/05-new.md',
+    '+# Task 05',
+    `*** Delete File: ${join(w.root, 'docker-compose.yaml')}`,
+    '*** Update File: notes.txt',
+    '*** Move to: charts/osaan-app/templates/_helpers.tpl',
+    '@@',
+    '-a',
+    '+b',
+  ]);
+  assert.deepEqual(ran.toSorted(), ['check-compose-versions', 'check-gitops-layout', 'check-markdown-links', 'check-secrets', 'check-tasks']);
+});
+
+test('a Codex patch to two source files of one UI lints them in one ESLint run, and not a deleted one', (t) => {
+  const w = worktree();
+  t.after(w.cleanup);
+  mkdirSync(join(w.root, 'ui', 'osaan-ui', 'src', 'lib'));
+  writeFileSync(join(w.root, 'ui', 'osaan-ui', 'src', 'lib', 'format.ts'), '');
+  const { ran } = w.patch([
+    '*** Delete File: ui/osaan-ui/src/lib/old.ts',
+    '*** Update File: ui/osaan-ui/src/app/page.tsx',
+    '@@',
+    '-a',
+    '+b',
+    '*** Add File: ui/osaan-ui/src/lib/format.ts',
+    '+export const x = 1;',
+  ]);
+  assert.deepEqual(ran, ['eslint --no-warn-ignored src/app/page.tsx src/lib/format.ts']);
+});
+
+test('a Codex patch that only touches files outside the worktree runs nothing', (t) => {
+  const w = worktree();
+  const other = realpathSync(mkdtempSync(join(tmpdir(), 'other-worktree-')));
+  t.after(() => { w.cleanup(); rmSync(other, { recursive: true, force: true }); });
+  for (const name of CHECKERS) w.fail(name);
+  const { ran, stdout } = w.patch([
+    `*** Update File: ${join(other, 'docs', 'tasks', 'iteration-1.md')}`,
+    '@@',
+    '-a',
+    '+b',
+    '*** Add File: README.md',
+    '+# Elsewhere',
+  ], other);
+  assert.deepEqual(ran, []);
+  assert.equal(stdout, '');
 });
 
 test("a failing ESLint run reports the linter's output", (t) => {
@@ -147,7 +227,8 @@ test('an edit in a worktree nested under this one runs nothing', (t) => {
 test('a payload with no file path runs nothing', (t) => {
   const w = worktree();
   t.after(w.cleanup);
-  for (const payload of [{ tool_name: 'Edit', tool_input: {} }, {}, 'not json']) {
+  const emptyPatch = { tool_name: 'apply_patch', cwd: w.root, tool_input: { command: '*** Begin Patch\n*** End Patch\n' } };
+  for (const payload of [{ tool_name: 'Edit', tool_input: {} }, emptyPatch, {}, 'not json']) {
     const { status, ran, stdout } = w.run(payload);
     assert.equal(status, 0);
     assert.deepEqual(ran, []);

@@ -11,7 +11,10 @@ request, [refine-iteration](.claude/skills/refine-iteration/SKILL.md) for refine
 and [upgrade-component](.claude/skills/upgrade-component/SKILL.md) for version changes.
 If your harness does not discover a skill automatically, read its linked procedure.
 
-Only Claude Code runs the edit-time check (`scripts/hooks/post-edit-check.mjs`,
-a `PostToolUse` hook in `.claude/settings.json`) that reports a failing checker
-right after an edit. In another harness the first check is the `pre-push` hook
-(`make install-hooks`), then CI.
+Claude Code and Codex run the edit-time check (`scripts/hooks/post-edit-check.mjs`)
+that reports a failing checker right after an edit: a `PostToolUse` hook in
+`.claude/settings.json` and in `.codex/hooks.json`. Codex runs it only once you
+trust it with `/hooks`, and again after its entry in `.codex/hooks.json`
+changes. In a linked worktree Codex reads `.codex/hooks.json` from the main
+checkout, so the main checkout must have it. In another harness the first check
+is the `pre-push` hook (`make install-hooks`), then CI.

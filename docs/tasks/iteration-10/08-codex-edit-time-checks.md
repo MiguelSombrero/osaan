@@ -1,6 +1,6 @@
 # Task 08: Edit-time checks in Codex sessions too
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-2
 
@@ -64,11 +64,11 @@ its injected context does not reach the model.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/hooks/post-edit-check.test.mjs` passes. A Codex
+- [x] `node --test scripts/hooks/post-edit-check.test.mjs` passes. A Codex
       `apply_patch` payload that touches a task file and a README runs
       `check-tasks` and `check-markdown-links` once each. A patch that
       only touches files outside the worktree runs nothing.
-- [ ] In a Codex session in a fresh clone of the branch, an `apply_patch`
+- [x] In a Codex session in a fresh clone of the branch, an `apply_patch`
       edit that breaks a task file's status row is reported in the same
       turn. The PR describes, in words, what the agent saw.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
