@@ -18,26 +18,17 @@ Quality goals, in order:
 3. The whole stack fits one laptop's k3d node.
 
 ```mermaid
-flowchart LR
-  subgraph UIs
-    ui["osaan-ui<br/>Next.js, route handlers as BFF"]
-    admin["osaan-admin-ui<br/>React SPA, Express BFF"]
-  end
+flowchart TB
+  kc[Keycloak] & vk[(Valkey)] --- ui & admin
+  ui["osaan-ui<br/>Next.js, route handlers"] -->|REST| Services
+  admin["osaan-admin-ui<br/>React SPA, Express"] -->|REST| cat
   subgraph Services
-    emp[employee-service]
-    cat[skill-catalog-service]
-    prof[competence-profile-service]
-    match[competence-matching-service]
+    prof[competence-profile-service] -->|REST| emp[employee-service] & cat[skill-catalog-service]
+    match[competence-matching-service] -->|REST| cat
   end
-  ui -->|REST| emp & cat & prof & match
-  admin -->|REST| cat
-  prof -->|REST| emp & cat
-  match -->|REST| cat
-  cat & prof -.->|events| mq[[RabbitMQ]]
-  mq -.-> prof & match
-  match -->|SMTP| mail[Mailpit]
+  cat & prof -.->|events| mq[[RabbitMQ]] -.-> prof & match
   Services --> pg[(PostgreSQL)]
-  UIs --> kc[Keycloak] & vk[(Valkey)]
+  match -->|SMTP| mail[Mailpit]
 ```
 
 ## Building blocks
