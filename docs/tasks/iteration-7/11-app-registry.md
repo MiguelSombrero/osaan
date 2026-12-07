@@ -1,6 +1,6 @@
 # Task 11: One app registry
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
@@ -48,14 +48,14 @@ this registry, so it lands first.
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after: every app the
+- [x] A scripts test fails today and passes after: every app the
       ApplicationSets render, `build.yml` builds and `cluster-verify`
       deploys is in the registry, and every registry entry has a
       Dockerfile, a values file and an ArgoCD Application.
       `node --test scripts/*.test.mjs`
-- [ ] A Build workflow run dispatched on the branch builds every image from
+- [x] A Build workflow run dispatched on the branch builds every image from
       the registry's matrix
-- [ ] On k3d with ArgoCD pointed at the branch, the ApplicationSets render
+- [x] On k3d with ArgoCD pointed at the branch, the ApplicationSets render
       the same seven Applications as before, all Synced and Healthy
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
