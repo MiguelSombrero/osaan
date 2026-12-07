@@ -50,3 +50,26 @@ TypeScript 7 is not a task: typescript-eslint 8.74 accepts TypeScript below
 use. See [task 02](iteration-5/02-typescript-6.md). If typescript-eslint
 supports 7 before this iteration closes, the PO adds a task; otherwise it
 is dropped at close with that reason.
+
+## Closing notes
+
+On 2026-12-07 the first weekly Renovate run had happened, and the PO asked
+for the iteration to be closed ("no need to test any other DW").
+
+- **DW-5, seen on 2026-12-07:** the
+  [Dependency Dashboard](https://github.com/MiguelSombrero/osaan/issues/92)
+  lists the npm packages, Maven, the Dockerfiles, Compose, the workflows,
+  the ArgoCD applications and the Testkube image. Four PRs opened, each in
+  one component: [#124](https://github.com/MiguelSombrero/osaan/pull/124)
+  and [#125](https://github.com/MiguelSombrero/osaan/pull/125) (admin
+  backend and frontend),
+  [#126](https://github.com/MiguelSombrero/osaan/pull/126) (the admin UI's
+  root package) and
+  [#127](https://github.com/MiguelSombrero/osaan/pull/127) (`e2e/`).
+  `verify (scripts)`, which validates the configuration and runs the local
+  extraction, passed on all four.
+- **DW-1 to DW-4:** not run again at the close. They rest on the
+  verification in the task PRs.
+
+TypeScript 7 is dropped: typescript-eslint 8.74.0, still the latest on
+2026-12-07, accepts TypeScript below 6.1 only.
