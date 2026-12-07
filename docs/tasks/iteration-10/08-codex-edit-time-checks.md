@@ -25,35 +25,42 @@ its injected context does not reach the model.
 ## Scope
 
 - `.codex/hooks.json` runs `scripts/hooks/post-edit-check.mjs` on
-  `PostToolUse` for `apply_patch`.
+  `PostToolUse` for `apply_patch`. Its command finds the script from the
+  session's repository root (`git rev-parse --show-toplevel`).
 - The script also reads Codex's payload. That payload has no file path:
   the patch text is in `tool_input.command`, so the script takes the
   paths from its `*** Add File:`, `*** Update File:`, `*** Delete File:`
-  and `*** Move to:` lines. One patch can touch several files. Each file
-  is routed as in task 02, and each checker runs once.
-- `AGENTS.md` says that Claude Code and Codex run the hook, and that a
-  Codex user trusts it once with `/hooks`, and again after it changes.
+  and `*** Move to:` lines. A relative path is resolved against the
+  payload's `cwd`. One patch can touch several files. Each file is routed
+  as in task 02, and each checker runs once.
+- The report to the user names no harness.
+- `AGENTS.md` says that Claude Code and Codex run the hook. A Codex user
+  trusts it once with `/hooks`, and again after its entry in
+  `.codex/hooks.json` changes. In a linked worktree Codex reads that file
+  from the main checkout, so the main checkout has to have it.
 
 ## Constraints
 
 - Task 02's constraints hold: the hook warns and never blocks, it checks
   its own worktree only, and each route stays under about 5 s.
-- Check against the current Codex docs, and in a session, whether
-  `additionalContext` reaches the model without `"decision": "block"`.
+- The hook returns `additionalContext` without `"decision": "block"`.
+  Checked on 2026-12-07 in the source of Codex 0.174.0-alpha.17: the
+  context reaches the model either way.
+- **It lands now, in task 02's window.** PO, 2026-12-07: "Now, same
+  window". It goes ahead of the tasks before it in ID order. The window
+  stays anchored at task 02's merge, and the Results line names the task
+  PRs merged before this one. It has no window or keep rule of its own:
+  the PO's decision to keep or drop task 02 covers it.
+- **The implementing agent runs the Codex check.** PO, 2026-12-07:
+  "Agent, bundled CLI". It runs `codex exec` from the CLI bundled with
+  the ChatGPT app, with the PO's sign-in, in a throwaway clone of the
+  branch. For that run only it marks the clone trusted and passes
+  `--dangerously-bypass-hook-trust`. It must be a clone: a linked
+  worktree would run the main checkout's hooks.
 
 ## Open questions
 
-- If Codex shows `additionalContext` only with `"decision": "block"`, is
-  that acceptable? Codex keeps the edit and only replaces the tool's
-  result with the report, so the work is not blocked, but the report
-  then replaces the tool's own output.
-- Does this land during task 02's window, so that both harnesses count
-  from then on, or only after that window closes and the PO has decided
-  on task 02?
-- The Codex CLI is not installed on the PO's machine. Who runs the
-  in-session check, and where: the Codex app, or a CLI the PO installs?
-- Does the window rule change, for example counting only Claude Code PRs
-  in task 02's window if this task lands later?
+**None.**
 
 ## Acceptance criteria
 
@@ -61,7 +68,7 @@ its injected context does not reach the model.
       `apply_patch` payload that touches a task file and a README runs
       `check-tasks` and `check-markdown-links` once each. A patch that
       only touches files outside the worktree runs nothing.
-- [ ] In a Codex session on the branch, an edit that breaks a task
-      file's status row is reported in the same turn. The PR describes,
-      in words, what the agent saw.
+- [ ] In a Codex session in a fresh clone of the branch, an `apply_patch`
+      edit that breaks a task file's status row is reported in the same
+      turn. The PR describes, in words, what the agent saw.
 - [ ] `make verify` is green.

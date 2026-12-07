@@ -105,8 +105,9 @@ lowest cost. Task 03 lands during task 02's window. Task 04 follows task
 02, because task 02 decides which rules a checker now enforces. Task 05
 waits for [iteration 6 task 20](iteration-6/20-honest-gates.md), so that
 it measures the tests that task leaves. Task 07 starts only if task 05 or
-06 shows weak tests. Task 08 extends task 02 to Codex; when it
-lands relative to task 02's window is for its refinement to decide.
+06 shows weak tests. Task 08 is the exception to ID order: it extends
+task 02 to Codex, so it lands during task 02's window and shares that
+window and its decision.
 
 ## Results
 
