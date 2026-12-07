@@ -160,6 +160,12 @@
       "minimumGroupSize": 4
     },
     {
+      "description": "nginx releases its stable line on even minors and mainline on odd ones",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["nginx"],
+      "allowedVersions": "/^\\d+\\.\\d*[02468]\\./"
+    },
+    {
       "description": "The Keycloak image and its operator publish the same version",
       "matchDepNames": ["quay.io/keycloak/keycloak"],
       "overrideDatasource": "github-tags",
