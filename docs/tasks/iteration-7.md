@@ -3,7 +3,8 @@
 Goal: the COULD findings of the code review of 2026-12-05 are fixed or
 dropped with a reason, so nothing from that review is left undecided. The
 findings that came up since (image scanning, rate limiting, Kiali's traces,
-Pod Security, restarts on Secret changes) are closed the same way.
+Pod Security, restarts on Secret changes, a deprecated metrics library) are
+closed the same way.
 
 The PO held the review's COULD bundles for this iteration at iteration 6's
 refinement ("Hold for iteration 7"). The finding IDs (AR = across
@@ -51,6 +52,8 @@ and iteration 8 waits only on the app registry.
   updates arrive from Renovate outside the Monday window.
 - **DW-8:** `osaan-dev` enforces Pod Security `restricted`. A changed Secret
   restarts the pods that read it, with no manual step.
+- **DW-9:** The admin backend's `/metrics` comes from a maintained client
+  library, and the cluster's Prometheus still scrapes it.
 
 ## Tasks
 
@@ -71,10 +74,11 @@ and iteration 8 waits only on the app registry.
 | [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | refined |
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | refined |
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
+| [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 
-1. Independent, first: 01, 02, 03, 04, 07, 08, 09, 14.
+1. Independent, first: 01, 02, 03, 04, 07, 08, 09, 14, 16.
 2. After 04: 05 (both edit the admin skill list).
 3. After 08: 12 (both edit the admin backend's sign-in routes).
 4. After iteration 6's tasks 15 and 16: 13 (all edit `CompetenceService`
