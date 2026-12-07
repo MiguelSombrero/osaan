@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report cluster-verify cluster-reset build-services up down clean restart
+.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report process-metrics cluster-verify cluster-reset build-services up down clean restart
 
 # The local gate, the same checks CI runs on every pull request.
 # make verify COMPONENTS=osaan-ui,e2e  runs only those components.
@@ -28,6 +28,12 @@ cluster-status:
 # cluster-status names when a run failed: make test-report WORKFLOW=osaan-ui-e2e
 test-report:
 	@node scripts/test-report.mjs $(if $(WORKFLOW),--workflow $(WORKFLOW),)
+
+# Prints process metrics from the merged PRs (gh) and the history (git):
+# every PR since 2026-11-27, or, with BETTERMENT=<merge commit>, its baseline
+# next to the window of the next 10 product task PRs.
+process-metrics:
+	@node scripts/process-metrics.mjs $(if $(BETTERMENT),--betterment $(BETTERMENT),)
 
 # Deploys the working tree's changed apps to k3d with locally built images and
 # runs the Testkube workflows; ArgoCD auto-sync is paused for those apps only

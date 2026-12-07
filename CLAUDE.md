@@ -90,6 +90,7 @@ make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright r
 make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored
 make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only
 make cluster-reset                # every ArgoCD app back to what dev declares
+make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<merge commit> for a window
 
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
