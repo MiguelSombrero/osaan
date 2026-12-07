@@ -11,7 +11,8 @@ before(async () => {
   provider = await fakeKeycloak();
   upstream = await fakeUpstream();
   app = await loadApp(upstream.url, {
-    ADMIN_API_RATE_LIMIT: '2',
+    // Two sign-ins (/api/login and /callback each) spend four of the peer's six
+    ADMIN_API_RATE_LIMIT: '6',
     KEYCLOAK_ENABLED: 'true',
     KEYCLOAK_ISSUER_BASE_URL: provider.issuer,
     KEYCLOAK_CLIENT_ID: 'osaan-admin-ui',
@@ -31,7 +32,7 @@ test('exceeding one signed-in admin’s budget stops proxying without limiting a
   provider.subject = 'a1b2c3d4-0001-4000-a000-000000000002';
   const second = await signIn(app.url, provider);
 
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 6; i++) {
     const res = await first.fetch(app.url + path);
     assert.equal(res.status, 200);
     await res.arrayBuffer();
@@ -49,12 +50,12 @@ test('exceeding one signed-in admin’s budget stops proxying without limiting a
     detail: 'Too many requests. Try again later.',
     instance: path,
   });
-  assert.equal(upstream.requests.length, 2);
+  assert.equal(upstream.requests.length, 6);
 
   const allowed = await second.fetch(app.url + path);
   assert.equal(allowed.status, 200);
   await allowed.arrayBuffer();
-  assert.equal(upstream.requests.length, 3);
+  assert.equal(upstream.requests.length, 7);
 });
 
 test('anonymous requests use the peer budget even when forwarding headers differ', async () => {
