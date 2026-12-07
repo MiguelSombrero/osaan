@@ -75,6 +75,7 @@ and iteration 8 waits only on the app registry.
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | refined |
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
+| [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 
@@ -83,5 +84,5 @@ and iteration 8 waits only on the app registry.
 3. After 08: 12 (both edit the admin backend's sign-in routes).
 4. After iteration 6's tasks 15 and 16: 13 (all edit `CompetenceService`
    and `CompetenceIntegration`).
-5. 11 before 10 and 15, which touch the lists it replaces and the chart.
+5. 11 before 10, 15 and 17, which touch the lists it replaces and the chart.
 6. Last, 06, so its sweep also finds what the others leave unused.
