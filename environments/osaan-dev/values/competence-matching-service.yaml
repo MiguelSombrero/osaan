@@ -12,7 +12,7 @@ configMap:
     SPRING_MAIL_HOST: mailpit-svc
     SPRING_MAIL_PORT: "1025"
     SKILL_SERVICE_URL: http://skill-catalog-svc:80
-    LOGGING_LEVEL_APPLICATION: DEBUG
+    LOGGING_LEVEL_APPLICATION: INFO
 
 istio:
   waypoint: waypoint

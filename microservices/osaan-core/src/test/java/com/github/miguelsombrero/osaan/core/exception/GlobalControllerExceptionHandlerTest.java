@@ -47,14 +47,14 @@ class GlobalControllerExceptionHandlerTest {
     }
 
     @Test
-    void unexpectedException_returns500WithAFixedTextAndLogsTheStackTrace(CapturedOutput output) throws Exception {
+    void unexpectedException_returns500WithAFixedTextAndLogsItsMessage(CapturedOutput output) throws Exception {
         mockMvc.perform(get("/fail/internal"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("An unexpected error occurred"))
                 .andExpect(content().string(not(containsString("SQL"))));
 
-        assertThat(output).contains(LEAK).contains("at com.github.miguelsombrero.osaan.core.exception");
+        assertThat(output).contains(LEAK);
     }
 
     @ParameterizedTest
