@@ -64,7 +64,11 @@ this orders them.
     run its check and tick the box only when it passes. Then set the status
     to `done` in the file and the table, and run
     `node scripts/check-tasks.mjs`.
-11. **Commit and open the PR.** Imperative summary line; the body says what
+11. **Commit and open the PR.** Never open the PR before every criterion is
+    ticked and the status is `done`, `make cluster-verify` included: the
+    `Verify` workflow fails a PR that leaves a task `in-progress`, and
+    commits pushed after the PR opens count as rework. Pushing the branch
+    earlier is fine. Imperative summary line; the body says what
     and why and names the task. Push and open a PR to `dev` titled like the
     task, with: what changed, each acceptance criterion and what its check
     showed, and anything skipped with the reason. Never merge.

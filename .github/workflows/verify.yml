@@ -82,16 +82,34 @@ jobs:
         env:
           CI: 'true'
 
+  # A pull request opens when its task is done, so one whose diff leaves a task
+  # in-progress fails. Only here: a branch is still pushed mid-task, and the
+  # local gate lets it.
+  task-status:
+    name: task-status
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/check-tasks.mjs --pr "origin/${{ github.base_ref }}"
+
   verify-passed:
     name: verify-passed
     if: always()
-    needs: [plan, verify]
+    needs: [plan, verify, task-status]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}"
+          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}"
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
-          case "${{ needs.verify.result }}" in
-            success|skipped) ;;
-            *) exit 1 ;;
-          esac
+          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}"; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

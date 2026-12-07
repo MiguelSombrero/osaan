@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkTasks } from './check-tasks.mjs';
+import { checkTasks, tasksLeftInProgress } from './check-tasks.mjs';
 
 function taskFile({
   id = '01',
@@ -253,4 +253,34 @@ test('a missing Covers line is an error when the iteration has Done when ids', (
     tasks: { '01-thing.md': taskFile({ covers: null }) },
   });
   assert.match(errors.join('\n'), /missing "Covers"/);
+});
+
+// The pull request check: a task the diff touches must not stay in-progress.
+function leftInProgress(statuses) {
+  const root = mkdtempSync(join(tmpdir(), 'check-tasks-pr-'));
+  const dir = join(root, 'docs', 'tasks', 'iteration-0');
+  mkdirSync(dir, { recursive: true });
+  const changed = ['README.md', 'docs/tasks/iteration-0/09-deleted.md'];
+  statuses.forEach((status, i) => {
+    const name = `0${i + 1}-thing.md`;
+    writeFileSync(join(dir, name), taskFile({ id: `0${i + 1}`, status }));
+    changed.push(`docs/tasks/iteration-0/${name}`);
+  });
+  // An in-progress task the diff leaves alone is another branch's business.
+  writeFileSync(join(dir, '08-untouched.md'), taskFile({ id: '08', status: 'in-progress' }));
+  try {
+    return tasksLeftInProgress(root, changed);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('a pull request that leaves a task in-progress fails', () => {
+  assert.deepEqual(leftInProgress(['done', 'in-progress']), [
+    'docs/tasks/iteration-0/02-thing.md: still in-progress; open the pull request when the task is done',
+  ]);
+});
+
+test('a pull request that leaves its tasks done, refined or needs-refinement passes', () => {
+  assert.deepEqual(leftInProgress(['done', 'refined', 'needs-refinement']), []);
 });
