@@ -92,7 +92,7 @@ iteration.
 |---|---|---|
 | [01](iteration-10/01-process-metrics.md) | Process metrics from git and pull request history | done |
 | [02](iteration-10/02-edit-time-checks.md) | Checkers run on every edit and report to the agent | done |
-| [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | refined |
+| [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | in-progress |
 | [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | refined |
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |

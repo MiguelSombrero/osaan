@@ -17,6 +17,18 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/prune-worktrees.mjs\" --hook",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }

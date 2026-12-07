@@ -77,5 +77,10 @@ this orders them.
 12. **Review comments are a dialogue.** Weigh each one. If you agree, change
     the code and reply with what changed. If you disagree, reply with the
     concern and an alternative, and change nothing until it is settled.
-13. **Tear down after merge.** `git worktree remove <path>`, delete the
-    local branch, and `git fetch --prune`.
+13. **No teardown by hand.** After the merge, the next Claude Code session
+    start removes the worktree and its local branch
+    (`scripts/prune-worktrees.mjs`, a `SessionStart` hook). It keeps a
+    worktree that is dirty, locked, in use or the current session's own.
+    `node scripts/prune-worktrees.mjs --dry-run` shows what it would remove.
+    It touches only `.claude/worktrees/`: another harness's worktree you
+    remove yourself with `git worktree remove <path>` and its branch.
