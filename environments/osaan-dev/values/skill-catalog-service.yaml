@@ -1,5 +1,4 @@
 name: skill-catalog-service
-svcName: skill-catalog-svc
 
 image:
   repository: miguelsombrero/osaan-skill-catalog-service

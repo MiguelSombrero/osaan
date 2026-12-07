@@ -1,5 +1,4 @@
 name: competence-profile-service
-svcName: competence-profile-svc
 
 image:
   repository: miguelsombrero/osaan-competence-profile-service
@@ -9,8 +8,8 @@ rabbitmq:
 
 configMap:
   data:
-    EMPLOYEE_SERVICE_URL: http://employee-svc:80
-    SKILL_SERVICE_URL: http://skill-catalog-svc:80
+    EMPLOYEE_SERVICE_URL: http://employee-service:80
+    SKILL_SERVICE_URL: http://skill-catalog-service:80
     LOGGING_LEVEL_APPLICATION: INFO
 
 istio:

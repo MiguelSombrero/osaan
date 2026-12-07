@@ -12,5 +12,5 @@ spec:
     - osaan.local
   rules:
     - backendRefs:
-        - name: osaan-ui-svc
+        - name: osaan-ui
           port: 80

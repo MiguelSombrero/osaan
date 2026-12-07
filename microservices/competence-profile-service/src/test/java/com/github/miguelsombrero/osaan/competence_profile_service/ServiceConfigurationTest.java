@@ -29,8 +29,8 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("true");
         assertThat(environment.getProperty("server.port")).isEqualTo("8080");
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
-        assertThat(environment.getProperty("employee.service.url")).isEqualTo("http://employee-svc:80");
-        assertThat(environment.getProperty("skill.service.url")).isEqualTo("http://skill-catalog-svc:80");
+        assertThat(environment.getProperty("employee.service.url")).isEqualTo("http://employee-service:80");
+        assertThat(environment.getProperty("skill.service.url")).isEqualTo("http://skill-catalog-service:80");
         assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("broker.test");
         assertThat(environment.getProperty("spring.rabbitmq.port")).isEqualTo("5673");
         assertThat(environment.getProperty("spring.rabbitmq.username")).isEqualTo("broker-user");
@@ -52,8 +52,8 @@ class ServiceConfigurationTest {
                 .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
         assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
-        assertThat(environment.getProperty("employee.service.url")).isEqualTo("http://employee-svc:80");
-        assertThat(environment.getProperty("skill.service.url")).isEqualTo("http://skill-catalog-svc:80");
+        assertThat(environment.getProperty("employee.service.url")).isEqualTo("http://employee-service:80");
+        assertThat(environment.getProperty("skill.service.url")).isEqualTo("http://skill-catalog-service:80");
         assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("rabbitmq.osaan-dev.svc.cluster.local");
     }
 

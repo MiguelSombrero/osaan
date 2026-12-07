@@ -19,12 +19,12 @@ spec:
             type: PathPrefix
             value: /callback
       backendRefs:
-        - name: osaan-admin-backend-svc
+        - name: osaan-admin-backend
           port: 80
     - matches:
         - path:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: osaan-admin-ui-svc
+        - name: osaan-admin-ui
           port: 80

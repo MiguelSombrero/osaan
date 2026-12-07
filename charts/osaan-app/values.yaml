@@ -2,8 +2,9 @@
 # Next.js app and an nginx frontend is set by the values files that come after
 # this one: an app's own file, and the environment's file for its kind.
 
-name: ""       # e.g. employee-service — used for deployment, configmap, pod label
-svcName: ""    # e.g. employee-svc    — kubernetes Service resource name
+# e.g. employee-service: the Service's name and the pods' `app` label, which
+# Kiali needs to be the same to find traces, and the Deployment's and ConfigMap's.
+name: ""
 
 image:
   repository: ""

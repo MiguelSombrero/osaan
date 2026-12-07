@@ -49,11 +49,11 @@ api:
 
 employee:
   service:
-    url: ${EMPLOYEE_SERVICE_URL:http://employee-svc:80}
+    url: ${EMPLOYEE_SERVICE_URL:http://employee-service:80}
 
 skill:
   service:
-    url: ${SKILL_SERVICE_URL:http://skill-catalog-svc:80}
+    url: ${SKILL_SERVICE_URL:http://skill-catalog-service:80}
 
 management:
   health.rabbit.enabled: true

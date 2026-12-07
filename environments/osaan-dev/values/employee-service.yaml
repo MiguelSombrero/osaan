@@ -1,5 +1,4 @@
 name: employee-service
-svcName: employee-svc
 
 image:
   repository: miguelsombrero/osaan-employee-service
