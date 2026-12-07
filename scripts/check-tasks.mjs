@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Checks docs/tasks/ against docs/tasks/TASK_TEMPLATE.md.
 // Usage: node scripts/check-tasks.mjs [tasks-dir]
+//        node scripts/check-tasks.mjs --pr <base>  fails when the diff from base
+//          leaves a task in-progress: a pull request opens when its task is done.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +14,7 @@ const PAST_REFINEMENT = ['refined', 'in-progress', 'done'];
 // A criterion counts as automated when it names the command in backticks.
 const AUTOMATED_TEST = /`[^`]*(test|make verify|mvn|playwright|vitest)[^`]*`/i;
 
-function sectionsOf(text) {
+export function sectionsOf(text) {
   const sections = [];
   let current = null;
   let inFence = false;
@@ -28,7 +31,7 @@ function sectionsOf(text) {
   return sections.map(({ name, body }) => ({ name, body: body.join('\n').trim() }));
 }
 
-function metaValue(text, key) {
+export function metaValue(text, key) {
   const match = text.match(new RegExp(`^- \\*\\*${key}:\\*\\* (.+)$`, 'm'));
   return match ? match[1].trim() : null;
 }
@@ -147,10 +150,33 @@ export function checkTasks(tasksDir) {
     .flatMap((name) => checkIteration(tasksDir, name));
 }
 
+export const TASK_FILE = /^docs\/tasks\/iteration-\d+\/\d+-[^/]+\.md$/;
+
+// The task files among a diff's changed paths (relative to root) that it leaves
+// in-progress. A deleted file is not left in any status.
+export function tasksLeftInProgress(root, changedFiles) {
+  return changedFiles
+    .filter((file) => TASK_FILE.test(file) && existsSync(join(root, file)))
+    .filter((file) => metaValue(readFileSync(join(root, file), 'utf8'), 'Status') === 'in-progress')
+    .map((file) => `${file}: still in-progress; open the pull request when the task is done`);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const defaultDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'tasks');
-  const errors = checkTasks(process.argv[2] ?? defaultDir);
-  for (const error of errors) console.error(error);
-  if (errors.length > 0) process.exit(1);
-  console.log('docs/tasks: OK');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const pr = process.argv.indexOf('--pr');
+  if (pr !== -1) {
+    const base = process.argv[pr + 1];
+    const changed = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean);
+    const errors = tasksLeftInProgress(root, changed);
+    for (const error of errors) console.error(error);
+    if (errors.length > 0) process.exit(1);
+    console.log(`docs/tasks: no task left in-progress since ${base}`);
+  } else {
+    const errors = checkTasks(process.argv[2] ?? join(root, 'docs', 'tasks'));
+    for (const error of errors) console.error(error);
+    if (errors.length > 0) process.exit(1);
+    console.log('docs/tasks: OK');
+  }
 }
