@@ -48,7 +48,7 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
         refreshEmail(userId, email);
 
         Subscription subscription = new Subscription(null, userId, email, skillId, rating, Instant.now());
-        log.debug("Saving subscription : {}", subscription);
+        log.debug("Saving a subscription to skill {}", skillId);
         return new SubscriptionDetail(repository.save(subscription), skillName);
     }
 

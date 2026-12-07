@@ -11,7 +11,7 @@ configMap:
   data:
     EMPLOYEE_SERVICE_URL: http://employee-svc:80
     SKILL_SERVICE_URL: http://skill-catalog-svc:80
-    LOGGING_LEVEL_APPLICATION: DEBUG
+    LOGGING_LEVEL_APPLICATION: INFO
 
 istio:
   waypoint: waypoint

@@ -17,7 +17,7 @@ public class EmailNotificationAdapter implements NotificationPort {
 
     @Override
     public void sendNotification(String to, CompetenceRatedEvent event) {
-        log.debug("Sending email to {} about event {}", to, event);
+        log.debug("Sending the email about event {}", event.eventId());
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("competence-matching-service@osaan.local");
