@@ -18,3 +18,9 @@ trust it with `/hooks`, and again after its entry in `.codex/hooks.json`
 changes. In a linked worktree Codex reads `.codex/hooks.json` from the main
 checkout, so the main checkout must have it. In another harness the first check
 is the `pre-push` hook (`make install-hooks`), then CI.
+
+Both also run `scripts/prune-worktrees.mjs` at session start, a `SessionStart`
+hook in the same two files: it removes the worktrees under `.claude/worktrees/`
+whose pull request has merged, with their branches, and warns when free disk
+space is low. In Codex, trust it with `/hooks` like the edit-time check. It
+never touches Codex's own worktrees; the Codex app removes those.
