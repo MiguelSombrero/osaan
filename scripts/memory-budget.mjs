@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IMAGES_BRANCH } from './record-image-tags.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -319,11 +320,24 @@ export function expandTemplate(value, params) {
   return value;
 }
 
-// The parameter sets of an ApplicationSet's generators: list elements, and a
-// matrix of them. A git files generator adds only the image tags.
+// The parameter sets of an ApplicationSet's generators: list elements, the
+// entries of a git files generator's JSON file (the app registry) and a matrix
+// of them, filtered by the generator's selector. The image tags are on their own
+// branch, not in the working tree, and change no request: they add nothing.
 function generate(generator) {
+  const { selector, ...kinds } = generator;
+  const params = parameters(kinds);
+  if (!selector) return params;
+  if (!selector.matchLabels || selector.matchExpressions) throw new Error('an ApplicationSet selector is supported with matchLabels only');
+  return params.filter((p) => Object.entries(selector.matchLabels).every(([key, value]) => p[key] === value));
+}
+
+function parameters(generator) {
   if (generator.list) return generator.list.elements;
-  if (generator.git) return [{}];
+  if (generator.git) {
+    if (generator.git.revision === IMAGES_BRANCH) return [{}];
+    return generator.git.files.flatMap(({ path }) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')));
+  }
   if (generator.matrix) {
     return generator.matrix.generators.map(generate).reduce((all, next) => all.flatMap((a) => next.map((b) => ({ ...a, ...b }))), [{}]);
   }

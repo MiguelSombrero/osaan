@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APPS } from './cluster-verify.mjs';
+import { APPS } from './apps.mjs';
 import { renderDeployment } from './render-chart.mjs';
 
 const VALUES = fileURLToPath(new URL('../environments/osaan-dev/values', import.meta.url));

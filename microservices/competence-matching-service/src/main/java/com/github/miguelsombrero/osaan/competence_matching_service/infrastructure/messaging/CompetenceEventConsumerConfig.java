@@ -30,7 +30,7 @@ public class CompetenceEventConsumerConfig {
     @Bean
     public Consumer<Message<CompetenceRatedEvent>> competenceRated() {
         return message -> inSpan("competenceRated process", message, () -> {
-            log.debug("Consuming competenceRatedEvent: {}", message.getPayload());
+            log.debug("Consuming competenceRatedEvent {}", message.getPayload().eventId());
             processCompetenceRatedPort.processEvent(message.getPayload());
         });
     }

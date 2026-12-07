@@ -5,12 +5,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APP_NAMES, APPS, SERVICE_APPS, WORKFLOWS } from './apps.mjs';
 import {
-  APPS,
   buildCommands,
   imageStorageOps,
   ROOT_APP,
-  WORKFLOWS,
   parseArgs,
   parseJsonStream,
   runClusterVerify,
@@ -21,8 +20,7 @@ import {
   workflowCopy,
 } from './cluster-verify.mjs';
 
-const SERVICES = ['employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
-const UIS = ['osaan-ui', 'osaan-admin-ui', 'osaan-admin-backend'];
+const SERVICES = SERVICE_APPS.map((app) => app.name);
 
 // --- choosing components -----------------------------------------------------
 
@@ -63,7 +61,7 @@ test("an app's values file selects only that app", () => {
 });
 
 test("a change to a chart's templates or defaults selects every app on that chart", () => {
-  assert.deepEqual(selectApps(['charts/osaan-app/templates/deployment.yaml']).apps, [...SERVICES, ...UIS]);
+  assert.deepEqual(selectApps(['charts/osaan-app/templates/deployment.yaml']).apps, APP_NAMES);
   assert.deepEqual(selectApps(['environments/osaan-dev/app-defaults/java-service.yaml']).apps, SERVICES);
   assert.deepEqual(selectApps(['environments/osaan-dev/app-defaults/node-app.yaml']).apps, ['osaan-ui', 'osaan-admin-backend']);
 });
@@ -94,14 +92,6 @@ test('apps come back in the declared order, each once', () => {
     'environments/osaan-dev/values/employee-service.yaml',
   ]);
   assert.deepEqual(apps, ['employee-service', 'osaan-ui']);
-});
-
-test('the app names are the ArgoCD application names, and every app has defaults and a build', () => {
-  assert.deepEqual(APPS.map((a) => a.name), [...SERVICES, ...UIS]);
-  for (const app of APPS) {
-    assert.ok(app.defaults, app.name);
-    assert.ok(app.build.dir, app.name);
-  }
 });
 
 test('parseArgs reads --only, --changed, --list and --reset', () => {
@@ -789,5 +779,5 @@ test('a service image is built with the wrapper and its reactor dependencies', (
 
 test('a UI image is built by Docker alone', () => {
   const app = APPS.find((a) => a.name === 'osaan-admin-ui');
-  assert.deepEqual(buildCommands(app, 'i'), [['docker', ['build', '-t', 'i', 'ui/osaan-admin-ui/frontend']]]);
+  assert.deepEqual(buildCommands(app, 'i'), [['docker', ['build', '-f', 'ui/osaan-admin-ui/frontend/Dockerfile', '-t', 'i', 'ui/osaan-admin-ui/frontend']]]);
 });

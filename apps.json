@@ -1,0 +1,68 @@
+[
+  {
+    "name": "employee-service",
+    "kind": "service",
+    "source": "microservices/employee-service",
+    "dockerfile": "microservices/Dockerfile",
+    "image": "osaan-employee-service",
+    "defaults": "java-service",
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
+  },
+  {
+    "name": "skill-catalog-service",
+    "kind": "service",
+    "source": "microservices/skill-catalog-service",
+    "dockerfile": "microservices/Dockerfile",
+    "image": "osaan-skill-catalog-service",
+    "defaults": "java-service",
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
+  },
+  {
+    "name": "competence-profile-service",
+    "kind": "service",
+    "source": "microservices/competence-profile-service",
+    "dockerfile": "microservices/Dockerfile",
+    "image": "osaan-competence-profile-service",
+    "defaults": "java-service",
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
+  },
+  {
+    "name": "competence-matching-service",
+    "kind": "service",
+    "source": "microservices/competence-matching-service",
+    "dockerfile": "microservices/Dockerfile",
+    "image": "osaan-competence-matching-service",
+    "defaults": "java-service",
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
+  },
+  {
+    "name": "osaan-ui",
+    "kind": "ui",
+    "source": "ui/osaan-ui",
+    "dockerfile": "ui/osaan-ui/Dockerfile",
+    "image": "osaan-ui",
+    "defaults": "node-app",
+    "npmTest": true,
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
+  },
+  {
+    "name": "osaan-admin-ui",
+    "kind": "ui",
+    "source": "ui/osaan-admin-ui/frontend",
+    "dockerfile": "ui/osaan-admin-ui/frontend/Dockerfile",
+    "image": "osaan-admin-ui-frontend",
+    "defaults": "static-site",
+    "npmTest": true,
+    "workflows": ["cluster-smoke", "osaan-ui-e2e", "osaan-admin-ui-e2e"]
+  },
+  {
+    "name": "osaan-admin-backend",
+    "kind": "ui",
+    "source": "ui/osaan-admin-ui/backend",
+    "dockerfile": "ui/osaan-admin-ui/backend/Dockerfile",
+    "image": "osaan-admin-ui-backend",
+    "defaults": "node-app",
+    "npmTest": false,
+    "workflows": ["cluster-smoke", "osaan-ui-e2e", "osaan-admin-ui-e2e"]
+  }
+]

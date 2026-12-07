@@ -3,7 +3,7 @@
 // file forgot it, is checked on the rendered manifests.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APPS } from './cluster-verify.mjs';
+import { APPS } from './apps.mjs';
 import { APP_CHART, APP_NAMES, OSAAN_APPLICATIONS, renderApp, renderConfigMap, renderDeployment, valueFiles } from './render-chart.mjs';
 
 test('every app of both ApplicationSets renders from the one chart, to a ConfigMap, a Service and a Deployment that take the release namespace', () => {
@@ -18,8 +18,7 @@ test('every app of both ApplicationSets renders from the one chart, to a ConfigM
   }
 });
 
-test("each app's ApplicationSet lists the environment defaults that cluster-verify deploys it with", () => {
-  assert.deepEqual(APPS.map((a) => a.name).sort(), [...APP_NAMES].sort());
+test("each app's ApplicationSet lists the environment defaults that the registry names for it", () => {
   for (const { name, defaults } of APPS) {
     assert.ok(valueFiles(name)[0].endsWith(`/environments/osaan-dev/app-defaults/${defaults}.yaml`), name);
   }
@@ -49,7 +48,7 @@ test("a changed ConfigMap value changes the pod template's checksum, an unchange
   const before = checksum();
   assert.match(before, /^[0-9a-f]{64}$/);
   assert.equal(checksum(), before);
-  assert.notEqual(checksum({ set: ['configMap.data.LOGGING_LEVEL_APPLICATION=INFO'] }), before);
+  assert.notEqual(checksum({ set: ['configMap.data.LOGGING_LEVEL_APPLICATION=ERROR'] }), before);
   // The ConfigMap the checksum covers is the one the pod reads.
   const { name } = renderConfigMap('employee-service').metadata;
   assert.equal(renderDeployment('employee-service').spec.template.spec.containers[0].envFrom[0].configMapRef.name, name);

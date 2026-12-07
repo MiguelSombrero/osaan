@@ -133,7 +133,7 @@ test('an ApplicationSet becomes one Application per element of its generators', 
   const set = {
     kind: 'ApplicationSet',
     spec: {
-      generators: [{ matrix: { generators: [{ list: { elements: [{ service: 'a' }, { service: 'b' }] } }, { git: { files: [{ path: 'images.yaml' }] } }] } }],
+      generators: [{ matrix: { generators: [{ list: { elements: [{ service: 'a' }, { service: 'b' }] } }, { git: { revision: 'osaan-dev-images', files: [{ path: 'images.yaml' }] } }] } }],
       template: {
         metadata: { name: '{{.service}}' },
         spec: { source: { path: 'charts/x', helm: { valueFiles: ['/values/{{.service}}.yaml'], parameters: [{ name: 'image.tag', value: '{{ index .images .service }}' }] } } },
