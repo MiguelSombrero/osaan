@@ -17,16 +17,27 @@ Quality goals, in order:
 2. Git declares everything the cluster runs, and the cluster can be rebuilt from it.
 3. The whole stack fits one laptop's k3d node.
 
-```
- osaan-ui (Next.js)                   osaan-admin-ui (React SPA)
-   └─ route handlers (BFF)              └─ Express backend (BFF)
-          │ REST                               │ REST
-          ▼                                    ▼
- employee · skill-catalog · competence-profile · competence-matching
-       │                 │                            │
-   PostgreSQL        RabbitMQ                   SMTP (Mailpit)
-
- Keycloak signs in the users of both UIs; Valkey holds their sessions.
+```mermaid
+flowchart LR
+  subgraph UIs
+    ui["osaan-ui<br/>Next.js, route handlers as BFF"]
+    admin["osaan-admin-ui<br/>React SPA, Express BFF"]
+  end
+  subgraph Services
+    emp[employee-service]
+    cat[skill-catalog-service]
+    prof[competence-profile-service]
+    match[competence-matching-service]
+  end
+  ui -->|REST| emp & cat & prof & match
+  admin -->|REST| cat
+  prof -->|REST| emp & cat
+  match -->|REST| cat
+  cat & prof -.->|events| mq[[RabbitMQ]]
+  mq -.-> prof & match
+  match -->|SMTP| mail[Mailpit]
+  Services --> pg[(PostgreSQL)]
+  UIs --> kc[Keycloak] & vk[(Valkey)]
 ```
 
 ## Building blocks
@@ -83,12 +94,15 @@ event, the contract both sides are tested against:
 
 ## Deployment
 
-```
-PR ──► Verify workflow (make verify) ──► merge to dev
-dev ──► build workflow: changed images as :<commit sha> to Docker Hub
-    ──► tags committed to images.yaml on osaan-dev-images
-ArgoCD root app (argocd/ on dev) ──► ApplicationSets: charts/osaan-app
-    + environments/osaan-dev values + tag ──► namespace osaan-dev on k3d
+```mermaid
+flowchart LR
+  pr[Pull request] -->|Verify workflow| dev[dev]
+  dev -->|build workflow:<br/>changed images| hub[("Docker Hub<br/>:commit sha")]
+  dev -->|build workflow:<br/>their tags| tags["images.yaml on<br/>osaan-dev-images"]
+  dev -->|"argocd/, charts/,<br/>environments/"| argo[ArgoCD]
+  tags --> argo
+  argo -->|sync| k3d["k3d, namespace osaan-dev"]
+  hub -->|pull| k3d
 ```
 
 `setup-cluster.sh` creates the cluster and installs ArgoCD, the age key and
