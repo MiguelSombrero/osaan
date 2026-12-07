@@ -11,6 +11,8 @@ jobs:
   detect-changes:
     name: Detect changed components
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
     steps:

@@ -2,12 +2,17 @@ package com.github.miguelsombrero.osaan.core.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.ZonedDateTime;
@@ -19,7 +24,7 @@ import static org.springframework.http.HttpStatus.*;
  * (malformed or invalid input) keep the 400 {@link ResponseEntityExceptionHandler} gives them.
  * The text of an exception never reaches the client, except a {@link ResourceNotFoundException}'s,
  * which a service writes for its callers: a SQL statement, a constraint name or the address and
- * body of a downstream answer stay in the log.
+ * body of a downstream answer stay in the log. Each failure is logged here, once.
  */
 @Slf4j
 @RestControllerAdvice
@@ -78,12 +83,32 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
         return createProblemDetail(INTERNAL_SERVER_ERROR, "An unexpected error occurred", ex);
     }
 
-    private ProblemDetail createProblemDetail(HttpStatus httpStatus, String detail, Exception ex) {
-        if (httpStatus.is5xxServerError()) {
-            log.error("Returning HTTP status: {}, message: {}", httpStatus, ex.getMessage(), ex);
+    /** The framework's own errors, which the base class answers without logging them. */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        // The type, not the message: the message quotes what the request sent
+        logFailure(statusCode, ex.getClass().getSimpleName(), ex);
+        return super.handleExceptionInternal(ex, body, headers, statusCode, request);
+    }
+
+    // Without the base class's own warning, which would be a second line for the request
+    @Override
+    protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(ex, null, headers, status, request);
+    }
+
+    private void logFailure(HttpStatusCode status, String reason, Exception ex) {
+        if (status.is5xxServerError()) {
+            log.error("Returning HTTP status: {}, reason: {}", status, reason, ex);
         } else {
-            log.warn("Returning HTTP status: {}, message: {}", httpStatus, ex.getMessage());
+            log.warn("Returning HTTP status: {}, reason: {}", status, reason);
         }
+    }
+
+    private ProblemDetail createProblemDetail(HttpStatus httpStatus, String detail, Exception ex) {
+        logFailure(httpStatus, ex.getMessage(), ex);
 
         ProblemDetail problemDetail = ProblemDetail.forStatus(httpStatus);
         problemDetail.setDetail(detail);
