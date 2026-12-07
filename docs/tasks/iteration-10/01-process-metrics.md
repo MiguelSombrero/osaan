@@ -1,6 +1,6 @@
 # Task 01: Process metrics from git and pull request history
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1
 
@@ -68,17 +68,17 @@ and the `Verify` workflow has run on every one of them since that day.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/process-metrics.test.mjs` passes. The fixtures
+- [x] `node --test scripts/process-metrics.test.mjs` passes. The fixtures
       prove a PR with two failed runs counts two; ticking a criterion is
       not an edit but rewording one is; a later PR that changes the same
       source file within 14 days is rework and one that changes only docs
       is not; a commit that only moves a task to `done` and ticks its
       criteria is not rework; a window holds exactly the next 10 task PRs,
       and refinement, maintenance and iteration 10 PRs are left out.
-- [ ] A test on fixture task files proves the PR check: a diff that leaves
+- [x] A test on fixture task files proves the PR check: a diff that leaves
       a task `in-progress` fails, and one that leaves it `done`,
       `refined` or `needs-refinement` passes. It runs with
       `node --test scripts/check-tasks.test.mjs`.
-- [ ] `make process-metrics` prints the baseline for every PR merged
+- [x] `make process-metrics` prints the baseline for every PR merged
       since 2026-11-27, and the PR body shows that baseline.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
