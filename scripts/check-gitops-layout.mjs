@@ -39,7 +39,7 @@ export function findProblems(files, read) {
   for (const file of files.filter((f) => YAML.test(f))) {
     for (const doc of documents(read(file))) {
       const group = field(doc, 'apiVersion')?.split('/')[0];
-      if (!group?.endsWith('argoproj.io')) continue;
+      if (group !== 'argoproj.io' && !group?.endsWith('.argoproj.io')) continue;
       const kind = field(doc, 'kind');
       if (!file.startsWith('argocd/')) {
         problems.push(`${file}: ${kind} is an ArgoCD resource; every one lives under argocd/`);

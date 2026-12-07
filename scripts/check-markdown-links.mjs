@@ -43,9 +43,9 @@ function anchors(text) {
     if (!heading) continue;
     const base = heading
       .replace(inlineLink, '$1')
-      .replace(/<[^>]+>|&(?:#\w+|\w+);/g, '')
+      // One pass drops tags, entities and punctuation, so no `<` survives
+      .replace(/<[^>]+>|&(?:#\w+|\w+);|[^\p{L}\p{M}\p{N}_ -]/gu, '')
       .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}_ -]/gu, '')
       .replace(/ /g, '-');
     let id = base;
     for (let count = 1; headings.has(id); count++) id = base + '-' + count;
