@@ -9,6 +9,8 @@ on:
     # Mondays, ahead of Renovate's window.
     - cron: "17 3 * * 1"
   workflow_dispatch:
+  push:
+    branches: [iteration-7/vulnerability-scanning]
 
 permissions:
   contents: read
