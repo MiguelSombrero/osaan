@@ -21,7 +21,7 @@ upgraded in the same task, so nothing is changed twice.
 | 2 | [Admin UI](iteration-2.md) | Admin UI and its backend on current React/MUI/Vite, the backend tested for the first time | ✅ Done |
 | 3 | [User UI](iteration-3.md) | osaan-ui on current Next.js, Tailwind and auth, with e2e coverage of its main flows | ✅ Done |
 | 4 | [Platform](iteration-4.md) | k3d platform and GitOps restructured to current practice and current versions | ✅ Done |
-| 5 | [Toolchain](iteration-5.md) | Node 26, TypeScript 6 and pinned CI everywhere, with automation that keeps it current | ⬜ Todo |
+| 5 | [Toolchain](iteration-5.md) | Node 26, TypeScript 6 and pinned CI everywhere, with automation that keeps it current | ✅ Done |
 | 6 | [Code review fixes](iteration-6.md) | The MUST and SHOULD findings of the 2026-12-05 code review fixed: roles enforced, data and notifications right, a delivery path that cannot deploy the wrong thing | ✅ Done |
 | 7 | [Code review polish](iteration-7.md) | The review's COULD findings fixed or dropped with a reason | ⬜ Todo |
 | 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ⬜ Todo |
