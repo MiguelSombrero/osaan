@@ -76,6 +76,7 @@ and iteration 8 waits only on the app registry.
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
+| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 
