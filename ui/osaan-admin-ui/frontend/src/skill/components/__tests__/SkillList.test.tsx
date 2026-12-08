@@ -128,9 +128,32 @@ describe('SkillList', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Go to next page' }));
 
-      expect(await screen.findByText('21–25 of 25')).toBeInTheDocument();
-      expect(rowNames()).toEqual(manySkills.slice(20).map(s => s.name));
+      await waitFor(() => expect(rowNames()).toEqual(manySkills.slice(20).map(s => s.name)));
+      expect(screen.getByText('21–25 of 25')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
+    });
+
+    it('keeps the rows, marked busy, while the next page loads', async () => {
+      const user = userEvent.setup();
+      let answerPage2!: () => void;
+      const page2 = new Promise<void>(resolve => (answerPage2 = resolve));
+      server.use(
+        // Answers nothing itself: the request falls through to the list once page2 resolves
+        http.get('*/v1/skills', async ({ request }) => {
+          if (new URL(request.url).searchParams.get('page') === '1') await page2;
+        }),
+        ...skillsBackedBy(manySkills)
+      );
+
+      renderWithProviders(<SkillList />);
+      await user.click(await screen.findByRole('button', { name: 'Go to next page' }));
+
+      expect(rowNames()).toEqual(manySkills.slice(0, 20).map(s => s.name));
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+
+      answerPage2();
+      await waitFor(() => expect(rowNames()).toEqual(manySkills.slice(20).map(s => s.name)));
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'false');
     });
 
     it('moves to the last page when deleting its only skill', async () => {
@@ -155,8 +178,8 @@ describe('SkillList', () => {
       await user.click(await screen.findByRole('combobox'));
       await user.click(screen.getByRole('option', { name: '10' }));
 
-      expect(await screen.findByText('1–10 of 25')).toBeInTheDocument();
-      expect(rowNames()).toEqual(manySkills.slice(0, 10).map(s => s.name));
+      await waitFor(() => expect(rowNames()).toEqual(manySkills.slice(0, 10).map(s => s.name)));
+      expect(screen.getByText('1–10 of 25')).toBeInTheDocument();
     });
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { GetSkillsParams } from '@/api/generated/skills/skills.schemas';
 import { Order } from '@/types';
@@ -9,6 +9,8 @@ const DEBOUNCE_MS = 500;
 export const DEFAULT_PAGE = 0;
 export const DEFAULT_SIZE = 20;
 export const DEFAULT_ORDER: Order = 'asc';
+// The sizes the paginator offers
+export const PAGE_SIZES = [10, DEFAULT_SIZE, 50];
 
 /**
  * Unified hook for managing skill list search parameters (search, pagination, sort).
@@ -20,20 +22,16 @@ export const useSkillSearchParams = () => {
 
   // Extract URL params (single source of truth)
   const searchParam = searchParams.get('search') ?? '';
-  const pageParam = searchParams.get('page');
-  const sizeParam = searchParams.get('size');
-  const orderParam = searchParams.get('order') as Order | null;
+  const pageParam = Number(searchParams.get('page'));
+  const sizeParam = Number(searchParams.get('size'));
 
-  // Parse with defaults
-  const parsedPage = pageParam !== null ? Number(pageParam) : DEFAULT_PAGE;
-  const parsedSize = sizeParam !== null ? Number(sizeParam) : DEFAULT_SIZE;
-  const page = !Number.isNaN(parsedPage) ? parsedPage : DEFAULT_PAGE;
-  const size = !Number.isNaN(parsedSize) ? parsedSize : DEFAULT_SIZE;
-  const order = orderParam ?? DEFAULT_ORDER;
+  // The URL is the user's to edit: a value outside the allowed ones is the default
+  const page = Number.isSafeInteger(pageParam) && pageParam >= 0 ? pageParam : DEFAULT_PAGE;
+  const size = PAGE_SIZES.includes(sizeParam) ? sizeParam : DEFAULT_SIZE;
+  const order: Order = searchParams.get('order') === 'desc' ? 'desc' : DEFAULT_ORDER;
 
   // Local state only for debouncing search term
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParam);
-  const previousSearchRef = useRef(searchParam);
 
   // Debounce search term from URL
   useEffect(() => {
@@ -44,25 +42,6 @@ export const useSkillSearchParams = () => {
     return () => clearTimeout(timer);
   }, [searchParam]);
 
-  // Reset page to 0 when search term changes
-  useEffect(() => {
-    if (
-      previousSearchRef.current !== debouncedSearchTerm &&
-      debouncedSearchTerm !== previousSearchRef.current
-    ) {
-      if (page !== DEFAULT_PAGE) {
-        setSearchParams(
-          prev => {
-            prev.delete('page');
-            return prev;
-          },
-          { replace: true }
-        );
-      }
-      previousSearchRef.current = debouncedSearchTerm;
-    }
-  }, [debouncedSearchTerm, page, setSearchParams]);
-
   // Update functions - only modify URL
   const updateSearch = (term: string) => {
     setSearchParams(
@@ -72,6 +51,8 @@ export const useSkillSearchParams = () => {
         } else {
           prev.delete('search');
         }
+        // A new search starts at the first page, in the same step
+        prev.delete('page');
         return prev;
       },
       { replace: true }
@@ -132,6 +113,8 @@ export const useSkillSearchParams = () => {
     // Search
     searchTerm: searchParam,
     debouncedSearchTerm,
+    // True while the typed term waits for the debounce: `params` still has the old one
+    searchPending: searchParam !== debouncedSearchTerm,
     updateSearch,
     // Pagination
     page,

@@ -20,6 +20,23 @@ export const authMiddleware = isKeycloakEnabled ? requireSignIn : (_req, _res, n
 const discoveryUrl = ({ issuerBaseUrl, backchannelUrl }) =>
   backchannelUrl ? `${backchannelUrl}/.well-known/openid-configuration` : issuerBaseUrl;
 
+// A browser follows the callback as a page, so a failed sign-in (Keycloak
+// answered an error, the state did not match, the code was not accepted) goes
+// back to the admin UI, which says so, instead of answering problem+json
+function signInFailed(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  if ((err.status ?? 500) < 500) {
+    // As JSON: the error can repeat what the callback's query sent
+    const { error, message } = err;
+    console.warn('[Auth] Sign-in failed: %s', JSON.stringify({ error, message }));
+  } else {
+    console.error('[Auth] Sign-in failed', err);
+  }
+  const adminUi = new URL(appConfig.loginRedirectUrl, appConfig.baseUrl);
+  adminUi.searchParams.set('signin', 'failed');
+  res.redirect(adminUi.href);
+}
+
 export function setupAuth(app) {
   if (!isKeycloakEnabled) {
     console.log('[Auth] Keycloak disabled');
@@ -53,6 +70,7 @@ export function setupAuth(app) {
 
   app.set('trust proxy', 1);
   app.use(auth(config));
+  app.use('/callback', signInFailed);
 
   console.log('[Auth] Keycloak enabled');
 }
