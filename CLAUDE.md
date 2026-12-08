@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Guidance for agents working in this repository. Loaded every session, so
-keep it under 150 lines. Conventions for one part of the stack live in that
+Guidance for agents working in this repository. Loaded every session: never
+let it reach 150 lines. Conventions for one part of the stack live in that
 subtree's own `CLAUDE.md` (`microservices/`, `ui/osaan-admin-ui/`,
 `ui/osaan-ui/`), which loads when you touch files there.
 
@@ -15,15 +15,15 @@ email when a matching profile appears. A hobby and study project.
 It is in a **modernization project**: every part is brought to current
 stable versions and current practice, one verified step at a time. The
 roadmap, the workflow and the iterations are in
-[docs/tasks/README.md](docs/tasks/README.md) — read it before starting work.
+[docs/tasks/README.md](docs/tasks/README.md) — never start work without reading it.
 
 ## How we work
 
 The product owner (PO) decides; agents write all code and docs and advise.
 
-- **Skills are the entry points:** `refine-iteration` before answering any
-  task's open questions, `implement-task` before writing code for a task,
-  `upgrade-component` whenever a version number changes.
+- **Skills are the entry points:** never answer a task's open questions
+  without `refine-iteration`, write a task's code without `implement-task`,
+  or change a version number without `upgrade-component`.
 - **Never start a task that is not `refined`**, and only the PO moves a task
   there. Record the move in its own commit, quoting the PO. Maintenance the
   PO asks for directly needs no task file (step 11 of the workflow).
@@ -32,9 +32,9 @@ The product owner (PO) decides; agents write all code and docs and advise.
   `iteration-N/<topic>` off up-to-date `dev`. Never commit directly to
   `dev`. Never merge; merging is the PO's.
 - **One worktree per session.** Two sessions never share a checkout.
-- **An image ships before the values that need it** (a new variable or probe
-  path): ArgoCD takes values from `dev` at once, an image only once CI has
-  built it. The code goes in one PR, the values in a later one.
+- **Never ship values with or before the image they need** (a new variable or
+  probe path): ArgoCD takes values from `dev` at once, an image only once CI
+  has built it. The code goes in one PR, the values in a later one.
 - **Never push to `osaan-dev-images`.** Only CI's `GITHUB_TOKEN` writes to
   that branch (the image tags the cluster runs); the PO owns its ruleset.
   Test the tag-writing script (`scripts/record-image-tags.mjs`) against a
@@ -42,22 +42,22 @@ The product owner (PO) decides; agents write all code and docs and advise.
 - **Every task is proven by a test, and every test earns its place:** it
   catches a mistake nothing cheaper would. No test that only restates a
   config value, guards a removal or repeats another check (the rule in
-  [docs/tasks/README.md](docs/tasks/README.md#how-we-work)). Verify by
-  running the change, not only by compiling it.
+  [docs/tasks/README.md](docs/tasks/README.md#how-we-work)). Never verify a
+  change by compiling it alone: run it.
 - **No backlog.** A finding becomes a task in the current or next iteration,
   or is dropped with a reason when the iteration closes.
 - **Docs stay light.** Update only `CLAUDE.md` files and READMEs (when how to
   run or test changes), the Key decisions in `docs/architecture.md` (one
-  table row per main decision, within its budget), and `docs/common-failures.md`
-  (an unexpected failure that can happen again; its rules say what does
-  not belong there, upgrade breakage included).
+  table row per main decision), and `docs/common-failures.md` (an unexpected
+  failure that can happen again; its rules say what does not belong there,
+  upgrade breakage included).
 - **Versions come from the registry, never memory.** Next.js 16, Spring Boot
   4.x and other recent releases postdate model training: read the docs
   shipped with the package or the official site for the exact version.
 - **Nothing from the host machine leaves it:** no absolute home paths,
   tokens, passwords or screenshots in commits, PRs or comments.
-- **On "resume where you left off"**, read `.claude/session-checkpoint.md`
-  (gitignored) before exploring.
+- **On "resume where you left off"**, never explore before reading
+  `.claude/session-checkpoint.md` (gitignored).
 - Commit messages: imperative summary line; the body says what and why and
   names the task file (for maintenance, the PO's request).
 
@@ -82,9 +82,9 @@ The product owner (PO) decides; agents write all code and docs and advise.
 **`make verify` is the gate**: tests, lint, type-check and build of every
 component, the same checks the `Verify` workflow runs on every pull request
 (required check: `verify-passed`), which also [scans for CVEs](README.md#verify).
-Green before every push; `make install-hooks` makes `pre-push` run
-`make verify-changed`. Write its long output to a file and read that, rather
-than piping to `tail`.
+Never push without it green; `make install-hooks` makes `pre-push` run
+`make verify-changed`. Never pipe its long output to `tail`: write it to a
+file and read that.
 
 ```bash
 make verify                       # every component (scripts/verify.mjs)
@@ -107,7 +107,8 @@ Run one component's suite from the root in a subshell, for example
 `(cd microservices && ./mvnw -pl employee-service -am test)`. Component commands
 are in the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md),
 [user UI](ui/osaan-ui/README.md) and [e2e](e2e/README.md) (Testkube, Playwright) READMEs.
-Something failing unexpectedly? Check `docs/common-failures.md` first.
+Something failing unexpectedly? Never debug it before checking
+`docs/common-failures.md`.
 
 ## Architecture in brief
 
@@ -116,16 +117,14 @@ Something failing unexpectedly? Check `docs/common-failures.md` first.
 - Each UI has a backend-for-frontend: the admin UI's Express proxy, and
   osaan-ui's Next.js API routes. Keycloak (OAuth2) authenticates users of
   both UIs; sessions live in Redis/Valkey.
-- `docker-compose.yaml` holds only shared infrastructure, at k3d's versions;
-  `make verify` fails when they differ, so upgrade both together.
+- `docker-compose.yaml` holds only shared infrastructure, at k3d's versions.
 - k3d runs the full stack: Istio service mesh (ambient mode), ArgoCD (app-of-apps watching
   `dev`), Helm charts per workload, SOPS + age secrets that ArgoCD decrypts
   with KSOPS, CloudNativePG, cert-manager, Testkube, Mailpit, and Prometheus,
   Grafana, Jaeger, Kiali, an OpenTelemetry Collector and Loki for
   observability. The setup script only bootstraps ArgoCD; every component,
   ArgoCD itself included, is one Application in `argocd/apps` that declares
-  its version and memory requests, and `make verify` fails when the requests
-  exceed 75% of the node's memory.
+  its version and memory requests.
 - CI (`.github/workflows/build.yml`) runs on push to `dev`, builds and pushes
   only the changed images to Docker Hub as `:<commit sha>` (never `latest`),
   then commits those tags to `images.yaml` on the `osaan-dev-images` branch.

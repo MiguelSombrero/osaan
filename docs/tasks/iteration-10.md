@@ -93,7 +93,7 @@ iteration.
 | [01](iteration-10/01-process-metrics.md) | Process metrics from git and pull request history | done |
 | [02](iteration-10/02-edit-time-checks.md) | Checkers run on every edit and report to the agent | done |
 | [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | done |
-| [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | refined |
+| [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | done |
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
@@ -116,3 +116,10 @@ window.
 
 One line per task once its window closes: the window's PRs, the metric
 before and after, and the PO's decision.
+
+- **Tasks 02 and 08** (`make process-metrics BETTERMENT=7f7aa534`): window
+  #140 #142 #139 #144 #143 #145 #151 #152 #153 #154, all merged after task
+  08. Failed `Verify` runs per PR 0.11 → 0.50, commits after the PR opened
+  0.89 → 0.90; every failure was on #140 and #143, drafts opened before
+  `done`. The hook's wait was not measured. **Kept** (PO, 2026-12-08:
+  "Keep them").
