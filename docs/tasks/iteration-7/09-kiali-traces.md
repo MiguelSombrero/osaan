@@ -1,6 +1,6 @@
 # Task 09: Kiali finds the mesh's traces
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-3
 
@@ -44,16 +44,16 @@ the Service, finds them.
 
 ## Acceptance criteria
 
-- [ ] A scripts test checks that every Osaan app's Service is named as
+- [x] A scripts test checks that every Osaan app's Service is named as
       the `app` label of its pods, and that every route backend and
       in-cluster app URL of `osaan-dev` names a Service that exists. A
       mismatch would show only in the cluster. Another checks that Kiali's
       trace links go to the host that serves Jaeger.
       `node --test scripts/*.test.mjs`
-- [ ] On k3d with ArgoCD pointed at the branch, after an e2e run, Kiali's
+- [x] On k3d with ArgoCD pointed at the branch, after an e2e run, Kiali's
       API returns traces for
       `/api/namespaces/osaan-dev/services/skill-catalog-service/traces`
       and `.../workloads/skill-catalog-service-dep/traces`, the Traces tab
       shows them, and both trace links in the graph's panel open the trace
-- [ ] On the same deployment, the smoke and e2e workflows pass
-- [ ] `make verify` passes
+- [x] On the same deployment, the smoke and e2e workflows pass
+- [x] `make verify` passes

@@ -67,7 +67,7 @@ and iteration 8 waits only on the app registry.
 | [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |
 | [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | done |
 | [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | done |
-| [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | in-progress |
+| [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | done |
 | [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | refined |
 | [11](iteration-7/11-app-registry.md) | One app registry | done |
 | [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | refined |
