@@ -235,6 +235,40 @@ describe('sign-out', () => {
   });
 });
 
+// In k3d the app calls Keycloak at its in-cluster Service, while tokens keep the
+// issuer browsers see. The public host here resolves to nothing, so any call the
+// server made to it would fail the sign-in or the renewal.
+describe('Keycloak behind a back channel', () => {
+  const PUBLIC = 'https://keycloak.public.invalid/realms/osaan';
+
+  afterAll(() => {
+    stack.idp.publicIssuer = undefined;
+  });
+
+  it('signs in and renews through the back channel, and keeps the public issuer', async () => {
+    stack.idp.publicIssuer = PUBLIC;
+    const backChannel = await stack.load({
+      KEYCLOAK_ISSUER: PUBLIC,
+      KEYCLOAK_BACKCHANNEL_URL: stack.idp.backchannelUrl,
+    });
+    const instance = await backChannel.getAuth();
+    const { getAccessToken } = await import('@/lib/auth/tokens');
+
+    const { jar, callback, authorizeUrl } = await signIn(instance, stack.idp, USERS.liisa);
+    expect(authorizeUrl.startsWith(`${PUBLIC}/protocol/openid-connect/auth?`)).toBe(true);
+    expect(new URL(callback.headers.get('location')!, BASE_URL).pathname).toBe('/competences');
+
+    await stack.admin.query(
+      'UPDATE auth.account SET "accessTokenExpiresAt" = to_timestamp(0) WHERE "accountId" = $1',
+      [USERS.liisa.sub]
+    );
+    const refreshes = stack.idp.refreshCalls;
+    const token = await getAccessToken(new Headers({ cookie: jar.header }));
+    expect(stack.idp.refreshCalls).toBe(refreshes + 1);
+    expect(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).iss).toBe(PUBLIC);
+  });
+});
+
 // Better Auth limits sign-in requests per client address: three every ten
 // seconds. Behind the Istio gateway the address is the one the gateway
 // appended to X-Forwarded-For, after whatever the client sent itself and

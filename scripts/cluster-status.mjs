@@ -96,7 +96,7 @@ export function formatExpired(workloads) {
   ];
 }
 
-// cert-manager renews its Certificates (the cluster CA, the gateway, Keycloak and
+// cert-manager renews its Certificates (the cluster CA, the gateway and the
 // database certificates) on its own, and a renewal that fails stays invisible until
 // a handshake does. A Certificate renews long before 30 days are left, so one that
 // is that close to its end, or not Ready, has a renewal that is not working.

@@ -47,6 +47,8 @@ configMap:
   data:
     TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     ISSUER_URI: https://keycloak.local/realms/osaan
+    # The signing keys, fetched from Keycloak's Service and not through the gateway
+    JWK_SET_URI: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan/protocol/openid-connect/certs
     # Verifies osaan-db's certificate against the JVM's truststore, which holds the
     # cluster CA below. pgjdbc reads its own root.crt file unless told otherwise.
     POSTGRES_URL_PARAMS: sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory

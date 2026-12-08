@@ -43,6 +43,9 @@ export const appConfig = {
   keycloak: {
     enabled: bool(process.env.KEYCLOAK_ENABLED, false),
     issuerBaseUrl: process.env.KEYCLOAK_ISSUER_BASE_URL,
+    // The realm's URL as the backend calls it, when that is not the issuer: k3d
+    // names Keycloak's in-cluster Service, which browsers cannot reach
+    backchannelUrl: process.env.KEYCLOAK_BACKCHANNEL_URL || undefined,
     clientId: process.env.KEYCLOAK_CLIENT_ID,
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || undefined,
   },

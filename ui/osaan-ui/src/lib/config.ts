@@ -53,7 +53,10 @@ export const config = {
   // Keycloak
   keycloak: {
     enabled: bool(process.env.KEYCLOAK_ENABLED, false),
-    issuer: process.env.KEYCLOAK_ISSUER || '',
+    // The realm's URL as the server calls it: the issuer, unless the back channel
+    // is another address, as in k3d, which names Keycloak's in-cluster Service.
+    // Browsers' URLs come from the discovery document read there.
+    backchannelUrl: process.env.KEYCLOAK_BACKCHANNEL_URL || process.env.KEYCLOAK_ISSUER || '',
     clientId: process.env.KEYCLOAK_CLIENT_ID || '',
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || '',
   },

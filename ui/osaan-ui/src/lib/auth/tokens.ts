@@ -91,7 +91,7 @@ async function renew(context: AuthContext, account: Account, sessionToken: strin
 
   let response: Response;
   try {
-    response = await fetch(keycloakUrls(config.keycloak.issuer).token, {
+    response = await fetch(keycloakUrls(config.keycloak.backchannelUrl).token, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
       body: new URLSearchParams({

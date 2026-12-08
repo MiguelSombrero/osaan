@@ -14,11 +14,15 @@ interface KeycloakUserInfo {
   preferred_username?: string;
 }
 
-/** Keycloak's own endpoints, which every realm has at these paths */
-export const keycloakUrls = (issuer: string) => ({
-  discovery: `${issuer}/.well-known/openid-configuration`,
-  token: `${issuer}/protocol/openid-connect/token`,
-  userInfo: `${issuer}/protocol/openid-connect/userinfo`,
+/**
+ * Keycloak's own endpoints that the server calls, which every realm has at these
+ * paths. The browser's endpoints come from discovery, which names the public
+ * ones even when it is read through the back channel.
+ */
+export const keycloakUrls = (realmUrl: string) => ({
+  discovery: `${realmUrl}/.well-known/openid-configuration`,
+  token: `${realmUrl}/protocol/openid-connect/token`,
+  userInfo: `${realmUrl}/protocol/openid-connect/userinfo`,
 });
 
 /**
@@ -30,8 +34,8 @@ export function createAuthOptions(
   pool: Pool,
   secondaryStorage?: SecondaryStorage
 ) {
-  const { issuer, clientId, clientSecret } = config.keycloak;
-  const urls = keycloakUrls(issuer);
+  const { backchannelUrl, clientId, clientSecret } = config.keycloak;
+  const urls = keycloakUrls(backchannelUrl);
 
   return {
     appName: 'Osaan',

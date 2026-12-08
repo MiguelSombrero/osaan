@@ -43,8 +43,20 @@ export class FakeKeycloak {
   logoutRequests: URL[] = [];
   private counter = 0;
 
-  get issuer(): string {
+  /**
+   * The address browsers use, when it differs from the one the app calls. The
+   * stand-in then answers as Keycloak with hostname-backchannel-dynamic does:
+   * the issuer and the browser's endpoints are public, the rest are its own.
+   */
+  publicIssuer?: string;
+
+  /** Where the stand-in listens */
+  get backchannelUrl(): string {
     return `http://127.0.0.1:${this.port}/realms/osaan`;
+  }
+
+  get issuer(): string {
+    return this.publicIssuer ?? this.backchannelUrl;
   }
 
   async start(): Promise<void> {
@@ -111,7 +123,7 @@ export class FakeKeycloak {
   }
 
   private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const url = new URL(req.url ?? '/', this.issuer);
+    const url = new URL(req.url ?? '/', this.backchannelUrl);
     const path = url.pathname.replace('/realms/osaan', '');
     const json = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -119,14 +131,15 @@ export class FakeKeycloak {
     };
 
     if (path === '/.well-known/openid-configuration') {
-      const base = `${this.issuer}/protocol/openid-connect`;
+      const browser = `${this.issuer}/protocol/openid-connect`;
+      const own = `${this.backchannelUrl}/protocol/openid-connect`;
       return json(200, {
         issuer: this.issuer,
-        authorization_endpoint: `${base}/auth`,
-        token_endpoint: `${base}/token`,
-        userinfo_endpoint: `${base}/userinfo`,
-        end_session_endpoint: `${base}/logout`,
-        jwks_uri: `${base}/certs`,
+        authorization_endpoint: `${browser}/auth`,
+        token_endpoint: `${own}/token`,
+        userinfo_endpoint: `${own}/userinfo`,
+        end_session_endpoint: `${browser}/logout`,
+        jwks_uri: `${own}/certs`,
         id_token_signing_alg_values_supported: ['RS256'],
       });
     }

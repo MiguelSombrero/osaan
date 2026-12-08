@@ -1,8 +1,8 @@
-// The cluster CA is published to osaan-dev by one trust-manager Bundle, and every
-// app that calls Keycloak over https reads it from there: the services as a Java
-// truststore, the UI backends as NODE_EXTRA_CA_CERTS. The Bundle, the CA's
-// Secret, the charts and the environment values name one another, and a
-// mismatch shows only in the cluster, as a TLS error at sign-in.
+// The cluster CA is published by one trust-manager Bundle, and whatever verifies
+// a certificate it signed reads it from there: the services as a Java
+// truststore, the UI backends as NODE_EXTRA_CA_CERTS, Keycloak as a PEM file.
+// The Bundle, the CA's Secret, the charts and the environment values name one
+// another, and a mismatch shows only in the cluster, as a TLS error.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -31,9 +31,11 @@ test('the Bundle publishes the CA that signs the gateway certificate, from trust
   assert.equal(values.app?.trust?.namespace ?? 'cert-manager', ca.metadata.namespace);
 });
 
-test('the Bundle goes to osaan-dev, where the apps run', () => {
-  const { matchLabels } = bundle.spec.target.namespaceSelector;
-  assert.deepEqual(matchLabels, { 'kubernetes.io/metadata.name': 'osaan-dev' });
+test('the Bundle goes where it is mounted: osaan-dev, where the apps run, and Keycloak\'s namespace', () => {
+  const keycloak = readYamlDocuments(join(ENVIRONMENT, 'platform/keycloak/keycloak.yaml'))[0];
+  assert.deepEqual(bundle.spec.target.namespaceSelector, {
+    matchExpressions: [{ key: 'kubernetes.io/metadata.name', operator: 'In', values: ['osaan-dev', keycloak.metadata.namespace] }],
+  });
 });
 
 const mounted = (deployment) => {
@@ -64,7 +66,7 @@ for (const app of SERVICES) {
 }
 
 for (const app of UI_BACKENDS) {
-  test(`${app} verifies Keycloak's certificate against the Bundle's PEM`, () => {
+  test(`${app} trusts the Bundle's PEM`, () => {
     const data = appValues(app).configMap.data;
     assert.equal(data.NODE_EXTRA_CA_CERTS, `${appValues(app).trustBundle.mountPath}/${bundle.spec.target.configMap.key}`);
   });

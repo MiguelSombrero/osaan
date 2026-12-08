@@ -1,6 +1,6 @@
 # Task 02: Keycloak traffic verified and off the public gateway
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-2
 
@@ -62,12 +62,12 @@ Review findings PL-17 and PL-19, checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] A scripts test asserts that Keycloak's database URL carries
+- [x] A scripts test asserts that Keycloak's database URL carries
       `sslmode=verify-full` and the CA, and that every Osaan app's issuer
       host and back-channel host agree with the realm and the Keycloak
       Service. It fails today. `node --test scripts/*.test.mjs`
-- [ ] On k3d, Keycloak's database session shows `ssl = t` in
+- [x] On k3d, Keycloak's database session shows `ssl = t` in
       `pg_stat_ssl`, and the ingress gateway's access log shows no JWKS or
       token request from an Osaan pod during an e2e run
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows

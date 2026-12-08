@@ -109,6 +109,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Each service migrates its own tables with Flyway, own history table | A schema and role per service | Enough for one shared database |
 | Shared settings in `osaan-core`, environment variables for differences | Env files; per-service copies | One way to set a value, no drift |
 | A backend for each frontend | Browsers calling services | No service exposed, token handling in one place |
+| Apps call Keycloak at its Service; tokens keep the public issuer | Through the ingress gateway | The gateway is for browsers |
 | Orval generates API types, clients, hooks and mocks from the services' specs | openapi-generator; hand-written wrappers | Nothing hand-written drifts from the spec |
 | Every error is `application/problem+json`, tested against the spec, through to the browser | Per-controller annotations; an own osaan-ui error body | One error contract |
 | Domain events on RabbitMQ with broker confirms | REST callbacks | Publishers do not depend on consumers' availability |

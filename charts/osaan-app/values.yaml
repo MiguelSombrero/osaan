@@ -76,7 +76,7 @@ prometheus:
   path: /metrics
 
 # The cluster CA, which trust-manager's Bundle publishes as a ConfigMap (a PEM
-# and a Java truststore): the apps verify Keycloak's certificate against it.
+# and a Java truststore): the apps verify the certificates it signed against it.
 trustBundle:
   configMapName: osaan-ca
   mountPath: /etc/osaan-ca

@@ -52,3 +52,23 @@ test('workload certificates outlive a day, and Istiod issues them that long', ()
   const proxies = values('istiod').meshConfig.defaultConfig.proxyMetadata.SECRET_TTL;
   assert.equal(hours(proxies), ztunnel, 'the waypoint and the ingress gateway ask for it too');
 });
+
+// In the mesh, traffic reaches a pod on ztunnel's tunnel port, not the port the
+// client asked for. The Keycloak operator's own NetworkPolicy opens only the
+// latter, so without a second one nothing reaches Keycloak: not the gateway,
+// not the apps, not the realm sync.
+test('Keycloak is in the mesh, and a NetworkPolicy lets the mesh tunnel reach it', () => {
+  const keycloak = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/keycloak/keycloak.yaml'))[0];
+  const { namespace, name } = keycloak.metadata;
+  const operator = app('keycloak-operator');
+  assert.equal(operator.spec.destination.namespace, namespace);
+  assert.equal(operator.spec.syncPolicy.managedNamespaceMetadata?.labels?.['istio.io/dataplane-mode'], 'ambient');
+
+  const policies = readdirSync(join(ROOT, ENVIRONMENT, 'platform/keycloak'))
+    .flatMap((file) => readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/keycloak', file)))
+    .filter((d) => d.kind === 'NetworkPolicy' && d.metadata.namespace === namespace);
+  const tunnel = policies.find((p) => p.spec.ingress.some((rule) => rule.ports.some((port) => port.port === 15008)));
+  assert.ok(tunnel, 'a NetworkPolicy opens HBONE, port 15008');
+  // The labels the operator gives the pods of this Keycloak
+  assert.deepEqual(tunnel.spec.podSelector.matchLabels, { app: 'keycloak', 'app.kubernetes.io/instance': name });
+});

@@ -63,6 +63,9 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${ISSUER_URI:https://keycloak.local/realms/osaan}
+          # Where the realm's keys are fetched from; the issuer a token must name
+          # stays the one above. k3d names Keycloak's in-cluster Service.
+          jwk-set-uri: ${JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
           # Both realms give the UI clients' tokens this audience, so a token that
           # the realm issued to another client is not accepted.
           audiences:

@@ -6,8 +6,12 @@ redis:
 
 configMap:
   data:
-    # Verifies Keycloak's certificate against the cluster CA that the chart mounts.
+    # The cluster CA that the chart mounts: osaan-ui verifies osaan-db's
+    # certificate against it.
     NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
+    # Where the backend calls Keycloak (discovery, token, refresh, keys): its
+    # Service, not the gateway. Tokens keep the issuer of the app's own file.
+    KEYCLOAK_BACKCHANNEL_URL: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan
     TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     REDIS_ENABLED: "true"
     REDIS_HOST: valkey.osaan-dev.svc.cluster.local

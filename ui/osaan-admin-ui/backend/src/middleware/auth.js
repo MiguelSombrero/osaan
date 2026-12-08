@@ -13,6 +13,13 @@ function requireSignIn(req, _res, next) {
 
 export const authMiddleware = isKeycloakEnabled ? requireSignIn : (_req, _res, next) => next();
 
+// What the library discovers the realm from. Given the issuer, it requires the
+// document to name the very address it was read from, which a back channel
+// cannot; given the document's own URL it takes the issuer from the document,
+// verifies ID tokens against that, and calls the endpoints the document lists.
+const discoveryUrl = ({ issuerBaseUrl, backchannelUrl }) =>
+  backchannelUrl ? `${backchannelUrl}/.well-known/openid-configuration` : issuerBaseUrl;
+
 export function setupAuth(app) {
   if (!isKeycloakEnabled) {
     console.log('[Auth] Keycloak disabled');
@@ -27,7 +34,7 @@ export function setupAuth(app) {
     routes: { login: false, logout: false },
     auth0Logout: false,
     idpLogout: true,
-    issuerBaseURL: keycloak.issuerBaseUrl,
+    issuerBaseURL: discoveryUrl(keycloak),
     baseURL: baseUrl,
     secret,
     clientID: keycloak.clientId,

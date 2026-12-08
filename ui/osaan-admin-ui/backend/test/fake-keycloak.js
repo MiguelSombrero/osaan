@@ -8,7 +8,11 @@ import { listen } from './helpers.js';
 // Seconds an issued token lives, as in Keycloak's default realm settings
 export const ACCESS_TOKEN_LIFETIME = 300;
 
-export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
+// `publicIssuer` is the address browsers use, when it differs from the one the
+// backend calls: the stand-in then answers as Keycloak with
+// hostname-backchannel-dynamic does, with the issuer and the browser's
+// endpoints public and the rest at its own address, `backchannelUrl`.
+export async function fakeKeycloak({ clientId = 'osaan-admin-ui', publicIssuer } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
   const provider = {
@@ -58,9 +62,9 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
       {
         issuer: provider.issuer,
         authorization_endpoint: `${provider.issuer}/auth`,
-        token_endpoint: `${provider.issuer}/token`,
+        token_endpoint: `${provider.backchannelUrl}/token`,
         end_session_endpoint: `${provider.issuer}/logout`,
-        jwks_uri: `${provider.issuer}/certs`,
+        jwks_uri: `${provider.backchannelUrl}/certs`,
         response_types_supported: ['code'],
         subject_types_supported: ['public'],
         id_token_signing_alg_values_supported: ['RS256'],
@@ -87,7 +91,8 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui' } = {}) {
       res.end(JSON.stringify(answer));
     });
   });
-  provider.issuer = `${await listen(server)}/realms/osaan`;
+  provider.backchannelUrl = `${await listen(server)}/realms/osaan`;
+  provider.issuer = publicIssuer ?? provider.backchannelUrl;
   provider.close = () => new Promise(resolve => server.close(resolve));
   return provider;
 }
