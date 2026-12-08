@@ -84,5 +84,7 @@ test('SIGTERM drains an in-flight request and exits normally', { timeout: 5000 }
   }
 
   assert.equal(await (await request).text(), 'completed');
+  const answered = performance.now();
   assert.deepEqual(await backend.exited, [0, null], backend.output());
+  assert.ok(performance.now() - answered < 2000, 'waited for the client to close its connection');
 });
