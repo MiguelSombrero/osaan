@@ -1,0 +1,60 @@
+name: Scan the running images
+
+# A CVE published after an image was built shows only if the image is scanned
+# again: every week, each image the cluster runs, as osaan-dev-images records
+# it. The findings go to the Security tab under the category build-image.yml
+# uses, so an image has one list of them. Nothing here fails on a finding.
+on:
+  schedule:
+    # Mondays, ahead of Renovate's window.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: List the running images
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - id: list
+        run: node scripts/running-images.mjs
+
+  scan:
+    name: ${{ matrix.image.app }}
+    needs: list
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJson(needs.list.outputs.matrix) }}
+    steps:
+      # For .trivyignore.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The images are public, so no registry login reaches the scanner.
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          # The architecture the cluster runs.
+          TRIVY_PLATFORM: linux/arm64
+        with:
+          version: v0.77.0
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image.image }}:${{ matrix.image.tag }}
+          scanners: vuln
+          format: sarif
+          output: trivy.sarif
+      - name: Report to the Security tab
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image-${{ matrix.image.app }}

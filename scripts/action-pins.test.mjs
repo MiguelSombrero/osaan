@@ -91,9 +91,35 @@ test('version comments must annotate the call, including when a pin is reused', 
 });
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url);
-for (const file of readdirSync(workflowDir).filter((entry) => /\.ya?ml$/.test(entry))) {
+const workflowFiles = readdirSync(workflowDir).filter((entry) => /\.ya?ml$/.test(entry));
+const readWorkflow = (file) => readFileSync(new URL(file, workflowDir), 'utf8');
+for (const file of workflowFiles) {
   test(`${file} pins every action and reusable workflow`, () => {
-    const problems = pinProblems(readFileSync(new URL(file, workflowDir), 'utf8'));
-    assert.deepEqual(problems, []);
+    assert.deepEqual(pinProblems(readWorkflow(file)), []);
   });
 }
+
+// A vulnerability scan fails one thing, a pull request, and only for a finding
+// that a version bump can fix. The image scans report, so that a CVE in a base
+// image does not stop an unrelated fix from being deployed.
+const trivySteps = workflowFiles.flatMap((file) =>
+  Object.entries(parseYaml(readWorkflow(file)).jobs).flatMap(([job, { steps = [] }]) =>
+    steps.filter((step) => step.uses?.startsWith('aquasecurity/trivy-action@'))
+      .map((step) => ({ file, job, inputs: step.with ?? {} }))));
+const failing = trivySteps.filter(({ inputs }) => !['', '0'].includes(String(inputs['exit-code'] ?? '')));
+
+test('a Trivy step that can fail does so only on a fixable HIGH or CRITICAL finding', () => {
+  for (const { file, job, inputs } of failing) {
+    assert.equal(inputs.severity, 'HIGH,CRITICAL', `${file} ${job}`);
+    assert.equal(String(inputs['ignore-unfixed']), 'true', `${file} ${job}`);
+  }
+});
+
+test('only the dependency scan of a pull request fails, and the required check waits for it', () => {
+  assert.deepEqual(failing.map(({ file }) => file), ['verify.yml']);
+  const passed = parseYaml(readWorkflow('verify.yml')).jobs['verify-passed'];
+  const [{ job }] = failing;
+  assert.ok(passed.needs.includes(job), `verify-passed must need ${job}`);
+  // It runs `always()`, so a result it does not read passes whatever it is.
+  assert.ok(passed.steps[0].run.includes(`needs.${job}.result`), `verify-passed must read ${job}'s result`);
+});

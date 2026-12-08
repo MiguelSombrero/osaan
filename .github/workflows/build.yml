@@ -37,6 +37,46 @@ jobs:
             node scripts/changed-apps.mjs --sha "$GITHUB_SHA" --all
           fi
 
+  # What the lockfiles and POMs hold, every severity, to the Security tab. It
+  # only reports: the pull request is where a fixable finding fails.
+  report-dependencies:
+    name: Report vulnerable dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "25"
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: |
+            microservices/pom.xml
+            microservices/*/pom.xml
+            microservices/.mvn/wrapper/maven-wrapper.properties
+      # Trivy reads each dependency's POM from ~/.m2 and asks Maven Central for
+      # the missing ones, which answers 429 to a runner that asks for them all.
+      - name: Fill the local Maven repository
+        working-directory: microservices
+        run: ./mvnw -B --no-transfer-progress -DskipTests package
+      - name: Scan the lockfiles and POMs
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: "true"
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scanners: vuln
+          format: sarif
+          output: trivy.sarif
+      - name: Report to the Security tab
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-dependencies
+
   # One leg for each app of apps.json that has to be built.
   build-and-push:
     name: ${{ matrix.image.app }}
@@ -44,6 +84,7 @@ jobs:
     if: needs.detect-changes.outputs.matrix != '[]'
     permissions:
       contents: read
+      security-events: write
     strategy:
       # A failed app must not cancel the others: each leg that pushes its image
       # is recorded.
