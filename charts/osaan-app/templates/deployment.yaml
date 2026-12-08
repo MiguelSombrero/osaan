@@ -62,11 +62,13 @@ spec:
                   key: password
             {{- end }}
             {{- if .Values.redis.enabled }}
+            - name: {{ .Values.redis.usernameEnv }}
+              value: {{ required "redis.username is required with redis.enabled" .Values.redis.username | quote }}
             - name: {{ .Values.redis.passwordEnv }}
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.redis.secretName }}
-                  key: redis-password
+                  key: {{ .Values.redis.username }}
             {{- end }}
             {{- if .Values.rabbitmq.enabled }}
             - name: SPRING_RABBITMQ_USERNAME

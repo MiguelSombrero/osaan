@@ -32,6 +32,9 @@ The product owner (PO) decides; agents write all code and docs and advise.
   `iteration-N/<topic>` off up-to-date `dev`. Never commit directly to
   `dev`. Never merge; merging is the PO's.
 - **One worktree per session.** Two sessions never share a checkout.
+- **An image ships before the values that need it** (a new variable or probe
+  path): ArgoCD takes values from `dev` at once, an image only once CI has
+  built it. The code goes in one PR, the values in a later one.
 - **Never push to `osaan-dev-images`.** Only CI's `GITHUB_TOKEN` writes to
   that branch (the image tags the cluster runs); the PO owns its ruleset.
   Test the tag-writing script (`scripts/record-image-tags.mjs`) against a
@@ -101,12 +104,9 @@ make delete-cluster
 ```
 
 Run one component's suite from the root in a subshell, for example
-`(cd microservices && ./mvnw -pl employee-service -am test)`. Component commands are in
-the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md)
-and [user UI](ui/osaan-ui/README.md) READMEs.
-
-Use the [e2e README](e2e/README.md) for Testkube and Playwright commands.
-
+`(cd microservices && ./mvnw -pl employee-service -am test)`. Component commands
+are in the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md),
+[user UI](ui/osaan-ui/README.md) and [e2e](e2e/README.md) (Testkube, Playwright) READMEs.
 Something failing unexpectedly? Check `docs/common-failures.md` first.
 
 ## Architecture in brief

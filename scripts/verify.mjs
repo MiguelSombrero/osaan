@@ -19,6 +19,7 @@ export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
+const VALKEY_ACL = 'argocd/apps/valkey-app.yaml';
 const vitest = run('npx', '--no-install', 'vitest', 'run');
 
 // A service's configuration test loads its environment values, so a change to
@@ -38,6 +39,8 @@ export const COMPONENTS = [
     // the repository, and a list of them goes stale (see selectComponents).
     paths: [],
     steps: [
+      // The one dependency of the scripts themselves, for check-secrets
+      { ...npmCi, dir: 'scripts' },
       run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
@@ -51,12 +54,14 @@ export const COMPONENTS = [
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
-  ...SERVICE_APPS.map((app) => mavenModule(app.name)),
+  // The cache test runs under the Valkey ACL that k3d declares, as the UI
+  // backends' session tests below do.
+  ...SERVICE_APPS.map((app) => mavenModule(app.name, ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : []))),
   {
     name: 'admin-backend',
     dir: appNamed('osaan-admin-backend').source,
     // The sign-in test compares .env.development with the Compose realm.
-    paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/'],
+    paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/', VALKEY_ACL],
     steps: [npmCi, run('npm', 'run', 'lint'), run('npm', 'test')],
   },
   {
@@ -81,6 +86,7 @@ export const COMPONENTS = [
       'microservices/skill-catalog-service/openapi/public.json',
       'microservices/competence-profile-service/openapi/',
       'microservices/competence-matching-service/openapi/',
+      VALKEY_ACL,
     ],
     steps: [
       npmCi,
@@ -186,7 +192,7 @@ function exec({ cmd, args, cwd }) {
 }
 
 function runStep(step, component) {
-  const cwd = component.dir;
+  const cwd = step.dir ?? component.dir;
   if (step.kind === 'npm-ci') {
     const dir = join(ROOT, cwd);
     const install = {

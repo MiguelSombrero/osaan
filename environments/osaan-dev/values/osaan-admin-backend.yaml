@@ -1,4 +1,6 @@
 name: osaan-admin-backend
+redis:
+  username: osaan-admin-backend
 image:
   repository: miguelsombrero/osaan-admin-ui-backend
 port: 3001

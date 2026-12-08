@@ -77,6 +77,12 @@ this orders them.
     its check showed, and anything skipped with the reason. Never merge.
     Write the body from [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.
+    A change whose values need a new image (a variable or probe path that
+    only new code reads) is two PRs, the image first: ArgoCD takes values
+    from the tip of `dev` at once, an image only after CI has built it. Only
+    the second carries the task's status; open it as a draft, and say in both
+    what to wait for before merging it (the Build run on `dev`, then the
+    apps running the new tag).
 12. **Review comments are a dialogue.** Weigh each one. If you agree, change
     the code and reply with what changed. If you disagree, reply with the
     concern and an alternative, and change nothing until it is settled.

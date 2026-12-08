@@ -15,7 +15,8 @@ class ServiceConfigurationTest {
         Environment environment = ServiceConfiguration.loadAsInK3d("skill-catalog-service",
                 ServiceConfiguration.databaseSecret(),
                 ServiceConfiguration.rabbitMqSecret(),
-                Map.of("SPRING_DATA_REDIS_PASSWORD", "redis-password"));
+                Map.of("SPRING_DATA_REDIS_USERNAME", "skill-catalog-service",
+                        "SPRING_DATA_REDIS_PASSWORD", "redis-password"));
 
         assertThat(environment.getProperty("spring.datasource.url"))
                 .isEqualTo("jdbc:postgresql://database.test:5432/test-db"
@@ -32,6 +33,7 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
         assertThat(environment.getProperty("spring.data.redis.host")).isEqualTo("valkey.osaan-dev.svc.cluster.local");
         assertThat(environment.getProperty("spring.data.redis.port")).isEqualTo("6379");
+        assertThat(environment.getProperty("spring.data.redis.username")).isEqualTo("skill-catalog-service");
         assertThat(environment.getProperty("spring.data.redis.password")).isEqualTo("redis-password");
         assertThat(environment.getProperty("spring.rabbitmq.host")).isEqualTo("broker.test");
         assertThat(environment.getProperty("spring.rabbitmq.port")).isEqualTo("5673");

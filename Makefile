@@ -17,9 +17,12 @@ setup-cluster:
 	@echo "Setting up the cluster..."
 	./setup-cluster.sh
 
+# The volumes go too (the directory setup-cluster.sh mounts into the node): the
+# next cluster has new secrets, which the old data would not match.
 delete-cluster:
 	@echo "Deleting the cluster..."
 	k3d cluster delete osaan-dev
+	rm -rf "$(HOME)/.osaan/k3d-storage"
 
 cluster-status:
 	@node scripts/cluster-status.mjs

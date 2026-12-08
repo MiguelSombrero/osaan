@@ -131,3 +131,24 @@ test('an admin password given as a literal value in a Keycloak manifest is a pro
     assert.match(found[0], new RegExp(`keycloak\\.yaml: ${name} has a literal value`));
   }
 });
+
+// YAML that reads the same to Kubernetes as the block style above, and so must
+// to the check.
+test('an unencrypted Secret is found however its YAML is written', () => {
+  const written = {
+    'flow style': '{apiVersion: v1, kind: Secret, metadata: {name: demo}, stringData: {password: hunter2}}\n',
+    'flow-style data': secret('stringData: {password: hunter2}\n'),
+    'quoted keys': '"apiVersion": v1\n"kind": Secret\n"metadata":\n  name: demo\n"stringData":\n  password: hunter2\n',
+    'data after a block scalar': secret('immutable: false\nstringData:\n  note: |\n    ENC[not a value of its own]\n  password: hunter2\n'),
+  };
+  for (const [how, text] of Object.entries(written)) {
+    const found = problems({ ...GOOD, 'environments/osaan-dev/platform/leak.yaml': text });
+    assert.ok(found.some((problem) => /leak\.yaml: Secret demo has data that is not SOPS-encrypted/.test(problem)), how);
+  }
+});
+
+test('a YAML file the check cannot read is a problem, not a pass', () => {
+  const found = problems({ ...GOOD, 'environments/osaan-dev/platform/broken.yaml': 'kind: Secret\n  stringData: [\n' });
+  assert.equal(found.length, 1);
+  assert.match(found[0], /^environments\/osaan-dev\/platform\/broken\.yaml: cannot be read as YAML/);
+});
