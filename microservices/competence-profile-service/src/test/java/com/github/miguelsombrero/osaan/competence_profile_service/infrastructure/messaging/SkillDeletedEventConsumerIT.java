@@ -1,10 +1,16 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.messaging;
 
 import com.github.miguelsombrero.osaan.competence_profile_service.RabbitMqTestcontainersConfiguration;
+import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer;
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.event.SkillDeletedEventExample;
+import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpAdmin;
@@ -16,14 +22,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(properties = {
         "app.auth.disabled=true",
@@ -38,8 +55,23 @@ class SkillDeletedEventConsumerIT {
     private static final String DEAD_LETTER_QUEUE =
             SkillDeletedEventExample.DESTINATION + ".competence-profile-service.dlq";
 
-    @Autowired
+    private static final StubHttpServer SERVICES = new StubHttpServer();
+
+    @DynamicPropertySource
+    static void stubbedServices(DynamicPropertyRegistry registry) {
+        registry.add("employee.service.url", SERVICES::url);
+        registry.add("skill.service.url", SERVICES::url);
+    }
+
+    @MockitoSpyBean
     private CompetenceRepository repository;
+
+    // What is published is not what this test is about, except that a removed competence is not
+    @MockitoBean
+    private CompetenceEventPublisher events;
+
+    @Autowired
+    private ManageCompetencesPort competences;
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
@@ -83,6 +115,46 @@ class SkillDeletedEventConsumerIT {
         Message deadLetter = rabbitTemplate.receive(DEAD_LETTER_QUEUE, 20_000);
         assertThat(deadLetter).isNotNull();
         assertThat(deadLetter.getBody()).isEqualTo(unreadable);
+    }
+
+    @Test
+    void skillDeleted_beforeTheSaveOfItsCompetence_theCompetenceDoesNotRemain() {
+        UUID employeeId = UUID.randomUUID();
+        UUID javaId = UUID.randomUUID();
+        AuthenticatedUser user = new AuthenticatedUser("racer", "Anna", "Korhonen", "anna.korhonen@example.com");
+        SERVICES.stub("GET", "/v1/employees/racer", 200, """
+                {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
+                "email":"anna.korhonen@example.com","keycloakId":"racer"}""".formatted(employeeId));
+        catalogHas(javaId, DELETED_SKILL_ID);
+        // Another employee's competence, which shows when the event has been consumed
+        repository.save(new Competence(null, UUID.randomUUID(), DELETED_SKILL_ID, 1));
+        doAnswer(invocation -> {
+            // After the save checked the skill: the catalog deletes it, publishes, and it is consumed
+            catalogHas(javaId);
+            publish(EXAMPLE.payloadBytes());
+            await().atMost(Duration.ofSeconds(10))
+                    .untilAsserted(() -> assertThat(repository.findBySkillId(DELETED_SKILL_ID)).isEmpty());
+            return invocation.callRealMethod();
+        }).when(repository).saveAll(anyList());
+
+        List<Competence> saved = competences.saveCompetences(user, List.of(
+                new Competence(null, null, DELETED_SKILL_ID, 4),
+                new Competence(null, null, javaId, 3)));
+
+        assertThat(repository.findBySkillId(DELETED_SKILL_ID)).isEmpty();
+        assertThat(saved).extracting(Competence::getSkillId).containsExactly(javaId);
+        verify(events).publishCompetenceRated(argThat((CompetenceRatedEvent event) -> event.skillId().equals(javaId)));
+        verify(events).publishCompetenceRated(any());
+        assertThat(competences.getProfile(user).competences())
+                .extracting(CompetenceDetail::skillName)
+                .containsExactly("skill " + javaId);
+    }
+
+    private static void catalogHas(UUID... skillIds) {
+        String skills = Stream.of(skillIds)
+                .map(id -> "{\"id\":\"%s\",\"name\":\"skill %s\"}".formatted(id, id))
+                .collect(Collectors.joining(","));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, "{\"skills\":[" + skills + "]}");
     }
 
     // As the producer sends it: to the destination's exchange, with the example's headers

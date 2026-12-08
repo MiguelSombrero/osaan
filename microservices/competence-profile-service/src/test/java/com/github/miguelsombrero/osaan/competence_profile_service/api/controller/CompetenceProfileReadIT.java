@@ -70,11 +70,13 @@ class CompetenceProfileReadIT {
     }
 
     @Test
-    void getProfile_skillGoneFromTheCatalog_leavesTheCompetenceOut() throws Exception {
+    void getProfile_skillGoneFromTheCatalog_leavesTheCompetenceOutAndRemovesIt() throws Exception {
         // The stub answers 404 to a path it has no response for, as the catalog does for a deleted skill
         mockMvc.perform(get("/v1/competences").with(anna()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.competences[*].skillName", contains("java")));
+
+        assertThat(repository.findByEmployeeId(employeeId)).extracting(Competence::getSkillId).containsExactly(javaId);
     }
 
     @Test
