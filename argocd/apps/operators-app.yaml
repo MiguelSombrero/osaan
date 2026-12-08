@@ -57,6 +57,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: keycloak
   syncPolicy:
+    # Keycloak is in the ambient mesh, as osaan-dev is. Its NetworkPolicy opens
+    # the mesh's tunnel port (platform/keycloak/network-policy.yaml).
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
     automated:
       prune: true
       selfHeal: true

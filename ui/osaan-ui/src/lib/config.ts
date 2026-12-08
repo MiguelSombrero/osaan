@@ -54,6 +54,9 @@ export const config = {
   keycloak: {
     enabled: bool(process.env.KEYCLOAK_ENABLED, false),
     issuer: process.env.KEYCLOAK_ISSUER || '',
+    // The realm's URL as the server calls it, when that is not the issuer: k3d
+    // names Keycloak's in-cluster Service, which browsers cannot reach
+    backchannelUrl: process.env.KEYCLOAK_BACKCHANNEL_URL || process.env.KEYCLOAK_ISSUER || '',
     clientId: process.env.KEYCLOAK_CLIENT_ID || '',
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || '',
   },

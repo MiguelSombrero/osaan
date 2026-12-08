@@ -1,0 +1,22 @@
+# Beside the NetworkPolicy the Keycloak operator makes, which opens Keycloak's
+# own ports. In the ambient mesh a connection arrives at the pod on ztunnel's
+# tunnel port (HBONE) instead, which that policy does not know of: without this
+# one, nothing reaches Keycloak. The tunnel leads to any port of the pod, so a
+# meshed caller is no longer held off the clustering port; with `cache: local`
+# nothing listens on it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: osaan-keycloak-mesh
+  namespace: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app: keycloak
+      app.kubernetes.io/instance: osaan-keycloak
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 15008

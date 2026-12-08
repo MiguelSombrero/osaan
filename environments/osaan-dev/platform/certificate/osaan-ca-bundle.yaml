@@ -1,7 +1,8 @@
-# The cluster CA (ca-secret in cert-manager, which signs the gateway
-# certificate that Keycloak is served with), published by trust-manager to
-# osaan-dev as the ConfigMap osaan-ca:
-# - ca.crt, a PEM that the UI backends read through NODE_EXTRA_CA_CERTS;
+# The cluster CA (ca-secret in cert-manager, which signs the gateway's and
+# osaan-db's certificates), published by trust-manager to osaan-dev and keycloak
+# as the ConfigMap osaan-ca:
+# - ca.crt, a PEM that the UI backends read through NODE_EXTRA_CA_CERTS and
+#   Keycloak verifies osaan-db against;
 # - truststore.p12, the Java truststore of the services. JKS would be the
 #   older choice but trust-manager marks it for removal; Java reads PKCS12. The
 #   truststore holds only public certificates, so its password is Java's
@@ -24,5 +25,7 @@ spec:
         password: changeit
         profile: Modern2023
     namespaceSelector:
-      matchLabels:
-        kubernetes.io/metadata.name: osaan-dev
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [osaan-dev, keycloak]
