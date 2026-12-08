@@ -9,7 +9,7 @@ metadata:
   namespace: osaan-dev
 spec:
   gatewayClassName: istio-waypoint
-  # How a Deployment that istiod generates is changed: the ConfigMap below.
+  # What istiod changes in the Deployment it generates: the ConfigMap below.
   infrastructure:
     parametersRef:
       group: ""

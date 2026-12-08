@@ -33,6 +33,8 @@ function restrictedViolations(pod) {
 
   const settings = (context, where) => {
     if (context.runAsUser === 0) found.push(`${where} runs as user 0`);
+    const profile = context.seccompProfile;
+    if (profile && !SECCOMP_TYPES.includes(profile.type)) found.push(`${where} sets seccomp ${profile.type}`);
     if (context.windowsOptions?.hostProcess) found.push(`${where} is a host process`);
     if (context.appArmorProfile?.type === 'Unconfined') found.push(`${where} is AppArmor unconfined`);
     const { type, user, role } = context.seLinuxOptions ?? {};
@@ -48,8 +50,7 @@ function restrictedViolations(pod) {
     if (context.procMount && context.procMount !== 'Default') found.push(`${name} changes /proc`);
     if (context.allowPrivilegeEscalation !== false) found.push(`${name} allows privilege escalation`);
     if ((context.runAsNonRoot ?? podContext.runAsNonRoot) !== true) found.push(`${name} may run as root`);
-    const seccomp = (context.seccompProfile ?? podContext.seccompProfile)?.type;
-    if (!SECCOMP_TYPES.includes(seccomp)) found.push(`${name} has no seccomp profile`);
+    if (!(context.seccompProfile ?? podContext.seccompProfile)) found.push(`${name} has no seccomp profile`);
     if (!context.capabilities?.drop?.includes('ALL')) found.push(`${name} does not drop all capabilities`);
     if (context.capabilities?.add?.some((c) => c !== 'NET_BIND_SERVICE')) found.push(`${name} adds capabilities`);
     if (container.ports?.some((port) => port.hostPort)) found.push(`${name} takes a host port`);
@@ -106,16 +107,14 @@ const GENERATED_WAYPOINT = {
   }],
 };
 
-// The overlay is a strategic merge patch: maps merge, containers merge by name.
-const overlaid = (generated, overlay = {}) => ({
-  ...generated,
-  ...overlay,
-  securityContext: { ...generated.securityContext, ...overlay.securityContext },
-  containers: generated.containers.map((container) => {
-    const patch = overlay.containers?.find((c) => c.name === container.name);
-    return patch ? { ...container, ...patch, securityContext: { ...container.securityContext, ...patch.securityContext } } : container;
-  }),
-});
+// The overlay is a strategic merge patch: maps merge, containers merge by name
+// and one that the generated pod does not have is added.
+const overlaid = (generated, overlay = {}) => {
+  const merged = (base, patch) => ({ ...base, ...patch, securityContext: { ...base?.securityContext, ...patch?.securityContext } });
+  const names = new Set([...generated.containers, ...(overlay.containers ?? [])].map((c) => c.name));
+  const named = (pod, name) => pod.containers?.find((c) => c.name === name);
+  return { ...merged(generated, overlay), containers: [...names].map((name) => merged(named(generated, name), named(overlay, name))) };
+};
 
 test("the waypoint that istiod generates meets the restricted level with its Gateway's overlay", () => {
   const waypoints = declared.filter((d) => d.kind === 'Gateway' && d.spec.gatewayClassName === 'istio-waypoint');
