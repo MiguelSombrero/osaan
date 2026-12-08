@@ -1,6 +1,6 @@
 # Task 14: Pod Security `restricted` enforced on `osaan-dev`
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-8
 

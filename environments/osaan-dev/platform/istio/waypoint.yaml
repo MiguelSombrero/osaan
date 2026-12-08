@@ -9,7 +9,30 @@ metadata:
   namespace: osaan-dev
 spec:
   gatewayClassName: istio-waypoint
+  # How a Deployment that istiod generates is changed: the ConfigMap below.
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: waypoint-options
   listeners:
     - name: mesh
       port: 15008
       protocol: HBONE
+---
+# A strategic merge patch over the generated Deployment. The seccomp profile is
+# the one setting istiod leaves out of what the restricted Pod Security level,
+# which osaan-dev enforces, asks of a pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: waypoint-options
+  namespace: osaan-dev
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
