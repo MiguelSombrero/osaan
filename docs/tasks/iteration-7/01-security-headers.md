@@ -1,6 +1,6 @@
 # Task 01: Security headers and static delivery in both UIs
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-1
 
@@ -59,14 +59,14 @@ Review findings AU-16, AU-17 and UI-14, checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] A test of each UI's response headers fails today and passes after:
+- [x] A test of each UI's response headers fails today and passes after:
       the admin backend's suite with supertest (`npm test` in
       `ui/osaan-admin-ui/backend`), and osaan-ui's header config through
       `next.config.ts` (`npm test` in `ui/osaan-ui`)
-- [ ] `npm run build` in `ui/osaan-admin-ui/frontend` prints no chunk over
+- [x] `npm run build` in `ui/osaan-admin-ui/frontend` prints no chunk over
       500 kB
-- [ ] On k3d, `curl -sI` against both UIs' pages and an admin asset shows
+- [x] On k3d, `curl -sI` against both UIs' pages and an admin asset shows
       the headers, `Content-Encoding: gzip` and the cache headers, and a
       browser loads both UIs with no request to a Google host
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows

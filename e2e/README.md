@@ -12,7 +12,7 @@ them after a killed run.
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
 | `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
-| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page | the two admin UI deployments in `osaan-dev` |
+| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | the two admin UI deployments in `osaan-dev` |
 
 The user UI limits sign-in requests per client address (Better Auth's 3 per
 10 seconds), and the runner is one address. The suite signs in `mikko` and

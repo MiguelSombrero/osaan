@@ -8,10 +8,12 @@ import { tokenMiddleware } from './middleware/token.js';
 import loginRoutes from './routes/login.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLog } from './middleware/requestLog.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { proxy } from './services/proxyService.js';
-import { AppError } from './utils/errors.js';
+import { AppError, NotFoundError } from './utils/errors.js';
 
 export const app = express();
+app.disable('x-powered-by');
 
 const rateLimiter = rateLimit({
   windowMs: 60_000,
@@ -37,6 +39,8 @@ const rateLimiter = rateLimit({
   },
 });
 
+// Before anything that can answer, the sign-in middleware included
+app.use(securityHeaders);
 app.use(requestLog);
 
 // setupAuth answers the OIDC callback itself, so its limiter comes first. No
@@ -64,5 +68,8 @@ app.get('/metrics', async (_req, res) => {
     res.status(500).end();
   }
 });
+
+// Express's own 404 would replace the Content-Security-Policy with its own
+app.use((req, _res, next) => next(new NotFoundError('No such resource', req.originalUrl)));
 
 app.use(errorHandler);
