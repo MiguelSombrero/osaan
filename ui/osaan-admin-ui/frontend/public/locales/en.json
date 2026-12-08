@@ -18,6 +18,12 @@
     "text": "The page you are looking for does not exist."
   },
   "search": "Search",
+  "changeLanguage": "Change language",
+  "employeesNotImplemented": "The employee view is not ready yet.",
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "text": "Try again. If the error repeats, reload the page."
+  },
   "login": "Login",
   "logout": "Logout",
   "fi": "Suomi",

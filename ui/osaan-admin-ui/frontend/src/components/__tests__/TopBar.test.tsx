@@ -73,8 +73,8 @@ describe('TopBar', () => {
 
     renderWithProviders(<TopBar />);
 
-    await user.click(await screen.findByLabelText('change language'));
-    await user.click(screen.getByText('English'));
+    await user.click(await screen.findByRole('button', { name: 'Vaihda kieli' }));
+    await user.click(screen.getByRole('menuitem', { name: 'English' }));
 
     expect(await screen.findByRole('button', { name: 'Logout' })).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { enUS, fiFI } from '@mui/material/locale';
 import { alpha, createTheme } from '@mui/material/styles';
 
 // "Education & Wisdom" Palette
@@ -27,7 +28,7 @@ const palette = {
   },
 };
 
-export const theme = createTheme({
+const theme = createTheme({
   palette,
   typography: {
     fontFamily: "'Roboto', 'Helvetica', 'Arial', sans-serif",
@@ -125,3 +126,6 @@ export const theme = createTheme({
     },
   },
 });
+
+/** The theme with MUI's own texts (table pagination, close buttons) in the given language. */
+export const themeFor = (language: string) => createTheme(theme, language === 'en' ? enUS : fiFI);

@@ -18,6 +18,12 @@
     "text": "Etsimääsi sivua ei ole olemassa."
   },
   "search": "Hae",
+  "changeLanguage": "Vaihda kieli",
+  "employeesNotImplemented": "Työntekijöiden näkymä ei ole vielä valmis.",
+  "errorBoundary": {
+    "title": "Jokin meni vikaan",
+    "text": "Yritä uudelleen. Jos virhe toistuu, lataa sivu uudelleen."
+  },
   "login": "Kirjaudu sisään",
   "logout": "Kirjaudu ulos",
   "fi": "Suomi",
