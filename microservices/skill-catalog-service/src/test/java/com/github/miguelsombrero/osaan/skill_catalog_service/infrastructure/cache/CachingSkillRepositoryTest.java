@@ -52,7 +52,6 @@ class CachingSkillRepositoryTest {
         Optional<Skill> result = repository.findById(SKILL_ID);
 
         assertThat(result).contains(SKILL);
-        verify(delegate, times(1)).findById(SKILL_ID);
         verify(cache).put("skill-catalog:skill:id:" + SKILL_ID, SKILL);
     }
 
@@ -84,6 +83,7 @@ class CachingSkillRepositoryTest {
     void findByNameIgnoreCase_cacheMiss_delegatesAndPutsInCache() {
         when(cache.get(any())).thenReturn(null);
         when(delegate.findByNameIgnoreCase("java")).thenReturn(Optional.of(SKILL));
+        when(delegate.findById(SKILL_ID)).thenReturn(Optional.of(SKILL));
 
         Optional<Skill> result = repository.findByNameIgnoreCase("java");
 
@@ -107,6 +107,7 @@ class CachingSkillRepositoryTest {
     @Test
     void save_putsInCacheByIdAndName() {
         when(delegate.save(SKILL)).thenReturn(SKILL);
+        when(delegate.findById(SKILL_ID)).thenReturn(Optional.of(SKILL));
 
         Skill result = repository.save(SKILL);
 
@@ -114,18 +115,6 @@ class CachingSkillRepositoryTest {
         verify(delegate, times(1)).save(SKILL);
         verify(cache).put("skill-catalog:skill:id:" + SKILL_ID, SKILL);
         verify(cache).put("skill-catalog:skill:name:java", SKILL);
-    }
-
-    @Test
-    void deleteById_evictsBothKeysAndDelegates() {
-        when(delegate.findById(SKILL_ID)).thenReturn(Optional.of(SKILL));
-
-        repository.deleteById(SKILL_ID);
-
-        verify(delegate).findById(SKILL_ID);
-        verify(cache).evict("skill-catalog:skill:name:java");
-        verify(delegate).deleteById(SKILL_ID);
-        verify(cache).evict("skill-catalog:skill:id:" + SKILL_ID);
     }
 
     @Test

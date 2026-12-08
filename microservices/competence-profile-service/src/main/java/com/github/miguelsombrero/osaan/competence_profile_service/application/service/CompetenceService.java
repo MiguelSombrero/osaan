@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,14 @@ class CompetenceService implements ManageCompetencesPort {
                 .toList();
 
         // Saved and committed here, so every event below describes data that is there
-        List<Competence> savedCompetences = repository.saveAll(toSave);
+        List<Competence> committed = repository.saveAll(toSave);
+        Set<UUID> deleted = skillsDeletedSince(skills.keySet());
+        committed.stream()
+                .filter(c -> deleted.contains(c.getSkillId()))
+                .forEach(this::removeOrphan);
+        List<Competence> savedCompetences = committed.stream()
+                .filter(c -> !deleted.contains(c.getSkillId()))
+                .toList();
 
         savedCompetences.forEach(c -> {
             Integer previousRating = Optional.ofNullable(existing.get(c.getSkillId()))
@@ -84,9 +92,13 @@ class CompetenceService implements ManageCompetencesPort {
 
         UUID employeeId = employee.get().getId();
 
-        // A deleted skill's competences stay until its SkillDeletedEvent is handled
         List<Competence> stored = repository.findByEmployeeId(employeeId);
         Map<UUID, Skill> skills = skillsById(stored.stream().map(Competence::getSkillId).toList());
+        // A skill the catalog no longer has was deleted. A competence its SkillDeletedEvent has not
+        // removed, or could not have, is removed here
+        stored.stream()
+                .filter(c -> !skills.containsKey(c.getSkillId()))
+                .forEach(this::removeOrphan);
         List<CompetenceDetail> competences = stored.stream()
                 .filter(c -> skills.containsKey(c.getSkillId()))
                 .map(c -> new CompetenceDetail(c.getId(), skills.get(c.getSkillId()).getName(), c.getRating()))
@@ -119,16 +131,16 @@ class CompetenceService implements ManageCompetencesPort {
         }
         // Looked up before saving: an outage then fails the request while nothing has changed
         Optional<Skill> skill = integration.findSkillById(competence.getSkillId());
+        if (skill.isEmpty()) {
+            removeOrphan(competence);
+            throw new ResourceNotFoundException("Skill not found");
+        }
         int previousRating = competence.getRating();
 
         competence.setRating(rating);
         Competence saved = repository.save(competence);
 
-        // A deleted skill's competences stay until its SkillDeletedEvent is handled
-        skill.ifPresentOrElse(
-                s -> publishRated(employee, s, previousRating, saved.getRating()),
-                () -> log.warn("Competence {} was rated without an event: its skill {} is gone",
-                        competenceId, competence.getSkillId()));
+        publishRated(employee, skill.get(), previousRating, saved.getRating());
         return saved;
     }
 
@@ -178,6 +190,29 @@ class CompetenceService implements ManageCompetencesPort {
                     );
                 })
                 .toList();
+    }
+
+    /**
+     * A skill deleted after a save checked it may have had its SkillDeletedEvent handled before the
+     * save committed, and no event would then remove the competence. So the catalog is asked again:
+     * it deletes before it publishes, so the event of a skill it still has here is yet to come, and
+     * will find the competence. Best effort: the competences are saved, so a catalog that does not
+     * answer is not a failed request, and a left-over is removed when the profile is read.
+     */
+    private Set<UUID> skillsDeletedSince(Set<UUID> savedSkillIds) {
+        try {
+            Set<UUID> deleted = new HashSet<>(savedSkillIds);
+            deleted.removeAll(skillsById(List.copyOf(savedSkillIds)).keySet());
+            return deleted;
+        } catch (RuntimeException e) {
+            log.warn("Could not check that skills {} still exist after saving competences in them", savedSkillIds, e);
+            return Set.of();
+        }
+    }
+
+    private void removeOrphan(Competence competence) {
+        log.info("Removing competence {}: its skill {} is deleted", competence.getId(), competence.getSkillId());
+        repository.delete(competence);
     }
 
     /**

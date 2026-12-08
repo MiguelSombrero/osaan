@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cache;
 
+import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.testcontainers.ComposeImages;
 import com.github.miguelsombrero.osaan.skill_catalog_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
@@ -25,12 +26,19 @@ import org.testcontainers.containers.GenericContainer;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
  * Runs without a profile, so the cache is the one k3d runs: {@code RedisCacheConfig}.
@@ -79,9 +87,10 @@ class RedisSkillCacheIT {
     @Test
     void getSkill_secondLookup_isServedFromTheCache() {
         assertThat(manageSkillsPort.getSkill(JAVA.id())).isEqualTo(JAVA);
+        clearInvocations(skillRepositoryAdapter);
         assertThat(manageSkillsPort.getSkill(JAVA.id())).isEqualTo(JAVA);
 
-        verify(skillRepositoryAdapter).findById(JAVA.id());
+        verifyNoInteractions(skillRepositoryAdapter);
     }
 
     @Test
@@ -130,6 +139,65 @@ class RedisSkillCacheIT {
 
         assertThat(redis.hasKey(ID_KEY_PREFIX + created.id())).isFalse();
         assertThat(redis.hasKey("skills::skill-catalog:skill:name:" + created.name())).isFalse();
+    }
+
+    @Test
+    void deleteSkill_lookupsBetweenItsSteps_leaveNoCachedCopy() throws Exception {
+        Skill created = manageSkillsPort.createSkill("read during its delete");
+        CountDownLatch deleting = new CountDownLatch(1);
+        CountDownLatch lookedUp = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            deleting.countDown();
+            await(lookedUp);
+            return invocation.callRealMethod();
+        }).when(skillRepositoryAdapter).deleteById(created.id());
+
+        CompletableFuture<Void> delete = CompletableFuture.runAsync(() -> manageSkillsPort.deleteSkill(created.id()));
+        await(deleting);
+        // The row is still there, so both lookups find it
+        manageSkillsPort.getSkill(created.id());
+        manageSkillsPort.getSkillByName(created.name());
+        lookedUp.countDown();
+        delete.get(10, TimeUnit.SECONDS);
+
+        assertGone(created);
+    }
+
+    @Test
+    void deleteSkill_whileALookupHoldsTheRow_leavesNoCachedCopy() throws Exception {
+        Skill created = manageSkillsPort.createSkill("cached after its delete");
+        cacheManager.getCache(CacheNames.SKILLS).invalidate();
+        CountDownLatch rowRead = new CountDownLatch(1);
+        CountDownLatch deleted = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            Object row = invocation.callRealMethod();
+            rowRead.countDown();
+            await(deleted);
+            return row;
+        }).when(skillRepositoryAdapter).findByNameIgnoreCase(created.name());
+
+        CompletableFuture<Skill> lookup =
+                CompletableFuture.supplyAsync(() -> manageSkillsPort.getSkillByName(created.name()));
+        await(rowRead);
+        manageSkillsPort.deleteSkill(created.id());
+        deleted.countDown();
+        // It began before the delete, so either answer is right; what it leaves behind is not
+        lookup.handle((skill, failure) -> skill).get(10, TimeUnit.SECONDS);
+
+        reset(skillRepositoryAdapter);
+        assertGone(created);
+    }
+
+    private void assertGone(Skill skill) {
+        assertThat(redis.hasKey(ID_KEY_PREFIX + skill.id())).isFalse();
+        assertThat(redis.hasKey("skills::skill-catalog:skill:name:" + skill.name())).isFalse();
+        assertThatThrownBy(() -> manageSkillsPort.getSkill(skill.id())).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> manageSkillsPort.getSkillByName(skill.name()))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    private static void await(CountDownLatch latch) throws InterruptedException {
+        assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
     }
 
     /** Holds Valkey's writes for a second, reads still answer: a write nobody waited for is not there yet. */
