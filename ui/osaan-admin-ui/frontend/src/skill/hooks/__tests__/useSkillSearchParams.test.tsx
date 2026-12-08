@@ -29,8 +29,12 @@ describe('useSkillSearchParams', () => {
     });
   });
 
-  it('falls back to the default page and size when the URL holds no number', () => {
-    expect(stateAt('/?page=invalid&size=notanumber')).toMatchObject({ page: 0, size: 20 });
+  it.each([
+    'page=-3&size=100000&order=sideways',
+    'page=1.5&size=25&order=ASC',
+    'page=invalid&size=notanumber',
+  ])('falls back to the defaults for ?%s', query => {
+    expect(stateAt(`/?${query}`)).toMatchObject({ page: 0, size: 20, order: 'asc', params: {} });
   });
 });
 

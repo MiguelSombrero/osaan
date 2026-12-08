@@ -24,6 +24,7 @@
     "title": "Jokin meni vikaan",
     "text": "Yritä uudelleen. Jos virhe toistuu, lataa sivu uudelleen."
   },
+  "signInFailed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
   "login": "Kirjaudu sisään",
   "logout": "Kirjaudu ulos",
   "fi": "Suomi",
@@ -35,11 +36,11 @@
     "notFound": "Pyydettyä resurssia ei löytynyt.",
     "validation": "Tarkista syöttämäsi tiedot ja yritä uudelleen.",
     "serverError": "Palvelinvirhe. Yritä myöhemmin uudelleen.",
-    "serviceUnavailable": "Palvelu ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen."
+    "serviceUnavailable": "Palvelu ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen.",
+    "skillExists": "Osaaminen on jo olemassa."
   },
   "validation": {
     "skillNameRequired": "Osaamisen nimi on pakollinen",
-    "skillNameMinLength": "Osaamisen nimen on oltava vähintään 1 merkki",
     "skillNameMaxLength": "Osaamisen nimi saa olla enintään 50 merkkiä"
   }
 }

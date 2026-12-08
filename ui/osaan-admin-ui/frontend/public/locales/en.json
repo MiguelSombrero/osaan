@@ -24,6 +24,7 @@
     "title": "Something went wrong",
     "text": "Try again. If the error repeats, reload the page."
   },
+  "signInFailed": "Sign-in failed. Try again.",
   "login": "Login",
   "logout": "Logout",
   "fi": "Suomi",
@@ -35,11 +36,11 @@
     "notFound": "The requested resource was not found.",
     "validation": "Please check your input and try again.",
     "serverError": "A server error occurred. Please try again later.",
-    "serviceUnavailable": "The service is temporarily unavailable. Please try again later."
+    "serviceUnavailable": "The service is temporarily unavailable. Please try again later.",
+    "skillExists": "The skill already exists."
   },
   "validation": {
     "skillNameRequired": "Skill name is required",
-    "skillNameMinLength": "Skill name must be at least 1 character",
     "skillNameMaxLength": "Skill name must not exceed 50 characters"
   }
 }

@@ -6,21 +6,16 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
 import { useCreateSkill } from '@/api/generated/admin-skills/admin-skills';
-import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
+import { getGetSkillsQueryKey } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
 
 type FormData = { name: string };
 
-// Validation constants
-const SKILL_NAME_MIN_LENGTH = 1;
 const SKILL_NAME_MAX_LENGTH = 50;
 
 export default function SkillForm() {
   const { t } = useTranslation();
-  const { searchTerm, updateSearch, params } = useSkillSearchParams();
-
-  // The same parameters as SkillList, so both share one cached query
-  const { data } = useGetSkills(params);
+  const { searchTerm, updateSearch } = useSkillSearchParams();
   const queryClient = useQueryClient();
   const create = useCreateSkill({
     mutation: {
@@ -45,27 +40,33 @@ export default function SkillForm() {
   }, [searchTerm, setValue]);
 
   const onSubmit = (formData: FormData) => {
-    const trimmedName = formData.name.trim();
-    if (trimmedName) {
-      create.mutate(
-        { data: { name: trimmedName } },
-        {
-          onSuccess: () => {
-            reset();
-            updateSearch('');
-          },
-        }
-      );
-    }
+    create.mutate(
+      { data: { name: formData.name.trim() } },
+      {
+        onSuccess: () => {
+          reset();
+          updateSearch('');
+        },
+      }
+    );
   };
 
-  const isExactMatch = data?.skills?.some(
-    skill => skill.name.toLowerCase() === searchTerm.trim().toLowerCase()
-  );
+  // Checked as it is saved: trimmed
+  const validateName = (value: string) => {
+    const name = value.trim();
+    if (!name) return t('validation.skillNameRequired');
+    return name.length <= SKILL_NAME_MAX_LENGTH || t('validation.skillNameMaxLength');
+  };
 
   return (
     <>
-      {create.error && <ApiErrorAlert error={create.error} onClose={() => create.reset()} />}
+      {create.error && (
+        <ApiErrorAlert
+          error={create.error}
+          messageKey={create.error.status === 409 ? 'error.skillExists' : undefined}
+          onClose={() => create.reset()}
+        />
+      )}
       <Box
         component="form"
         onSubmit={handleSubmit(onSubmit)}
@@ -74,17 +75,7 @@ export default function SkillForm() {
         <Controller
           name="name"
           control={control}
-          rules={{
-            required: t('validation.skillNameRequired'),
-            minLength: {
-              value: SKILL_NAME_MIN_LENGTH,
-              message: t('validation.skillNameMinLength'),
-            },
-            maxLength: {
-              value: SKILL_NAME_MAX_LENGTH,
-              message: t('validation.skillNameMaxLength'),
-            },
-          }}
+          rules={{ validate: validateName }}
           render={({ field }) => (
             <TextField
               {...field}
@@ -110,7 +101,7 @@ export default function SkillForm() {
           variant="contained"
           type="submit"
           size="large"
-          disabled={create.isPending || isExactMatch || !!errors.name}
+          disabled={create.isPending || !!errors.name}
           startIcon={<AddIcon />}
           sx={{ height: 56, px: 4, whiteSpace: 'nowrap' }}
         >

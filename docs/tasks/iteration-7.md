@@ -63,7 +63,7 @@ and iteration 8 waits only on the app registry.
 | [02](iteration-7/02-keycloak-traffic.md) | Keycloak traffic verified and off the public gateway | done |
 | [03](iteration-7/03-logging.md) | Logging that helps | done |
 | [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | done |
-| [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | refined |
+| [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | done |
 | [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |
 | [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | done |
 | [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | done |
@@ -77,6 +77,7 @@ and iteration 8 waits only on the app registry.
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
 | [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
+| [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 

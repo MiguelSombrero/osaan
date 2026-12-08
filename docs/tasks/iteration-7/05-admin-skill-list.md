@@ -1,6 +1,6 @@
 # Task 05: Admin skill list details
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-4
 
@@ -59,7 +59,7 @@ Review findings AU-11, AU-18, AU-19 and AU-20, checked on 2026-12-06 in
 
 ## Acceptance criteria
 
-- [ ] Frontend tests with MSW fail today and pass after (`npm test` in
+- [x] Frontend tests with MSW fail today and pass after (`npm test` in
       `ui/osaan-admin-ui/frontend`):
       - the rows stay while the next page loads;
       - a search change on page 2 sends exactly one request;
@@ -67,7 +67,7 @@ Review findings AU-11, AU-18, AU-19 and AU-20, checked on 2026-12-06 in
         characters plus spaces are accepted;
       - a 409 on submit shows "skill already exists";
       - invalid URL parameters are replaced by the defaults.
-- [ ] A backend test: a callback with `error=access_denied` answers a
+- [x] A backend test: a callback with `error=access_denied` answers a
       redirect, not JSON. `npm test` in `ui/osaan-admin-ui/backend`
-- [ ] `make verify` passes, and `make cluster-verify` passes the admin e2e
+- [x] `make verify` passes, and `make cluster-verify` passes the admin e2e
       workflow
