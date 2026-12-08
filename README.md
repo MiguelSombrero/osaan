@@ -76,10 +76,10 @@ in a few minutes; `make cluster-status` shows every Application Synced and
 Healthy when they have, and names any workload whose Istio certificate has
 expired. The script keeps an existing cluster as it is: run
 `make delete-cluster` first to replace it. That also deletes the cluster's
-volumes in `~/.osaan/k3d-storage`, the database included. The cluster publishes ports 9080
-and 443, its API port 6550, and Compose its ports on `127.0.0.1` only; a
-cluster created before that keeps listening on every interface until you run
-`make delete-cluster` and `make setup-cluster`. One exception on macOS:
+volumes in `~/.osaan/k3d-storage`, the database included. The cluster
+publishes ports 9080 and 443, its API port 6550, and Compose its ports on
+`127.0.0.1` only; a cluster created before that keeps listening on every
+interface until you run `make delete-cluster` and `make setup-cluster`. One exception on macOS:
 Docker Desktop opens ports below 1024 on all interfaces whatever host address
 is given, so `lsof` shows `*:443`. Another address that connects there is
 reset and nothing is served. Add the gateway hosts to
