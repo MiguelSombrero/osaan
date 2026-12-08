@@ -22,6 +22,7 @@ const openWatch = /^(open the watch|avaa vahti)$/i;
 const advancedOrHigher = /advanced or higher|edistynyt tai korkeampi/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
+const changeLanguage = /^(change language|vaihda kieli)$/i;
 
 // A rating dot in a form is named like "4 — Advanced".
 const rate = (level: number) => new RegExp(`^${level} — `);
@@ -50,9 +51,8 @@ async function openSignedIn(page: Page) {
 }
 
 function skillCard(page: Page, skill: string) {
-  return page
-    .getByRole("checkbox")
-    .filter({ has: page.getByText(skill, { exact: true }) });
+  // The card: the skill's checkbox and, once checked, its rating
+  return page.getByRole("group", { name: skill, exact: true });
 }
 
 // A signed-in browser page, or a request context signed in without one
@@ -119,6 +119,23 @@ test("home page offers sign-in with Keycloak", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: signInWithKeycloak }).first()
   ).toBeVisible();
+});
+
+// The server reads the choice from a cookie, so it is in the very first HTML
+test("the chosen language survives a reload", async ({ page }) => {
+  await page.goto("/");
+  // Enabled once the page is interactive, so the click is not lost
+  await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeEnabled();
+  await page.getByRole("button", { name: changeLanguage }).click();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sign in with Keycloak" }).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const served = await (await page.request.get("/")).text();
+  expect(served).toMatch(/<html[^>]* lang="en"/);
+  expect(served).toContain("Sign in with Keycloak");
 });
 
 // Sign-out ends the app's session and Keycloak's, so the next visit asks for
@@ -202,7 +219,7 @@ test.describe("signed in as mikko", () => {
       await page.goto("/subscriptions");
       // The skill is chosen from the catalog, not typed in full
       await page.getByPlaceholder(skillComboPlaceholder).fill(skill);
-      await page.getByRole("listbox").getByRole("button", { name: skill }).click();
+      await page.getByRole("option", { name: skill }).click();
       await page.getByRole("button", { name: rate(4) }).click();
       await page.getByRole("button", { name: openWatch }).click();
       const card = page

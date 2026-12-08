@@ -45,16 +45,18 @@ export default function TopBar() {
         </Typography>
         <Box sx={{ flex: 1 }} />
 
-        <Tooltip title="Change Language">
+        <Tooltip title={t('changeLanguage')}>
           <IconButton
             size="large"
-            aria-label="change language"
+            aria-label={t('changeLanguage')}
             aria-controls="menu-appbar"
             aria-haspopup="true"
             onClick={handleMenu}
             color="inherit"
           >
-            <span style={{ fontSize: '1.5rem' }}>{currentFlag}</span>
+            <span aria-hidden="true" style={{ fontSize: '1.5rem' }}>
+              {currentFlag}
+            </span>
           </IconButton>
         </Tooltip>
         <Menu
@@ -73,21 +75,13 @@ export default function TopBar() {
           onClose={handleClose}
         >
           <MenuItem onClick={() => changeLanguage('fi')}>
-            <span
-              role="img"
-              aria-label="Finnish"
-              style={{ marginRight: '8px', fontSize: '1.2rem' }}
-            >
+            <span aria-hidden="true" style={{ marginRight: '8px', fontSize: '1.2rem' }}>
               🇫🇮
             </span>
             {t('fi')}
           </MenuItem>
           <MenuItem onClick={() => changeLanguage('en')}>
-            <span
-              role="img"
-              aria-label="English"
-              style={{ marginRight: '8px', fontSize: '1.2rem' }}
-            >
+            <span aria-hidden="true" style={{ marginRight: '8px', fontSize: '1.2rem' }}>
               🇬🇧
             </span>
             {t('en')}

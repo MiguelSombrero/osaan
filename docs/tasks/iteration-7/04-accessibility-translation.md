@@ -1,6 +1,6 @@
 # Task 04: Accessibility and translation polish
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-4
 
@@ -70,7 +70,7 @@ Review findings UI-15, AU-15 and AU-21, checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] Component tests fail today and pass after (`npm test` in each UI):
+- [x] Component tests fail today and pass after (`npm test` in each UI):
       - the skill card has no button inside its checkbox;
       - the delete button has no hover-only opacity when focused;
       - the combobox input carries `role="combobox"` and
@@ -81,6 +81,6 @@ Review findings UI-15, AU-15 and AU-21, checked on 2026-12-06:
       - the ErrorBoundary's text comes from the locale files;
       - the navigation items are links;
       - a chosen language survives a remount.
-- [ ] The e2e suites switch the language, reload, and still see it
+- [x] The e2e suites switch the language, reload, and still see it
       (`make cluster-verify`)
-- [ ] `make verify` passes
+- [x] `make verify` passes

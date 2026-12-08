@@ -1,12 +1,13 @@
 import { Box, CssBaseline, ThemeProvider } from '@mui/material';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import LeftNav from './components/LeftNav';
 import { Loading } from './components/Loading';
 import { RequireAdmin } from './components/RequireAdmin';
 import TopBar from './components/TopBar';
 import NotFoundPage from './pages/NotFoundPage';
-import { theme } from './theme';
+import { themeFor } from './theme';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Each page's code is loaded when its route is first shown. NotFoundPage is not:
@@ -15,6 +16,9 @@ const EmployeesPage = lazy(() => import('./pages/EmployeesPage'));
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
 
 export default function App() {
+  const { i18n } = useTranslation();
+  const theme = useMemo(() => themeFor(i18n.language), [i18n.language]);
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />

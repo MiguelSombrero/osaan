@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
@@ -18,6 +18,7 @@ interface ModalProps {
 function Modal({ open, onClose, title, description, children, footer, className }: ModalProps) {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -42,6 +43,7 @@ function Modal({ open, onClose, title, description, children, footer, className 
   return (
     <dialog
       ref={dialogRef}
+      aria-labelledby={titleId}
       className={cn(
         'rounded-lg border border-stone-200 bg-white shadow-[0_4px_24px_rgba(26,23,20,0.12)]',
         'p-0 w-full max-w-md backdrop:bg-stone-950/30 backdrop:backdrop-blur-xs',
@@ -54,7 +56,7 @@ function Modal({ open, onClose, title, description, children, footer, className 
     >
       <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-stone-200">
         <div>
-          <h2 className="font-display text-lg font-semibold text-stone-950">{title}</h2>
+          <h2 id={titleId} className="font-display text-lg font-semibold text-stone-950">{title}</h2>
           {description && (
             <p className="mt-1 text-sm text-stone-600 font-sans">{description}</p>
           )}

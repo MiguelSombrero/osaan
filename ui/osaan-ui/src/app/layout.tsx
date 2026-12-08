@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { cookies } from 'next/headers';
 import './globals.css';
 import { QueryProvider } from '@/providers/query-provider';
 import { I18nProvider } from '@/providers/i18n-provider';
+import { LANGUAGE_COOKIE, toLanguage } from '@/lib/language';
 
 const fraunces = localFont({
   src: [
@@ -33,19 +35,21 @@ export const metadata: Metadata = {
   description: 'Browse skills, build your competence profile, and find the right people.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = toLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value);
+
   return (
     <html
-      lang="fi"
+      lang={language}
       className={`${fraunces.variable} ${dmSans.variable} ${dmMono.variable}`}
       suppressHydrationWarning
     >
       <body className="font-sans">
-        <I18nProvider>
+        <I18nProvider language={language}>
           <QueryProvider>{children}</QueryProvider>
         </I18nProvider>
       </body>

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import i18n from '@/i18n';
+import { createI18n } from '@/i18n';
 import { ApiError } from '@/api/fetcher';
 import { apiErrorMessage } from '@/lib/api-error-message';
 
+const i18n = createI18n('fi');
 const message = (error: unknown) => apiErrorMessage(error, i18n.t.bind(i18n));
 
 describe('apiErrorMessage', () => {

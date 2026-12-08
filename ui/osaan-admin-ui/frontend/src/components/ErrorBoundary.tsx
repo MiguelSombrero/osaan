@@ -1,5 +1,6 @@
 import { Alert, AlertTitle, Box, Button, Container } from '@mui/material';
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   children: ReactNode;
@@ -8,7 +9,25 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error?: Error;
+}
+
+/** What the user sees: the error itself is for the console, not for them. */
+function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Alert severity="error">
+        <AlertTitle>{t('errorBoundary.title')}</AlertTitle>
+        {t('errorBoundary.text')}
+        <Box sx={{ mt: 2 }}>
+          <Button variant="outlined" size="small" onClick={onRetry}>
+            {t('retry')}
+          </Button>
+        </Box>
+      </Alert>
+    </Container>
+  );
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -17,8 +36,8 @@ export class ErrorBoundary extends Component<Props, State> {
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+  static getDerivedStateFromError(): State {
+    return { hasError: true };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -26,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, error: undefined });
+    this.setState({ hasError: false });
   };
 
   render() {
@@ -35,19 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
-      return (
-        <Container maxWidth="sm" sx={{ py: 4 }}>
-          <Alert severity="error">
-            <AlertTitle>Something went wrong</AlertTitle>
-            {this.state.error?.message || 'An unexpected error occurred'}
-            <Box sx={{ mt: 2 }}>
-              <Button variant="outlined" size="small" onClick={this.handleReset}>
-                Try Again
-              </Button>
-            </Box>
-          </Alert>
-        </Container>
-      );
+      return <ErrorFallback onRetry={this.handleReset} />;
     }
 
     return this.props.children;

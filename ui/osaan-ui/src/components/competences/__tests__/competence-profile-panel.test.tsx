@@ -19,6 +19,14 @@ function renderPanel() {
 }
 
 describe('CompetenceProfilePanel', () => {
+  // The button is drawn only on row hover; a keyboard user must see it too
+  it('shows the delete button when it has keyboard focus', () => {
+    renderPanel();
+
+    const [remove] = screen.getAllByRole('button', { name: 'Poista osaaminen' });
+    expect(remove).toHaveClass('focus-visible:opacity-100');
+  });
+
   it('tells the user in Finnish when a competence is already gone', async () => {
     const user = userEvent.setup();
     server.use(getDeleteCompetenceMockHandler404({ title: 'Not Found', status: 404 }));

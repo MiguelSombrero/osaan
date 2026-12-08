@@ -1,1 +1,6 @@
-export default function EmployeesPage(){ return <div>Employees (not implemented)</div> }
+import { useTranslation } from 'react-i18next';
+
+export default function EmployeesPage() {
+  const { t } = useTranslation();
+  return <div>{t('employeesNotImplemented')}</div>;
+}

@@ -114,12 +114,12 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
           {t(`rating${displayRating}`, { defaultValue: String(displayRating) })}
         </span>
 
-        {/* Delete button — fades in on row hover */}
+        {/* Delete button — fades in on row hover, and shows on keyboard focus */}
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
           disabled={isPending}
-          className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-stone-300 hover:text-red-400 disabled:cursor-default"
+          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 text-stone-300 hover:text-red-400 disabled:cursor-default"
           aria-label={t('removeSkill', { defaultValue: 'Remove skill' })}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
