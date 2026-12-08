@@ -1,6 +1,6 @@
 # Task 10: Platform small fixes
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
@@ -71,15 +71,15 @@ which the PO split off at refinement ("Four tasks") as tasks
 
 ## Acceptance criteria
 
-- [ ] `check-secrets.test.mjs` cases with a flow-style and a quoted-key
+- [x] `check-secrets.test.mjs` cases with a flow-style and a quoted-key
       unencrypted Secret fail today and pass after.
       `node --test scripts/check-secrets.test.mjs`
-- [ ] A scripts test checks that each app's Valkey user in the ACL and
+- [x] A scripts test checks that each app's Valkey user in the ACL and
       the user in its values agree, and that no two apps share a user or a
       key prefix. `node --test scripts/*.test.mjs`
-- [ ] On k3d, after `make delete-cluster` and `make setup-cluster`, the
+- [x] On k3d, after `make delete-cluster` and `make setup-cluster`, the
       storage directory starts empty and every Application is Synced and
       Healthy, and the osaan-ui session keys cannot be read with the admin
       backend's Valkey user
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
