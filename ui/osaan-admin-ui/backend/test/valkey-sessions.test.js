@@ -12,6 +12,11 @@ import { fakeUpstream, loadApp } from './helpers.js';
 const compose = readFileSync(new URL('../../../../docker-compose.yaml', import.meta.url), 'utf8');
 const VALKEY_IMAGE = compose.match(/image:\s*(valkey\/valkey:\S+)/)[1];
 
+// As in k3d: the default user is off, and the backend signs in as its own user,
+// limited to its own keys. The inspector is the test's own look at them.
+const APP = { username: 'osaan-admin-backend', password: 'app-test', rules: ['~osaan-admin:*', '+@all'] };
+const INSPECTOR = { username: 'inspector', password: 'inspector-test' };
+
 let valkey;
 let inspector;
 let provider;
@@ -22,6 +27,12 @@ before(
   async () => {
     valkey = await new GenericContainer(VALKEY_IMAGE)
       .withExposedPorts(6379)
+      .withCommand([
+        'valkey-server',
+        '--user', 'default', 'off',
+        '--user', APP.username, 'on', `>${APP.password}`, ...APP.rules,
+        '--user', INSPECTOR.username, 'on', `>${INSPECTOR.password}`, '~*', '+@all',
+      ])
       .withWaitStrategy(Wait.forLogMessage('Ready to accept connections'))
       .start();
     provider = await fakeKeycloak();
@@ -34,12 +45,16 @@ before(
       REDIS_ENABLED: 'true',
       REDIS_HOST: valkey.getHost(),
       REDIS_PORT: String(valkey.getMappedPort(6379)),
+      REDIS_USERNAME: APP.username,
+      REDIS_PASSWORD: APP.password,
     });
     const { redis } = await import('../src/config/redis.js');
     if (!redis.isReady) await once(redis, 'ready');
 
     inspector = createClient({
       socket: { host: valkey.getHost(), port: valkey.getMappedPort(6379) },
+      username: INSPECTOR.username,
+      password: INSPECTOR.password,
     });
     await inspector.connect();
   },
@@ -59,7 +74,8 @@ after(async () => {
 test(`the session is written to Valkey (${VALKEY_IMAGE}) and read back on the next request`, async () => {
   const cookies = await signIn(app.url, provider);
 
-  const keys = await inspector.keys('osaan*');
+  const keys = await inspector.keys('*');
+  assert.match(keys[0] ?? '', /^osaan-admin:/);
   assert.equal(keys.length, 1, `session keys: ${keys}`);
   const stored = await inspector.get(keys[0]);
   assert.match(stored, new RegExp(provider.issuedAccessTokens[0]));

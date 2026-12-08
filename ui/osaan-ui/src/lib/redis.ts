@@ -22,6 +22,7 @@ function createRedisClient(): RedisClientType {
       // is noticed without a restart
       reconnectStrategy: (retries) => Math.min(retries * 200, MAX_RECONNECT_DELAY_MS),
     },
+    username: config.redis.username,
     password: config.redis.password,
     // While the connection is down a command fails at once instead of
     // queueing until it returns

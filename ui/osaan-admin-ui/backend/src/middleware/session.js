@@ -16,7 +16,7 @@ export function createSession() {
 
   console.log('[Session] Redis store enabled (secure cookie:', cookie.secure, ')');
 
-  const store = new RedisStore({ client: redis, prefix: 'osaan' });
+  const store = new RedisStore({ client: redis, prefix: 'osaan-admin:' });
 
   return { store, secret, cookie };
 }
