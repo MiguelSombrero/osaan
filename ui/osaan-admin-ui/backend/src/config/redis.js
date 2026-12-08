@@ -13,6 +13,10 @@ if (redisConfig.enabled) {
     },
     username: redisConfig.username,
     password: redisConfig.password,
+    // A session that cannot be read is answered 503 at once: nothing queues
+    // while the connection is down, or waits on a Valkey that went silent
+    disableOfflineQueue: true,
+    commandOptions: { timeout: 2000, rejectInFlight: true },
   });
 
   redis.on('error', (err) => console.error('[Redis] error', err));

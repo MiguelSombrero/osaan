@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { AUTH_PROBLEMS } from '@/test/auth-problems';
 
 type Handler = (request: NextRequest) => Promise<Response>;
 
@@ -64,7 +65,7 @@ describe('route guard with Keycloak enabled', () => {
     expect(response.status).toBe(401);
     expect(response.headers.get('content-type')).toContain('application/problem+json');
     expect(await response.json()).toEqual({
-      title: 'Unauthorized',
+      ...AUTH_PROBLEMS[401],
       status: 401,
       detail: 'Authentication required',
     });

@@ -27,7 +27,8 @@ function createRedisClient(): RedisClientType {
     // While the connection is down a command fails at once instead of
     // queueing until it returns
     disableOfflineQueue: true,
-    commandOptions: { timeout: COMMAND_TIMEOUT_MS },
+    // rejectInFlight: also a command already sent, to a Valkey that went silent
+    commandOptions: { timeout: COMMAND_TIMEOUT_MS, rejectInFlight: true },
   });
 
   client.on('error', (err: Error) => {

@@ -185,6 +185,19 @@ describe('a refresh that fails for a temporary reason', () => {
     expect(subjectOf(await tokens.getAccessToken(headers))).toBe(USERS.liisa.sub);
   });
 
+  it('keeps the session when the renewed tokens cannot be stored', async () => {
+    const { headers, auth } = await signedIn(USERS.liisa);
+    await expireAccessToken(USERS.liisa);
+    const store = vi
+      .spyOn((await auth.$context).internalAdapter, 'updateAccount')
+      .mockRejectedValueOnce(new Error('Connection terminated'));
+
+    await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.AuthUnavailableError);
+
+    expect(await auth.api.getSession({ headers })).not.toBeNull();
+    store.mockRestore();
+  });
+
   it('keeps the session when Keycloak does not answer in time', async () => {
     const { headers, auth } = await signedIn(USERS.liisa);
     await expireAccessToken(USERS.liisa);

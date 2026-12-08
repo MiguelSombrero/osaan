@@ -1,7 +1,7 @@
 import { auth } from 'express-openid-connect';
 import { appConfig, isKeycloakEnabled } from '../config/env.js';
 import { UnauthorizedError } from '../utils/errors.js';
-import { createSession } from './session.js';
+import { createSession, SESSION_NAME, sessionReads } from './session.js';
 
 // A signed-out API call answers 401 problem+json, not a redirect to Keycloak:
 // the SPA cannot follow a cross-origin redirect from an XHR, and signs in
@@ -61,7 +61,7 @@ export function setupAuth(app) {
       scope: 'openid profile email',
     },
     session: {
-      name: 'osaan.sid',
+      name: SESSION_NAME,
       ...(store && { store }),
       rolling: true,
       cookie,
@@ -69,7 +69,8 @@ export function setupAuth(app) {
   };
 
   app.set('trust proxy', 1);
-  app.use(auth(config));
+  const openIdConnect = auth(config);
+  app.use((req, res, next) => sessionReads.run(next, openIdConnect, req, res, next));
   app.use('/callback', signInFailed);
 
   console.log('[Auth] Keycloak enabled');

@@ -25,7 +25,9 @@ npm run build
   a service call, renewed when it has run out), `errors.ts` and
   `api-errors.ts` (401 and retryable 503 for the route handlers),
   `client.ts` (browser side). `src/app/api/auth/[...all]/route.ts` serves it,
-  `src/proxy.ts` is the route guard (Next 16's renamed `middleware`),
+  `src/proxy.ts` is the route guard (Next 16's renamed `middleware`: it checks
+  a page's session, but an API request only for a cookie, so a route handler
+  reads the session itself, through `getAccessToken` or `fetchWithAuth`),
   `src/instrumentation.ts` provisions the schema at startup. Keycloak tokens
   never leave the server. The manager pages, manager BFF handlers and
   navigation check MANAGER or ADMIN against the current access token.
@@ -117,8 +119,8 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
   session store in `secondary-storage.ts` against the Compose image
   (`startValkey()` in `src/test/valkey.ts`; it closes MSW, which would answer
   Testcontainers' Docker calls with an error). `getRedisClient()` returns null
-  after at most a couple of seconds when Valkey is away; callers fall back and
-  never wait on it
+  after at most a couple of seconds when Valkey is away, and no caller waits on
+  it. A session read then throws (503); it never answers "no session"
 - **Sign-in, sessions and tokens** — `src/lib/__tests__/auth-*.test.ts` and
   `src/__tests__/proxy-session.test.ts` run Better Auth for real against
   PostgreSQL and Valkey containers (`startAuthStack()` in

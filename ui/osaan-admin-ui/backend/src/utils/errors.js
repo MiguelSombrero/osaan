@@ -47,5 +47,7 @@ export class ServiceUnavailableError extends AppError {
       detail,
       instance
     );
+    // Seconds, for the Retry-After header: trying again may well work
+    this.retryAfter = 5;
   }
 }

@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { createClient } from 'redis';
 import { GenericContainer, Wait } from 'testcontainers';
-import { fakeKeycloak, signIn } from './fake-keycloak.js';
-import { fakeUpstream, loadApp } from './helpers.js';
+import { ACCESS_TOKEN_LIFETIME, fakeKeycloak, signIn } from './fake-keycloak.js';
+import { assertAuthProblem, fakeUpstream, loadApp } from './helpers.js';
 
 const compose = readFileSync(new URL('../../../../docker-compose.yaml', import.meta.url), 'utf8');
 const VALKEY_IMAGE = compose.match(/image:\s*(valkey\/valkey:\S+)/)[1];
@@ -101,4 +101,56 @@ test(`the session is written to Valkey (${VALKEY_IMAGE}) and read back on the ne
   await inspector.del(keys[0]);
   const signedOut = await (await cookies.fetch(`${app.url}/api/user`)).json();
   assert.equal(signedOut.authenticated, false);
+});
+
+// A signed-in browser and the key its session is under
+async function signedIn() {
+  await inspector.flushAll();
+  const cookies = await signIn(app.url, provider);
+  const [key] = await inspector.keys('*');
+  return { cookies, key };
+}
+
+const assertUnavailable = async cookies => {
+  await assertAuthProblem(await cookies.fetch(`${app.url}/api/v1/skills`), 503, '/api/v1/skills');
+};
+
+test('a session Valkey refuses to read answers 503 and is kept', async () => {
+  const { cookies, key } = await signedIn();
+  await inspector.sendCommand(['ACL', 'SETUSER', APP.username, '-get']);
+  try {
+    await assertUnavailable(cookies);
+    await assertAuthProblem(await cookies.fetch(`${app.url}/api/user`), 503, '/api/user');
+  } finally {
+    await inspector.sendCommand(['ACL', 'SETUSER', APP.username, '+get']);
+  }
+
+  assert.equal(await inspector.exists(key), 1);
+  assert.equal((await cookies.fetch(`${app.url}/api/v1/skills`)).status, 200);
+});
+
+test('a Valkey that does not answer is a 503, not a hang', { timeout: 20_000 }, async () => {
+  const { cookies } = await signedIn();
+  await inspector.sendCommand(['CLIENT', 'PAUSE', '4000', 'ALL']);
+  const started = Date.now();
+  try {
+    await assertUnavailable(cookies);
+    assert.ok(Date.now() - started < 5000, `answered in ${Date.now() - started} ms`);
+  } finally {
+    await inspector.sendCommand(['CLIENT', 'UNPAUSE']);
+  }
+
+  assert.equal((await cookies.fetch(`${app.url}/api/v1/skills`)).status, 200);
+});
+
+test('a refused refresh removes the session from Valkey', async t => {
+  const { cookies, key } = await signedIn();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + (ACCESS_TOKEN_LIFETIME + 60) * 1000 });
+  t.after(() => (provider.refreshSucceeds = true));
+  provider.refreshSucceeds = false;
+
+  const res = await cookies.fetch(`${app.url}/api/v1/skills`);
+
+  await assertAuthProblem(res, 401, '/api/v1/skills');
+  assert.equal(await inspector.exists(key), 0);
 });

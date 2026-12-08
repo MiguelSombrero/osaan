@@ -45,6 +45,9 @@ Sign in with one of the [seeded accounts](../../README.md#test-data). With
 `REDIS_ENABLED=false` (the template's setting) the sessions are kept in
 PostgreSQL; with `REDIS_ENABLED=true` they are kept in the Compose Valkey.
 
+What the app answers when it cannot sign a request in, 401 or 503, is the
+[contract both UIs' backends share](../../docs/architecture.md#sign-in-failures).
+
 ### Where the sign-in data lives
 
 | What | Where |

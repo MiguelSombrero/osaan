@@ -1,4 +1,25 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+
+// The 401 and 503 both backends-for-frontends answer; the User UI's tests read
+// the same file
+const AUTH_PROBLEMS = JSON.parse(
+  readFileSync(new URL('../../../auth-problems.json', import.meta.url), 'utf8')
+);
+
+// Asserts a sign-in failure as the shared contract has it
+export async function assertAuthProblem(res, status, instance) {
+  assert.equal(res.status, status);
+  assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
+  assert.equal(res.headers.get('retry-after'), status === 503 ? '5' : null);
+  const problem = await res.json();
+  assert.deepEqual(
+    { type: problem.type, title: problem.title, status: problem.status },
+    { ...AUTH_PROBLEMS[status], status }
+  );
+  assert.equal(problem.instance, instance);
+}
 
 // Starts an HTTP server on a free port and returns its base URL.
 export function listen(server) {

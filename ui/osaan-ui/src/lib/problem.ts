@@ -11,6 +11,12 @@ const TITLES: Record<number, string> = {
   503: 'Service Unavailable',
 };
 
+// The sign-in failures have a type both backends-for-frontends use (ui/auth-problems.json)
+const TYPES: Record<number, string> = {
+  401: 'https://problems.osaan.fi/unauthorized',
+  503: 'https://problems.osaan.fi/service-unavailable',
+};
+
 export const statusTitle = (status: number) => TITLES[status] ?? (status >= 500 ? 'Server Error' : 'Request Failed');
 
 /**
@@ -23,7 +29,7 @@ export function problemResponse(
 ): NextResponse {
   const { title = statusTitle(status), detail, errors, headers } = options;
   return NextResponse.json(
-    { title, status, ...(detail !== undefined && { detail }), ...(errors !== undefined && { errors }) },
+    { ...(TYPES[status] && { type: TYPES[status] }), title, status, ...(detail !== undefined && { detail }), ...(errors !== undefined && { errors }) },
     { status, headers: { 'Content-Type': 'application/problem+json', ...headers } }
   );
 }

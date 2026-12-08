@@ -20,10 +20,10 @@ describe('with Redis disabled', () => {
     expect(await redis.getRedisClient()).toBeNull();
   });
 
-  it('reads no session and removes none without a client', async () => {
+  it('fails a read and shrugs off a removal without a client', async () => {
     const { storage } = await loadWithRedis({ REDIS_ENABLED: 'false', REDIS_PORT: '1' });
 
-    expect(await storage.get('session-token')).toBeNull();
+    await expect(storage.get('session-token')).rejects.toThrow('Valkey is not available');
     await expect(storage.delete('session-token')).resolves.toBeUndefined();
   });
 

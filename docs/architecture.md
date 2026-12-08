@@ -83,6 +83,16 @@ event, the contract both sides are tested against:
 | `CompetenceRatedEvent` | competence-profile-service | competence-matching-service | Emails subscribers whose minimum the rating newly meets |
 | `SkillDeletedEvent` | skill-catalog-service | competence-profile-service, competence-matching-service | Deletes the skill's competences and subscriptions |
 
+### Sign-in failures
+
+Both backends-for-frontends answer these alike, as `application/problem+json`
+with the `type` and `title` in [`ui/auth-problems.json`](../ui/auth-problems.json),
+which both test suites read. No session, or a refresh Keycloak refuses: 401, the
+session is ended and the UI signs the user in (the admin backend's `/api/user`
+says `authenticated: false` instead). The session or its renewal cannot be
+checked right now: 503 with `Retry-After`, the session is kept and the UI says to
+try again. A signed-in user without the role: 404.
+
 ## Deployment
 
 ```mermaid

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { ACCESS_TOKEN_LIFETIME, cookieJar, fakeKeycloak, signIn } from './fake-keycloak.js';
-import { fakeUpstream, loadApp } from './helpers.js';
+import { assertAuthProblem, fakeUpstream, loadApp } from './helpers.js';
 
 let provider;
 let upstream;
@@ -32,19 +32,13 @@ beforeEach(() => {
   upstream.requests.length = 0;
   upstream.reply = { status: 200, body: { content: [] } };
   provider.refreshSucceeds = true;
+  provider.outage = undefined;
   provider.roles = ['ADMIN'];
   provider.grants.length = 0;
   provider.issuedAccessTokens.length = 0;
 });
 
-async function assertUnauthorized(res, instance) {
-  assert.equal(res.status, 401);
-  assert.match(res.headers.get('content-type'), /^application\/problem\+json/);
-  const problem = await res.json();
-  assert.equal(problem.type, 'https://problems.osaan.fi/unauthorized');
-  assert.equal(problem.status, 401);
-  assert.equal(problem.instance, instance);
-}
+const assertUnauthorized = (res, instance) => assertAuthProblem(res, 401, instance);
 
 for (const [method, path] of [
   ['GET', '/api/v1/skills'],
@@ -96,7 +90,7 @@ test('an expired access token is refreshed before the call', async t => {
   assert.equal(upstream.requests[0].headers.authorization, `Bearer ${refreshed}`);
 });
 
-test('a failed refresh answers 401 problem+json and reaches no service', async t => {
+test('a refused refresh answers 401 problem+json, reaches no service and ends the session', async t => {
   const cookies = await signIn(app.url, provider);
   expireAccessToken(t);
   provider.refreshSucceeds = false;
@@ -106,9 +100,13 @@ test('a failed refresh answers 401 problem+json and reaches no service', async t
   await assertUnauthorized(res, '/api/v1/skills');
   assert.deepEqual(provider.grants, ['authorization_code', 'refresh_token']);
   assert.equal(upstream.requests.length, 0);
+  // Keycloak would renew now, but there is no session left to renew
+  provider.refreshSucceeds = true;
+  await assertUnauthorized(await cookies.fetch(`${app.url}/api/v1/skills`), '/api/v1/skills');
+  assert.equal(provider.grants.length, 2);
 });
 
-test('GET /api/user reports signed out when the tokens can no longer be renewed', async t => {
+test('GET /api/user reports signed out, and ends the session, when the refresh is refused', async t => {
   const cookies = await signIn(app.url, provider);
   expireAccessToken(t);
   provider.refreshSucceeds = false;
@@ -117,7 +115,31 @@ test('GET /api/user reports signed out when the tokens can no longer be renewed'
 
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { authenticated: false });
+  provider.refreshSucceeds = true;
+  await assertUnauthorized(await cookies.fetch(`${app.url}/api/v1/skills`), '/api/v1/skills');
 });
+
+for (const [outage, what] of [
+  ['silent', 'not answering'],
+  ['failing', 'answering 503'],
+]) {
+  test(`with Keycloak ${what}, an expired token answers 503 and the session is kept`, async t => {
+    const cookies = await signIn(app.url, provider);
+    expireAccessToken(t);
+    provider.outage = outage;
+
+    await assertAuthProblem(
+      await cookies.fetch(`${app.url}/api/v1/skills`),
+      503,
+      '/api/v1/skills'
+    );
+    await assertAuthProblem(await cookies.fetch(`${app.url}/api/user`), 503, '/api/user');
+    assert.equal(upstream.requests.length, 0);
+
+    provider.outage = undefined;
+    assert.equal((await cookies.fetch(`${app.url}/api/v1/skills`)).status, 200);
+  });
+}
 
 test('GET /api/user without a session reports signed out', async () => {
   const res = await cookieJar().fetch(`${app.url}/api/user`);

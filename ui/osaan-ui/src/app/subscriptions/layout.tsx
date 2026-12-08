@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { AuthUnavailable } from '@/components/auth-unavailable';
 import { requireManagerPage } from '@/lib/auth/manager-page';
 
 export default async function SubscriptionsLayout({ children }: { children: ReactNode }) {
-  await requireManagerPage('/subscriptions');
-  return children;
+  return (await requireManagerPage('/subscriptions')) ? children : <AuthUnavailable />;
 }

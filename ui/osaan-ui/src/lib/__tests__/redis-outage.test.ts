@@ -59,13 +59,14 @@ describe(`Valkey stopped and started again (${VALKEY_IMAGE})`, () => {
     expect(await storage.get('token')).toBe('session');
   });
 
-  it('answers within a bound while Valkey is stopped: no session, no wait', async () => {
+  it('answers within a bound while Valkey is stopped: a failed read, no wait', async () => {
     await valkey.container.stop({ timeout: 1, remove: false });
 
     const read = await settle(storage.get('token'));
     expect(read.hung).toBe(false);
     expect(read.ms).toBeLessThan(3000);
-    expect(read.value ?? null).toBeNull();
+    // Not "no such session": that would sign the user out
+    await expect(storage.get('token')).rejects.toThrow();
 
     // A session that could not be stored must not be handed out
     const write = await settle(storage.set('token-2', 'session', 3600));
@@ -172,13 +173,13 @@ describe('Valkey that accepts the connection and never answers', () => {
     silent.close();
   });
 
-  it('gives no client within a bound and reads no session', async () => {
+  it('gives no client within a bound and fails the read', async () => {
     const client = await settle(redis.getRedisClient());
     expect(client.hung).toBe(false);
     expect(client.value ?? null).toBeNull();
 
     const read = await settle(storage.get('token'));
     expect(read.hung).toBe(false);
-    expect(read.value ?? null).toBeNull();
+    await expect(storage.get('token')).rejects.toThrow();
   }, 30_000);
 });

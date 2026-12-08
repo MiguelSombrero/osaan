@@ -8,6 +8,7 @@ vi.mock('@/lib/server-api', () => ({
 import { fetchWithAuth } from '@/lib/server-api';
 import { AuthUnavailableError, SignInRequiredError } from '@/lib/auth/errors';
 import { UpstreamError, UpstreamUnavailableError } from '@/lib/upstream-errors';
+import { AUTH_PROBLEMS } from '@/test/auth-problems';
 import { GET, POST } from '../route';
 
 // The routes answer an authentication failure as one, not as a failed upstream call
@@ -24,7 +25,7 @@ describe('a route when the session or the service fails', () => {
 
     expect(response.status).toBe(401);
     expect(response.headers.get('content-type')).toContain('application/problem+json');
-    expect(await response.json()).toMatchObject({ title: 'Unauthorized', status: 401 });
+    expect(await response.json()).toEqual({ ...AUTH_PROBLEMS[401], status: 401, detail: expect.any(String) });
   });
 
   it('answers a retryable 503 when the session could not be checked', async () => {
@@ -39,6 +40,7 @@ describe('a route when the session or the service fails', () => {
 
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('5');
+    expect(await response.json()).toEqual({ ...AUTH_PROBLEMS[503], status: 503, detail: expect.any(String) });
   });
 
   it('answers the sign-in 401 when the service rejects the token', async () => {

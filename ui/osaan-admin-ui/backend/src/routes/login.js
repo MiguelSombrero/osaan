@@ -2,6 +2,7 @@ import express from 'express';
 import { appConfig } from '../config/env.js';
 import { renewAccessToken } from '../middleware/token.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { UnauthorizedError } from '../utils/errors.js';
 import { realmRoles } from '../utils/roles.js';
 
 const router = express.Router();
@@ -28,12 +29,13 @@ router.get(
     }
 
     // isAuthenticated() only looks at the ID token's claims. A session whose
-    // tokens can no longer be renewed is signed out: every API call would be 401.
+    // renewal Keycloak refuses is signed out. One that could not be renewed
+    // right now is not: that 503 goes to the error handler.
     if (!req.oidc?.isAuthenticated?.()) return res.status(200).json({ authenticated: false });
     try {
       await renewAccessToken(req);
     } catch (err) {
-      console.error('[User] Token refresh failed:', err.message);
+      if (!(err instanceof UnauthorizedError)) throw err;
       return res.status(200).json({ authenticated: false });
     }
 

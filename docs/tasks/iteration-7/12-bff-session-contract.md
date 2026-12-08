@@ -1,6 +1,6 @@
 # Task 12: One session and renewal contract for both BFFs
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 

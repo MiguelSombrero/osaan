@@ -9,21 +9,17 @@ const PREFIX = 'auth:';
  * Better Auth's session store, kept in the Valkey the User UI already uses
  * (`getRedisClient()` in `redis.ts`, which bounds every wait).
  *
- * While Valkey is away a read answers "no such session", so the user is
- * treated as signed out and nothing waits on it. A write that cannot be made
- * throws, so that a sign-in which could not store its session fails instead of
- * handing out a cookie that names nothing. Removing a session is best effort:
- * its expiry in Valkey ends it if Valkey was away.
+ * While Valkey is away a read throws, at once: "no such session" would sign the
+ * user out and drop the cookie of a session that is still there. A write that
+ * cannot be made throws too, so that a sign-in which could not store its session
+ * fails instead of handing out a cookie that names nothing. Removing a session
+ * is best effort: its expiry in Valkey ends it if Valkey was away.
  */
 export const valkeySecondaryStorage: SecondaryStorage = {
   async get(key) {
-    try {
-      const client = await getRedisClient();
-      return client ? await client.get(PREFIX + key) : null;
-    } catch (error) {
-      console.error('[Auth] Failed to read from Valkey:', error);
-      return null;
-    }
+    const client = await getRedisClient();
+    if (!client) throw new Error('Valkey is not available');
+    return client.get(PREFIX + key);
   },
 
   async getAndDelete(key) {
@@ -53,9 +49,8 @@ export const valkeySecondaryStorage: SecondaryStorage = {
   },
 
   // Counts a rate-limited request. While Valkey is away the request is let
-  // through (0 is under every limit): refusing would fail every /api/auth call,
-  // get-session included, though a read there is already "signed out", and a
-  // sign-in cannot finish without Valkey anyway.
+  // through (0 is under every limit): refusing would fail every /api/auth call
+  // with "too many requests", and a sign-in cannot finish without Valkey anyway.
   async increment(key, ttl) {
     try {
       const client = await getRedisClient();
