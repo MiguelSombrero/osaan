@@ -5,6 +5,7 @@ image:
 
 redis:
   enabled: true
+  username: skill-catalog-service
 
 rabbitmq:
   enabled: true

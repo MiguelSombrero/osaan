@@ -12,9 +12,12 @@ import { fakeUpstream, loadApp } from './helpers.js';
 const compose = readFileSync(new URL('../../../../docker-compose.yaml', import.meta.url), 'utf8');
 const VALKEY_IMAGE = compose.match(/image:\s*(valkey\/valkey:\S+)/)[1];
 
-// As in k3d: the default user is off, and the backend signs in as its own user,
-// limited to its own keys. The inspector is the test's own look at them.
-const APP = { username: 'osaan-admin-backend', password: 'app-test', rules: ['~osaan-admin:*', '+@all'] };
+// The users as k3d declares them: default is off, and the backend's own user is
+// held to its keys and commands. The inspector is the test's own look at them.
+const acl = readFileSync(new URL('../../../../argocd/apps/valkey-app.yaml', import.meta.url), 'utf8');
+const rulesOf = (user) =>
+  acl.match(new RegExp(`^ +${user}:\\n(?: +#.*\\n)* +permissions: "(.+)"`, 'm'))[1].split(' ');
+const APP = { username: 'osaan-admin-backend', password: 'app-test' };
 const INSPECTOR = { username: 'inspector', password: 'inspector-test' };
 
 let valkey;
@@ -29,8 +32,8 @@ before(
       .withExposedPorts(6379)
       .withCommand([
         'valkey-server',
-        '--user', 'default', 'off',
-        '--user', APP.username, 'on', `>${APP.password}`, ...APP.rules,
+        '--user', 'default', 'on', '>unused', ...rulesOf('default'),
+        '--user', APP.username, 'on', `>${APP.password}`, ...rulesOf(APP.username),
         '--user', INSPECTOR.username, 'on', `>${INSPECTOR.password}`, '~*', '+@all',
       ])
       .withWaitStrategy(Wait.forLogMessage('Ready to accept connections'))

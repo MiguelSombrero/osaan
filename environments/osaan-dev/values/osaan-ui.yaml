@@ -1,4 +1,6 @@
 name: osaan-ui
+redis:
+  username: osaan-ui
 image:
   repository: miguelsombrero/osaan-ui
 port: 3000

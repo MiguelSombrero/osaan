@@ -11,6 +11,7 @@ postgres:
   enabled: true
 
 redis:
+  usernameEnv: SPRING_DATA_REDIS_USERNAME
   passwordEnv: SPRING_DATA_REDIS_PASSWORD
 
 resources:

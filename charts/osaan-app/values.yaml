@@ -100,10 +100,14 @@ postgres:
   database: osaan-db
   secretName: osaan-db-osaan-user
 
-# The variable that carries the password: Spring reads SPRING_DATA_REDIS_PASSWORD.
+# Valkey. An app signs in as its own ACL user, declared in
+# argocd/apps/valkey-app.yaml; the password is the secret's key of that name.
+# Spring reads them from SPRING_DATA_REDIS_USERNAME and _PASSWORD.
 redis:
   enabled: false
   secretName: redis-secret
+  username: ""
+  usernameEnv: REDIS_USERNAME
   passwordEnv: REDIS_PASSWORD
 
 rabbitmq:

@@ -7,28 +7,42 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.Ma
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.repository.SkillRepositoryAdapter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.health.contributor.ReactiveHealthIndicator;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.containers.GenericContainer;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -41,7 +55,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Runs without a profile, so the cache is the one k3d runs: {@code RedisCacheConfig}.
+ * Runs without a profile, so the cache is the one k3d runs: {@code RedisCacheConfig}. Valkey declares
+ * the users k3d does: default is off, and the service's own user is held to its keys and commands.
  */
 @SpringBootTest
 @EnableTestBinder
@@ -50,15 +65,42 @@ class RedisSkillCacheIT {
 
     private static final Skill JAVA = new Skill(UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5"), "java");
     private static final String ID_KEY_PREFIX = "skills::skill-catalog:skill:id:";
+    private static final String APP_USER = "skill-catalog-service";
+    private static final String APP_PASSWORD = "app-test";
 
     @TestConfiguration(proxyBeanMethods = false)
     static class ValkeyConfiguration {
 
         @Bean
-        @ServiceConnection(name = "redis")
-        GenericContainer<?> valkeyContainer() {
+        GenericContainer<?> valkeyContainer() throws IOException {
+            List<String> command = new ArrayList<>(List.of("valkey-server"));
+            command.addAll(List.of("--user", "default", "on", ">unused"));
+            command.addAll(rulesOf("default"));
+            command.addAll(List.of("--user", APP_USER, "on", ">" + APP_PASSWORD));
+            command.addAll(rulesOf(APP_USER));
+            command.addAll(List.of("--user", "inspector", "on", ">inspector-test", "~*", "+@all"));
             // The image Compose runs, which follows the k3d pin.
-            return new GenericContainer<>(ComposeImages.of("valkey/valkey")).withExposedPorts(6379);
+            return new GenericContainer<>(ComposeImages.of("valkey/valkey"))
+                    .withExposedPorts(6379)
+                    .withCommand(command.toArray(String[]::new));
+        }
+
+        @Bean
+        DynamicPropertyRegistrar valkeyProperties(GenericContainer<?> valkeyContainer) {
+            return registry -> {
+                registry.add("spring.data.redis.host", valkeyContainer::getHost);
+                registry.add("spring.data.redis.port", () -> valkeyContainer.getMappedPort(6379));
+                registry.add("spring.data.redis.username", () -> APP_USER);
+                registry.add("spring.data.redis.password", () -> APP_PASSWORD);
+            };
+        }
+
+        private static List<String> rulesOf(String user) throws IOException {
+            Matcher permissions = Pattern
+                    .compile("^ +" + user + ":\\n(?: +#.*\\n)* +permissions: \"(.+)\"", Pattern.MULTILINE)
+                    .matcher(Files.readString(Path.of("..", "..", "argocd", "apps", "valkey-app.yaml")));
+            assertThat(permissions.find()).as("a Valkey user %s", user).isTrue();
+            return List.of(permissions.group(1).split(" "));
         }
     }
 
@@ -68,7 +110,17 @@ class RedisSkillCacheIT {
     @Autowired
     private CacheManager cacheManager;
 
+    // Reactor comes with Lettuce, so Boot checks Valkey with the reactive indicator
     @Autowired
+    @Qualifier("redisHealthContributor")
+    private ReactiveHealthIndicator redisHealth;
+
+    @Autowired
+    @Qualifier("valkeyContainer")
+    private GenericContainer<?> valkey;
+
+    // The test's own look at the keys, as a user that may do anything
+    private LettuceConnectionFactory inspectorConnections;
     private StringRedisTemplate redis;
 
     @MockitoSpyBean
@@ -79,9 +131,31 @@ class RedisSkillCacheIT {
     private SkillEventPublisher events;
 
     @BeforeEach
+    void connectInspector() {
+        RedisStandaloneConfiguration server =
+                new RedisStandaloneConfiguration(valkey.getHost(), valkey.getMappedPort(6379));
+        server.setUsername("inspector");
+        server.setPassword("inspector-test");
+        inspectorConnections = new LettuceConnectionFactory(server);
+        inspectorConnections.afterPropertiesSet();
+        inspectorConnections.start();
+        redis = new StringRedisTemplate(inspectorConnections);
+    }
+
+    @AfterEach
+    void disconnectInspector() {
+        inspectorConnections.destroy();
+    }
+
+    @BeforeEach
     void emptyCache() {
         assertThat(cacheManager).isInstanceOf(RedisCacheManager.class);
         cacheManager.getCache(CacheNames.SKILLS).invalidate();
+    }
+
+    @Test
+    void health_asTheServicesValkeyUser_isUp() {
+        assertThat(redisHealth.health().block(Duration.ofSeconds(10)).getStatus()).isEqualTo(Status.UP);
     }
 
     @Test

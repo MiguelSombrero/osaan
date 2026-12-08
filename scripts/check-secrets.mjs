@@ -13,101 +13,105 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAllDocuments } from 'yaml';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const YAML = /\.(ya?ml)(\.example)?$/;
 const TEMPLATE = 'secrets-template.yaml.example';
 const ENCRYPTED_FILE = /\.enc\.ya?ml$/;
 
-const documents = (content) => content.split(/^---[ \t]*$/m);
-const field = (doc, name) => doc.match(new RegExp(`^${name}:[ \\t]*["']?([^\\s"'#]+)`, 'm'))?.[1];
-const indentOf = (line) => line.match(/^[ \t]*/)[0].length;
-const isContent = (line) => line.trim() !== '' && !line.trim().startsWith('#');
+// A Helm template is YAML once its actions are gone: a line of actions only
+// goes, and an action within a line becomes a word.
+const helmless = (content) =>
+  content.replace(/^[ \t]*(?:\{\{(?:(?!\{\{)[\s\S])*?\}\}[ \t]*)+\n/gm, '').replace(/\{\{[\s\S]*?\}\}/g, 'TEMPLATED');
 
-// The lines nested under a top-level key, or none when it has no nested lines.
-function nested(doc, key) {
-  const lines = doc.split('\n');
-  const start = lines.findIndex((line) => line.startsWith(`${key}:`));
-  if (start === -1) return [];
-  const block = [];
-  for (const line of lines.slice(start + 1)) {
-    if (isContent(line) && indentOf(line) === 0) break;
-    block.push(line);
-  }
-  return block.filter(isContent);
+// The documents of a YAML (or JSON) text as plain values; throws when it is not YAML.
+function documentsOf(text) {
+  return [...parseAllDocuments(text, { merge: true })].map((document) => {
+    if (document.errors.length > 0) throw document.errors[0];
+    return document.toJS();
+  });
 }
 
-// The keys of a Secret's `data` and `stringData`, each with its value's text.
-function secretValues(doc) {
-  const values = [];
-  for (const section of ['data', 'stringData']) {
-    const block = nested(doc, section);
-    if (block.length === 0) continue;
-    const keyIndent = Math.min(...block.map(indentOf));
-    let current;
-    for (const line of block) {
-      const key = indentOf(line) === keyIndent && line.match(/^\s*([^\s:#][^:]*):[ \t]*(.*)$/);
-      if (key) values.push((current = { key: key[1], value: key[2] }));
-      else if (current) current.value += ` ${line.trim()}`;
+// Every map in a value, those written as YAML inside a string included, such as
+// a realm held by a ConfigMap.
+function* maps(value) {
+  if (typeof value === 'string') {
+    if (!value.includes('\n')) return;
+    let documents;
+    try {
+      documents = documentsOf(value);
+    } catch {
+      return; // a script or other text
     }
+    for (const document of documents) if (typeof document === 'object') yield* maps(document);
+    return;
   }
-  return values;
+  if (value === null || typeof value !== 'object') return;
+  if (!Array.isArray(value)) yield value;
+  for (const child of Object.values(value)) yield* maps(child);
 }
 
 // A client's `secret` in a realm file may only be a placeholder that
 // keycloak-config-cli fills from an environment variable: $(env:NAME).
-const PLACEHOLDER = /^["']?\$\(env:[A-Z0-9_]+\)["']?$/;
-const ADMIN_PASSWORD = /^[ \t-]*name:[ \t]*["']?(\w*(?:ADMIN|KEYCLOAK|BOOTSTRAP)\w*PASSWORD)["']?[ \t]*\n[ \t]*value:/gm;
+const PLACEHOLDER = /^\$\(env:[A-Z0-9_]+\)$/;
+const ADMIN_PASSWORD = /^\w*(?:ADMIN|KEYCLOAK|BOOTSTRAP)\w*PASSWORD$/;
 
-function keycloakProblems(file, content) {
+function keycloakProblems(file, documents) {
   const problems = [];
-  if (/^[ \t]*"?clients"?:/m.test(content)) {
-    let client;
-    for (const line of content.split('\n')) {
-      const id = line.match(/^[ \t-]*"?clientId"?:[ \t]*["']?([^\s"',]+)/);
-      if (id) client = id[1];
-      const secret = client && line.match(/^[ \t-]*"?secret"?:[ \t]*(.*?),?[ \t]*$/);
-      if (secret && !PLACEHOLDER.test(secret[1])) problems.push(`${file}: client ${client} has its secret in plain text; write $(env:NAME) and read the value from a SOPS secret`);
+  for (const map of maps(documents)) {
+    for (const client of Array.isArray(map.clients) ? map.clients : []) {
+      if (client?.secret !== undefined && !PLACEHOLDER.test(client.secret)) {
+        problems.push(`${file}: client ${client.clientId} has its secret in plain text; write $(env:NAME) and read the value from a SOPS secret`);
+      }
+    }
+    if (ADMIN_PASSWORD.test(map.name) && map.value !== undefined) {
+      problems.push(`${file}: ${map.name} has a literal value; read it from a SOPS secret with valueFrom.secretKeyRef`);
     }
   }
-  for (const [, name] of content.matchAll(ADMIN_PASSWORD)) {
-    problems.push(`${file}: ${name} has a literal value; read it from a SOPS secret with valueFrom.secretKeyRef`);
-  }
   return problems;
+}
+
+function secretProblems(file, secret) {
+  const values = [...Object.entries(secret.data ?? {}), ...Object.entries(secret.stringData ?? {})];
+  if (values.length === 0) return [];
+  const found = `${file}: Secret ${secret.metadata?.name} has data that is not SOPS-encrypted`;
+  if (!secret.sops) return [`${found}; encrypt it with sops (see the README) or leave the data out`];
+  return values
+    .filter(([, value]) => !String(value).startsWith('ENC['))
+    .map(([key]) => `${found}: key ${key} is plain text`);
 }
 
 // `files` are repository paths, `read` returns a file's text.
 export function findProblems(files, read) {
   const problems = [];
-  for (const file of files.filter((f) => f.startsWith('environments/') && /\.(ya?ml|json)$/.test(f))) {
-    problems.push(...keycloakProblems(file, read(file)));
-  }
   const listed = new Set();
   const generators = [];
 
-  for (const file of files.filter((f) => YAML.test(f))) {
-    for (const doc of documents(read(file))) {
-      if (field(doc, 'kind') === 'ksops') generators.push({ file, doc });
-      if (field(doc, 'kind') !== 'Secret' || field(doc, 'apiVersion') !== 'v1') continue;
+  for (const file of files) {
+    const inEnvironment = file.startsWith('environments/') && /\.(ya?ml|json)$/.test(file);
+    if (!YAML.test(file) && !inEnvironment) continue;
+    let documents;
+    try {
+      const content = read(file);
+      documents = documentsOf(/(^|\/)templates\//.test(file) ? helmless(content) : content);
+    } catch (error) {
+      problems.push(`${file}: cannot be read as YAML, so it cannot be checked for secrets: ${error.message.split('\n')[0]}`);
+      continue;
+    }
+    if (inEnvironment) problems.push(...keycloakProblems(file, documents));
+    if (!YAML.test(file)) continue;
+    for (const document of documents) {
+      if (document?.kind === 'ksops') generators.push({ file, entries: document.files ?? [] });
+      if (document?.kind !== 'Secret' || document.apiVersion !== 'v1') continue;
       if (file.endsWith(`/${TEMPLATE}`) || file === TEMPLATE) continue;
-      const values = secretValues(doc);
-      if (values.length === 0) continue;
-      const name = doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1];
-      if (!/^sops:/m.test(doc)) {
-        problems.push(`${file}: Secret ${name} has data that is not SOPS-encrypted; encrypt it with sops (see the README) or leave the data out`);
-        continue;
-      }
-      for (const { key, value } of values) {
-        if (!value.replace(/^["'|>-]+\s*/, '').startsWith('ENC[')) {
-          problems.push(`${file}: Secret ${name} has data that is not SOPS-encrypted: key ${key} is plain text`);
-        }
-      }
+      problems.push(...secretProblems(file, document));
     }
   }
 
   const present = new Set(files);
-  for (const { file, doc } of generators) {
-    for (const [, entry] of nested(doc, 'files').join('\n').matchAll(/^\s*-[ \t]*["']?([^\s"'#]+)/gm)) {
+  for (const { file, entries } of generators) {
+    for (const entry of entries) {
       const path = posix.normalize(posix.join(posix.dirname(file), entry));
       listed.add(path);
       if (!present.has(path)) problems.push(`${file}: lists ${entry}, which does not exist`);

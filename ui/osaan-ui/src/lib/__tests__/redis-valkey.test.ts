@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Better Auth's session store in a real Valkey, on the image Compose and k3d
 // run. Needs Docker.
+import { readFileSync } from 'node:fs';
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadWithRedis, startValkey, VALKEY_IMAGE } from '@/test/valkey';
@@ -10,15 +11,21 @@ let inspector: ReturnType<typeof createClient>;
 let redis: Awaited<ReturnType<typeof loadWithRedis>>['redis'];
 let storage: Awaited<ReturnType<typeof loadWithRedis>>['storage'];
 
-// As in k3d: the default user is off, and the app signs in as its own user,
-// limited to its own keys. The inspector is the test's own look at them.
-const APP = { username: 'osaan-ui', password: 'app-test', rules: ['~auth:*', '+@all'] };
+// The users as k3d declares them: default is off, and the app's own user is held
+// to its keys and commands. The inspector is the test's own look at them.
+const acl = readFileSync(
+  new URL('../../../../../argocd/apps/valkey-app.yaml', import.meta.url),
+  'utf8'
+);
+const rulesOf = (user: string) =>
+  acl.match(new RegExp(`^ +${user}:\\n(?: +#.*\\n)* +permissions: "(.+)"`, 'm'))![1].split(' ');
+const APP = { username: 'osaan-ui', password: 'app-test' };
 const INSPECTOR = { username: 'inspector', password: 'inspector-test' };
 
 beforeAll(async () => {
   valkey = await startValkey([
-    '--user', 'default', 'off',
-    '--user', APP.username, 'on', `>${APP.password}`, ...APP.rules,
+    '--user', 'default', 'on', '>unused', ...rulesOf('default'),
+    '--user', APP.username, 'on', `>${APP.password}`, ...rulesOf(APP.username),
     '--user', INSPECTOR.username, 'on', `>${INSPECTOR.password}`, '~*', '+@all',
   ]);
   ({ redis, storage } = await loadWithRedis({
