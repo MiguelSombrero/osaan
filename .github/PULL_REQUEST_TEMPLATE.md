@@ -1,3 +1,6 @@
+<!-- Title of a task's PR: "Iteration N task NN: <task title>", the title starting in lower case unless
+     its first word is a name, e.g. "Iteration 7 task 13: skill cache and delete races". -->
+
 ## Summary
 
 <!-- Outcomes as short bullets, not a file walkthrough, and why. Link the task file, or say why there is none. -->

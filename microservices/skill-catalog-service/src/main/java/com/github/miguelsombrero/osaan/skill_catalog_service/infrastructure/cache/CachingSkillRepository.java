@@ -18,7 +18,8 @@ import java.util.UUID;
 
 /**
  * Repository decorator that adds cache-aside caching for skill lookups.
- * Caches findById and findByNameIgnoreCase; write-through on save; eviction on deleteById.
+ * Caches findById and findByNameIgnoreCase; write-through on save; emptied on deleteById.
+ * A deleted skill is never left in the cache, whatever lookups run during its delete.
  */
 @Slf4j
 @Repository
@@ -52,9 +53,7 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        Optional<Skill> skill = delegate.findById(id);
-        skill.ifPresent(s -> cache.put(key, s));
-        return skill;
+        return delegate.findById(id).flatMap(skill -> cacheUnlessDeleted(key, skill));
     }
 
     @Override
@@ -69,27 +68,25 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        Optional<Skill> skill = delegate.findByNameIgnoreCase(name);
-        skill.ifPresent(s -> cache.put(key, s));
-        return skill;
+        return delegate.findByNameIgnoreCase(name).flatMap(skill -> cacheUnlessDeleted(key, skill));
     }
 
     @Override
     public Skill save(Skill skill) {
         Skill saved = delegate.save(skill);
-        if (saved.id() != null) {
-            cache.put(KEY_ID + saved.id(), saved);
-        }
-        cache.put(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
+        cacheUnlessDeleted(KEY_ID + saved.id(), saved);
+        cacheUnlessDeleted(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
         return saved;
     }
 
     @Override
     public void deleteById(UUID id) {
-        delegate.findById(id).ifPresent(skill ->
-                cache.evict(KEY_NAME + normalizeForCacheKey(skill.name())));
-        delegate.deleteById(id);
+        // A cache that is down fails the delete here, while nothing has changed
         cache.evict(KEY_ID + id);
+        delegate.deleteById(id);
+        // Only after the delete has committed, or a lookup would cache the row again. All of it, so
+        // that deleting again repairs a failed eviction when the name can no longer be looked up.
+        cache.invalidate();
     }
 
     @Override
@@ -115,6 +112,20 @@ public class CachingSkillRepository implements SkillRepository {
     @Override
     public long countByIdIn(Collection<UUID> ids) {
         return delegate.countByIdIn(ids);
+    }
+
+    /**
+     * A delete may have committed and emptied the cache after the row was read, and the put would then
+     * outlive it. So the row is looked up again after the put: a delete that this does not see
+     * empties the cache later, and takes the entry with it.
+     */
+    private Optional<Skill> cacheUnlessDeleted(String key, Skill skill) {
+        cache.put(key, skill);
+        if (delegate.findById(skill.id()).isEmpty()) {
+            cache.evict(key);
+            return Optional.empty();
+        }
+        return Optional.of(skill);
     }
 
     private static String normalizeForCacheKey(String name) {

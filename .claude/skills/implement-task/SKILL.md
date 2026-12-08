@@ -70,9 +70,11 @@ this orders them.
     `Verify` workflow fails a PR that leaves a task `in-progress`, and
     commits pushed after the PR opens count as rework. Pushing the branch
     earlier is fine. Imperative summary line; the body says what
-    and why and names the task. Push and open a PR to `dev` titled like the
-    task, with: what changed, each acceptance criterion and what its check
-    showed, and anything skipped with the reason. Never merge.
+    and why and names the task. Push and open a PR to `dev` titled
+    "Iteration N task NN: <task title>", the title starting in lower case
+    unless its first word is a name ("Iteration 7 task 13: skill cache and
+    delete races"), with: what changed, each acceptance criterion and what
+    its check showed, and anything skipped with the reason. Never merge.
     Write the body from [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.
 12. **Review comments are a dialogue.** Weigh each one. If you agree, change

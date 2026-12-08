@@ -113,7 +113,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Every error is `application/problem+json`, tested against the spec, through to the browser | Per-controller annotations; an own osaan-ui error body | One error contract |
 | Domain events on RabbitMQ with broker confirms | REST callbacks | Publishers do not depend on consumers' availability |
 | A rated competence is published best effort after the save | An outbox | A missed email costs less than an outbox |
-| A deleted skill is cleaned up by `SkillDeletedEvent` | Refusing to delete a skill in use | The catalog need not ask its users |
+| A deleted skill is cleaned up by `SkillDeletedEvent`; competence-profile also removes a left-over it finds | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
 | A subscription keeps its owner's email, written from their token | Resolving it when sending | Event handlers hold no token |
 | An example message per event, tested on both sides | A test running both services | End to end is k3d's to cover |
 | k3d is the only full-stack runtime; Compose has infrastructure at k3d's versions | A full Compose deployment | It drifted and doubled upgrades |
