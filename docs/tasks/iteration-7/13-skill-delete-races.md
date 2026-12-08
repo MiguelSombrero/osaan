@@ -1,6 +1,6 @@
 # Task 13: Skill cache and delete races
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 
@@ -48,12 +48,12 @@ Review finding MS-17 (its race part; the identity part is iteration 6 task
 
 ## Acceptance criteria
 
-- [ ] An IT with Valkey and PostgreSQL in Testcontainers fails today and
+- [x] An IT with Valkey and PostgreSQL in Testcontainers fails today and
       passes after: a read that runs between the delete's steps (forced
       with a latch) leaves no cached copy of the deleted skill.
       `./mvnw -pl skill-catalog-service -am verify`
-- [ ] An IT with RabbitMQ: a competence saved after its skill's
+- [x] An IT with RabbitMQ: a competence saved after its skill's
       `SkillDeletedEvent` was consumed does not remain, and the profile
       still reads. `./mvnw -pl competence-profile-service -am verify`
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
