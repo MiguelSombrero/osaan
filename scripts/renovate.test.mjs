@@ -84,6 +84,8 @@ test('Renovate opens up to five weekly PRs after the release cooldown and leaves
   assert.equal(config.timezone, 'Europe/Helsinki');
   assert.deepEqual(config.schedule, ['* 6-11 * * 1']);
   assert.equal(config.updateNotScheduled, false);
+  // A security fix does not wait for that window or for the cooldown.
+  assert.equal(config.vulnerabilityAlerts.enabled, true);
   assert.equal(config.prConcurrentLimit, 5);
   assert.equal(config.minimumReleaseAge, '3 days');
   assert.equal(config.minimumReleaseAgeBehaviour, 'timestamp-required');

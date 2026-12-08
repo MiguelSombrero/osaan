@@ -65,17 +65,18 @@ and iteration 8 waits only on the app registry.
 | [04](iteration-7/04-accessibility-translation.md) | Accessibility and translation polish | refined |
 | [05](iteration-7/05-admin-skill-list.md) | Admin skill list details | refined |
 | [06](iteration-7/06-dead-code-doc-drift.md) | Dead code and doc drift | refined |
-| [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | refined |
+| [07](iteration-7/07-vulnerability-scanning.md) | Vulnerability scanning of dependencies and images | done |
 | [08](iteration-7/08-sign-in-rate-limit.md) | Rate limiting on the admin sign-in routes, and the open CodeQL alerts | done |
 | [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | refined |
 | [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | refined |
 | [11](iteration-7/11-app-registry.md) | One app registry | done |
 | [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | refined |
-| [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | refined |
+| [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | done |
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | refined |
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
+| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 

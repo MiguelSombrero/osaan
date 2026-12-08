@@ -78,9 +78,10 @@ The product owner (PO) decides; agents write all code and docs and advise.
 
 **`make verify` is the gate**: tests, lint, type-check and build of every
 component, the same checks the `Verify` workflow runs on every pull request
-(required check: `verify-passed`). Green before every push; `make
-install-hooks` makes `pre-push` run `make verify-changed`. Write its long
-output to a file and read that, rather than piping to `tail`.
+(required check: `verify-passed`), which also [scans for CVEs](README.md#verify).
+Green before every push; `make install-hooks` makes `pre-push` run
+`make verify-changed`. Write its long output to a file and read that, rather
+than piping to `tail`.
 
 ```bash
 make verify                       # every component (scripts/verify.mjs)

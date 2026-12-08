@@ -17,7 +17,7 @@ import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-imag
 
 // The tags on the images branch; none when the branch does not exist yet, so
 // that every app is then built.
-function recordedTags({ git, cwd, remote }) {
+export function recordedTags({ git, cwd, remote }) {
   try {
     git(cwd, ['fetch', '--quiet', remote, `refs/heads/${IMAGES_BRANCH}`]);
   } catch (err) {
