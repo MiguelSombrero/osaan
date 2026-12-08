@@ -6,6 +6,6 @@ images:
   skill-catalog-service: "30f86c4f76cf69b879711d4ddd9c70262df651d7"
   competence-profile-service: "b4dcb2f611a1d724b9ca8790f6eed9362e7d76a5"
   competence-matching-service: "b4dcb2f611a1d724b9ca8790f6eed9362e7d76a5"
-  osaan-ui: "6eb5259f291cf14b3ef6c317a2c5f063e521df1d"
-  osaan-admin-ui: "6eb5259f291cf14b3ef6c317a2c5f063e521df1d"
+  osaan-ui: "e5aac52f41e489b43c6865f78c622ad2aacc563e"
+  osaan-admin-ui: "e5aac52f41e489b43c6865f78c622ad2aacc563e"
   osaan-admin-backend: "6eb5259f291cf14b3ef6c317a2c5f063e521df1d"
