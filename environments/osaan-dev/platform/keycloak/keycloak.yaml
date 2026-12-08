@@ -50,8 +50,10 @@ spec:
     admin: https://keycloak.local
     strict: false
     backchannelDynamic: true
-  # Plain HTTP only: the namespace is in the ambient mesh, so the gateway's, the
-  # apps' and the database's traffic is mTLS between ztunnels.
+  # Plain HTTP only: the namespace is in the ambient mesh, so the gateway's and
+  # the apps' traffic to it is mTLS between ztunnels. The database pods stay
+  # outside the mesh (platform/postgres/postgres.yaml): that connection is
+  # PostgreSQL's own TLS, verified above.
   http:
     httpEnabled: true
     httpPort: 8080
