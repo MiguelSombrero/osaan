@@ -11,6 +11,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
+import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,6 +178,22 @@ class CompetenceServiceTest {
     }
 
     @Test
+    void saveCompetences_catalogDownAfterTheSave_answersAndPublishesWhatWasSaved() {
+        Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        when(integration.findSkillsByIds(Set.of(SKILL_ID)))
+                .thenReturn(List.of(skill))
+                .thenThrow(new ServiceUnavailableException("skill-catalog-service is down"));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
+        when(repository.saveAll(anyList())).thenReturn(List.of(savedEntity));
+
+        List<Competence> result = service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
+
+        assertThat(result).containsExactly(savedEntity);
+        verify(repository, never()).delete(any());
+        assertThat(publishedEvent().skillId()).isEqualTo(SKILL_ID);
+    }
+
+    @Test
     void saveCompetences_userHasNoEmployee_createsOne() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
         when(integration.createEmployee()).thenReturn(employee);
@@ -317,16 +334,17 @@ class CompetenceServiceTest {
     }
 
     @Test
-    void updateCompetenceRating_skillGone_savesWithoutAnEvent() {
+    void updateCompetenceRating_skillGone_removesTheCompetenceAndReportsNotFound() {
         UUID deletedSkillId = UUID.randomUUID();
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, deletedSkillId, 2);
         when(integration.findSkillById(deletedSkillId)).thenReturn(Optional.empty());
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
-        when(repository.save(own)).thenReturn(own);
 
-        service.updateCompetenceRating(user, own.getId(), 5);
+        assertThatThrownBy(() -> service.updateCompetenceRating(user, own.getId(), 5))
+                .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(repository).save(own);
+        verify(repository).delete(own);
+        verify(repository, never()).save(any());
         verifyNoInteractions(producer);
     }
 
@@ -387,7 +405,8 @@ class CompetenceServiceTest {
 
         verify(repository, times(1)).findByEmployeeId(EMPLOYEE_ID);
         verify(repository, never()).findByEmployeeIdAndSkillId(any(), any());
-        verify(integration, times(1)).findSkillsByIds(any());
+        // Once before the save and once after it, not once per skill
+        verify(integration, times(2)).findSkillsByIds(any());
         verify(integration, never()).findSkillById(any());
     }
 
