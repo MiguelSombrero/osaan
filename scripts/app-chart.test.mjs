@@ -25,16 +25,12 @@ test("each app's ApplicationSet lists the environment defaults that the registry
 });
 
 for (const app of APP_NAMES) {
-  test(`${app} runs hardened: restricted-level security context, a read-only root filesystem and a place to write`, () => {
+  // What restricted Pod Security asks for is in pod-security.test.mjs; this is what the chart promises beyond it.
+  test(`${app} runs as a numeric user, with a read-only root filesystem and a place to write`, () => {
     const pod = renderDeployment(app).spec.template.spec;
-    assert.equal(pod.securityContext.runAsNonRoot, true);
     assert.equal(typeof pod.securityContext.runAsUser, 'number', 'a numeric user, which the kubelet can check against runAsNonRoot');
-    assert.deepEqual(pod.securityContext.seccompProfile, { type: 'RuntimeDefault' });
     for (const container of pod.containers) {
-      assert.equal(container.securityContext.allowPrivilegeEscalation, false, container.name);
       assert.equal(container.securityContext.readOnlyRootFilesystem, true, container.name);
-      assert.equal(container.securityContext.privileged, undefined, container.name);
-      assert.deepEqual(container.securityContext.capabilities, { drop: ['ALL'] }, container.name);
       // The root filesystem cannot be written, so every runtime path is a volume that can.
       const scratch = pod.volumes.filter((v) => v.emptyDir).map((v) => v.name);
       const writable = container.volumeMounts.filter((m) => scratch.includes(m.name)).map((m) => m.mountPath);
