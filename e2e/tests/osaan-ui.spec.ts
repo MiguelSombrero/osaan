@@ -154,7 +154,9 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   const afterSignOut = await page.request.get("/api/competences/me");
   expect(afterSignOut.status(), "signed out API").toBe(401);
   expect(afterSignOut.headers()["content-type"]).toContain("application/problem+json");
+  // The 401 both UIs' backends answer (ui/auth-problems.json)
   expect(await afterSignOut.json()).toEqual({
+    type: "https://problems.osaan.fi/unauthorized",
     title: "Unauthorized",
     status: 401,
     detail: "Authentication required",
