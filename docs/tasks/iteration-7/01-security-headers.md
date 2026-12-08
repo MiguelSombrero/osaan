@@ -1,6 +1,6 @@
 # Task 01: Security headers and static delivery in both UIs
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-1
 
@@ -65,7 +65,7 @@ Review findings AU-16, AU-17 and UI-14, checked on 2026-12-06:
       `next.config.ts` (`npm test` in `ui/osaan-ui`)
 - [x] `npm run build` in `ui/osaan-admin-ui/frontend` prints no chunk over
       500 kB
-- [ ] On k3d, `curl -sI` against both UIs' pages and an admin asset shows
+- [x] On k3d, `curl -sI` against both UIs' pages and an admin asset shows
       the headers, `Content-Encoding: gzip` and the cache headers, and a
       browser loads both UIs with no request to a Google host
 - [x] `make verify` passes, and `make cluster-verify` passes the smoke and
