@@ -31,12 +31,13 @@ spec:
               allowPrivilegeEscalation: false
               capabilities:
                 drop: [ALL]
+            # It peaked at 15 MiB on k3d (2026-12-08), reloads included.
             resources:
               requests:
                 cpu: 10m
-                memory: 64Mi
+                memory: 24Mi
               limits:
-                memory: 128Mi
+                memory: 64Mi
   destination:
     server: https://kubernetes.default.svc
     namespace: osaan-dev

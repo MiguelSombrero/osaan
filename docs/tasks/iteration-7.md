@@ -78,6 +78,7 @@ and iteration 8 waits only on the app registry.
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
 | [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
 | [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | needs-refinement |
+| [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | needs-refinement |
 
 **Order.** Tasks that edit the same files go one after another:
 
