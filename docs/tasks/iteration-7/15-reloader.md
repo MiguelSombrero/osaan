@@ -1,6 +1,6 @@
 # Task 15: Pods restart when a Secret changes
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-8
 
@@ -55,11 +55,11 @@ Facts checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] A scripts test renders every Osaan workload from the app chart and
+- [x] A scripts test renders every Osaan workload from the app chart and
       checks that each one that mounts or reads a Secret carries the
       Reloader annotation. It fails today. `node --test scripts/*.test.mjs`
-- [ ] On k3d, changing one value in a SOPS Secret and letting ArgoCD sync
+- [x] On k3d, changing one value in a SOPS Secret and letting ArgoCD sync
       it restarts the pods that read it. The value is reverted afterwards.
-- [ ] `node scripts/memory-budget.mjs` counts Reloader and stays under 75%
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `node scripts/memory-budget.mjs` counts Reloader and stays under 75%
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
