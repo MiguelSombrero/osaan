@@ -33,7 +33,7 @@
     "react-i18next": "^16.6.6",
     "redis": "^6.4.0",
     "tailwind-merge": "^3.5.0",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
