@@ -70,7 +70,7 @@ and iteration 8 waits only on the app registry.
 | [09](iteration-7/09-kiali-traces.md) | Kiali finds the mesh's traces | done |
 | [10](iteration-7/10-platform-small-fixes.md) | Platform small fixes | done |
 | [11](iteration-7/11-app-registry.md) | One app registry | done |
-| [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | in-progress |
+| [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | done |
 | [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | done |
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | done |
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |

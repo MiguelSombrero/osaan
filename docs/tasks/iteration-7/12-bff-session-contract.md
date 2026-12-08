@@ -1,6 +1,6 @@
 # Task 12: One session and renewal contract for both BFFs
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 
@@ -52,14 +52,14 @@ Review findings AR-12 and UI-9, checked on 2026-12-06:
 
 ## Acceptance criteria
 
-- [ ] Backend tests fail today and pass after: with the stand-in Keycloak
+- [x] Backend tests fail today and pass after: with the stand-in Keycloak
       not answering, an admin API call with an expired token answers 503
       and keeps the session; with the refresh rejected it answers 401.
       `npm test` in `ui/osaan-admin-ui/backend`
-- [ ] An osaan-ui test counts session-store reads: one API call reads the
+- [x] An osaan-ui test counts session-store reads: one API call reads the
       session once. It fails today. `npm test` in `ui/osaan-ui`
-- [ ] A test that both BFFs' 401 and 503 bodies carry the same `type` and
+- [x] A test that both BFFs' 401 and 503 bodies carry the same `type` and
       `title`, so a change on one side fails it. `node --test
       scripts/*.test.mjs` or each UI's suite
-- [ ] `make verify` passes, and `make cluster-verify` passes both e2e
+- [x] `make verify` passes, and `make cluster-verify` passes both e2e
       workflows
