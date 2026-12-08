@@ -31,7 +31,7 @@ for (const [path, status] of [
   ['/health', 200],
   ['/api/login', 302],
   ['/api/v1/skills', 401],
-  ['/callback?code=a-code&state=a-state', 400],
+  ['/callback?code=a-code&state=a-state', 302],
   ['/no-such-path', 404],
 ]) {
   test(`GET ${path} answers ${status} with the security headers`, async () => {

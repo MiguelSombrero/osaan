@@ -173,6 +173,19 @@ for (const [method, path] of [
   });
 }
 
+test('a callback with an error redirects to the admin UI, which says the sign-in failed', async () => {
+  const cookies = cookieJar();
+  const login = await cookies.fetch(`${app.url}/api/login`);
+  const state = new URL(login.headers.get('location')).searchParams.get('state');
+
+  const res = await cookies.fetch(
+    `${app.url}/callback?error=access_denied&state=${encodeURIComponent(state)}`
+  );
+
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), 'http://localhost:5173/?signin=failed');
+});
+
 test('GET /api/logout ends the Keycloak session and the backend’s', async () => {
   const cookies = await signIn(app.url, provider);
 

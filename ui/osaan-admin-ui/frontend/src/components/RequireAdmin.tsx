@@ -1,6 +1,7 @@
-import { Button } from '@mui/material';
+import { Alert, Button } from '@mui/material';
 import { PropsWithChildren, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { login, useAuth, useIsAdmin } from '../hooks/useAuth';
 import NotFoundPage from '../pages/NotFoundPage';
 import { ApiErrorAlert } from './ApiErrorAlert';
@@ -16,9 +17,13 @@ export function RequireAdmin({ children }: PropsWithChildren) {
   const isAdmin = useIsAdmin();
 
   const signedOut = !!data && !data.authenticated && !data.authDisabled;
+  // The admin backend sends the browser here when a sign-in callback fails
+  const [searchParams] = useSearchParams();
+  const signInFailed = searchParams.get('signin') === 'failed';
   useEffect(() => {
-    if (signedOut) login();
-  }, [signedOut]);
+    // Not after a failure: signing in by itself could loop
+    if (signedOut && !signInFailed) login();
+  }, [signedOut, signInFailed]);
 
   if (isLoading) return <Loading />;
 
@@ -33,7 +38,19 @@ export function RequireAdmin({ children }: PropsWithChildren) {
     );
   }
 
-  if (signedOut) return null;
+  if (signedOut) {
+    if (!signInFailed) return null;
+    return (
+      <>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {t('signInFailed')}
+        </Alert>
+        <Button variant="outlined" onClick={login}>
+          {t('login')}
+        </Button>
+      </>
+    );
+  }
 
   return isAdmin ? <>{children}</> : <NotFoundPage />;
 }

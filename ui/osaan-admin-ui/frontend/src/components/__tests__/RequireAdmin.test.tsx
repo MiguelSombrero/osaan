@@ -15,11 +15,12 @@ import {
 } from '@/test/mocks/data';
 
 /** Renders the guard around "Protected Content" and waits until /api/user has answered. */
-async function renderGuard() {
+async function renderGuard(initialRoute = '/') {
   renderWithProviders(
     <RequireAdmin>
       <div>Protected Content</div>
-    </RequireAdmin>
+    </RequireAdmin>,
+    { initialRoute }
   );
   await waitForElementToBeRemoved(() => screen.queryByRole('progressbar'));
 }
@@ -50,6 +51,23 @@ describe('RequireAdmin', () => {
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sivua ei löytynyt' })).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/api/login'));
+  });
+
+  // Signing in again by itself would loop: the failure would redirect straight back here
+  it('says the sign-in failed, and signs in again only when asked', async () => {
+    const user = userEvent.setup();
+    server.use(authHandler(mockUnauthenticated));
+
+    await renderGuard('/skills?signin=failed');
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Kirjautuminen epäonnistui. Yritä uudelleen.'
+    );
+    expect(window.location.assign).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
+
+    expect(window.location.assign).toHaveBeenCalledWith('/api/login');
   });
 
   it('renders children without sign-in when auth is disabled (local dev mode)', async () => {

@@ -20,9 +20,9 @@ import {
 } from '@mui/material';
 import TablePagination from '@mui/material/TablePagination';
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
+import { PAGE_SIZES, useSkillSearchParams } from '../hooks/useSkillSearchParams';
 import { useDeleteSkill } from '@/api/generated/admin-skills/admin-skills';
 import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
@@ -31,10 +31,14 @@ import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 
 export const SkillList: React.FC = () => {
   const { t } = useTranslation();
-  const { order, toggleSort, searchTerm, page, size, updatePage, updateSize, params } =
+  const { order, toggleSort, searchPending, page, size, updatePage, updateSize, params } =
     useSkillSearchParams();
 
-  const { data, isLoading, error } = useGetSkills(params);
+  // Not while a search is being typed: the page is already reset, the term not yet. The rows
+  // shown stay until the next ones arrive.
+  const { data, isPending, isPlaceholderData, error } = useGetSkills(params, {
+    query: { enabled: !searchPending, placeholderData: keepPreviousData },
+  });
   const queryClient = useQueryClient();
   const remove = useDeleteSkill({
     mutation: {
@@ -53,7 +57,8 @@ export const SkillList: React.FC = () => {
 
   // A page past the end (deleting the last skill of the last page, or a stale ?page=) has no
   // rows but the list is not empty: move to the last page that has skills
-  const pastTheEnd = !!data && skills.length === 0 && totalElements > 0 && page > lastPage;
+  const noRows = skills.length === 0 && totalElements > 0;
+  const pastTheEnd = !isPlaceholderData && noRows && page > lastPage;
   useEffect(() => {
     if (pastTheEnd) updatePage(lastPage, { replace: true });
     // updatePage is a new function on every render
@@ -65,20 +70,23 @@ export const SkillList: React.FC = () => {
     remove.mutate({ skillId: skillToDelete.id! }, { onSettled: () => setConfirmOpen(false) });
   };
 
-  if (isLoading || pastTheEnd) return <Loading />;
+  // Past the end also while the last page loads: there are no rows to keep
+  if (isPending || pastTheEnd || (isPlaceholderData && noRows)) return <Loading />;
 
   if (error) {
     return <ApiErrorAlert error={error} />;
   }
 
-  if (totalElements === 0 && !searchTerm) return <div>{t('noSkills')}</div>;
+  if (totalElements === 0 && !params.query && !isPlaceholderData) {
+    return <div>{t('noSkills')}</div>;
+  }
 
   return (
     <>
       {/* Display delete error if deletion fails */}
       {remove.error && <ApiErrorAlert error={remove.error} onClose={() => remove.reset()} />}
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table>
+        <Table aria-busy={isPlaceholderData}>
           <TableHead>
             <TableRow>
               <TableCell>
@@ -89,7 +97,7 @@ export const SkillList: React.FC = () => {
               <TableCell align="right">{t('delete')}</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
+          <TableBody sx={{ opacity: isPlaceholderData ? 0.5 : 1 }}>
             {skills.map(s => (
               <TableRow key={s.id} hover>
                 <TableCell>
@@ -141,13 +149,14 @@ export const SkillList: React.FC = () => {
         <TablePagination
           component="div"
           count={data?.totalElements ?? 0}
-          page={page}
+          // The count shown may be the previous search's, with fewer pages
+          page={Math.min(page, lastPage)}
           onPageChange={(_, newPage) => updatePage(newPage)}
           rowsPerPage={size}
           onRowsPerPageChange={event => {
             updateSize(parseInt(event.target.value, 10));
           }}
-          rowsPerPageOptions={[10, 20, 50]}
+          rowsPerPageOptions={PAGE_SIZES}
         />
       </TableContainer>
       <Dialog
