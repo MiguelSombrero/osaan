@@ -189,6 +189,7 @@ function CompetenceProfilePanel({ profile, isLoading, error, onRatingUpdated }: 
         {error && !isLoading && (
           <div className="px-5 py-4">
             <p className="text-sm text-stone-500 font-sans">{t('profileLoadError')}</p>
+            <p className="text-sm text-stone-500 font-sans">{apiErrorMessage(error, t)}</p>
           </div>
         )}
 
