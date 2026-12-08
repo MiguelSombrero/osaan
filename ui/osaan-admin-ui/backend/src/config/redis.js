@@ -11,6 +11,7 @@ if (redisConfig.enabled) {
       host: redisConfig.host,
       port: redisConfig.port,
     },
+    username: redisConfig.username,
     password: redisConfig.password,
   });
 

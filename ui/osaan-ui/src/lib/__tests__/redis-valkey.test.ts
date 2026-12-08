@@ -10,14 +10,29 @@ let inspector: ReturnType<typeof createClient>;
 let redis: Awaited<ReturnType<typeof loadWithRedis>>['redis'];
 let storage: Awaited<ReturnType<typeof loadWithRedis>>['storage'];
 
+// As in k3d: the default user is off, and the app signs in as its own user,
+// limited to its own keys. The inspector is the test's own look at them.
+const APP = { username: 'osaan-ui', password: 'app-test', rules: ['~auth:*', '+@all'] };
+const INSPECTOR = { username: 'inspector', password: 'inspector-test' };
+
 beforeAll(async () => {
-  valkey = await startValkey();
+  valkey = await startValkey([
+    '--user', 'default', 'off',
+    '--user', APP.username, 'on', `>${APP.password}`, ...APP.rules,
+    '--user', INSPECTOR.username, 'on', `>${INSPECTOR.password}`, '~*', '+@all',
+  ]);
   ({ redis, storage } = await loadWithRedis({
     REDIS_ENABLED: 'true',
     REDIS_HOST: valkey.host,
     REDIS_PORT: String(valkey.port),
+    REDIS_USERNAME: APP.username,
+    REDIS_PASSWORD: APP.password,
   }));
-  inspector = createClient({ socket: { host: valkey.host, port: valkey.port } });
+  inspector = createClient({
+    socket: { host: valkey.host, port: valkey.port },
+    username: INSPECTOR.username,
+    password: INSPECTOR.password,
+  });
   await inspector.connect();
 }, 120_000);
 

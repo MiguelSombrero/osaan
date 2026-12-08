@@ -19,7 +19,8 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-export async function startValkey(): Promise<{
+/** `acl` is passed to valkey-server: `--user <name> <rule>...`, once per user */
+export async function startValkey(acl: string[] = []): Promise<{
   container: StartedTestContainer;
   host: string;
   port: number;
@@ -29,6 +30,7 @@ export async function startValkey(): Promise<{
   const port = await freePort();
   const container = await new GenericContainer(VALKEY_IMAGE)
     .withExposedPorts({ container: 6379, host: port })
+    .withCommand(['valkey-server', ...acl])
     .withWaitStrategy(Wait.forLogMessage('Ready to accept connections'))
     .start();
   return { container, host: container.getHost(), port };

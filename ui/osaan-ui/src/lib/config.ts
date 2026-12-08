@@ -81,6 +81,8 @@ export const config = {
     enabled: bool(process.env.REDIS_ENABLED, false),
     host: process.env.REDIS_HOST || 'localhost',
     port: number(process.env.REDIS_PORT, 6379),
+    // The Valkey ACL user; without one the client signs in as `default`
+    username: process.env.REDIS_USERNAME || undefined,
     password: process.env.REDIS_PASSWORD || undefined,
   },
 } as const;
