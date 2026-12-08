@@ -1,6 +1,6 @@
 # Task 04: Context rules as prohibitions, none a checker already enforces
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-3
 
@@ -46,7 +46,7 @@ while it edits.
 
 ## Acceptance criteria
 
-- [ ] Every deleted rule is enforced by a check that the PR names, and
+- [x] Every deleted rule is enforced by a check that the PR names, and
       breaking it on the branch makes that check fail. The PR lists the
       command and its output for each.
-- [ ] `make verify` is green, `check-markdown-links` included.
+- [x] `make verify` is green, `check-markdown-links` included.

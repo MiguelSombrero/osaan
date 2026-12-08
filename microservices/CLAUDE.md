@@ -61,12 +61,13 @@ none), then what happens.
 | Configuration | `ServiceConfiguration` from `osaan-core`: the settings as k3d and a local run resolve them | `ServiceConfigurationTest` |
 
 **Controllers:** test each endpoint's success and each 400 and 404 it can
-really answer, plus one 500 per service, and end every response with
-`.andExpect(matchesExport(<export>, <path>))` so it is held to the
+really answer, plus one 500 per service, and never leave a response without
+`.andExpect(matchesExport(<export>, <path>))`, which holds it to the
 committed OpenAPI export. The real slice runs the real mapper, error
 handling and security; never mock a mapper or write an error handler in a
-test. For writes, set an Authorization bearer header and stub `JwtDecoder`
-so the resource-server filter applies its real CSRF and role rules.
+test. Never test a write without an Authorization bearer header and a stubbed
+`JwtDecoder`: with them the resource-server filter applies its real CSRF and
+role rules.
 
 **Integration tests:** each test creates rows only it can see (random
 UUIDs, unique names and emails) and commits them; no rolled-back
@@ -78,7 +79,7 @@ asynchronous work with Awaitility's `untilAsserted` or a receive with a
 timeout, never `Thread.sleep`.
 
 **Events:** a producer IT and a consumer IT meet at the example message in
-`osaan-core/src/test/resources/messages/`; change it with the event. A producer
+`osaan-core/src/test/resources/messages/`. A producer
 declares its consumers' groups (`requiredGroups`, with `autoBindDlq` as the
 consumer has it) and waits for the broker's confirm
 (`spring.rabbitmq.publisher-confirm-type: correlated`), so that no event is

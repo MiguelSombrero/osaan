@@ -45,10 +45,7 @@ npm run build
 - Orval generates the browser's API code in `src/api/generated/` from the
   service specs (`microservices/*/openapi/`): types, `fetch` functions,
   TanStack Query hooks and MSW handlers per service (`skills/`,
-  `competences/`, `subscriptions/`) and Zod schemas (`zod/`). It is committed
-  and never hand-edited: after a spec or `orval/mapping.ts` changes, run
-  `npm run generate:client` and commit the result (`make verify` fails on any
-  drift, and a change to a consumed spec selects this component).
+  `competences/`, `subscriptions/`) and Zod schemas (`zod/`). It is committed.
   `orval.config.ts` turns spec validation on
 - `orval/mapping.ts` is the explicit mapping from service operations to the
   Next.js API routes the browser calls (`GET /v1/competences` is
@@ -57,16 +54,15 @@ npm run build
   generated; to consume another, add a row and the route handler. It also
   holds the places where the browser contract differs from the service spec
   (the BFF's problem+json failures, the required `rating` of a write,
-  `employee: null` allowed on a profile). A test checks that every mapped
-  operation has a route handler for its method
+  `employee: null` allowed on a profile)
 - Every generated browser call goes through `src/api/fetcher.ts` (`customFetch`)
 - The route handlers call the services through a second Orval target,
   `src/api/generated/server/` (one file per service, from the unchanged
   service specs, so the service's own paths, methods and parameter names). Its mutators are in
   `src/lib/service-clients.ts` and call `fetchWithAuth`, which keeps the token, the timeout
-  and the error contract. A handler never builds a service path itself (ESLint
-  forbids importing `@/lib/server-api` in a `route.ts`); a manager route passes its
-  checked token as `{ accessToken }`. After a service spec renames a parameter, `generate:client` renames it in the
+  and the error contract. A handler never builds a service path itself; a manager
+  route passes its checked token as `{ accessToken }`. After a service spec
+  renames a parameter, `generate:client` renames it in the
   generated function and `type-check` fails on the handler that still sends the old name
 - TanStack Query wired in `src/providers/query-provider.tsx`
 - Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
@@ -76,7 +72,7 @@ npm run build
   layer there restores v3 defaults 4 dropped (pointer cursor on buttons, auto
   margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
   with `tailwind-merge` 3
-- Server Components by default; mark client components with `'use client'`
+- Server Components by default; no client component without `'use client'`
 - Validation: the generated Zod schemas (`src/api/generated/zod/`) are the
   contract of every request. `src/lib/validation/schemas/` adapts them where
   the browser differs from the service (trimmed and bounded text, a required
@@ -131,7 +127,6 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
   makes the refresh grant fail as Keycloak would). `signIn()` in the harness
   plays the browser's part. `auth-schema.test.ts` provisions a fresh database
   and one that already holds other schemas' data
-- **Translations** — `src/__tests__/translations.test.ts` reads every literal `t('…')` key in `src/` and fails when `public/locales/fi.json` or `en.json` lacks it. A `defaultValue` does not count; add the key to both files
 - **Styling** — `e2e/tests/osaan-ui-styles.spec.ts` checks computed theme
   colours, fonts, the `sm` breakpoint and the keyboard focus outline in a real
   browser; Vitest cannot, as jsdom does not load the CSS
