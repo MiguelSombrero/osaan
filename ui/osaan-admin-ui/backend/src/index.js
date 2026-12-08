@@ -17,6 +17,9 @@ const server = app.listen(appConfig.port, () => {
 });
 
 process.once('SIGTERM', async () => {
+  // close() ends only the connections idle at this moment. One answered later
+  // would hold the process until its client gives it up.
+  server.keepAliveTimeout = 1;
   try {
     await promisify(server.close.bind(server))();
   } catch (error) {
