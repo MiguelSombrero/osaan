@@ -26,8 +26,9 @@ const discoveryUrl = ({ issuerBaseUrl, backchannelUrl }) =>
 function signInFailed(err, req, res, next) {
   if (res.headersSent) return next(err);
   if ((err.status ?? 500) < 500) {
-    // Quoted: the message can repeat what the callback's query sent
-    console.warn('[Auth] Sign-in failed: %s', JSON.stringify(err.message));
+    // As JSON: the error can repeat what the callback's query sent
+    const { error, message } = err;
+    console.warn('[Auth] Sign-in failed: %s', JSON.stringify({ error, message }));
   } else {
     console.error('[Auth] Sign-in failed', err);
   }
