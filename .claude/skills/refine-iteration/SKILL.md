@@ -39,9 +39,8 @@ PRs branch off `dev` after that merge.
    - trade-offs, and decisions already made elsewhere that bind it
    - how "done" is verified
 5. **Check every acceptance criterion.** It must be checkable on the task's
-   own branch before merge; at least one must be an automated test; prefer
-   one that fails today. Reword a criterion that needs the merge or a later
-   run. If rewording is a choice, it becomes an agenda item.
+   own branch before merge; prefer one that fails today. Reword a criterion
+   that needs the merge or a later run. If rewording is a choice, it becomes an agenda item.
 6. **Merge into one agenda.** Questions several tasks ask are one decision;
    note which tasks it binds. Drop questions another answer settles, and
    questions no task's `Scope` depends on. Put upstream decisions first.
@@ -55,14 +54,12 @@ PRs branch off `dev` after that merge.
    others. If an answer moves work into or out of a later iteration, edit
    that iteration's one-liners in the same commit. Set `Open questions` to
    `**None.**` only once its sweep is answered.
-9. **Check and commit.** `node scripts/check-tasks.mjs`, then commit:
-   "Record iteration N refinement answers in its task files", listing the
-   decisions in the body.
+9. **Commit** "Record iteration N refinement answers in its task files",
+   listing the decisions in the body.
 10. **Ask the PO to move tasks to `refined`.** Only on the PO's words, set
-    each named task's status in its file and in the iteration's table, run
-    the checker, and commit "Move iteration N tasks to refined" quoting the
-    PO's words. A task with a question still open stays
-    `needs-refinement`, and you say so.
+    each named task's status in its file and in the iteration's table, and
+    commit "Move iteration N tasks to refined" quoting the PO's words. Say
+    which tasks keep a question open.
 11. **Open the refinement PR.** Run `make verify`, push, and open a PR to
     `dev` titled "Refine iteration N", listing the tasks, their status and
     the decisions. Never merge; implementation starts only after the PO

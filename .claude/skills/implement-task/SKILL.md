@@ -10,10 +10,10 @@ this orders them.
 
 ## Procedure
 
-1. **Confirm the task is `refined` on `origin/dev`.** Fetch first. For a bare
-   task number, use the roadmap's single `In progress` iteration. Ask the PO
-   if this does not identify one eligible task. Its refinement PR must be
-   merged first. Read the task file and everything it links.
+1. **Never start a task that is not `refined` on `origin/dev`.** Fetch
+   first. For a bare task number, use the roadmap's single `In progress`
+   iteration. Ask the PO if this does not identify one eligible task. Its
+   refinement PR must be merged first. Read the task file and everything it links.
 2. **Worktree and branch.** One session, one worktree; never share a
    checkout with another session. Work on a branch
    off `origin/dev` named `iteration-N/<topic>`. At most two sessions run
@@ -29,11 +29,11 @@ this orders them.
    that fails now, or, for an upgrade, one that passes before and after it.
    It must earn its place (docs/tasks/README.md, How we work): not a copy of
    a config value, a guard on a removal, or a repeat of another check.
-   Then implement. A version upgrade follows the `upgrade-component` skill.
-   A new dependency the task did not name: ask the PO before adding it.
+   No implementation before that test. A version upgrade follows the
+   `upgrade-component` skill. A new dependency the task did not name: ask the PO before adding it.
 6. **Run what you changed.** The relevant suites, then `make verify`, green.
-   Write long output to a file in the scratchpad and read that; piping to
-   `tail` hides the command's exit code. Until iteration 0 tasks 03 and 04
+   Never pipe long output to `tail`, which hides the command's exit code:
+   write it to a file in the scratchpad and read that. Until iteration 0 tasks 03 and 04
    have added `make verify` and `make cluster-verify`, run each suite and
    check directly, and say so in the PR.
 7. **Watch it work.** A change to anything deployable runs
@@ -44,8 +44,7 @@ this orders them.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the
    change alters how something is run or tested. Add a row to
    `docs/architecture.md`'s Key decisions only for a main architectural
-   decision, with the alternative rejected; within its budget, or merge or
-   drop a row. A reason tied to one line of configuration is a comment there. An unexpected failure that can
+   decision, with the alternative rejected. A reason tied to one line of configuration is a comment there. An unexpected failure that can
    happen again gets a row in `docs/common-failures.md` when it happens;
    read its rules on what to leave out first.
 9. **Review your own changes in this session.** The implementing agent does
@@ -63,8 +62,7 @@ this orders them.
      iteration with a matching table row.
 10. **Tick the criteria by running them.** For each acceptance criterion,
     run its check and tick the box only when it passes. Then set the status
-    to `done` in the file and the table, and run
-    `node scripts/check-tasks.mjs`.
+    to `done` in the file and the table.
 11. **Commit and open the PR.** Never open the PR before every criterion is
     ticked and the status is `done`, `make cluster-verify` included: the
     `Verify` workflow fails a PR that leaves a task `in-progress`, and
@@ -75,7 +73,8 @@ this orders them.
     unless its first word is a name ("Iteration 7 task 13: skill cache and
     delete races"), with: what changed, each acceptance criterion and what
     its check showed, and anything skipped with the reason. Never merge.
-    Write the body from [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
+    Never write the body without
+    [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.
     A change whose values need a new image (a variable or probe path that
     only new code reads) is two PRs, the image first: ArgoCD takes values

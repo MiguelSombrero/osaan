@@ -59,7 +59,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
    tests that ran before and after it.
 6. **Verify by running it**, at the level the task touches:
    - `make verify` — unit tests, lint, type-check and build for what changed.
-     No cluster needed. Required before every push, and run by CI on every PR.
+     No cluster needed. No push without it; CI runs it on every PR.
    - `make cluster-verify` — for anything deployable or deployed: builds the
      changed images locally, imports them into k3d, pauses ArgoCD auto-sync
      for those apps, deploys the branch's chart, runs the Testkube smoke and
