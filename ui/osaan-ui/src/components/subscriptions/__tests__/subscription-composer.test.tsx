@@ -20,8 +20,8 @@ describe('SubscriptionComposer', () => {
   });
 
   async function chooseJava(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByRole('textbox', { name: skillLabel }), 'Java');
-    await user.click(await screen.findByRole('button', { name: /^01\s*Java$/ }));
+    await user.type(screen.getByRole('combobox', { name: skillLabel }), 'Java');
+    await user.click(await screen.findByRole('option', { name: 'Java' }));
   }
 
   async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
@@ -42,7 +42,7 @@ describe('SubscriptionComposer', () => {
     renderWithProviders(<SubscriptionComposer onCreate={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
 
-    await user.type(screen.getByRole('textbox', { name: skillLabel }), 'Pyhton');
+    await user.type(screen.getByRole('combobox', { name: skillLabel }), 'Pyhton');
 
     expect(await screen.findByText('Valitse osaaminen listasta.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeDisabled();
@@ -55,7 +55,7 @@ describe('SubscriptionComposer', () => {
     await user.click(screen.getByRole('button', { name: /3 — Osaava/i }));
     await waitFor(() => expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeEnabled());
 
-    await user.type(screen.getByRole('textbox', { name: skillLabel }), 'x');
+    await user.type(screen.getByRole('combobox', { name: skillLabel }), 'x');
 
     await waitFor(() => expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeDisabled());
   });
@@ -68,7 +68,7 @@ describe('SubscriptionComposer', () => {
     await fillAndSubmit(user);
 
     expect(onCreate).toHaveBeenCalledWith({ skillId: JAVA_ID, rating: 3 }, 'Java');
-    await waitFor(() => expect(screen.getByRole('textbox', { name: skillLabel })).toHaveValue(''));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: skillLabel })).toHaveValue(''));
   });
 
   it('keeps the skill and rating when the watch could not be created', async () => {
@@ -79,7 +79,7 @@ describe('SubscriptionComposer', () => {
     await fillAndSubmit(user);
 
     await waitFor(() => expect(onCreate).toHaveBeenCalled());
-    expect(screen.getByRole('textbox', { name: skillLabel })).toHaveValue('Java');
+    expect(screen.getByRole('combobox', { name: skillLabel })).toHaveValue('Java');
     // the rating is still chosen: "or higher" shows only with one, and the form is still valid
     expect(screen.getByText('tai korkeampi')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /avaa vahti/i })).toBeEnabled();

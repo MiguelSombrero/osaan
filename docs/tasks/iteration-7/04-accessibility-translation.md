@@ -1,6 +1,6 @@
 # Task 04: Accessibility and translation polish
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-4
 

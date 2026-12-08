@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import type { Skill } from '@/types/api';
@@ -16,37 +17,40 @@ interface SkillCardProps {
 
 function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps) {
   const { t } = useTranslation();
+  const nameId = useId();
 
   return (
     <div
       className={cn(
         'relative bg-white rounded-md border transition-all duration-150 p-4',
-        'group cursor-pointer',
+        'group',
         selected
           ? 'border-saffron-600 border-2 bg-saffron-50 shadow-none'
           : 'border-stone-200 hover:border-stone-300'
       )}
-      onClick={() => {
-        if (!selected) onToggle(skill);
-      }}
-      role="checkbox"
-      aria-checked={selected}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          if (!selected) onToggle(skill);
-        }
-      }}
+      role="group"
+      aria-labelledby={nameId}
     >
+      {/* The checkbox is the name. Until it is checked it also covers the card, so a click
+          anywhere selects; the other controls are beside it, never inside it. */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={selected}
+        onClick={() => onToggle(skill)}
+        className={cn(
+          'block w-full text-left font-sans font-medium text-sm leading-snug',
+          selected ? 'text-stone-950 pr-5' : 'text-stone-800 after:absolute after:inset-0'
+        )}
+      >
+        <span id={nameId}>{skill.name}</span>
+      </button>
+
       {/* Remove button — only when selected */}
       {selected && (
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle(skill);
-          }}
+          onClick={() => onToggle(skill)}
           className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
           aria-label={t('removeNamed', { name: skill.name })}
         >
@@ -57,27 +61,20 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         </button>
       )}
 
-      <p className={cn(
-        'font-sans font-medium text-sm leading-snug',
-        selected ? 'text-stone-950 pr-5' : 'text-stone-800'
-      )}>
-        {skill.name}
-      </p>
-
-      {/* Hover hint — only when not selected */}
+      {/* Hint — only when not selected, on hover or keyboard focus */}
       {!selected && (
-        <p className="mt-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
+        <p className="mt-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
           {t('clickToSelect')}
         </p>
       )}
 
-      {/* Rating — slides in when selected */}
+      {/* Rating — slides in when selected; inert while closed, so focus cannot reach it */}
       <div
         className={cn(
           'expandable',
           selected ? 'expandable-open mt-3' : 'expandable-closed'
         )}
-        onClick={(e) => e.stopPropagation()}
+        inert={!selected}
       >
         <RatingControl
           value={rating}
