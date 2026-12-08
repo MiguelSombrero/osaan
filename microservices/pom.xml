@@ -25,7 +25,6 @@
 
     <properties>
         <java.version>25</java.version>
-        <postgresql.version>42.7.1</postgresql.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
