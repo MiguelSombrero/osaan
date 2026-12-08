@@ -73,7 +73,7 @@ and iteration 8 waits only on the app registry.
 | [12](iteration-7/12-bff-session-contract.md) | One session and renewal contract for both BFFs | refined |
 | [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | done |
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | done |
-| [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | refined |
+| [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | in-progress |
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
 | [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
