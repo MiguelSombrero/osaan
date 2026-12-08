@@ -13,7 +13,7 @@
   "automerge": false,
   "separateMajorMinor": true,
   "separateMultipleMajor": true,
-  "vulnerabilityAlerts": { "enabled": false },
+  "vulnerabilityAlerts": { "enabled": true },
   "enabledManagers": [
     "npm", "maven", "maven-wrapper", "dockerfile", "docker-compose", "github-actions",
     "nodenv", "argocd", "kubernetes", "custom.regex"

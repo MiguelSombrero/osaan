@@ -98,16 +98,52 @@ jobs:
           node-version-file: .node-version
       - run: node scripts/check-tasks.mjs --pr "origin/${{ github.base_ref }}"
 
+  # A HIGH or CRITICAL finding in a lockfile or pom.xml that a version bump can
+  # fix fails the pull request. build.yml reports everything else to the Security
+  # tab. Only here: `make verify` does not ask for Trivy and its database.
+  vulnerabilities:
+    name: vulnerabilities
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: |
+            microservices/pom.xml
+            microservices/*/pom.xml
+            microservices/.mvn/wrapper/maven-wrapper.properties
+      # Trivy reads each dependency's POM from ~/.m2 and asks Maven Central for
+      # the missing ones, which answers 429 to a runner that asks for them all.
+      - name: Fill the local Maven repository
+        working-directory: microservices
+        run: ./mvnw -B --no-transfer-progress -DskipTests package
+      - name: Scan the lockfiles and POMs
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          # devDependencies too: they run on developers' machines and in CI.
+          TRIVY_INCLUDE_DEV_DEPS: 'true'
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
   verify-passed:
     name: verify-passed
     if: always()
-    needs: [plan, verify, task-status]
+    needs: [plan, verify, task-status, vulnerabilities]
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}"
+          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}, vulnerabilities: ${{ needs.vulnerabilities.result }}"
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
-          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}"; do
+          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}" "${{ needs.vulnerabilities.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) exit 1 ;;

@@ -1,0 +1,5 @@
+# Findings Trivy leaves out. Only a finding that has no fix may be listed, each
+# with its reason and an expiry date, after which it is reported again:
+#
+#   # Why it is accepted.
+#   CVE-2026-0000 exp:2027-01-31

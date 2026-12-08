@@ -214,7 +214,21 @@ The scripts check validates `renovate.json` and runs a local extraction
 with the pinned CLI.
 Run `make cluster-verify` on platform PRs and follow the
 [upgrade procedure](.claude/skills/upgrade-component/SKILL.md) for major
-updates. The maintainer reviews and merges the PRs.
+updates. The maintainer reviews and merges the PRs. A security fix does not
+wait for Monday or the three days.
+
+A pull request also fails on a HIGH or CRITICAL vulnerability in a lockfile or
+`pom.xml` that a newer version fixes. Run that check with
+[Trivy](https://trivy.dev), which `make verify` does not need:
+
+```bash
+TRIVY_INCLUDE_DEV_DEPS=true trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
+```
+
+For a transitive npm dependency, `npm update <package>` in that component often
+is the fix. Trivy's findings for dependencies and images are in the
+repository's Security tab: from every build on `dev`, and for the running
+images weekly.
 
 Run `make cluster-verify` to test changed application images against k3d.
 It removes superseded verification image tags from the host and checks for
