@@ -68,7 +68,7 @@ spring:
 
 skill:
   service:
-    url: ${SKILL_SERVICE_URL:http://skill-catalog-svc:80}
+    url: ${SKILL_SERVICE_URL:http://skill-catalog-service:80}
 
 api:
   title: Competence Matching Service API

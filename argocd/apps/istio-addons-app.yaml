@@ -179,6 +179,8 @@ spec:
             # on the port of this URL (grpc_port is for Tempo only).
             internal_url: http://jaeger.istio-system:16685
             use_grpc: true
+            # Where a browser reaches Jaeger, for "Show in Tracing"
+            external_url: http://jaeger.local:9080
           grafana:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80

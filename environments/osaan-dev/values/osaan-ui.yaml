@@ -1,5 +1,4 @@
 name: osaan-ui
-svcName: osaan-ui-svc
 image:
   repository: miguelsombrero/osaan-ui
 port: 3000
@@ -40,10 +39,10 @@ configMap:
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-ui
     POSTGRES_SSL: "true"
-    SKILL_CATALOG_API_URL: http://skill-catalog-svc:80
-    EMPLOYEE_API_URL: http://employee-svc:80
-    COMPETENCE_PROFILE_API_URL: http://competence-profile-svc:80
-    COMPETENCE_MATCHING_API_URL: http://competence-matching-svc:80
+    SKILL_CATALOG_API_URL: http://skill-catalog-service:80
+    EMPLOYEE_API_URL: http://employee-service:80
+    COMPETENCE_PROFILE_API_URL: http://competence-profile-service:80
+    COMPETENCE_MATCHING_API_URL: http://competence-matching-service:80
 resources:
   requests:
     memory: "136Mi"

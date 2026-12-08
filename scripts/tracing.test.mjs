@@ -61,6 +61,15 @@ test('the Collector hands the logs to the Service Loki exposes, and Grafana read
   assert.deepEqual(datasources.filter((d) => d.type === 'loki').map((d) => d.url), [LOKI_URL]);
 });
 
+test('Kiali’s links to a trace go to the host the gateway serves Jaeger on', () => {
+  // Without it, or with another host, "Show in Tracing" opens nothing
+  const kiali = addons.find((d) => d.metadata.name === 'istio-addon-kiali');
+  const { external_url: externalUrl } = parseYaml(kiali.spec.source.helm.values).external_services.tracing;
+  const [route] = readYamlDocuments(join(ROOT, 'environments/osaan-dev/gateway/jaeger-route.yaml'));
+  assert.ok(externalUrl, 'Kiali is given a URL a browser reaches Jaeger at');
+  assert.deepEqual([new URL(externalUrl).hostname], route.spec.hostnames);
+});
+
 test('Grafana’s admin password is a Secret in git, not a value', () => {
   const grafana = addons.find((d) => d.metadata.name === 'istio-addon-grafana');
   const values = parseYaml(grafana.spec.source.helm.values);

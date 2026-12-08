@@ -1,5 +1,4 @@
 name: osaan-admin-ui
-svcName: osaan-admin-ui-svc
 image:
   repository: miguelsombrero/osaan-admin-ui-frontend
 # The nginx user that the image runs as.

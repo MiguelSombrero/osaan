@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "osaan-app.svcName" . }}
+  name: {{ include "osaan-app.name" . }}
   {{- with .Values.istio.waypoint }}
   labels:
     # Ambient mode: reach the service through this waypoint, from the mesh and from the ingress gateway.

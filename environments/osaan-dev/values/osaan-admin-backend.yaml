@@ -1,5 +1,4 @@
 name: osaan-admin-backend
-svcName: osaan-admin-backend-svc
 image:
   repository: miguelsombrero/osaan-admin-ui-backend
 port: 3001
@@ -18,7 +17,7 @@ configMap:
   data:
     NODE_ENV: production
     PORT: "3001"
-    TARGET_API: http://skill-catalog-svc:80
+    TARGET_API: http://skill-catalog-service:80
     SESSION_COOKIE_SECURE: "true"
     BASE_URL: https://osaan.admin.local
     LOGIN_REDIRECT_URL: https://osaan.admin.local/skills
