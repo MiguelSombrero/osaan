@@ -1,6 +1,6 @@
 # Task 14: Pod Security `restricted` enforced on `osaan-dev`
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-8
 
@@ -41,12 +41,12 @@ hardening is admitted.
 
 ## Acceptance criteria
 
-- [ ] A scripts test renders every pod spec the repository declares for
+- [x] A scripts test renders every pod spec the repository declares for
       `osaan-dev` (the app chart, Mailpit, the waypoint's overlay) and
       checks each against the `restricted` rules. It fails today on Mailpit.
       `node --test scripts/*.test.mjs`
-- [ ] On k3d, `kubectl label --dry-run=server --overwrite ns osaan-dev
+- [x] On k3d, `kubectl label --dry-run=server --overwrite ns osaan-dev
       pod-security.kubernetes.io/enforce=restricted` prints no warning, and
       after the sync every pod in `osaan-dev` is Running
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
