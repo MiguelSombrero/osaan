@@ -39,7 +39,11 @@ test('Keycloak verifies osaan-db\'s certificate against the cluster CA mounted i
 const issuer = `${keycloak.spec.hostname.hostname}/realms/${realm}`;
 const backChannel = `http://${service}.${namespace}.svc:${httpPort}/realms/${realm}`;
 
-test('the back channel is the Keycloak Service that the gateway also routes to', () => {
+// Without backchannelDynamic the discovery document the BFFs read in-cluster
+// names the public token and key endpoints, and they go on calling those through
+// the gateway.
+test('the back channel is the Service the gateway routes to, and Keycloak names it to callers there', () => {
+  assert.equal(keycloak.spec.hostname.backchannelDynamic, true);
   const backends = route.spec.rules.flatMap((rule) => rule.backendRefs);
   assert.deepEqual(backends.map((b) => ({ name: b.name, port: b.port })), [{ name: service, port: httpPort }]);
   assert.equal(route.metadata.namespace, namespace);
@@ -59,9 +63,3 @@ for (const { app, issuerKey, backKey, back } of APPS) {
     assert.equal(data[backKey], back);
   });
 }
-
-// Without it the discovery document the BFFs read in-cluster names the public
-// token and key endpoints, and they go on calling those through the gateway.
-test('Keycloak names its in-cluster endpoints to an in-cluster caller', () => {
-  assert.equal(keycloak.spec.hostname.backchannelDynamic, true);
-});
