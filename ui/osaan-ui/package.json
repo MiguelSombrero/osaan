@@ -23,8 +23,8 @@
     "@tanstack/react-query-devtools": "^5.62.11",
     "better-auth": "^1.7.29",
     "clsx": "^2.1.1",
-    "i18next": "^25.10.10",
-    "i18next-http-backend": "^3.0.2",
+    "i18next": "^26.0.0",
+    "i18next-http-backend": "^4.0.0",
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "react": "^19.0.0",
@@ -33,7 +33,7 @@
     "react-i18next": "^16.6.6",
     "redis": "^6.4.0",
     "tailwind-merge": "^3.5.0",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
