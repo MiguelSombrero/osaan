@@ -1,6 +1,6 @@
 # Task 05: Admin skill list details
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-4
 

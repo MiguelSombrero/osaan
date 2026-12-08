@@ -10,6 +10,7 @@ import {
   getCreateSkillMockHandler,
   getCreateSkillMockHandler400,
   getCreateSkillMockHandler401,
+  getCreateSkillMockHandler409,
   getCreateSkillMockHandler500,
 } from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
@@ -31,8 +32,25 @@ describe('SkillForm', () => {
     expect(await screen.findByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
   });
 
-  it('accepts 50 characters and rejects the 51st', async () => {
+  it('refuses a name of only spaces', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+
+    await user.type(screen.getByLabelText('Osaamisen nimi'), '   ');
+
+    expect(await screen.findByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /lisää/i })).toBeDisabled();
+  });
+
+  it('counts the name as it is saved: 51 characters are refused, 50 between spaces accepted', async () => {
     const tooLong = 'Osaamisen nimi saa olla enintään 50 merkkiä';
+    const posted = vi.fn();
+    server.use(
+      getCreateSkillMockHandler(async ({ request }) => {
+        posted(await request.json());
+        return { id: '1', name: 'a' };
+      })
+    );
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
     const input = screen.getByLabelText('Osaamisen nimi');
@@ -40,15 +58,17 @@ describe('SkillForm', () => {
 
     // Paste: typing 50 characters one by one is slow
     await user.click(input);
-    await user.paste('a'.repeat(51));
+    await user.paste(` ${'a'.repeat(51)} `);
 
     expect(await screen.findByText(tooLong)).toBeInTheDocument();
     expect(button).toBeDisabled();
 
-    await user.type(input, '{Backspace}');
+    await user.clear(input);
+    await user.paste(` ${'a'.repeat(50)} `);
 
-    await waitFor(() => expect(screen.queryByText(tooLong)).not.toBeInTheDocument());
-    expect(button).toBeEnabled();
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await waitFor(() => expect(posted).toHaveBeenCalledWith({ name: 'a'.repeat(50) }));
   });
 
   it('creates the trimmed skill and clears the input', async () => {
@@ -78,21 +98,6 @@ describe('SkillForm', () => {
     expect(await screen.findByDisplayValue('Python')).toBe(screen.getByLabelText('Osaamisen nimi'));
   });
 
-  it('disables add button only while the name matches a skill exactly (case-insensitive)', async () => {
-    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
-    const user = userEvent.setup();
-    renderWithProviders(<SkillForm />);
-    const input = screen.getByLabelText('Osaamisen nimi');
-    const button = screen.getByRole('button', { name: /lisää/i });
-
-    // The name is searched 500 ms after the last key
-    await user.type(input, 'react');
-    await waitFor(() => expect(button).toBeDisabled(), { timeout: 1500 });
-
-    await user.type(input, ' native');
-    await waitFor(() => expect(button).toBeEnabled(), { timeout: 1500 });
-  });
-
   it('allows dismissing error alert', async () => {
     server.use(getCreateSkillMockHandler500(problemBody(500)));
     const user = userEvent.setup();
@@ -113,6 +118,12 @@ describe('SkillForm', () => {
       await user.click(screen.getByRole('button', { name: /lisää/i }));
       return screen.findByRole('alert');
     }
+
+    it('says the skill already exists on a 409', async () => {
+      server.use(getCreateSkillMockHandler409(problemBody(409)));
+
+      expect(await submit('Kotlin')).toHaveTextContent('Osaaminen on jo olemassa.');
+    });
 
     it('asks the user to check the input on a validation problem', async () => {
       server.use(getCreateSkillMockHandler400(problemBody(400, 'validation-error')));
