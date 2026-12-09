@@ -66,6 +66,19 @@ the mix of tasks changes between iterations. A betterment the PO drops is
 reverted in its own PR. One the PO adjusts gets a new task in this
 iteration.
 
+Nothing enforces a window, so check it by hand:
+
+- `make process-metrics BETTERMENT=<merge commit>` prints `Window n/10`
+  and the window's PRs. The merge commit is the betterment PR's
+  (`gh pr view <number> --json mergeCommit`); the open window is listed
+  under Results.
+- Never start a task that waits on a window while it shows less than
+  10/10.
+- When the PO asks whether a window has closed, run it and give the
+  before and after numbers as the draft Results line.
+- Once a betterment with a window has merged, the next PR of this
+  iteration lists its window under Results as open.
+
 ## Done when
 
 - **DW-1:** The process is measured. `make process-metrics` prints the
@@ -123,3 +136,5 @@ before and after, and the PO's decision.
   0.89 → 0.90; every failure was on #140 and #143, drafts opened before
   `done`. The hook's wait was not measured. **Kept** (PO, 2026-12-08:
   "Keep them").
+- **Task 04** (`make process-metrics BETTERMENT=d4361660`, #160): window
+  open. Task 05's PR records its result here.

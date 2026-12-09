@@ -14,6 +14,8 @@ this orders them.
    first. For a bare task number, use the roadmap's single `In progress`
    iteration. Ask the PO if this does not identify one eligible task. Its
    refinement PR must be merged first. Read the task file and everything it links.
+   Never start an iteration 10 task while the window it waits on shows
+   less than 10/10 ([how to check](../../../docs/tasks/iteration-10.md#how-a-window-closes)).
 2. **Worktree and branch.** One session, one worktree; never share a
    checkout with another session. Work on a branch
    off `origin/dev` named `iteration-N/<topic>`. At most two sessions run
