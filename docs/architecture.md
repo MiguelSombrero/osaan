@@ -64,6 +64,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | Istio (ambient) | mTLS, ingress, HTTP telemetry |
 | OpenTelemetry Collector, Jaeger, Loki, Prometheus, Grafana | Traces, logs, metrics |
 | ArgoCD, cert-manager, trust-manager, Testkube | Delivery, certificates, in-cluster tests |
+| Reloader | Restarts the apps and Valkey when a Secret they read changes |
 | Mailpit | Catches the notification emails |
 
 ## Integration
@@ -135,6 +136,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | A fixable HIGH or CRITICAL dependency CVE fails the pull request; image findings only report | Failing image builds | A base image's CVE must not block an unrelated fix |
 | `apps.json` lists each app once for ArgoCD, scripts and CI | Lists kept in step by tests | A missed list showed only after merge |
 | SOPS and age secrets in git, decrypted by ArgoCD with KSOPS | Plaintext; External Secrets; a SOPS operator | A changed secret reaches the cluster on sync |
+| Reloader restarts what reads a changed Secret | A hash in the chart; restarting by hand | The chart never sees SOPS or operator values |
 | keycloak-config-cli applies the realm from git after every sync | The operator's realm import | It imported once and asked 1700 Mi |
 | CloudNativePG runs PostgreSQL | CrunchyData PGO | Secrets stay in their namespace; rollouts can be followed |
 | Workloads request what they use; `make verify` caps requests at 75% of the node | No reserve | Random OOM kills |

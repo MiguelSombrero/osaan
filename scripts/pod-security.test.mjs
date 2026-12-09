@@ -7,9 +7,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseDocuments } from './memory-budget.mjs';
+import { parseDocuments, renderSource } from './memory-budget.mjs';
 import { APP_NAMES, renderDeployment } from './render-chart.mjs';
-import { parseYaml } from './test-support/read-yaml.mjs';
+import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ENVIRONMENT = fileURLToPath(new URL('../environments/osaan-dev', import.meta.url));
 const NAMESPACE = 'osaan-dev';
@@ -97,6 +97,19 @@ test('every workload the environment declares for osaan-dev meets the restricted
   const workloads = declared.filter(podSpecOf);
   assert.ok(workloads.some((w) => w.metadata.name === 'mailpit-dep'), 'Mailpit is among them');
   for (const workload of workloads) assert.deepEqual(restrictedViolations(podSpecOf(workload)), [], workload.metadata.name);
+});
+
+test('every chart an Application installs into osaan-dev meets the restricted level', () => {
+  const apps = fileURLToPath(new URL('../argocd/apps', import.meta.url));
+  const charts = readdirSync(apps).flatMap((file) => readYamlDocuments(join(apps, file)))
+    .filter(({ kind, spec }) => kind === 'Application' && spec.source.chart && spec.destination.namespace === NAMESPACE);
+  assert.ok(charts.some((app) => app.metadata.name === 'reloader'), 'Reloader is among them');
+  for (const { metadata, spec } of charts) {
+    const workloads = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name })
+      .filter((d) => d.metadata.annotations?.['helm.sh/hook'] !== 'test' && podSpecOf(d));
+    assert.ok(workloads.length > 0, metadata.name);
+    for (const workload of workloads) assert.deepEqual(restrictedViolations(podSpecOf(workload)), [], workload.metadata.name);
+  }
 });
 
 // What the Deployment that istiod 1.32 generates for a waypoint sets of its own.
