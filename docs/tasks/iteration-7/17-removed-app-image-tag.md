@@ -1,6 +1,6 @@
 # Task 17: A removed or renamed app does not stop the Build workflow
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
@@ -35,7 +35,7 @@ edits the branch, which only CI is meant to write.
 
 ## Acceptance criteria
 
-- [ ] A scripts test with an `images.yaml` that still names a removed app
+- [x] A scripts test with an `images.yaml` that still names a removed app
       fails today and passes after: the other apps' tags are read and
       recorded. `node --test scripts/*.test.mjs`
-- [ ] `make verify` passes
+- [x] `make verify` passes

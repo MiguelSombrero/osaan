@@ -47,14 +47,14 @@ function project() {
     return dir;
   };
   // What the record job has put on osaan-dev-images.
-  const record = (tags) => {
+  const record = (tags, extra = '') => {
     const side = join(scratch, `side-${++counter}`);
     git(scratch, 'clone', '--quiet', remote, side);
     git(side, 'config', 'user.name', 'tester');
     git(side, 'config', 'user.email', 'tester@example.com');
     git(side, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
     git(side, 'rm', '-rf', '--quiet', '.');
-    writeFileSync(join(side, 'images.yaml'), withTags('', tags));
+    writeFileSync(join(side, 'images.yaml'), `${withTags('', tags)}${extra}`);
     git(side, 'add', 'images.yaml');
     git(side, 'commit', '--quiet', '-m', 'record');
     git(side, 'push', '--quiet', '--force', 'origin', IMAGES_BRANCH);
@@ -92,6 +92,14 @@ test('a commit that was recorded after this run began counts, so the older run b
   const third = p.commit('ui/osaan-ui/page.tsx');
   p.record({ ...allAppsAt(first), 'osaan-ui': third });
   assert.deepEqual(appsToBuild({ cwd, sha: second }), []);
+});
+
+test('a branch that still names a removed app does not stop the other apps from being compared', () => {
+  const p = project();
+  const first = p.commit(...SOURCES);
+  const second = p.commit('ui/osaan-ui/page.tsx');
+  p.record(allAppsAt(first), `  removed-app: "${first}"\n`);
+  assert.deepEqual(appsToBuild({ cwd: p.checkout(), sha: second }), ['osaan-ui']);
 });
 
 test('an app that was never recorded, or recorded at a commit that is gone, is built', () => {
