@@ -76,7 +76,7 @@ and iteration 8 waits only on the app registry.
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | done |
 | [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | refined |
 | [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | refined |
-| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | refined |
+| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | done |
 | [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | refined |
 | [20](iteration-7/20-unmocked-request-fails.md) | An unmocked request fails the UI test that sends it | refined |
 | [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | refined |

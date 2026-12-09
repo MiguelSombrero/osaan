@@ -9,6 +9,7 @@ import { PROVIDER_ID } from './provider';
 // when the service it is sent to checks it
 const RENEW_BEFORE_MS = 30_000;
 const REFRESH_TIMEOUT_MS = 5_000;
+const REREAD_INTERVAL_MS = 100;
 
 type AuthContext = Parameters<typeof decryptOAuthToken>[1];
 type Account = Awaited<ReturnType<AuthContext['internalAdapter']['findAccounts']>>[number];
@@ -116,11 +117,17 @@ async function renew(context: AuthContext, account: Account, sessionToken: strin
     const body = (await response.json().catch(() => ({}))) as { error?: string };
     if (response.status === 400 && body.error === 'invalid_grant') {
       // Another replica may have renewed it a moment ago, and a realm that
-      // rotates refresh tokens then rejects the one this request still holds
-      const [current] = (await context.internalAdapter.findAccounts(account.userId)).filter(
-        (candidate) => candidate.id === account.id
-      );
-      if (current && isFresh(current)) return decrypt(current.accessToken!, context);
+      // rotates refresh tokens then rejects the one this request still holds.
+      // Its write can come after the rejection, so wait for it
+      const deadline = Date.now() + REFRESH_TIMEOUT_MS;
+      for (;;) {
+        const current = (await context.internalAdapter.findAccounts(account.userId)).find(
+          (candidate) => candidate.id === account.id
+        );
+        if (current && isFresh(current)) return decrypt(current.accessToken!, context);
+        if (!current || Date.now() >= deadline) break;
+        await new Promise((resolve) => setTimeout(resolve, REREAD_INTERVAL_MS));
+      }
       return rejected();
     }
     // Anything else (a 5xx, throttling, a misconfigured client) is not the user's doing
