@@ -1,6 +1,6 @@
 # Task 18: A replica that loses the token refresh race keeps the session
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 

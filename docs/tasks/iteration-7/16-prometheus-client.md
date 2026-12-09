@@ -1,6 +1,6 @@
 # Task 16: The admin backend's metrics on a maintained client
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-9
 
@@ -37,8 +37,8 @@ it supports Node 26.
 
 ## Acceptance criteria
 
-- [ ] The `/metrics` test passes before and after the swap:
-      `(cd ui/osaan-admin-ui/backend && npm test)`
+- [ ] `(cd ui/osaan-admin-ui/backend && npm test)`: the `/metrics` test
+      passes before and after the swap
 - [ ] The metric names `/metrics` serves before and after are compared, and
       every difference is in the PR
 - [ ] `make cluster-verify COMPONENTS=osaan-admin-backend` passes, and the

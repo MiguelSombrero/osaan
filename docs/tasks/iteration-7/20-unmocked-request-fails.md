@@ -1,6 +1,6 @@
 # Task 20: An unmocked request fails the UI test that sends it
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 

@@ -74,12 +74,12 @@ and iteration 8 waits only on the app registry.
 | [13](iteration-7/13-skill-delete-races.md) | Skill cache and delete races | done |
 | [14](iteration-7/14-pod-security-enforced.md) | Pod Security `restricted` enforced on `osaan-dev` | done |
 | [15](iteration-7/15-reloader.md) | Pods restart when a Secret changes | done |
-| [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | needs-refinement |
-| [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | needs-refinement |
-| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | needs-refinement |
-| [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | needs-refinement |
-| [20](iteration-7/20-unmocked-request-fails.md) | An unmocked request fails the UI test that sends it | needs-refinement |
-| [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | needs-refinement |
+| [16](iteration-7/16-prometheus-client.md) | The admin backend's metrics on a maintained client | refined |
+| [17](iteration-7/17-removed-app-image-tag.md) | A removed or renamed app does not stop the Build workflow | refined |
+| [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | refined |
+| [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | refined |
+| [20](iteration-7/20-unmocked-request-fails.md) | An unmocked request fails the UI test that sends it | refined |
+| [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | refined |
 
 **Order.** Tasks that edit the same files go one after another:
 
