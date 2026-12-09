@@ -1,6 +1,6 @@
 # Task 17: A removed or renamed app does not stop the Build workflow
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
