@@ -16,7 +16,7 @@ const tracingEndpoint = process.env.TRACING_ENDPOINT || 'http://otel-collector.i
 export const sdk = new NodeSDK({
   serviceName,
   traceExporter: new OTLPTraceExporter({ url: tracingEndpoint }),
-  // Traces only: metrics are prom-client's /metrics and logs go to stdout. Left out, NodeSDK would
+  // Traces only: metrics are the Prometheus client's /metrics and logs go to stdout. Left out, NodeSDK would
   // export both over OTLP to localhost:4318.
   metricReaders: [],
   logRecordProcessors: [],

@@ -1,6 +1,6 @@
 # Task 16: The admin backend's metrics on a maintained client
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-9
 
