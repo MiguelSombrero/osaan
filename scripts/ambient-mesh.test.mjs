@@ -1,7 +1,4 @@
-// The mesh runs in ambient mode (iteration 4 task 05). These are the agreements
-// between files whose breaking would show only in the cluster, or after a day:
-// every Osaan Service names the waypoint that exists, and the three settings
-// that give workload certificates their lifetime agree.
+// Cross-file agreements that would break only in the cluster, or after a day.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,7 +22,6 @@ const app = (name) => {
 const values = (name) => parseYaml(app(name).spec.source.helm.values);
 const wave = (name) => Number(app(name).metadata.annotations['argocd.argoproj.io/sync-wave']);
 
-// "168h" or "7d" as hours.
 const hours = (duration) => {
   const [, amount, unit] = /^(\d+)(h|d)$/.exec(duration) ?? [];
   assert.ok(amount, `${duration} is a duration in hours or days`);
@@ -34,7 +30,6 @@ const hours = (duration) => {
 
 const [waypoint] = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/istio/waypoint.yaml'));
 
-// The services the waypoint serves: every Osaan app's, the infrastructure's (databases, broker) are left on ztunnel.
 test('every Osaan service goes through the waypoint that osaan-dev has, from the mesh and from the ingress gateway', () => {
   for (const name of APP_NAMES) {
     const { metadata } = renderService(name);
@@ -53,10 +48,8 @@ test('workload certificates outlive a day, and Istiod issues them that long', ()
   assert.equal(hours(proxies), ztunnel, 'the waypoint and the ingress gateway ask for it too');
 });
 
-// In the mesh, traffic reaches a pod on ztunnel's tunnel port, not the port the
-// client asked for. The Keycloak operator's own NetworkPolicy opens only the
-// latter, so without a second one nothing reaches Keycloak: not the gateway,
-// not the apps, not the realm sync.
+// Mesh traffic arrives on ztunnel's tunnel port, which the operator's own
+// NetworkPolicy does not open.
 test('Keycloak is in the mesh, and a NetworkPolicy lets the mesh tunnel reach it', () => {
   const keycloak = readYamlDocuments(join(ROOT, ENVIRONMENT, 'platform/keycloak/keycloak.yaml'))[0];
   const { namespace, name } = keycloak.metadata;

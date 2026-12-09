@@ -1,24 +1,7 @@
 #!/usr/bin/env node
-// Checks through the Istio gateway that the User UI counts sign-in requests
-// per client address and believes only the address the gateway appended to
-// X-Forwarded-For. Better Auth allows 3 sign-in requests per 10 seconds from
-// one address.
-//
-// Docker's NAT gives every request from the Mac one address, so the real
-// client address cannot be seen in k3d. The check sends made-up
-// X-Forwarded-For values instead, from the two places that differ in what the
-// app trusts: the User UI believes the address before the mesh's own hops
-// (AUTH_TRUSTED_PROXIES, the pod range), and nothing else.
-//   outside the mesh  the Mac's address is not in that range. Four requests
-//                     with four different made-up values are one client: the
-//                     fourth is refused. Had the value been believed, each
-//                     would have had its own limit.
-//   inside the mesh   a pod's address is in the range, so the value it sends
-//                     is the client, as a gateway would have written it. A
-//                     value has its own limit: the fourth request of one is
-//                     refused, and the first of another is not.
-//
-// Usage: node scripts/check-client-address.mjs
+// Docker's NAT gives every request from the Mac one address, so the check sends
+// made-up X-Forwarded-For values. From outside the mesh they must be ignored
+// (one client); from a pod, inside AUTH_TRUSTED_PROXIES, each value is a client.
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -30,8 +13,7 @@ const DEPLOYMENT = 'osaan-ui-dep';
 const URL_ = 'https://osaan.local';
 const WINDOW_MS = 10_000;
 
-// Runs under node, in a pod or on the host: posts a sign-in start for each
-// X-Forwarded-For value in turn and prints the status codes.
+// Runs under node, in a pod or on the host.
 export const PROBE = `
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const [url, ...values] = JSON.parse(process.argv[1]);
@@ -60,12 +42,7 @@ const distinct = (n) => {
 export const OUTSIDE_EXPECTED = [200, 200, 200, 429];
 export const MESH_EXPECTED = [200, 200, 200, 429, 200];
 
-/**
- * @param probe  (place, values) => status codes of one request per value, place
- *               being 'outside' or 'mesh'
- * @param wait   waits out Better Auth's window, so the Mac's earlier requests
- *               do not count
- */
+// `wait` outlasts Better Auth's window, so earlier requests do not count.
 export async function checkClientAddress({ probe, wait = () => sleep(WINDOW_MS + 500) }) {
   const problems = [];
   await wait();
@@ -108,7 +85,6 @@ export function clusterProbe(place, values) {
   );
 }
 
-/** Runs the check against the cluster; throws what it found wrong */
 export async function verifyClientAddress(options = {}) {
   const result = await checkClientAddress({ probe: async (place, values) => clusterProbe(place, values), ...options });
   if (!result.ok) throw new Error(result.problems.join('; '));

@@ -1,7 +1,4 @@
-// The step that records which commit an image was built from: CI commits the
-// tag to images.yaml on the osaan-dev-images branch, which holds nothing else,
-// and ArgoCD reads it from there. Run against bare repositories, so it is
-// tested without CI or GitHub.
+// Runs against bare repositories, without CI or GitHub.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -46,7 +43,6 @@ function origin({ seed = seeded() } = {}) {
   return dir;
 }
 
-// A checkout of dev, which is what the CI job has.
 function clone(remote) {
   const dir = join(scratch, `clone-${++counter}`);
   git(scratch, 'clone', '--quiet', remote, dir);
@@ -70,8 +66,6 @@ function commitsOnDev(remote, count) {
 
 const branchFile = (remote) => git(remote, 'show', `${IMAGES_BRANCH}:images.yaml`);
 const tagsOn = (remote) => parseImages(branchFile(remote));
-
-// --- the file ----------------------------------------------------------------
 
 test('the tags are written under images:, one line per app, in a fixed order', () => {
   const text = withTags('', { 'osaan-ui': sha(2), 'employee-service': sha(3) });
@@ -108,8 +102,6 @@ test('a file that is not the expected shape is refused rather than rewritten', (
   assert.throws(() => parseImages('osaan-ui: 1\n'), /expected/);
   assert.throws(() => parseImages(`images:\n  osaan-ui: ${sha(1)}\n  osaan-ui: ${sha(2)}\n`), /twice/);
 });
-
-// --- the branch ----------------------------------------------------------------
 
 test('the tag is committed to the branch, which holds images.yaml and nothing else', () => {
   const remote = origin();
@@ -213,8 +205,6 @@ test('a push that keeps being rejected gives up with an error instead of overwri
   assert.equal(tagsOn(remote)['osaan-ui'], sha(1), 'the losing build changed nothing');
 });
 
-// --- tags never go backwards ---------------------------------------------------
-
 const everyAppAt = (tag) => seeded(tag);
 
 test('a build that finishes late records nothing over a newer commit, and says which tag it kept', () => {
@@ -313,8 +303,6 @@ test('the command says which apps it kept at a newer commit', () => {
   assert.match(out, new RegExp(`keeping osaan-ui at ${newer}.*${older.slice(0, 7)}`));
 });
 
-// --- which apps to record ------------------------------------------------------
-
 test('the apps to record are the ones whose image a build leg pushed, whatever happened to the other legs', () => {
   const dir = mkdtempSync(join(scratch, 'pushed-'));
   // The services matrix ran four legs and competence-matching-service failed:
@@ -355,8 +343,6 @@ test('the script never force-pushes', () => {
   const source = readFileSync(SCRIPT, 'utf8');
   assert.doesNotMatch(source, /--force|-f['"]|\+refs|--delete/);
 });
-
-// --- the command line ------------------------------------------------------------
 
 test('the command records the apps named on its command line at the given SHA', () => {
   const remote = origin();

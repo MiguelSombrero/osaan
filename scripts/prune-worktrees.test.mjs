@@ -27,10 +27,7 @@ function git(cwd, ...args) {
   return result.stdout.trim();
 }
 
-// A throwaway origin and a checkout of it whose dev carries this script, with
-// one worktree per case under .claude/worktrees/. A merged worktree's branch
-// is merged into dev the way GitHub merges a pull request: a merge commit
-// whose second parent is the branch tip.
+// Merges as GitHub does: a merge commit whose second parent is the branch tip.
 function sandbox() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'prune-worktrees-')));
   const origin = join(root, 'origin.git');

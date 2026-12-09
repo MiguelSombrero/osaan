@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// The images the cluster runs, for the weekly vulnerability scan: each app of
-// apps.json with the tag that images.yaml on osaan-dev-images records for it.
-//
-// Usage: node scripts/running-images.mjs
-// Run in a checkout whose `origin` has that branch. Writes the output `matrix`,
-// a JSON array of {app, image, tag}, to $GITHUB_OUTPUT, or to stdout without it.
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { APPS } from './apps.mjs';

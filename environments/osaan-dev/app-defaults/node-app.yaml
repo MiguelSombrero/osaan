@@ -1,16 +1,10 @@
-# What the two Node backends (osaan-ui's Next.js server and the admin UI's
-# Express proxy) share in osaan-dev. Listed before an app's own file in
-# argocd/apps/ui-appset.yaml.
 redis:
   enabled: true
 
 configMap:
   data:
-    # The cluster CA that the chart mounts: osaan-ui verifies osaan-db's
-    # certificate against it.
     NODE_EXTRA_CA_CERTS: /etc/osaan-ca/ca.crt
-    # Where the backend calls Keycloak (discovery, token, refresh, keys): its
-    # Service, not the gateway. Tokens keep the issuer of the app's own file.
+    # Tokens keep the issuer set in the app's own values file.
     KEYCLOAK_BACKCHANNEL_URL: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan
     TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
     REDIS_ENABLED: "true"

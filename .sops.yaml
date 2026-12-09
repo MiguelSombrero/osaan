@@ -1,6 +1,4 @@
-# `sops edit` and `sops encrypt` on a file under environments/*/secrets/ pick
-# this up: only a Secret's data is encrypted, so a diff still shows its names.
-# The recipient is the age PUBLIC key; the private key stays out of git.
+# Only data is encrypted, so a diff still shows the key names.
 creation_rules:
   - path_regex: environments/[^/]+/secrets/.+\.enc\.ya?ml$
     encrypted_regex: ^(data|stringData)$

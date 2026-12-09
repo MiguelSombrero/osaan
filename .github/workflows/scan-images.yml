@@ -1,9 +1,7 @@
 name: Scan the running images
 
-# A CVE published after an image was built shows only if the image is scanned
-# again: every week, each image the cluster runs, as osaan-dev-images records
-# it. The findings go to the Security tab under the category build-image.yml
-# uses, so an image has one list of them. Nothing here fails on a finding.
+# A CVE published after a build shows only on a rescan. Findings share
+# build-image.yml's category, so an image has one list.
 on:
   schedule:
     # Mondays, ahead of Renovate's window.
@@ -41,7 +39,6 @@ jobs:
     steps:
       # For .trivyignore.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The images are public, so no registry login reaches the scanner.
       - name: Scan the image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:

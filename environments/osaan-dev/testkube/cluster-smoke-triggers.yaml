@@ -1,5 +1,4 @@
-# Testkube 2.16 reads the namespace of a selector with a nameRegex from
-# namespaceRegex only; scripts/testkube-triggers.test.mjs holds the rule.
+# With nameRegex, Testkube 2.16 reads only namespaceRegex.
 apiVersion: tests.testkube.io/v1
 kind: TestTrigger
 metadata:

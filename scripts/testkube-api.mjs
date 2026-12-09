@@ -1,11 +1,10 @@
-// Reads Testkube's workflow executions through the Kubernetes API server's service
-// proxy, the way Testkube's own CLI does: it needs kubectl and nothing else.
+// Through the API server's service proxy, as Testkube's CLI does: kubectl suffices.
 import { execFileSync } from 'node:child_process';
 
 export const NAMESPACE = 'testkube';
 const SERVICE = 'testkube-api-server:8088';
 
-// The TestWorkflows a person declared. cluster-verify's temporary copies carry its label.
+// cluster-verify's temporary copies carry its label.
 export function workflowNames(list) {
   return list.items
     .filter((w) => w.metadata.labels?.['app.kubernetes.io/managed-by'] !== 'cluster-verify')
@@ -13,7 +12,6 @@ export function workflowNames(list) {
     .sort();
 }
 
-// The newest execution in a TestWorkflowExecutionsResult, or null if the workflow never ran.
 export function latestExecution(response) {
   const results = response?.results ?? [];
   if (results.length === 0) return null;

@@ -1,6 +1,4 @@
-// The UI images are built natively, one architecture per runner of that
-// architecture, and tied together under the commit's tag. A leg that built
-// linux/arm64 on an x86 runner would still pass CI, only emulated and slow.
+// An arm64 leg on an x86 runner would still pass, only emulated and slow.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

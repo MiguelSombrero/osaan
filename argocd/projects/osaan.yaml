@@ -1,4 +1,3 @@
-# The seven Osaan apps: one repository, one namespace, no cluster-scoped kinds.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -13,5 +12,4 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: osaan-dev
-  # Nothing cluster-scoped: an empty whitelist allows no such kind.
   clusterResourceWhitelist: []

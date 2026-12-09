@@ -1,7 +1,4 @@
-// Which Osaan images CI builds: every app whose last change is not yet in the
-// image recorded for it on osaan-dev-images, so a build that failed, or that
-// another build overtook, is picked up by the next run whatever that run
-// changed. Run against bare repositories, like record-image-tags.test.mjs.
+// Runs against bare repositories, like record-image-tags.test.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

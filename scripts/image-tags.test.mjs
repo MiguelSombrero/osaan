@@ -1,7 +1,3 @@
-// Which image each Osaan app runs: an immutable tag that names the commit,
-// recorded by CI in images.yaml on the osaan-dev-images branch, which the
-// ArgoCD applications read next to the chart and values from dev. Nothing
-// follows `latest`.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,10 +23,7 @@ const IMAGE_BUILD_FILE = '.github/workflows/build-image.yml';
 const REPOSITORY = 'https://github.com/MiguelSombrero/osaan.git';
 
 
-// --- no latest ---------------------------------------------------------------
-
-// Whether text pins an image to `latest`, as a tag value, a Helm parameter or
-// the end of an image reference. Comments may mention it.
+// Comments may mention `latest`.
 function usesLatest(text) {
   const code = text.split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n');
   return /\btag\s*[:=]\s*["']?latest\b/i.test(code) || /[\w}/)-]:latest\b/i.test(code);
@@ -68,11 +61,8 @@ for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, IMAGE_BUILD_FI
   });
 }
 
-// --- the Applications get the tags from the branch ----------------------------
-
-// The tag comes from a git files generator on the branch, not from a second
-// source with `ref: images`: Argo CD (3.3 to 3.6) rejects a source that
-// references another revision of the repository it renders from.
+// Not a second `ref: images` source: Argo CD (3.3 to 3.6) rejects another
+// revision of the repository it renders from.
 const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f))).filter((d) => d.kind === 'ApplicationSet');
 const generators = (set) => set.spec.generators[0].matrix.generators.map((g) => g.git);
 
@@ -113,8 +103,6 @@ test('the file the generator reads has a tag, as text, for every app an Applicat
   });
 });
 
-// --- the charts take the tag from images.yaml ---------------------------------
-
 function withImagesFile(fn) {
   const dir = mkdtempSync(join(tmpdir(), 'image-tags-'));
   try {
@@ -131,7 +119,6 @@ test('every app runs the tag images.yaml names for it, on its own repository', (
   withImagesFile((file, tags) => {
     const { images } = readYamlDocuments(file)[0];
     for (const app of APP_NAMES) {
-      // What the Application's parameter gives the chart.
       const container = renderDeployment(app, { setString: [`image.tag=${images[app]}`] }).spec.template.spec.containers[0];
       assert.match(container.image, new RegExp(`^miguelsombrero/osaan-[a-z-]+:${tags[app]}$`), app);
     }
@@ -145,8 +132,6 @@ test('an app that has no tag fails to render instead of falling back to latest',
     assert.match(result.stderr, new RegExp(`no image tag for ${app}`), app);
   }
 });
-
-// --- build.yml records the tags --------------------------------------------------
 
 const workflow = read(BUILD);
 const job = (name) => workflow.match(new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)+`, 'm'))?.[0];

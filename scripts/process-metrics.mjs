@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-// Process metrics from the merged pull requests (through gh) and the history
-// (through git). Read-only: it writes nothing to GitHub or the repository.
-// Usage: node scripts/process-metrics.mjs [--since 2026-11-27] [--betterment <merge commit>]
-//   Without --betterment it prints every merged PR next to the product task PRs.
-//   With it, the baseline (task PRs merged before the commit) next to the window
-//   (the next 10 task PRs after it), as docs/tasks/iteration-10.md defines.
+// Read-only. The baseline and window are defined in docs/tasks/iteration-10.md.
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +19,6 @@ const isDoc = (path) => /\.md$/i.test(path) || path.startsWith('docs/');
 const isWritten = (path) => !LOCKFILE.test(path) && !GENERATED.test(path);
 const isSource = (path) => isWritten(path) && !isDoc(path);
 
-// The PRs of a paginated GraphQL query (see PR_QUERY), with only what the
-// metrics read.
 export function prsFromGraphql(nodes) {
   const byPerson = (author) => author?.__typename === 'User';
   return nodes.map((node) => {
@@ -50,7 +43,6 @@ export function prsFromGraphql(nodes) {
   });
 }
 
-// Failed runs of the Verify workflow on any of the PR's commits.
 export function failedRuns(pr, runs) {
   const oids = new Set(pr.commits.map((c) => c.oid));
   return runs.filter((r) => r.conclusion === 'failure' && oids.has(r.headSha)).length;
@@ -68,8 +60,7 @@ export function parseNumstat(text) {
     });
 }
 
-// A task line with its status and checkboxes blanked: two lines that differ only
-// in those are the same line.
+// Lines that differ only in status and checkboxes are the same line.
 function withoutStatus(line) {
   return line
     .replace(/^(\s*- )\[[ xX]\]/, '$1[ ]')
@@ -77,8 +68,6 @@ function withoutStatus(line) {
     .replace(/^(\|.*\| )[a-z-]+( \|)$/, '$1$2');
 }
 
-// True when a commit's diff (`git show --format= --unified=0`) only changes
-// task statuses, in task files or iteration tables, and ticks criteria.
 export function isStatusOnly(diff) {
   const removed = [];
   const added = [];
@@ -104,14 +93,11 @@ function criteriaOf(text) {
     .trim();
 }
 
-// True when the acceptance criteria changed in more than their checkboxes and
-// line wrapping.
+// Checkboxes and line wrapping do not count.
 export function criteriaEdited(refinedText, mergedText) {
   return criteriaOf(refinedText) !== criteriaOf(mergedText);
 }
 
-// The PRs whose source files a later PR changed again within REWORK_DAYS of
-// their merge.
 export function reworkedAfterMerge(prs) {
   const sorted = [...prs].sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt));
   const reworked = new Set();
@@ -129,21 +115,16 @@ export function reworkedAfterMerge(prs) {
   return reworked;
 }
 
-// The task files a PR moved into in-progress or done: the tasks it implements.
 export const implementedTasks = (pr) =>
   pr.taskMoves.filter((m) => m.from !== m.to && ['in-progress', 'done'].includes(m.to)).map((m) => m.file);
 
-// A product task PR: an iteration-N/<topic> branch of another iteration than
-// the process one that implements one of its tasks. Refinement, close-out and
-// maintenance PRs implement none.
+// Refinement, close-out and maintenance PRs implement no task.
 export function isProductTaskPr(pr) {
   const iteration = pr.branch.match(/^iteration-(\d+)\//)?.[1];
   if (!iteration || iteration === PROCESS_ITERATION) return false;
   return implementedTasks(pr).length > 0;
 }
 
-// Baseline: every product task PR merged before the cutoff. Window: the next
-// WINDOW_SIZE after it.
 export function splitWindow(prs, cutoff) {
   const tasks = prs.filter(isProductTaskPr).sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt));
   const at = Date.parse(cutoff);
@@ -153,7 +134,6 @@ export function splitWindow(prs, cutoff) {
   };
 }
 
-// The task files moved to refined by a re-refinement PR, with when it merged.
 function reRefinements(prs) {
   return prs
     .filter((p) => /^iteration-\d+\/refine-\d+/.test(p.branch))
@@ -172,8 +152,7 @@ const perPr = (prs, value) => {
 };
 const share = (count, of) => `${of ? Math.round((100 * count) / of) : 0}% (${count}/${of})`;
 
-// One column of metrics for a set of PRs. reworked and reRefined come from
-// every PR, since the later PR or the refine PR need not be in the set.
+// reworked and reRefined come from every PR: the later PR need not be in the set.
 export function summarize(prs, { reworked, reRefined }) {
   const tasks = prs.filter(isProductTaskPr);
   const wasReRefined = (pr) =>
@@ -206,8 +185,6 @@ export function formatTable(title, columns) {
     ...labels.map((label, i) => line(label, columns.map((c) => c.rows[i][1]))),
   ].join('\n');
 }
-
-// --- Reading GitHub and git --------------------------------------------------
 
 const PR_QUERY = `query($owner: String!, $name: String!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
@@ -244,7 +221,6 @@ const statusAt = (commit, path) => {
   return text === null ? null : metaValue(text, 'Status');
 };
 
-// The latest commit at or before `commit` that moved the task to refined.
 function refinedCommit(commit, file) {
   for (const sha of git('log', '--format=%H', commit, '--', file).split('\n').filter(Boolean)) {
     if (statusAt(sha, file) === 'refined' && statusAt(`${sha}^`, file) !== 'refined') return sha;

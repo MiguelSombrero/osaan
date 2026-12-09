@@ -1,6 +1,4 @@
-// osaan-db runs under CloudNativePG. The Cluster, its Keycloak database, the
-// SOPS secrets, Keycloak and every app that connects name one another; a name
-// that does not match fails only in the cluster.
+// A name mismatch fails only in the cluster.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';

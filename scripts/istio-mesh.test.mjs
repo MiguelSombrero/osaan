@@ -1,6 +1,4 @@
-// Istio's charts (base, istiod, cni, ztunnel) are separate Applications that must
-// run one release: a mismatch shows only as a broken mesh in the cluster. Each
-// Application is also checked for its source repository by argocd-projects.test.mjs.
+// A release mismatch between the Istio Applications shows only as a broken mesh.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';

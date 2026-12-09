@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export function readYaml(file) {
-  // Let Helm parse Kubernetes YAML offline.
+  // Helm parses the YAML: scripts install no packages.
   const decoder = mkdtempSync(join(tmpdir(), 'manifest-test-'));
   try {
     mkdirSync(join(decoder, 'templates'));
@@ -17,7 +17,6 @@ export function readYaml(file) {
   }
 }
 
-// Every document of a (multi-document) Kubernetes YAML file, parsed.
 export function readYamlDocuments(file) {
   const scratch = mkdtempSync(join(tmpdir(), 'manifest-documents-'));
   try {
@@ -34,7 +33,6 @@ export function readYamlDocuments(file) {
   }
 }
 
-// A YAML string, such as the Helm values embedded in an Application, parsed.
 export function parseYaml(text) {
   const scratch = mkdtempSync(join(tmpdir(), 'manifest-text-'));
   try {

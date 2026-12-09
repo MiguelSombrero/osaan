@@ -5,7 +5,7 @@ metadata:
   namespace: osaan-dev
 spec:
   replicas: 1
-  # Pinned, with docker-compose.yaml following: the operator no longer chooses it.
+  # docker-compose.yaml follows this tag.
   image: rabbitmq:4.4.1-management
   resources:
     requests:

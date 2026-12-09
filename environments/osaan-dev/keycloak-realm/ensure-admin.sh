@@ -1,16 +1,7 @@
 #!/bin/sh
-# Gives Keycloak its permanent admin and removes the temporary one, then
-# leaves the Job's second container to apply the realm. Runs on every sync, so
-# it must do nothing when there is nothing to do.
-#
-# A fresh Keycloak has only the operator's generated bootstrap admin (the
-# Secret osaan-keycloak-initial-admin). The permanent admin's name and password
-# come from the keycloak-admin Secret in git. The bootstrap admin is removed
-# for good: Keycloak creates one only in an empty master realm.
-#
-# Needs KEYCLOAK_URL, ADMIN_USERNAME and ADMIN_PASSWORD; BOOTSTRAP_USERNAME and
-# BOOTSTRAP_PASSWORD only while the bootstrap admin exists. KCADM, WAIT_SECONDS
-# and RETRY_SECONDS exist for scripts/keycloak-realm.test.mjs.
+# Runs on every sync, so it must be idempotent. Keycloak recreates a bootstrap
+# admin only in an empty master realm.
+# KCADM, WAIT_SECONDS and RETRY_SECONDS are for scripts/keycloak-realm.test.mjs.
 set -eu
 
 export HOME=/tmp
@@ -23,7 +14,6 @@ login() {
   "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$1" --password "$2" > /dev/null 2> "$last_error"
 }
 
-# Keycloak may still be starting, and a fresh one answers only the bootstrap admin.
 waited=0
 as=
 while [ -z "$as" ]; do
@@ -50,7 +40,7 @@ if [ "$as" != "$ADMIN_USERNAME" ]; then
   login "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
 fi
 
-# Every temporary admin: the one the operator generated, or one a failed run left.
+# The operator's, and any a failed run left.
 temporary=$("$kcadm" get users -r master -q q=is_temporary_admin:true --fields id --format csv --noquotes)
 for id in $temporary; do
   echo "Deleting the temporary admin $id"

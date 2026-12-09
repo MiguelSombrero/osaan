@@ -18,9 +18,8 @@ spec:
           enabled: false
         prometheus-pushgateway:
           enabled: false
-        # Only Kiali and Grafana read this Prometheus, so it scrapes only the
-        # annotated pods (Istio, ztunnel, the waypoint and the apps themselves)
-        # and the two cAdvisor metrics that Kiali queries.
+        # Only Kiali and Grafana read it: annotated pods, and the two cAdvisor
+        # metrics Kiali queries.
         kube-state-metrics:
           enabled: false
         prometheus-node-exporter:
@@ -83,9 +82,6 @@ spec:
     helm:
       releaseName: grafana
       values: |
-        # The admin account is the grafana-admin Secret
-        # (environments/osaan-dev/secrets/grafana.enc.yaml); sign in as `admin`
-        # with the password `sops decrypt` shows.
         admin:
           existingSecret: grafana-admin
           userKey: username
@@ -133,7 +129,7 @@ spec:
       releaseName: jaeger
       values: |
         jaeger:
-          # Override the built-in all-in-one store, which keeps its traces in memory.
+          # Caps the all-in-one in-memory store.
           args:
             - --set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=10000
           resources:
@@ -174,19 +170,16 @@ spec:
             url: http://prometheus-server.istio-system:80
           tracing:
             enabled: true
-            # Jaeger 2.21 removed the HTTP search endpoints Kiali's HTTP
-            # client calls (/api/traces, /api/services), so it asks over gRPC,
-            # on the port of this URL (grpc_port is for Tempo only).
+            # Jaeger 2.21 dropped the HTTP search API: gRPC, on this URL's
+            # port (grpc_port is Tempo-only).
             internal_url: http://jaeger.istio-system:16685
             use_grpc: true
-            # Where a browser reaches Jaeger, for "Show in Tracing"
             external_url: http://jaeger.local:9080
           grafana:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80
         deployment:
-          # Anonymous sign-in must not be able to edit the mesh (the chart
-          # gives the Kiali service account a read-only role).
+          # Anonymous sign-in must not edit the mesh.
           view_only_mode: true
           resources:
             requests:

@@ -5,7 +5,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Root owns the application files, so the process cannot change them.
 COPY . .
 EXPOSE 3000
-# The node user (1000:1000) that the Node image ships. Numeric, so Kubernetes
-# can tell it is not root.
+# The image's node user; numeric for runAsNonRoot.
 USER 1000:1000
 CMD ["node", "src/index.js"]

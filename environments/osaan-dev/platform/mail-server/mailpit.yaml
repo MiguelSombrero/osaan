@@ -16,12 +16,10 @@ spec:
       containers:
         - name: mailpit
           image: axllent/mailpit:v1.34.1  # https://github.com/axllent/mailpit/releases
-          # Mailpit keeps its messages in a temporary SQLite file (at most 500,
-          # its default): a restart empties the inbox, which is all a dev mail
-          # catcher needs. The file is why /tmp is writable.
+          # Messages live in SQLite under /tmp; a restart empties the inbox.
           ports:
-            - containerPort: 1025  # SMTP
-            - containerPort: 8025  # Web UI and API
+            - containerPort: 1025
+            - containerPort: 8025
           readinessProbe:
             httpGet:
               path: /readyz

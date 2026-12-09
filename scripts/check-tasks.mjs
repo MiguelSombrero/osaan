@@ -1,8 +1,5 @@
 #!/usr/bin/env node
 // Checks docs/tasks/ against docs/tasks/TASK_TEMPLATE.md.
-// Usage: node scripts/check-tasks.mjs [tasks-dir]
-//        node scripts/check-tasks.mjs --pr <base>  fails when the diff from base
-//          leaves a task in-progress: a pull request opens when its task is done.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
@@ -152,8 +149,7 @@ export function checkTasks(tasksDir) {
 
 export const TASK_FILE = /^docs\/tasks\/iteration-\d+\/\d+-[^/]+\.md$/;
 
-// The task files among a diff's changed paths (relative to root) that it leaves
-// in-progress. A deleted file is not left in any status.
+// A deleted file is in no status.
 export function tasksLeftInProgress(root, changedFiles) {
   return changedFiles
     .filter((file) => TASK_FILE.test(file) && existsSync(join(root, file)))

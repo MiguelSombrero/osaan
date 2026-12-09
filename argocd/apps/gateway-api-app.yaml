@@ -1,6 +1,5 @@
-# The Kubernetes Gateway API CRDs, standard channel. Istio reads them to serve
-# the Gateway, HTTPRoute and their kin, and k3s does not ship them. The release
-# is the one Istio's own docs and tests use for the version in istio-app.yaml.
+# k3s ships no Gateway API CRDs. Use the release Istio's docs pair with the
+# version in istio-app.yaml.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

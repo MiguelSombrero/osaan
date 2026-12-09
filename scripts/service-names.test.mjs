@@ -1,5 +1,4 @@
-// What the Osaan Services are called, and who calls them by that name. These are
-// the agreements between files whose breaking would show only in the cluster.
+// Cross-file agreements that would break only in the cluster.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,9 +22,7 @@ const apps = APP_NAMES.map((app) => {
   };
 });
 
-// The waypoint names its spans after the Service, and Kiali looks the traces of a
-// service or a workload up by the pods' `app` label. Names that differ show as
-// an empty Traces tab and nothing else.
+// Names that differ show only as an empty Traces tab.
 test('every app’s Service is named as the `app` label of its pods, so Kiali finds the traces', () => {
   for (const { app, service, deployment } of apps) {
     assert.equal(service.metadata.name, deployment.spec.template.metadata.labels.app, app);

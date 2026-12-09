@@ -14,9 +14,8 @@ spec:
   isCA: true
   commonName: osaan-ca
   secretName: ca-secret
-  # The services read their trust store once, at startup, and nothing reloads it,
-  # so the CA must not change underneath them: it lives 10 years, and a re-issue
-  # (this spec changing, or a renewal) keeps its private key.
+  # The services load their truststore once at startup, so the CA must not
+  # change: 10 years, and a re-issue keeps the key.
   duration: 87600h
   privateKey:
     rotationPolicy: Never

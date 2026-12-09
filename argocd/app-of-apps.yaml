@@ -10,11 +10,10 @@ spec:
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
     targetRevision: dev
-    # The projects and the apps; this file is applied by setup-cluster.sh.
     path: argocd
     directory:
       recurse: true
-      exclude: app-of-apps.yaml
+      exclude: app-of-apps.yaml   # applied by setup-cluster.sh
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
@@ -24,9 +23,8 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-    # The waves wait for each child to be healthy, and on a fresh cluster one is
-    # Degraded for minutes (a database image pulls, Keycloak waits for it). A failed
-    # sync is not started again for the same revision unless it retries.
+    # A fresh cluster keeps a child Degraded for minutes, and a failed sync
+    # never reruns for the same revision without a retry.
     retry:
       limit: -1
       backoff:

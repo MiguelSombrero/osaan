@@ -1,7 +1,3 @@
-// setup-cluster.sh only bootstraps: it creates the cluster, installs ArgoCD with
-// its Helm chart, provides the inputs that stay out of git (the age key and the
-// Docker Hub pull credentials) and applies the root application. ArgoCD
-// installs everything else, one Application per component.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -23,30 +19,21 @@ const pinBlock = (script) => script.split(/^# =+$/m)[2] ?? '';
 // The only commands that change the cluster. Anything else that talks to it or
 // installs software is a component ArgoCD should own.
 const ALLOWED = [
-  // The cluster, on a pinned k3s image.
   /^k3d cluster create /,
-  // Reads: whether the cluster exists, which context kubectl uses.
   /^k3d cluster list\b/,
   /^kubectl (?:-n \S+ )?(?:config|cluster-info|get)\b/,
-  // The namespaces that take a bootstrap input: the age key, the pull credentials.
   /^kubectl apply -f environments\/osaan-dev\/bootstrap\/(?:namespaces|argocd-secret)\.yaml$/,
-  // The inputs: a Secret from a client-side dry run, applied from the pipe, and
-  // the default service account's pull secret.
   /^kubectl (?:-n \S+ )?create secret (?:generic|docker-registry) \S+ .*--dry-run=client -o yaml$/,
   /^kubectl apply -f -$/,
   /^kubectl patch serviceaccount default -n \S+ -p /,
-  // ArgoCD: the chart, at the version and with the values its own Application declares.
   /^helm upgrade --install argocd argo-cd --repo https:\/\/argoproj\.github\.io\/argo-helm /,
-  // Reads that version and those values from the Application, offline.
   /^kubectl annotate --local -f \S+ \S+ -o jsonpath=/,
-  // The projects, then the root application.
   /^kubectl apply -f argocd\/projects\/?$/,
   /^kubectl apply -f argocd\/app-of-apps\.yaml$/,
 ];
 const TOOLS = /^(?:\w+=\S+\s+)*(k3d|kubectl|helm|kustomize|docker|keytool|sops|openssl|curl|wget|git|istioctl|argocd)\b/;
 
-// Each simple command that starts a tool the script has no business running:
-// a line is split at pipes, `&&`, `;` and command substitutions.
+// Splits lines at pipes, `&&`, `;` and command substitutions.
 function bootstrapProblems(script) {
   return commands(script)
     .replace(/\$\(|`/g, '; ')
@@ -157,9 +144,7 @@ test('setup-cluster.sh caps the node memory and sets kubelet eviction thresholds
   assert.deepEqual(memoryProblems(SCRIPT), []);
 });
 
-// k3d binds a published port, and the API port, to every interface unless it
-// names a host address. The gateway behind the ports serves Kiali, Mailpit and
-// both UIs to the Wi-Fi.
+// Without a host address k3d binds every interface, serving the UIs to the Wi-Fi.
 const unboundPorts = (script) =>
   [...(commands(script).split('\n').find((line) => line.startsWith('k3d cluster create ')) ?? '').matchAll(/\s(?:-p|--port|--api-port)[\s=]+["']?([^\s"']+)/g)]
     .map((m) => m[1])

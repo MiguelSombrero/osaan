@@ -1,7 +1,4 @@
-// Traces travel one way: the services, both UI backends and the mesh's
-// proxies send OTLP to the OpenTelemetry Collector, which forwards to Jaeger.
-// These are the agreements between files whose breaking would show only as
-// missing traces in the cluster.
+// Cross-file agreements that would show only as missing traces.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

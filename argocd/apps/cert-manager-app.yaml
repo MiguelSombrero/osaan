@@ -55,10 +55,6 @@ spec:
         factor: 2
         maxDuration: 3m
 ---
-# trust-manager publishes the cluster CA to osaan-dev with a Bundle
-# (environments/osaan-dev/platform/certificate), so no app has to turn off
-# certificate checks. Its webhook certificate comes from cert-manager, which is
-# up before this wave.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -75,8 +71,7 @@ spec:
     helm:
       releaseName: trust-manager
       values: |
-        # Only the cluster CA is published, so the Debian package of public CAs
-        # (and its image) is left out.
+        # Only the cluster CA is published: no public CA package or its image.
         defaultPackage:
           enabled: false
         resources:

@@ -1,7 +1,4 @@
-// osaan-dev enforces the restricted Pod Security level, so a manifest that drops
-// a setting is refused only in the cluster, when the pod is created. The same
-// rules are checked here on every pod spec that the repository declares for it.
-// https://kubernetes.io/docs/concepts/security/pod-security-standards/
+// A violation is refused only in the cluster, when the pod is created.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -18,7 +15,6 @@ const VOLUME_TYPES = ['configMap', 'csi', 'downwardAPI', 'emptyDir', 'ephemeral'
 const SECCOMP_TYPES = ['RuntimeDefault', 'Localhost'];
 const SELINUX_TYPES = [undefined, '', 'container_t', 'container_init_t', 'container_kvm_t', 'container_engine_t'];
 
-// What the restricted level (the baseline one included) refuses in a pod spec.
 function restrictedViolations(pod) {
   const found = [];
   const podContext = pod.securityContext ?? {};

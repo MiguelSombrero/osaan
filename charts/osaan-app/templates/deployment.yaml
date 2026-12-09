@@ -3,13 +3,12 @@ kind: Deployment
 metadata:
   name: {{ include "osaan-app.name" . }}-dep
   annotations:
-    # Reloader restarts the pod when a Secret it reads changes: the chart never
-    # sees their values, so no checksum covers them.
+    # No checksum covers Secrets: the chart never sees their values.
     secret.reloader.stakater.com/auto: "true"
 spec:
   replicas: {{ .Values.replicas }}
   {{- if eq (int .Values.replicas) 1 }}
-  # A rolling update would run the old and the new pod at once; stop the old one first.
+  # Two pods of one app would compete for the one node's memory.
   strategy:
     type: Recreate
   {{- end }}
@@ -21,7 +20,6 @@ spec:
       labels:
         app: {{ include "osaan-app.name" . }}
       annotations:
-        # A changed ConfigMap changes the pod template, so the pod restarts with it.
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         {{- if .Values.prometheus.enabled }}
         prometheus.io/scrape: "true"
@@ -97,7 +95,6 @@ spec:
                   key: port
             {{- end }}
             {{- if .Values.betterAuth.secretKey }}
-            # Better Auth's secret, from the key of the app secret that holds it
             - name: BETTER_AUTH_SECRET
               valueFrom:
                 secretKeyRef:

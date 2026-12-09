@@ -1,21 +1,18 @@
-# Shared infrastructure for running services in an IDE and UIs with
-# `npm run dev`. The applications themselves run in k3d, the only full-stack
-# runtime. k3d's versions are the source of truth:
-# scripts/check-compose-versions.mjs fails when a tag here differs.
+# Tags follow k3d's; scripts/check-compose-versions.mjs enforces it.
 services:
   mailpit:
     image: axllent/mailpit:v1.34.1
     container_name: osaan-mailpit
     ports:
-      - "127.0.0.1:1025:1025" # SMTP port
-      - "127.0.0.1:8025:8025" # Web UI and API port
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   rabbitmq:
     image: rabbitmq:4.4.1-management
     container_name: osaan-rabbitmq
     ports:
       - "127.0.0.1:5672:5672"
-      - "127.0.0.1:15672:15672" # Management UI
+      - "127.0.0.1:15672:15672"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
@@ -26,15 +23,12 @@ services:
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
       - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
-      # Plain HTTP, for local development only (k3d serves HTTPS). No fixed
-      # hostname: the issuer follows the request, http://localhost:8080
       - KC_HOSTNAME_STRICT=false
     volumes:
       - ./keycloak/realms:/opt/keycloak/data/import
     ports:
-      - "127.0.0.1:8080:8080" # Loopback only: it serves sign-in without TLS
+      - "127.0.0.1:8080:8080"
 
-  # One DB for all microservices for simplicity in development
   osaan-db:
     image: postgres:18.7-alpine
     container_name: osaan-db
@@ -44,7 +38,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      # PostgreSQL 18's image keeps its data in a version-named folder below this one.
+      # PostgreSQL 18 keeps its data in a versioned subfolder.
       - osaan-db-data:/var/lib/postgresql
 
   osaan-valkey:

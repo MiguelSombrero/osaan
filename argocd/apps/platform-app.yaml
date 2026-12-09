@@ -22,8 +22,7 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      # Its custom resources belong to CRDs that other Applications install
-      # (cert-manager, the operators, Istio).
+      # Other Applications install its CRDs.
       - SkipDryRunOnMissingResource=true
     retry:
       limit: 10

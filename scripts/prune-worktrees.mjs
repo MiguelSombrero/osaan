@@ -1,23 +1,6 @@
 #!/usr/bin/env node
-// Removes the worktrees under .claude/worktrees/ whose pull request has
-// merged, with their local branches, and warns when free disk space is low.
-// Claude Code and Codex run it at session start (.claude/settings.json,
-// .codex/hooks.json).
-//
-// A worktree goes only when all of these hold, and is kept on any doubt:
-// - its HEAD is the second parent of a first-parent merge commit on a freshly
-//   fetched origin/dev, so a pull request merged exactly this work (a branch
-//   merely contained in dev does not qualify)
-// - its tree is clean, untracked files included, so git removes it without
-//   --force
-// - it is not the current session's worktree, it is not locked, and no
-//   process has its working directory inside it
-// A failed fetch removes nothing, and the script always exits 0.
-//
-// Usage:
-//   node scripts/prune-worktrees.mjs             remove, and say what it did
-//   node scripts/prune-worktrees.mjs --dry-run   say what it would remove
-//   node scripts/prune-worktrees.mjs --hook      remove, report as SessionStart hook JSON (payload on stdin)
+// Runs at session start (.claude/settings.json, .codex/hooks.json). A worktree
+// goes only when a PR merged exactly its HEAD; any doubt keeps it.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statfsSync } from 'node:fs';
 import { basename, dirname, join, sep } from 'node:path';
@@ -26,8 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = realpathSync(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const MIN_FREE_GB = 20;
 const GIT_TIMEOUT_MS = 30_000;
-// Each removal deletes a node_modules or target tree; what is left over goes
-// at the next session start rather than holding this one up.
+// Leftovers go at the next session start rather than holding this one up.
 const REMOVE_BUDGET_MS = 60_000;
 
 function git(cwd, ...args) {
@@ -65,15 +47,12 @@ export function parseWorktrees(porcelain) {
   });
 }
 
-// The commits a pull request merged: the second parent of each merge commit
-// on origin/dev's first-parent line.
 function mergedHeads(cwd) {
   const out = git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', 'refs/remotes/origin/dev');
   if (out === null) return null;
   return new Set(out.split('\n').map((line) => line.split(' ')[2]).filter(Boolean));
 }
 
-// Every process's working directory, or null when they cannot be listed.
 function processDirectories() {
   if (existsSync('/proc/self/cwd')) {
     const dirs = [];
@@ -96,8 +75,6 @@ function toplevel(dir) {
   return out ? real(out.trim()) : null;
 }
 
-// What to do with each worktree under .claude/worktrees/: { name, path, branch,
-// head, remove, reason }. Null with a reason when nothing can be decided.
 export function plan({ root = ROOT, sessionCwd } = {}) {
   if (git(root, 'fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/dev:refs/remotes/origin/dev') === null) {
     return { error: 'could not fetch origin/dev; removed nothing' };
@@ -133,8 +110,6 @@ export function plan({ root = ROOT, sessionCwd } = {}) {
   return { decisions };
 }
 
-// Removes each worktree the plan marked, without --force, then its branch if
-// it still points at the merged commit.
 function execute(decisions, root = ROOT) {
   const started = Date.now();
   for (const decision of decisions.filter((d) => d.remove)) {

@@ -4,7 +4,7 @@ redis:
 image:
   repository: miguelsombrero/osaan-admin-ui-backend
 port: 3001
-# The node user that the image runs as.
+# Must match the image's user.
 podSecurityContext:
   runAsUser: 1000
   runAsGroup: 1000

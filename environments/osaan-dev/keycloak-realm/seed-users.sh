@@ -1,18 +1,8 @@
 #!/bin/sh
-# Gives the osaan realm its seeded users with the ids the services' seed data
-# names, before keycloak-config-cli applies the rest of the realm. Runs on every
-# sync, so it must do nothing when there is nothing to do.
-#
-# Keycloak's admin API, which keycloak-config-cli creates users through,
-# ignores a user's id and picks a random one; the competence-profile service
-# finds a profile by that id (employees.keycloak_id). A partial import keeps the
-# id. So this script creates the realm when it is missing and imports the users
-# of seeded-users.txt, skipping a username that exists. A seeded user that
-# exists with another id is deleted first and imported again: its open sessions
-# end once. A user whose id is right is not touched.
-#
-# Needs KEYCLOAK_URL, ADMIN_USERNAME and ADMIN_PASSWORD. KCADM, SEEDED_USERS and
-# IMPORT_FILE exist for scripts/keycloak-realm.test.mjs.
+# Seeded users need the ids the services' seed data names. keycloak-config-cli
+# goes through the admin API, which ignores ids; a partial import keeps them.
+# Runs on every sync, so it must be idempotent.
+# KCADM, SEEDED_USERS and IMPORT_FILE are for scripts/keycloak-realm.test.mjs.
 set -eu
 
 export HOME=/tmp

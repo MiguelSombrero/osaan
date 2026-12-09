@@ -4,16 +4,13 @@ metadata:
   name: osaan-ui-services
   namespace: argocd
 spec:
-  # One Application per UI app in apps.json, with the commit tag that
-  # images.yaml on the osaan-dev-images branch records for it. (A second source
-  # with `ref: images` cannot read it: Argo CD rejects another revision of the
-  # same repository.)
+  # A matrix, not a second `ref` source: Argo CD rejects two revisions of one
+  # repository.
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
   generators:
     - matrix:
         generators:
-          # The app registry: one parameter set per app.
           - git:
               repoURL: https://github.com/MiguelSombrero/osaan.git
               revision: dev

@@ -1,14 +1,5 @@
 #!/usr/bin/env node
-// Keeps secrets out of git in the clear: a Kubernetes Secret with data may
-// only be committed SOPS-encrypted, apart from the template that says how to
-// write one, every encrypted secret file must be listed by a KSOPS
-// generator, or ArgoCD never applies it, and the cluster's Keycloak realm and
-// manifests hold no client secret or admin password: the realm names an
-// environment variable, the manifests read a Secret. (The Compose realm in
-// keycloak/realms/ is a local fixture with documented development secrets;
-// only files under environments/ are checked.)
-//
-// Usage: node scripts/check-secrets.mjs
+// The Compose realm in keycloak/realms/ is a local fixture: only environments/ is checked.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
@@ -20,12 +11,10 @@ const YAML = /\.(ya?ml)(\.example)?$/;
 const TEMPLATE = 'secrets-template.yaml.example';
 const ENCRYPTED_FILE = /\.enc\.ya?ml$/;
 
-// A Helm template is YAML once its actions are gone: a line of actions only
-// goes, and an action within a line becomes a word.
+// A Helm template is YAML once its actions are gone.
 const helmless = (content) =>
   content.replace(/^[ \t]*(?:\{\{(?:(?!\{\{)[\s\S])*?\}\}[ \t]*)+\n/gm, '').replace(/\{\{[\s\S]*?\}\}/g, 'TEMPLATED');
 
-// The documents of a YAML (or JSON) text as plain values; throws when it is not YAML.
 function documentsOf(text) {
   return [...parseAllDocuments(text, { merge: true })].map((document) => {
     if (document.errors.length > 0) throw document.errors[0];
@@ -33,8 +22,7 @@ function documentsOf(text) {
   });
 }
 
-// Every map in a value, those written as YAML inside a string included, such as
-// a realm held by a ConfigMap.
+// Including YAML held in strings, such as a realm in a ConfigMap.
 function* maps(value) {
   if (typeof value === 'string') {
     if (!value.includes('\n')) return;
@@ -52,8 +40,7 @@ function* maps(value) {
   for (const child of Object.values(value)) yield* maps(child);
 }
 
-// A client's `secret` in a realm file may only be a placeholder that
-// keycloak-config-cli fills from an environment variable: $(env:NAME).
+// keycloak-config-cli fills $(env:NAME) from the environment.
 const PLACEHOLDER = /^\$\(env:[A-Z0-9_]+\)$/;
 const ADMIN_PASSWORD = /^\w*(?:ADMIN|KEYCLOAK|BOOTSTRAP)\w*PASSWORD$/;
 
@@ -82,7 +69,6 @@ function secretProblems(file, secret) {
     .map(([key]) => `${found}: key ${key} is plain text`);
 }
 
-// `files` are repository paths, `read` returns a file's text.
 export function findProblems(files, read) {
   const problems = [];
   const listed = new Set();

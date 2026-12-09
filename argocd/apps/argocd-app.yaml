@@ -1,9 +1,5 @@
-# ArgoCD, managed by its own chart. setup-cluster.sh installs the first copy
-# with the chart version and the values below (it reads them from this file),
-# and this Application then adopts it, so an upgrade changes the version here.
-# Pods and settings the chart does not own: the repo-server's KSOPS install
-# and the age key (task 04), and argocd-secret, which the `secrets`
-# application applies.
+# setup-cluster.sh installs the first ArgoCD from this file's chart version and
+# values; this Application then adopts it.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -16,17 +12,16 @@ spec:
   source:
     repoURL: https://argoproj.github.io/argo-helm
     chart: argo-cd
-    # Chart 10.20.4 carries ArgoCD v3.6.4.
     targetRevision: "10.20.4"   # https://github.com/argoproj/argo-helm/releases
     helm:
       releaseName: argocd
       values: |
         configs:
           cm:
-            # The repo-server runs KSOPS as a kustomize exec plugin.
+            # KSOPS is a kustomize exec plugin.
             kustomize.buildOptions: "--enable-alpha-plugins --enable-exec"
-            # Without this, ArgoCD counts a child Application as healthy once
-            # it exists, and the sync waves of the root application order nothing.
+            # Otherwise a child Application is healthy once it exists, and the
+            # root application's sync waves order nothing.
             resource.customizations.health.argoproj.io_Application: |
               hs = {}
               hs.status = "Progressing"
@@ -44,9 +39,8 @@ spec:
             # TLS ends at the Istio ingress gateway.
             server.insecure: true
           secret:
-            # environments/osaan-dev/secrets fills argocd-secret with the admin
-            # password's bcrypt hash; setup-cluster.sh creates it empty, because
-            # the server does not start without it.
+            # The secrets application fills argocd-secret; setup-cluster.sh
+            # creates it empty, as the server does not start without it.
             createSecret: false
         controller:
           resources:
@@ -56,9 +50,7 @@ spec:
           resources:
             requests:
               memory: 136Mi
-          # KSOPS lets the repo-server decrypt SOPS-encrypted manifests: an init
-          # container copies its binary and its kustomize into the pod, and the
-          # age key is mounted. The age key is provided by setup-cluster.sh.
+          # setup-cluster.sh creates the sops-age Secret.
           initContainers:
             - name: install-ksops
               image: viaductoss/ksops:v4.5.1   # https://github.com/viaduct-ai/kustomize-sops/releases

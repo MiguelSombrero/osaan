@@ -22,8 +22,6 @@ import {
 
 const SERVICES = SERVICE_APPS.map((app) => app.name);
 
-// --- choosing components -----------------------------------------------------
-
 test('a change to the shared service Dockerfile selects every service', () => {
   assert.deepEqual(selectApps(['microservices/Dockerfile']).apps, SERVICES);
 });
@@ -111,8 +109,6 @@ test('parseArgs rejects an unknown app, an unknown flag and a missing value', ()
   assert.throws(() => parseArgs(['--fast']), /unknown argument "--fast"/);
   assert.throws(() => parseArgs(['--only']), /--only needs a value/);
 });
-
-// --- ordering steps and restoring auto-sync ----------------------------------
 
 // A cluster in memory: every app starts with auto-sync on, and every call is logged.
 function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}) {
@@ -403,8 +399,6 @@ test('a failed build stops before the cluster is touched', async () => {
   assert.match(result.error.message, /build failed/);
   assert.deepEqual(calls, ['prune-images', 'check-disk', 'build employee-service', 'build osaan-ui']);
 });
-
-// --- removing the images a run imported ----------------------------------------
 
 test('a successful run removes the images it imported from the node, once dev\'s images are back', async () => {
   const { ops, calls, nodeImages } = fakeOps();
@@ -707,8 +701,6 @@ test('one failing restore step does not stop the others, and fails the run', asy
   assert.deepEqual(result.restoreErrors.map((e) => e.message), ['patch refused']);
   assert.equal(autoSync.get(ROOT_APP), true, 'the root app was still restored');
 });
-
-// --- what goes into the cluster ----------------------------------------------
 
 test("trackingId follows ArgoCD's annotation format", () => {
   const deployment = { apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'employee-service-dep', namespace: 'osaan-dev' } };

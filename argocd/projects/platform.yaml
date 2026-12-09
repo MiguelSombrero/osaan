@@ -1,5 +1,3 @@
-# The operators and add-ons, and the root application that declares them. They
-# install the cluster-scoped kinds listed here and nothing else cluster-wide.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -41,11 +39,11 @@ spec:
       namespace: cnpg-system
     - server: https://kubernetes.default.svc
       namespace: rabbitmq-system
-    # The CoreDNS override, k3s's own ConfigMap.
+    # coredns-custom
     - server: https://kubernetes.default.svc
       namespace: kube-system
   clusterResourceWhitelist:
-    # The RabbitMQ operator's release manifest declares its namespace.
+    # The RabbitMQ operator manifest creates its namespace.
     - group: ""
       kind: Namespace
     - group: apiextensions.k8s.io
@@ -58,14 +56,13 @@ spec:
       kind: MutatingWebhookConfiguration
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
-    # The Gateway API CRDs ship a policy that refuses an older or experimental install over them.
+    # Shipped with the Gateway API CRDs.
     - group: admissionregistration.k8s.io
       kind: ValidatingAdmissionPolicy
     - group: admissionregistration.k8s.io
       kind: ValidatingAdmissionPolicyBinding
     - group: cert-manager.io
       kind: ClusterIssuer
-    # trust-manager's Bundle publishes the cluster CA to osaan-dev.
     - group: trust.cert-manager.io
       kind: Bundle
     - group: scheduling.k8s.io

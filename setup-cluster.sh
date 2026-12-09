@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Bootstraps the cluster and nothing else: it creates the k3d cluster, installs
-# ArgoCD with its Helm chart, provides the inputs that stay out of git (the age
-# key, the Docker Hub pull credentials) and applies the root application. ArgoCD
-# then manages itself and installs every other component, one Application each
-# (argocd/apps), at the versions declared there. scripts/setup-cluster.test.mjs
-# fails if this script installs anything else.
+# Bootstraps only; ArgoCD installs everything else. scripts/setup-cluster.test.mjs
+# fails if this script installs more.
 
 # ============================================================
 # VERSION PINS — change here when upgrading
 # ============================================================
-CLUSTER_NAME="osaan-dev"                        # k3d prefixes context → k3d-osaan-dev
+CLUSTER_NAME="osaan-dev"
 EXPECTED_CONTEXT="k3d-${CLUSTER_NAME}"
-K3D_STORAGE_DIR="${HOME}/.osaan/k3d-storage"    # persistent; survives reboots
-# What k3d 5.9.0 runs by default. ArgoCD's version and values are in argocd/apps/argocd-app.yaml.
+K3D_STORAGE_DIR="${HOME}/.osaan/k3d-storage"
+# k3d 5.9.0's default. ArgoCD's version is in argocd/apps/argocd-app.yaml.
 K3S_IMAGE="rancher/k3s:v1.35.5-k3s1"            # https://github.com/k3s-io/k3s/releases
 # ============================================================
 
@@ -24,13 +20,11 @@ echo "===================================================="
 echo "  Setting up local Kubernetes cluster: ${CLUSTER_NAME}"
 echo "===================================================="
 
-# --- 1. Tarkista että k3d on asennettu ---
 if ! command -v k3d >/dev/null 2>&1; then
   echo "❌ k3d is not installed. Please install it first: https://k3d.io/"
   exit 1
 fi
 
-# --- 2. Tarkista että kaikki tarvittavat työkalut on asennettu ---
 check_prereqs() {
   local missing=()
   for cmd in kubectl helm docker; do
@@ -45,19 +39,11 @@ check_prereqs() {
 }
 check_prereqs
 
-# --- 3. Tarkista onko klusteri jo olemassa ---
-# Memory, on Docker Desktop's 20 GB (see the README):
-# - the node container is limited to 16.5 GiB, leaving about 3 GiB for image
-#   builds and Testcontainers, which run beside the cluster;
-# - the kubelet reports 2.4% more than that limit (k3d 5.9.0 writes the fake
-#   /proc/meminfo in units of 1000), so it evicts pods when less than 1.5 GiB
-#   is left, which is about 1.1 GiB below the real limit;
-# - it keeps 2 GiB for k3s and containerd, which no pod requests. Setting
-#   eviction-hard replaces k3s's own list, so its disk thresholds are repeated.
-# The published ports and the API bind loopback only: the gateway behind them
-# serves every UI to whoever reaches them. Docker Desktop for Mac still opens
-# ports below 1024 (443) on all interfaces, but resets what is not loopback.
-# An existing cluster keeps its settings: delete it first to change them.
+# Of Docker Desktop's 20 GB, ~3 GiB stays for image builds and Testcontainers.
+# k3d 5.9.0 overstates /proc/meminfo by 2.4%, so eviction at 1536Mi left is
+# ~1.1 GiB below the real limit. eviction-hard replaces k3s's list, so its disk
+# thresholds are repeated. Loopback only: the gateway serves every UI.
+# An existing cluster keeps its settings: delete it to change them.
 if ! k3d cluster list | grep -q "${CLUSTER_NAME}"; then
   echo "==> Cluster '${CLUSTER_NAME}' not found. Creating it..."
   mkdir -p "${K3D_STORAGE_DIR}"
@@ -75,7 +61,6 @@ else
   echo "✅ Cluster '${CLUSTER_NAME}' already exists."
 fi
 
-# --- 4. Tarkista että ollaan oikeassa klusterissa ---
 current_context=$(kubectl config current-context)
 if [[ "$current_context" != "$EXPECTED_CONTEXT" ]]; then
   echo "❌ Current kubectl context is '$current_context'."
@@ -86,19 +71,13 @@ else
   echo "✅ kubectl is using the correct context: $current_context"
 fi
 
-# --- 5. Odota että klusteri on käyttövalmis ---
 echo "==> Waiting for cluster to become ready..."
 kubectl cluster-info >/dev/null
 
-# --- 6. The namespaces that take an input ---
 echo ""
 echo "==> Creating the namespaces that take a bootstrap input..."
 kubectl apply -f environments/osaan-dev/bootstrap/namespaces.yaml
 
-# --- The age key ArgoCD decrypts the secrets in git with ---
-# A bootstrap input: it never goes to git. ArgoCD's repo-server mounts it (see
-# repoServer in the argocd Application) and applies environments/osaan-dev/secrets
-# with it.
 echo ""
 echo "==> Putting the age key in the argocd namespace..."
 AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-${HOME}/.config/sops/age/keys.txt}"
@@ -111,9 +90,6 @@ kubectl -n argocd create secret generic sops-age \
   --from-file=keys.txt="${AGE_KEY_FILE}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-# --- Docker Hub image pull secret ---
-# Lets the k3d node pull the Osaan and Testkube images without hitting the
-# unauthenticated rate limit. Requires DOCKERHUB_USERNAME and DOCKERHUB_TOKEN env vars.
 if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
   echo "⚠️  DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set — the node will pull images from Docker Hub anonymously (rate-limited)."
 else
@@ -135,13 +111,10 @@ else
   done
 fi
 
-# --- Installing ArgoCD ---
-# Empty argocd-secret first: the server exits without it (see the file).
+# The server exits without argocd-secret.
 kubectl apply -f environments/osaan-dev/bootstrap/argocd-secret.yaml
 
-# The chart version and the values come from the argocd Application, so there is
-# one place to change them; once the root application is applied that Application
-# adopts this release.
+# Version and values come from the argocd Application, which then adopts this release.
 argocd_field() {
   kubectl annotate --local -f "${ARGOCD_APP}" x=y -o jsonpath="$1"
 }
@@ -154,10 +127,9 @@ argocd_field '{.spec.source.helm.values}' | helm upgrade --install argocd argo-c
   --values - \
   --wait --timeout 10m
 
-# --- Deploying ArgoCD app-of-apps ---
 echo ""
 echo "=== Deploying ArgoCD app-of-apps ..."
-# The projects first: the root application belongs to one of them.
+# The root application belongs to a project.
 kubectl apply -f argocd/projects/
 kubectl apply -f argocd/app-of-apps.yaml
 

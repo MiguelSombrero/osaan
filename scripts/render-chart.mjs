@@ -1,6 +1,3 @@
-// Renders an Osaan app the way ArgoCD does, from the app chart and the value
-// files that its ApplicationSet lists, and returns the manifests parsed, for the
-// tests of what the chart and the environment's values give each app.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { applicationsIn, parseDocuments } from './memory-budget.mjs';
@@ -16,7 +13,6 @@ const APPLICATIONS = {
   uis: applicationsOf('ui-appset.yaml'),
 };
 
-// The Applications of both ApplicationSets, by name.
 export const OSAAN_APPLICATIONS = [...APPLICATIONS.services, ...APPLICATIONS.uis];
 export const APP_NAMES = OSAAN_APPLICATIONS.map((a) => a.metadata.name);
 export const SERVICES = APPLICATIONS.services.map((a) => a.metadata.name);
@@ -28,7 +24,7 @@ export function applicationOf(app) {
   return found;
 }
 
-// The files an app's values come from, in the order ArgoCD gives them to Helm.
+// In ArgoCD's order.
 export const valueFiles = (app) => applicationOf(app).spec.source.helm.valueFiles.map((file) => root(file.replace(/^\//, '')));
 
 const merge = (base, over) => {
@@ -40,13 +36,11 @@ const merge = (base, over) => {
   return out;
 };
 
-// An app's values as Helm merges them: maps are merged, lists are replaced.
+// As Helm merges: maps merge, lists are replaced.
 export const effectiveValues = (app, chart = readYaml(root(`${APP_CHART}/values.yaml`))) =>
   valueFiles(app).map((file) => readYaml(file)).reduce(merge, chart);
 
-// `setString` values are passed as strings, as Argo CD passes a parameter with
-// forceString. The chart has no default image tag, so a render that is given no
-// image.tag runs the placeholder tag `test`.
+// The chart has no default image tag, so a render without one uses `test`.
 export function renderApp(app, { set = [], setString = [], values = [] } = {}) {
   if (![...set, ...setString].some((value) => value.startsWith('image.tag='))) setString = ['image.tag=test', ...setString];
   const { source, destination } = applicationOf(app).spec;

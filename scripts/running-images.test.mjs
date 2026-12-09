@@ -1,5 +1,4 @@
-// What the weekly vulnerability scan reads: the images the cluster runs, as
-// images.yaml on osaan-dev-images records them. Run against a bare repository.
+// Runs against a bare repository.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
