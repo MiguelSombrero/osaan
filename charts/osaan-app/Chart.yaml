@@ -3,4 +3,3 @@ name: osaan-app
 description: "One chart for every Osaan workload: the Spring Boot services, osaan-ui, and the admin UI frontend and backend"
 type: application
 version: 0.1.0
-appVersion: "latest"

@@ -3,11 +3,11 @@ import type { ApiError } from '@/api/errors';
 import { customFetch } from '@/api/fetcher';
 
 const AUTH_QUERY_KEY = ['auth', 'me'] as const;
-export const ADMIN_ROLE = 'ADMIN';
+const ADMIN_ROLE = 'ADMIN';
 const LOGIN_ENDPOINT = '/api/login';
 const LOGOUT_ENDPOINT = '/api/logout';
 
-export interface UserProfile {
+interface UserProfile {
   name: string;
   email: string;
   username: string;
@@ -44,5 +44,3 @@ export function useIsAdmin(): boolean {
   const { data } = useAuth();
   return !!data?.authDisabled || (data?.roles?.includes(ADMIN_ROLE) ?? false);
 }
-
-export { AUTH_QUERY_KEY };

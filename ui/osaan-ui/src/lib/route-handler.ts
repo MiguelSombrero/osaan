@@ -5,7 +5,7 @@ import { problemResponse, signInRequiredResponse } from './problem';
 import { UpstreamError, UpstreamUnavailableError } from './upstream-errors';
 
 /** Request input a route rejects; `handleRoute` answers it with a 400 problem. */
-export class RequestValidationError extends Error {
+class RequestValidationError extends Error {
   constructor(public readonly error: z.ZodError) {
     super('Validation failed');
     this.name = 'RequestValidationError';

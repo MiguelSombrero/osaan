@@ -36,11 +36,8 @@
 
   "composerSection": "Avaa vahti",
   "composerHeading": "Uusi tilaus",
-  "composerStep1": "Lähetä ilmoitus osoitteeseen",
   "composerStep2": "Kun joku lisää osaamisen",
   "composerStep3": "vähintään tasolla",
-  "composerEmailPlaceholder": "vastaanottaja@esimerkki.fi",
-  "composerEmailInvalid": "Anna kelvollinen sähköpostiosoite",
   "composerOrHigher": "tai korkeampi",
   "composerSubmit": "Avaa vahti",
   "composerHint": "Saat sähköpostin heti kun vastaava profiili julkaistaan.",
@@ -64,8 +61,6 @@
   "toastRemoved": "Vahti osaamiselle {{skill}} suljettu.",
   "toastError": "Vahdin päivitys osaamiselle {{skill}} epäonnistui. Yritä uudelleen.",
 
-  "selectSkill": "Valitse",
-  "deselectSkill": "Poista",
   "selectedSkillsCount": "{{count}} osaamista valittu",
   "selectedSkillsCountSingle": "{{count}} osaaminen valittu",
   "unratedSkillsWarning": "{{count}} osaamiselta puuttuu arviointi",
@@ -118,8 +113,6 @@
   "somethingWentWrong": "Jokin meni pieleen",
   "redirecting": "Uudelleenohjauksessa\u2026",
 
-  "welcomeBack": "Tervetuloa takaisin",
-  "signInSubtitle": "Kirjaudu sisään päästäksesi osaamisprofiiliisi",
   "signInButton": "Kirjaudu Keycloakilla",
   "authError": "Kirjautumisvirhe",
   "authErrorConfiguration": "Palvelinmäärityksessä on ongelma.",

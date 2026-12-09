@@ -85,4 +85,3 @@ function RatingInput({
 }
 
 export { RatingInput };
-export type { RatingInputProps };

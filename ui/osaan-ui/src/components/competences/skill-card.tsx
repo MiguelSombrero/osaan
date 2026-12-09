@@ -85,4 +85,3 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
 }
 
 export { SkillCard };
-export type { SkillCardProps };

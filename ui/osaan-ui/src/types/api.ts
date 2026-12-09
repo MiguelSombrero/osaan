@@ -15,7 +15,7 @@ type Complete<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 export type Skill = Complete<SkillDto, 'id'>;
 export type Competence = Complete<CompetenceDetail, 'id' | 'skillName' | 'rating'>;
 export type Subscription = Complete<SubscriptionDto, 'id' | 'skillId' | 'skillName' | 'rating' | 'createdAt'>;
-export type MatchedSkill = Complete<GeneratedMatchedSkill, 'skillId' | 'skillName' | 'rating'>;
+type MatchedSkill = Complete<GeneratedMatchedSkill, 'skillId' | 'skillName' | 'rating'>;
 export type EmployeeSearchResult = Omit<
   Complete<GeneratedEmployeeSearchResult, 'id' | 'firstName' | 'lastName'>,
   'matchedSkills'

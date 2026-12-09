@@ -5,9 +5,9 @@ import { Order } from '@/types';
 
 const DEBOUNCE_MS = 500;
 
-export const DEFAULT_PAGE = 0;
-export const DEFAULT_SIZE = 20;
-export const DEFAULT_ORDER: Order = 'asc';
+const DEFAULT_PAGE = 0;
+const DEFAULT_SIZE = 20;
+const DEFAULT_ORDER: Order = 'asc';
 export const PAGE_SIZES = [10, DEFAULT_SIZE, 50];
 
 /**

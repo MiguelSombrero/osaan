@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { config } from '../config';
 import { PROVIDER_ID } from './provider';
 
-export const SESSION_SECONDS = 24 * 60 * 60;
+const SESSION_SECONDS = 24 * 60 * 60;
 
 interface KeycloakUserInfo {
   sub: string;
