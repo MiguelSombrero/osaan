@@ -1,3 +1,4 @@
+import { isCommonAssetRequest } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { getCompetenceServiceAPIMock } from '@/api/generated/competences/competences.msw';
@@ -16,7 +17,24 @@ export const server = setupServer(
 );
 
 export function setupMswServer() {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-  afterEach(() => server.resetHandlers());
+  // MSW's 'error' strategy only rejects the request, so a test that handles the rejection would
+  // pass. The callback records the request and afterEach fails the test that sent it.
+  const unhandled: string[] = [];
+  beforeAll(() =>
+    server.listen({
+      onUnhandledRequest(request, print) {
+        if (isCommonAssetRequest(request)) return;
+        unhandled.push(`${request.method} ${request.url}`);
+        print.error();
+      },
+    })
+  );
+  afterEach(() => {
+    server.resetHandlers();
+    const requests = unhandled.splice(0);
+    if (requests.length > 0) {
+      throw new Error(`No MSW handler answered:\n${requests.join('\n')}`);
+    }
+  });
   afterAll(() => server.close());
 }
