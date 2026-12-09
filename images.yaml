@@ -1,11 +1,9 @@
-# The image tag each Osaan application runs: the commit its image was built from.
-# CI writes this file with scripts/record-image-tags.mjs; nothing else commits to
-# the osaan-dev-images branch, and the ArgoCD applications read it from here.
+# Written by CI (scripts/record-image-tags.mjs); nothing else commits to osaan-dev-images.
 images:
-  employee-service: "1732a8b1f1d3b50e05f9f172dd3dfdb17260b7e1"
-  skill-catalog-service: "5e2d6daf8900697eec72a542c77799976b8fb87a"
-  competence-profile-service: "1732a8b1f1d3b50e05f9f172dd3dfdb17260b7e1"
-  competence-matching-service: "1732a8b1f1d3b50e05f9f172dd3dfdb17260b7e1"
-  osaan-ui: "ff195636425cb0c66839fbb0e2eaec8a8d67abe3"
-  osaan-admin-ui: "ff195636425cb0c66839fbb0e2eaec8a8d67abe3"
-  osaan-admin-backend: "ff195636425cb0c66839fbb0e2eaec8a8d67abe3"
+  employee-service: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  skill-catalog-service: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  competence-profile-service: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  competence-matching-service: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  osaan-ui: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  osaan-admin-ui: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
+  osaan-admin-backend: "b9f6d89eed3c600a1a76b9870379dfbe614808e5"
