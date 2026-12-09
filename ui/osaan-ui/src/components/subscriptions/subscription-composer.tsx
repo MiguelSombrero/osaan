@@ -57,7 +57,6 @@ export function SubscriptionComposer({
         'overflow-hidden'
       )}
     >
-      {/* Decorative background — torn-newsprint gradient */}
       <div
         aria-hidden
         className="absolute inset-0 pointer-events-none opacity-[0.55]"
@@ -67,7 +66,6 @@ export function SubscriptionComposer({
         }}
       />
 
-      {/* Header rule */}
       <div className="relative flex items-center gap-3 mb-8">
         <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-saffron-700">
           {t('composerSection', { defaultValue: 'Compose a watch' })}
@@ -79,7 +77,6 @@ export function SubscriptionComposer({
       </div>
 
       <div className="relative space-y-7 sm:space-y-9">
-        {/* Step 01 — Skill */}
         <ComposerStep
           number="01"
           htmlFor={skillInputId}
@@ -112,7 +109,6 @@ export function SubscriptionComposer({
           />
         </ComposerStep>
 
-        {/* Step 02 — Rating */}
         <ComposerStep
           number="02"
           lead={t('composerStep3', {
@@ -143,7 +139,6 @@ export function SubscriptionComposer({
         </ComposerStep>
       </div>
 
-      {/* Submit */}
       <div className="relative mt-10 flex items-center gap-4 pt-6 border-t border-stone-200">
         <Button type="submit" variant="primary" size="lg" disabled={!isValid || submitting}>
           {t('composerSubmit', { defaultValue: 'Open the watch' })}

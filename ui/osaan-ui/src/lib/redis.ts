@@ -6,7 +6,6 @@ import { config, isRedisEnabled } from './config';
 const CONNECT_TIMEOUT_MS = 2000;
 const COMMAND_TIMEOUT_MS = 2000;
 const MAX_RECONNECT_DELAY_MS = 2000;
-// How long the first callers wait for a connection that is still being made
 const FIRST_CONNECT_WAIT_MS = 2000;
 
 let redis: RedisClientType | null = null;

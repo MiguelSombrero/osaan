@@ -15,7 +15,6 @@ export default function Home() {
     <div className="min-h-screen bg-[var(--background)] flex flex-col">
       <NavBar />
 
-      {/* Hero */}
       <main className="flex-1">
         <section className="py-20 sm:py-28">
           <Container>
@@ -65,7 +64,6 @@ export default function Home() {
           </Container>
         </section>
 
-        {/* Features */}
         <section className="border-t border-stone-200 py-16">
           <Container>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-stone-200 rounded-md overflow-hidden">

@@ -12,7 +12,6 @@ const resources = {
   },
 };
 
-// Create a separate i18n instance for tests
 const testI18n = i18n.createInstance();
 
 testI18n.use(initReactI18next).init({
@@ -20,7 +19,6 @@ testI18n.use(initReactI18next).init({
   lng: 'fi',
   fallbackLng: 'fi',
   interpolation: { escapeValue: false },
-  // No backend needed for tests - inline resources
 });
 
 export default testI18n;

@@ -33,7 +33,6 @@ export async function renewAccessToken(req) {
   throw new UnauthorizedError('The session has expired: sign in again', req.originalUrl);
 }
 
-// Renews an expired access token before the call goes downstream
 export async function tokenMiddleware(req, _res, next) {
   try {
     await renewAccessToken(req);

@@ -23,7 +23,7 @@ async function enableMocking() {
 
   const { worker } = await import('./test/mocks/browser');
   return worker.start({
-    onUnhandledFrame: 'bypass', // Don't warn about unhandled requests in dev
+    onUnhandledFrame: 'bypass',
   });
 }
 

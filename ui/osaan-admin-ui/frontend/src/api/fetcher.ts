@@ -23,7 +23,6 @@ export async function customFetch<T>(path: string, init?: RequestInit): Promise<
   return body as T;
 }
 
-// The specs declare every body as JSON or problem+json, and a 204 as empty.
 async function readBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;

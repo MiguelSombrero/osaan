@@ -16,7 +16,6 @@ import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
 import { useTransient } from '@/hooks/use-transient';
 import type { Rating } from '@/types/rating';
 
-// Force dynamic rendering - disable static generation
 export const dynamic = 'force-dynamic';
 
 export default function CompetencesPage() {
@@ -86,9 +85,7 @@ export default function CompetencesPage() {
         </div>
       )}
 
-      {/* Two-column layout: profile on left (sticky), skill browser on right */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6 items-start">
-        {/* Left: Competence Profile — sticky so it stays visible while browsing skills */}
         <div className="lg:sticky lg:top-6">
           <CompetenceProfilePanel
             profile={profileData}
@@ -98,7 +95,6 @@ export default function CompetencesPage() {
           />
         </div>
 
-        {/* Right: Skill browser */}
         <div className={selectedCount > 0 ? 'pb-20' : ''}>
           <div className="mb-3">
             <h2 className="font-display text-lg font-semibold text-stone-950 leading-tight">

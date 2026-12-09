@@ -34,7 +34,6 @@ export const mockUnauthenticated: AuthState = {
   authenticated: false,
 };
 
-// Auth disabled state (for local development without Keycloak)
 export const mockAuthDisabled: AuthState = {
   authenticated: false,
   authDisabled: true,

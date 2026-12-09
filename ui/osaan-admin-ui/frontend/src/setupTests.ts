@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { setupMswServer } from './test/mocks/server';
 
-// Setup MSW server lifecycle (beforeAll, afterEach, afterAll)
 setupMswServer();
 
 // Fail any test in which MUI warns: its deprecation and misuse warnings all start
@@ -22,8 +21,6 @@ afterEach(() => {
   }
 });
 
-// Mock window.location for login/logout tests
-// Store original location to restore parts of it
 const originalLocation = window.location;
 
 const locationMock = {
@@ -48,7 +45,6 @@ Object.defineProperty(window, 'location', {
   configurable: true,
 });
 
-// Reset location mock before each test
 beforeEach(() => {
   locationMock.assign.mockClear();
   locationMock.replace.mockClear();
@@ -57,7 +53,6 @@ beforeEach(() => {
   locationMock.search = '';
 });
 
-// Mock localStorage
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
@@ -79,7 +74,6 @@ Object.defineProperty(window, 'localStorage', {
   writable: true,
 });
 
-// Clear localStorage before each test
 beforeEach(() => {
   localStorage.clear();
 });

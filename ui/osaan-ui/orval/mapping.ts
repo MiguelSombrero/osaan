@@ -1,11 +1,5 @@
-// The browser's API is the Next.js backend-for-frontend (src/app/api/), not the services'. Its
-// paths differ from the services' (the profile of the signed-in user is read at
-// /api/competences/me, the service reads /v1/competences), so the generated browser
-// code is built from a *view* of each service spec: this table says which operations the User UI
-// consumes and which Next.js route serves each one. Everything else in the generated code
-// (schemas, constraints, response shapes) still comes from the spec.
-//
-// To consume another operation, add a row; an operation with no row is not generated.
+// The browser calls the BFF (src/app/api/), whose paths differ from the services', so its client is
+// generated from a view of each spec: one row per operation it consumes, on its Next.js route.
 import type { InputTransformerFn } from 'orval';
 
 type Json = Record<string, unknown>;
@@ -189,10 +183,8 @@ function browserBody(requestBody: Json, route: Route, schemas: Record<string, Js
   return { ...requestBody, content: { ...(requestBody.content as Json), 'application/json': { ...json, schema: schema.type === 'array' ? { ...schema, items: replacement } : replacement } } };
 }
 
-// Every id in the specs is `format: uuid`, which Zod 4 checks against RFC 4122 (version and variant
-// bits). Java's UUID parser, so the services, takes any 8-4-4-4-12 hex id, and the seeded skill
-// catalog holds ids such as 7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d that Zod rejects, which made the
-// BFF answer 400 to a valid write. The browser view therefore describes an id by its shape.
+// Zod 4's uuid checks RFC 4122 bits, but the services take any 8-4-4-4-12 hex id and the seeded
+// catalog holds ids Zod rejects, so the browser view checks only the shape.
 const ANY_ID_PATTERN = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
 
 function anyId<T>(node: T): T {
@@ -207,9 +199,8 @@ function anyId<T>(node: T): T {
   return copy as T;
 }
 
-// GET /v1/competences answers "employee": null for a user without an employee record, although
-// the spec does not declare it nullable. A generated response schema must not be stricter than
-// what the service sends.
+// GET /v1/competences answers "employee": null for a user with no employee record, though the
+// spec does not declare it nullable.
 function allowNullEmployee(schemas: Record<string, Json>) {
   const profile = schemas.CompetenceProfile;
   const employee = (profile?.properties as Json | undefined)?.employee;

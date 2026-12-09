@@ -1,5 +1,4 @@
-# The jar is built outside Docker; the context is the service's directory:
-#   docker build -f microservices/Dockerfile microservices/employee-service
+# The context is the service's directory, with its jar already built.
 
 # Architecture-independent, so it runs on the builder's platform.
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jre-alpine-3.24 AS extract

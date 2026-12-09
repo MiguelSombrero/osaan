@@ -1,10 +1,7 @@
 import { request as httpsRequest } from "node:https";
 import { test, expect } from "@playwright/test";
 
-// In-cluster defaults — the Istio ingressgateway service DNS name.
-// For local dev, override via env vars:
-//   SMOKE_GW_HTTP=http://localhost:9080
-//   SMOKE_GW_HTTPS=https://localhost
+// From the Mac: SMOKE_GW_HTTP=http://localhost:9080 SMOKE_GW_HTTPS=https://localhost
 const GW_HTTP =
   process.env.SMOKE_GW_HTTP ??
   "http://istio-ingressgateway.istio-system.svc.cluster.local";
@@ -32,9 +29,8 @@ const endpoints: Endpoint[] = [
 
 type Answer = { status: number; location?: string };
 
-// The Istio gateway picks a TLS server by SNI, so an HTTPS request must
-// present the virtual host as its server name, not the gateway's address.
-// Playwright's request context cannot set SNI apart from the URL.
+// The gateway picks a TLS server by SNI, which Playwright's request context cannot set apart from
+// the URL.
 function httpsAnswer(gw: string, host: string, path: string): Promise<Answer> {
   const url = new URL(gw);
   return new Promise((resolve, reject) => {

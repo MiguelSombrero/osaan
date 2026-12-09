@@ -1,6 +1,4 @@
-// A stand-in for Keycloak: the parts a sign-in uses (discovery, keys, the
-// token endpoint and end-session) and nothing else. Each access token it
-// issues is a fresh JWT, so a test can tell a refreshed token from the first.
+// Each access token is a fresh JWT, so a test can tell a refreshed token from the first.
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { createServer } from 'node:http';
 import { listen } from './helpers.js';
@@ -8,10 +6,8 @@ import { listen } from './helpers.js';
 // Seconds an issued token lives, as in Keycloak's default realm settings
 export const ACCESS_TOKEN_LIFETIME = 300;
 
-// `publicIssuer` is the address browsers use, when it differs from the one the
-// backend calls: the stand-in then answers as Keycloak with
-// hostname-backchannel-dynamic does, with the issuer and the browser's
-// endpoints public and the rest at its own address, `backchannelUrl`.
+// With `publicIssuer`, answers as Keycloak with hostname-backchannel-dynamic: the issuer and the
+// browser's endpoints public, the rest at `backchannelUrl`.
 export async function fakeKeycloak({ clientId = 'osaan-admin-ui', publicIssuer } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };

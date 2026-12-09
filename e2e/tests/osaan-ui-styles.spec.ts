@@ -1,14 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-// Styling regression for the user UI's Tailwind setup. It uses the signed-out
-// home page, so it needs no sign-in and no data, and it passes unchanged
-// before and after a Tailwind upgrade: the values below are the app's own
-// theme (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults.
+// The values are the app's own theme (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults,
+// so the test passes unchanged across a Tailwind upgrade.
 const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
 
-const saffron600 = "rgb(196, 122, 30)"; // #c47a1e
+const saffron600 = "rgb(196, 122, 30)";
 const stone950 = "rgb(26, 23, 20)"; // #1a1714; Tailwind's own stone-950 is #0c0a09
-const background = "rgb(250, 249, 247)"; // #faf9f7
+const background = "rgb(250, 249, 247)";
 
 test.describe("user UI styling", () => {
   test.beforeEach(async ({ page }) => {

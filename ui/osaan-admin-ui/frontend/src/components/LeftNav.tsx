@@ -62,7 +62,7 @@ export default function LeftNav() {
         '& .MuiDrawer-paper': {
           width: drawerWidth,
           boxSizing: 'border-box',
-          backgroundColor: 'background.paper', // Matches our parchment theme
+          backgroundColor: 'background.paper',
           borderRight: '1px solid',
           borderColor: 'divider',
         },

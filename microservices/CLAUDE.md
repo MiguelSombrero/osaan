@@ -37,6 +37,7 @@ above is fine. Re-laying out a whole service is a separate task.
 - One class per file
 - Errors: `osaan-core`'s `GlobalControllerExceptionHandler` answers invalid input 400, a data integrity violation (a duplicate name or email) 409 and a downstream 401, 403, 404 or 409 with that status. A call to another service that times out, is refused or is stopped by an open circuit breaker is a 503 (`ServiceUnavailableException`; never an empty answer). Every such call has the connect and read timeouts of `osaan-core`'s `spring.http.clients.*` (2 s and 5 s, overridable by `SPRING_HTTP_CLIENTS_CONNECT_TIMEOUT` and `SPRING_HTTP_CLIENTS_READ_TIMEOUT`). Any other failure is a 500 with a fixed text, its stack trace logged. An exception's message never reaches the client: throw `ResourceNotFoundException` for a 404 whose text you wrote for callers
 - A controller declares only its success status and the 400, 404, 409 and 503 it can answer; `osaan-core`'s `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` body of every error
+- Never edit a committed Flyway migration, not even a comment: Flyway refuses to start on a changed checksum
 
 ## Testing
 

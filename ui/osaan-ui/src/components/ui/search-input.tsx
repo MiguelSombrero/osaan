@@ -27,9 +27,8 @@ function SearchInput({
 }: SearchInputProps) {
   const { t } = useTranslation();
   const [localValue, setLocalValue] = useState(value);
-  // While focused, the user may be actively typing further ahead of what's
-  // been sent upstream. An in-flight debounced onChange echoing back as the
-  // value prop can otherwise arrive after — and overwrite — newer keystrokes.
+  // While focused, a debounced onChange echoing back as the value prop could
+  // overwrite newer keystrokes.
   const isFocusedRef = useRef(false);
 
   // Sync from outside, but never clobber active local edits.
@@ -39,7 +38,6 @@ function SearchInput({
     }
   }, [value]);
 
-  // Debounce to parent
   useEffect(() => {
     const timer = setTimeout(() => {
       onChange(localValue);

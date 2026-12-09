@@ -1,12 +1,8 @@
-# Settings every service shares. Each service imports this file from its
-# application.yaml and sets a value of its own only where it differs.
-# The defaults suit k3d, which sets environment variables from the chart's
-# ConfigMap and Secrets.
+# Every service imports this; the defaults suit k3d, which sets variables from the chart's ConfigMap and Secrets.
 server:
   port: 8080
   tomcat:
-    # Request threads for a container with half a CPU. Each of the application
-    # and management ports has a pool of its own.
+    # For half a CPU; the management port has a pool of its own.
     threads:
       max: 25
       min-spare: 4
@@ -33,16 +29,12 @@ logging:
 
 management:
   server.port: 4004
-  # Only what kubelet's probes and Prometheus's scrape read. Health says UP or
-  # DOWN and nothing of the database or broker behind it: the management port
-  # is the pod's own, but any pod in the cluster can reach a pod's address.
+  # Only what kubelet and Prometheus read, health without details: any pod can reach this port.
   endpoints.web.exposure.include: health,prometheus
   endpoint.health.probes.enabled: true
   metrics.tags.application: ${spring.application.name}
-  # Traces go as OTLP over HTTP to the OpenTelemetry Collector, which forwards
-  # them to Jaeger. Metrics stay Prometheus's scrape, and logs the Collector's
-  # reading of the pods' logs: the starter's OTLP metrics and logs exports would
-  # otherwise be set up against localhost:4318.
+  # Only traces go over OTLP: metrics are scraped and logs read from the pods, and the
+  # starter's other exports would otherwise target localhost:4318.
   tracing.export.otlp.enabled: true
   opentelemetry.tracing.export.otlp.endpoint: ${TRACING_ENDPOINT:http://otel-collector.istio-system:4318/v1/traces}
   opentelemetry.tracing.export.otlp.transport: http
@@ -53,9 +45,7 @@ management:
 spring:
   http:
     clients:
-      # Every call to another service is bounded: without a read timeout a hung service holds a
-      # request thread of the caller (25 of them) until the TCP connection dies. Override with
-      # SPRING_HTTP_CLIENTS_CONNECT_TIMEOUT and SPRING_HTTP_CLIENTS_READ_TIMEOUT.
+      # A hung service would otherwise hold one of the caller's 25 request threads until TCP gives up.
       connect-timeout: 2s
       read-timeout: 5s
   security:
@@ -63,34 +53,29 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${ISSUER_URI:https://keycloak.local/realms/osaan}
-          # Where the realm's keys are fetched from; the issuer a token must name
-          # stays the one above. k3d names Keycloak's in-cluster Service.
+          # k3d fetches keys in-cluster; tokens must still name the issuer above.
           jwk-set-uri: ${JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
-          # Both realms give the UI clients' tokens this audience, so a token that
-          # the realm issued to another client is not accepted.
+          # Both realms give the UI clients' tokens this audience; other clients' tokens are refused.
           audiences:
             - osaan-services
   flyway:
-    # The services share the public schema, so every one but the first finds
-    # tables that are not its own and refuses them without a baseline. Version 0
-    # sits before V1: no migration is skipped, and a database that already holds
-    # a service's own tables still fails on V1.
+    # The shared public schema holds other services' tables, which Flyway refuses without a baseline.
+    # Version 0 sits before V1, so no migration is skipped.
     baseline-on-migrate: true
     baseline-version: "0"
   datasource:
-    # The URL's parameters: k3d verifies the server's certificate, see
-    # environments/osaan-dev/app-defaults/java-service.yaml
+    # k3d verifies the server's certificate: environments/osaan-dev/app-defaults/java-service.yaml
     url: jdbc:postgresql://${POSTGRESQL_HOST}:5432/${POSTGRES_DB}?${POSTGRES_URL_PARAMS:sslmode=prefer}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
     hikari:
-      connection-timeout: 10000        # 10s to get connection from pool
-      validation-timeout: 5000         # 5s to validate connection
-      max-lifetime: 600000             # 10min max connection lifetime
-      idle-timeout: 300000             # 5min idle before eviction
-      keepalive-time: 60000            # 60s TCP keepalive to detect stale connections
-      minimum-idle: 2                  # Keep 2 connections ready
-      maximum-pool-size: 10            # Max 10 connections
+      connection-timeout: 10000
+      validation-timeout: 5000
+      max-lifetime: 600000
+      idle-timeout: 300000
+      keepalive-time: 60000
+      minimum-idle: 2
+      maximum-pool-size: 10
 
 springdoc:
   # What the controllers answer with, so that the exports do not say */*
@@ -99,9 +84,7 @@ springdoc:
   swagger-ui.enabled: ${SWAGGER_UI_ENABLED:false}
 
 ---
-# What every service needs to run from an IDE against Compose (`make up`).
-# The database password is not committed here: set POSTGRES_PASSWORD, the same
-# variable k3d sets.
+# An IDE run against Compose (`make up`); set POSTGRES_PASSWORD, as k3d does.
 spring:
   config:
     activate:

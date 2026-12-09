@@ -20,7 +20,6 @@ export default function SkillsPage() {
             mx: 'auto',
           }}
         >
-          {/* Placeholder for description if needed, keeps layout balanced */}
         </Typography>
       </Box>
 

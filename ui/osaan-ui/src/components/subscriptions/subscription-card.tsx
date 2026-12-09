@@ -53,7 +53,6 @@ export function SubscriptionCard({
         animationDelay: `${index * 50}ms`,
       }}
     >
-      {/* Perforated left edge — ticket stub */}
       <div
         aria-hidden
         className="absolute top-3 bottom-3 left-3 w-px"
@@ -63,7 +62,6 @@ export function SubscriptionCard({
         }}
       />
 
-      {/* Top bar: ID + live indicator + dismiss */}
       <header className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-dashed border-stone-200">
         <div className="flex items-center gap-2.5">
           <span className="relative flex h-2 w-2">
@@ -94,7 +92,6 @@ export function SubscriptionCard({
         </button>
       </header>
 
-      {/* Body */}
       <div className="px-6 py-5">
         <p className="text-[11px] uppercase tracking-[0.2em] text-stone-400 font-sans mb-2">
           {t('cardWatchingSkill', { defaultValue: 'Skill on watch' })}
@@ -136,7 +133,6 @@ export function SubscriptionCard({
         </div>
       </div>
 
-      {/* Footer: recipient + opened */}
       <footer className="mx-6 mt-1 mb-5 pt-4 border-t border-dashed border-stone-200">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">

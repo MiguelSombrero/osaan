@@ -51,8 +51,8 @@ The product owner (PO) decides; agents write all code and docs and advise.
   table row per main decision), and `docs/common-failures.md` (its own rules
   say what belongs there).
 - **Comments say only what the code cannot** (a why, a constraint, a
-  cross-file coupling), in a line or two: no restating, headers, usage or
-  dividers. Pin comments (`# vX.Y.Z`, releases page) stay: tests read them.
+  cross-file coupling), in a line or two: no restating, headers or dividers.
+  Doc comments on public APIs stay, and pin comments (`# vX.Y.Z`): tests read them.
 - **Versions come from the registry, never memory.** Recent releases (Next.js
   16, Spring Boot 4.x) postdate training: read the package's docs or its site.
 - **Nothing from the host machine leaves it:** no absolute home paths,

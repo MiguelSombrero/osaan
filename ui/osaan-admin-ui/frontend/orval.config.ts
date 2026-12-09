@@ -1,6 +1,4 @@
-// Generates src/api/generated/ from skill-catalog-service's committed OpenAPI specs:
-// types, fetch functions, TanStack Query hooks and MSW handlers with Faker data.
-// Run `npm run generate:client` after a spec changes and commit the result.
+// After a spec changes, run `npm run generate:client` and commit the result.
 import { defineConfig, type OutputOptions } from 'orval';
 
 const SPECS = '../../../microservices/skill-catalog-service/openapi';

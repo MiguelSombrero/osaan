@@ -7,9 +7,7 @@ import { Suspense } from 'react';
 import { authClient } from '@/lib/auth/client';
 import { PROVIDER_ID } from '@/lib/auth/provider';
 
-// This page is only reached when the proxy redirects an unauthenticated
-// user from a protected route. It auto-triggers Keycloak sign-in immediately
-// with no visible UI, so there is no intermediary page.
+// Reached only from the proxy's redirect: starts Keycloak sign-in at once, with no UI of its own.
 function AutoSignIn() {
   const { t } = useTranslation();
   const router = useRouter();

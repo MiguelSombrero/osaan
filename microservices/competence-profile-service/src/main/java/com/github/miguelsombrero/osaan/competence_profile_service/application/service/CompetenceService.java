@@ -193,11 +193,8 @@ class CompetenceService implements ManageCompetencesPort {
     }
 
     /**
-     * A skill deleted after a save checked it may have had its SkillDeletedEvent handled before the
-     * save committed, and no event would then remove the competence. So the catalog is asked again:
-     * it deletes before it publishes, so the event of a skill it still has here is yet to come, and
-     * will find the competence. Best effort: the competences are saved, so a catalog that does not
-     * answer is not a failed request, and a left-over is removed when the profile is read.
+     * A skill deleted mid-save may have had its SkillDeletedEvent handled before the commit, so the
+     * catalog, which deletes before it publishes, is asked again. Best effort: a profile read removes a left-over.
      */
     private Set<UUID> skillsDeletedSince(Set<UUID> savedSkillIds) {
         try {
@@ -215,10 +212,7 @@ class CompetenceService implements ManageCompetencesPort {
         repository.delete(competence);
     }
 
-    /**
-     * Best effort: the competence is already saved, so a failed publish is logged, with what was
-     * lost, and does not fail the request. There is no outbox.
-     */
+    /** Best effort: the competence is saved, so a failed publish is logged and the request succeeds. There is no outbox. */
     private void publishRated(Employee employee, Skill skill, Integer previousRating, int rating) {
         CompetenceRatedEvent event = new CompetenceRatedEvent(
                 UUID.randomUUID(),

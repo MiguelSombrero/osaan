@@ -4,7 +4,6 @@ export function errorHandler(err, req, res, next) {
   if (res.headersSent || res.destroyed) return next(err);
   console.error('[Error]', err);
 
-  // If it's our custom AppError, use its ProblemDetail
   if (err instanceof AppError) {
     if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
     // The session store fails outside any route, so it cannot name the path
@@ -14,7 +13,6 @@ export function errorHandler(err, req, res, next) {
       .json({ ...err.toProblemDetail(), instance: err.instance ?? req.originalUrl });
   }
 
-  // OIDC/Auth errors
   if (err.statusCode === 401 || err.status === 401) {
     return res
       .status(401)

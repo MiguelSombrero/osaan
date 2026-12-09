@@ -1,7 +1,4 @@
-// The mutators of the server-side generated clients (src/api/generated/server/, orval.config.ts):
-// one per service, each binding the service's base URL to `fetchWithAuth`, which adds the access
-// token, applies the timeout and raises the error contract. A route handler calls a generated
-// function, e.g. `search({ skillName, rating }, { accessToken })`, never a hand-written path.
+// The mutators orval.config.ts names for the server-side generated clients.
 import { config } from './config';
 import { fetchWithAuth } from './server-api';
 

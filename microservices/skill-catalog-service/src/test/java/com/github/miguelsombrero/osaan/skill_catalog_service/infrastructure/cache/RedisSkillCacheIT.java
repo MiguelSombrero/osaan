@@ -79,7 +79,6 @@ class RedisSkillCacheIT {
             command.addAll(List.of("--user", APP_USER, "on", ">" + APP_PASSWORD));
             command.addAll(rulesOf(APP_USER));
             command.addAll(List.of("--user", "inspector", "on", ">inspector-test", "~*", "+@all"));
-            // The image Compose runs, which follows the k3d pin.
             return new GenericContainer<>(ComposeImages.of("valkey/valkey"))
                     .withExposedPorts(6379)
                     .withCommand(command.toArray(String[]::new));

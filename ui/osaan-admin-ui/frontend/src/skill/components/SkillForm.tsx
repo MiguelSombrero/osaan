@@ -34,7 +34,6 @@ export default function SkillForm() {
     mode: 'onChange',
   });
 
-  // Sync hook searchTerm to form input (one-way sync from URL/Store to Input)
   useEffect(() => {
     setValue('name', searchTerm);
   }, [searchTerm, setValue]);

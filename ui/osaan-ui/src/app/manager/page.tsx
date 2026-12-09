@@ -38,7 +38,6 @@ export default function ManagerPage() {
       />
 
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left sidebar: filter + selection */}
         <aside className="w-full lg:w-72 shrink-0 space-y-6">
           <div className="bg-white border border-stone-200 rounded-md p-5">
             <SkillFilter
@@ -55,7 +54,6 @@ export default function ManagerPage() {
           </div>
         </aside>
 
-        {/* Main content: results */}
         <div className="flex-1 min-w-0">
           <div className="bg-white border border-stone-200 rounded-md overflow-hidden min-h-64">
             {!hasSearched && !isLoading && (

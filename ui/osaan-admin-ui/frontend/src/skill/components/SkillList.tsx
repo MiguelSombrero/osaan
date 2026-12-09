@@ -83,7 +83,6 @@ export const SkillList: React.FC = () => {
 
   return (
     <>
-      {/* Display delete error if deletion fails */}
       {remove.error && <ApiErrorAlert error={remove.error} onClose={() => remove.reset()} />}
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
         <Table aria-busy={isPlaceholderData}>
