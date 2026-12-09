@@ -1,6 +1,6 @@
 # Task 04: Upgrade and rollback tested on staging
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-4
 

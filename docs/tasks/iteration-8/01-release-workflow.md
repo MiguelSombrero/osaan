@@ -1,6 +1,6 @@
 # Task 01: Release workflow
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-1, DW-6
 

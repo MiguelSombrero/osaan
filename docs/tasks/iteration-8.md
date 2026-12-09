@@ -63,13 +63,13 @@ the options for a second environment:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-8/01-release-workflow.md) | Release workflow | needs-refinement |
-| [02](iteration-8/02-staging-environment.md) | The `osaan-staging` environment | needs-refinement |
-| [03](iteration-8/03-promotion-rollback.md) | Promotion and rollback by pull request | needs-refinement |
-| [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | needs-refinement |
-| [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | needs-refinement |
+| [01](iteration-8/01-release-workflow.md) | Release workflow | refined |
+| [02](iteration-8/02-staging-environment.md) | The `osaan-staging` environment | refined |
+| [03](iteration-8/03-promotion-rollback.md) | Promotion and rollback by pull request | refined |
+| [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | refined |
+| [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | refined |
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
-| [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | needs-refinement |
+| [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | refined |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds

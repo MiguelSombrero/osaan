@@ -1,6 +1,6 @@
 # Task 07: Dev's hosts named `<service>.dev.test`
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-7
 

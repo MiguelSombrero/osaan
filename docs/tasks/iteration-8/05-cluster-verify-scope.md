@@ -1,6 +1,6 @@
 # Task 05: `cluster-verify` only where a cluster is needed
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-5
 

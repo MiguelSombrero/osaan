@@ -1,6 +1,6 @@
 # Task 03: Promotion and rollback by pull request
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-3
 
