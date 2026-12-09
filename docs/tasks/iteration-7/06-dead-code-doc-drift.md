@@ -1,6 +1,6 @@
 # Task 06: Dead code and doc drift
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
@@ -64,11 +64,11 @@ PL-27, checked on 2026-12-06 where the code allowed:
 
 ## Acceptance criteria
 
-- [ ] The new ArchUnit rule fails on today's `CompetenceService` and passes
+- [x] The new ArchUnit rule fails on today's `CompetenceService` and passes
       after the move. `./mvnw -pl osaan-core,competence-profile-service -am
       test`
-- [ ] `node scripts/memory-budget.mjs` reports 144 Mi less, and on k3d the
+- [x] `node scripts/memory-budget.mjs` reports 144 Mi less, and on k3d the
       `argocd` Application is Synced and Healthy without the Dex and
       notifications pods
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows
