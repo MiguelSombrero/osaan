@@ -48,12 +48,13 @@ The product owner (PO) decides; agents write all code and docs and advise.
   or is dropped with a reason when the iteration closes.
 - **Docs stay light.** Update only `CLAUDE.md` files and READMEs (when how to
   run or test changes), the Key decisions in `docs/architecture.md` (one
-  table row per main decision), and `docs/common-failures.md` (an unexpected
-  failure that can happen again; its rules say what does not belong there,
-  upgrade breakage included).
-- **Versions come from the registry, never memory.** Next.js 16, Spring Boot
-  4.x and other recent releases postdate model training: read the docs
-  shipped with the package or the official site for the exact version.
+  table row per main decision), and `docs/common-failures.md` (its own rules
+  say what belongs there).
+- **Comments say only what the code cannot** (a why, a constraint, a
+  cross-file coupling), in a line or two: no restating, headers, usage or
+  dividers. Pin comments (`# vX.Y.Z`, releases page) stay: tests read them.
+- **Versions come from the registry, never memory.** Recent releases (Next.js
+  16, Spring Boot 4.x) postdate training: read the package's docs or its site.
 - **Nothing from the host machine leaves it:** no absolute home paths,
   tokens, passwords or screenshots in commits, PRs or comments.
 - **On "resume where you left off"**, never explore before reading
