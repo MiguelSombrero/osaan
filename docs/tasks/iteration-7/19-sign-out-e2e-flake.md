@@ -24,14 +24,23 @@ has finished. The User UI's other sign-out finding,
 
 ## Constraints
 
-**None.**
+- **Proven by repeating the one test** (PO, refinement 2026-12-09: "Repeat
+  the one test"), not by ten full workflow runs: from the host against k3d,
+  the sign-out test 30 times in Firefox with no retries, then one full
+  `osaan-ui-e2e` run in Testkube. The branch's images are on k3d for both
+  (`make cluster-verify` deploys them).
 
 ## Open questions
 
-Not swept yet.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] Ten runs in a row of `testkube run testworkflow osaan-ui-e2e --watch`
-      on k3d report no failed and no flaky test
+- [ ] The cause is stated in the PR, with the run or log that shows it
+- [ ] With the branch on k3d, the sign-out test passes 30 times in a row in
+      Firefox with no retry:
+      `npx playwright test --project=firefox --repeat-each=30 --retries=0 -g "can sign out"`
+      in `e2e`
+- [ ] `testkube run testworkflow osaan-ui-e2e --watch` then reports no failed
+      and no flaky test
 - [ ] `make verify` passes

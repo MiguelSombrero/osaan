@@ -90,3 +90,5 @@ and iteration 8 waits only on the app registry.
    and `CompetenceIntegration`).
 5. 11 before 10, 15 and 17, which touch the lists it replaces and the chart.
 6. Last, 06, so its sweep also finds what the others leave unused.
+7. 16 to 21, refined on 2026-12-09 while 06 was under way: independent of
+   one another and of 06, any order.

@@ -24,11 +24,14 @@ edits the branch, which only CI is meant to write.
 
 ## Constraints
 
-**None.**
+- Swept at refinement on 2026-12-09 with nothing left open. Reading
+  `images.yaml` passes over a well-formed entry for an app the registry no
+  longer lists, and the next recording drops it (`withTags` already writes
+  only the registry's apps). Every other check of `parseImages` stays.
 
 ## Open questions
 
-Not swept yet.
+**None.**
 
 ## Acceptance criteria
 

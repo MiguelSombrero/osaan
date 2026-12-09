@@ -25,11 +25,15 @@ it supports Node 26.
 
 ## Constraints
 
-**None.**
+- Swept at refinement on 2026-12-09 with nothing left open. Version from
+  the registry that day: `@prometheus-io/client` 0.16.1 (engines Node
+  `^22 || ^24 || >=26`). It keeps `collectDefaultMetrics` and the default
+  `register`, and its registry still answers `text/plain; version=0.0.4`, so
+  the `/metrics` test runs unchanged before and after.
 
 ## Open questions
 
-Not swept yet.
+**None.**
 
 ## Acceptance criteria
 

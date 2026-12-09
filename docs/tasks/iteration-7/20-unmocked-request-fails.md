@@ -23,11 +23,19 @@ error state for a request nobody mocked.
 
 ## Constraints
 
-**None.**
+- **Record and fail after the test** (PO, refinement 2026-12-09: "Record
+  and fail afterEach"). In each UI's shared MSW setup
+  (`src/test/mocks/server.ts`), the unhandled-request callback records the
+  request (MSW 2's `onUnhandledRequest` in osaan-ui, MSW 3's
+  `onUnhandledFrame` in the admin frontend), and an `afterEach` fails the
+  test that sent it, naming the method and URL. A test that only logs
+  `console.error` for another reason does not fail.
+- The UI conventions (`ui/*/CLAUDE.md`) already say this, so they change
+  only if the mechanism needs a line there.
 
 ## Open questions
 
-Not swept yet.
+**None.**
 
 ## Acceptance criteria
 
