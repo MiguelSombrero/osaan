@@ -18,6 +18,8 @@ const COMMIT_SHA = /^[0-9a-f]{40}$/;
 const AUTHOR = { GIT_AUTHOR_NAME: 'github-actions[bot]', GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com' };
 
 // Refuses any other shape, so it never rewrites what it does not understand.
+// An app the registry no longer lists is checked like any entry, then left out:
+// refusing it would stop every build once an app is removed or renamed.
 export function parseImages(text) {
   const lines = text.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'));
   if (lines.length === 0) return {};
@@ -28,12 +30,11 @@ export function parseImages(text) {
     const entry = line.match(/^ {2}([a-z][a-z0-9-]*): "?([^"\s]+)"?$/);
     if (!entry) throw new Error(`${FILE}: expected '  <app>: "<sha>"', found "${line}"`);
     const [, app, tag] = entry;
-    if (!APP_NAMES.includes(app)) throw new Error(`${FILE}: unknown app "${app}"`);
     if (app in tags) throw new Error(`${FILE}: "${app}" is listed twice`);
     if (!COMMIT_SHA.test(tag)) throw new Error(`${FILE}: the tag of ${app} is not a full commit SHA: ${tag}`);
     tags[app] = tag;
   }
-  return tags;
+  return Object.fromEntries(Object.entries(tags).filter(([app]) => APP_NAMES.includes(app)));
 }
 
 export function withTags(text, tags) {

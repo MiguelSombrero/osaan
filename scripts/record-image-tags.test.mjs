@@ -89,7 +89,22 @@ test('a tag that is not a full commit SHA is refused, latest above all', () => {
 
 test('an app that no ArgoCD application deploys is refused, and so is a key the script does not know', () => {
   assert.throws(() => withTags(seeded(), { 'osaan-ui-e2e': sha(2) }), /unknown app "osaan-ui-e2e"/);
-  assert.throws(() => withTags(`${seeded()}  mystery: ${sha(2)}\n`, { 'osaan-ui': sha(2) }), /unknown app "mystery"/);
+});
+
+const withRemovedApp = (text = seeded()) => `${text}  mystery: "${sha(9)}"\n`;
+
+test('an entry for an app the registry no longer lists is passed over, and the next recording drops it', () => {
+  assert.deepEqual(parseImages(withRemovedApp()), parseImages(seeded()));
+  const next = withTags(withRemovedApp(), { 'osaan-ui': sha(2) });
+  assert.doesNotMatch(next, /mystery/);
+  assert.equal(parseImages(next)['osaan-ui'], sha(2));
+  assert.equal(parseImages(next)['employee-service'], sha(1));
+});
+
+test('an entry for a removed app is still refused when it is not the shape the script writes', () => {
+  assert.throws(() => parseImages(withRemovedApp().replace(`"${sha(9)}"`, 'latest')), /not a full commit SHA/);
+  assert.throws(() => parseImages(`${withRemovedApp()}  mystery: "${sha(8)}"\n`), /twice/);
+  assert.throws(() => parseImages(`${seeded()}  Mystery: "${sha(9)}"\n`), /expected/);
 });
 
 test('a tag of only digits is written quoted, so YAML reads it as text', () => {
@@ -161,6 +176,14 @@ test('two builds that overlap both land, whichever pushes second', () => {
   assert.equal(resultA.attempts, 2, 'the rejected push is retried on top of what landed');
   assert.deepEqual({ ...tagsOn(remote) }, { ...parseImages(seeded()), 'employee-service': sha(2), 'osaan-ui': sha(3) });
   assert.equal(git(remote, 'rev-list', '--count', IMAGES_BRANCH), '3');
+});
+
+test('a branch that still names a removed app records the other apps and drops that name', () => {
+  const remote = origin({ seed: withRemovedApp() });
+  const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': sha(2) } });
+  assert.equal(result.pushed, true);
+  assert.doesNotMatch(branchFile(remote), /mystery/);
+  assert.deepEqual(tagsOn(remote), { ...parseImages(seeded()), 'osaan-ui': sha(2) });
 });
 
 test('two builds that overlap on the same app keep the one that pushes last', () => {
