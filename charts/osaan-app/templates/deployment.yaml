@@ -2,6 +2,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ include "osaan-app.name" . }}-dep
+  annotations:
+    # Reloader restarts the pod when a Secret it reads changes: the chart never
+    # sees their values, so no checksum covers them.
+    secret.reloader.stakater.com/auto: "true"
 spec:
   replicas: {{ .Values.replicas }}
   {{- if eq (int .Values.replicas) 1 }}

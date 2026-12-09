@@ -19,6 +19,10 @@ spec:
         resources:
           requests:
             memory: 16Mi
+        # Valkey reads the passwords below when it starts, and the apps restart
+        # with a changed one.
+        workloadAnnotations:
+          secret.reloader.stakater.com/auto: "true"
         auth:
           enabled: true
           # One key per user, named after it

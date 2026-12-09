@@ -109,7 +109,9 @@ reset and nothing is served. Add the gateway hosts to
 Every secret the platform and the apps read lives in git as a
 [SOPS-encrypted file](environments/osaan-dev/secrets/) (age), and ArgoCD
 decrypts it: its repo-server runs KSOPS, and the `secrets` application applies
-the result. A changed value in git reaches the cluster on sync, with no script.
+the result. A changed value in git reaches the cluster on sync, with no script,
+and the apps and Valkey that read it restart by themselves
+([Reloader](argocd/apps/reloader-app.yaml)). Pods in other namespaces do not.
 Only the Secret's `data` and `stringData` are encrypted, so a diff still shows
 which secret and key changed.
 
@@ -165,9 +167,9 @@ in the console stays; an edit made in the console to something the file
 declares is overwritten. Client secrets are `$(env:NAME)` placeholders filled
 from the `keycloak-realm-clients` secret, which holds the same values as the
 UIs' `KEYCLOAK_CLIENT_SECRET`: change both
-[secret files](environments/osaan-dev/secrets/) together, then restart the
-UI that uses the new value (the chart restarts a pod when its ConfigMap
-changes, not when a Secret does).
+[secret files](environments/osaan-dev/secrets/) together. The UI restarts by
+itself, but a changed secret alone does not start a sync of `keycloak-realm`:
+sync it in ArgoCD, and sign-ins work again.
 
 Keycloak's admin API gives a created user a random id, but the services find
 a user's profile by the id the seed data names (`keycloak_id` in
