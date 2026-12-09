@@ -87,4 +87,3 @@ function Modal({ open, onClose, title, description, children, footer, className 
 }
 
 export { Modal };
-export type { ModalProps };

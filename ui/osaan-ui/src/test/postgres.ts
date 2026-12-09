@@ -9,7 +9,7 @@ const compose = readFileSync(
 );
 export const POSTGRES_IMAGE = compose.match(/image:\s*(postgres:\S+)/)![1];
 
-export const POSTGRES_PASSWORD = 'osaan_test';
+const POSTGRES_PASSWORD = 'osaan_test';
 
 export interface StartedPostgres {
   container: StartedTestContainer;

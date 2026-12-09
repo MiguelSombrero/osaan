@@ -36,11 +36,8 @@
 
   "composerSection": "Compose a watch",
   "composerHeading": "New subscription",
-  "composerStep1": "Send the dispatch to",
   "composerStep2": "When someone adds the skill",
   "composerStep3": "at a minimum proficiency of",
-  "composerEmailPlaceholder": "recipient@example.com",
-  "composerEmailInvalid": "Enter a valid email address",
   "composerOrHigher": "or higher",
   "composerSubmit": "Open the watch",
   "composerHint": "You will receive an email the moment a matching profile is published.",
@@ -64,8 +61,6 @@
   "toastRemoved": "Watch on {{skill}} closed.",
   "toastError": "Could not update watch on {{skill}}. Please try again.",
 
-  "selectSkill": "Select",
-  "deselectSkill": "Remove",
   "selectedSkillsCount": "{{count}} skills selected",
   "selectedSkillsCountSingle": "{{count}} skill selected",
   "unratedSkillsWarning": "{{count}} skills need a rating",
@@ -118,8 +113,6 @@
   "somethingWentWrong": "Something went wrong",
   "redirecting": "Redirecting\u2026",
 
-  "welcomeBack": "Welcome back",
-  "signInSubtitle": "Sign in to access your competence profile",
   "signInButton": "Sign in with Keycloak",
   "authError": "Authentication error",
   "authErrorConfiguration": "There is a problem with the server configuration.",

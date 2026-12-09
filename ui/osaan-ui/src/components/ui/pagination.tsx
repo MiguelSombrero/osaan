@@ -70,4 +70,3 @@ function Pagination({
 }
 
 export { Pagination };
-export type { PaginationProps };

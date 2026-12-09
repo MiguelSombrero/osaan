@@ -53,7 +53,7 @@ What the app answers when it cannot sign a request in, 401 or 503, is the
 | What | Where |
 |---|---|
 | The session (who is signed in, their realm roles) | Valkey, under keys that start `auth:`, for one day; PostgreSQL when `REDIS_ENABLED=false` |
-| The account, and Keycloak's access, refresh and ID tokens (encrypted with `BETTER_AUTH_SECRET`) | PostgreSQL, schema `auth` (tables `user`, `account`, and `session` when Valkey is off) |
+| The account, and Keycloak's access and refresh tokens (encrypted with `BETTER_AUTH_SECRET`) and ID token (stored as issued, not encrypted: sign-out sends it to Keycloak as `id_token_hint`, and a refresh replaces it) | PostgreSQL, schema `auth` (tables `user`, `account`, and `session` when Valkey is off) |
 | The browser | An opaque, `HttpOnly` session cookie, `better-auth.session_token` (`__Secure-` behind HTTPS). No token reaches it |
 
 The app creates the `auth` schema and its tables itself when it starts with

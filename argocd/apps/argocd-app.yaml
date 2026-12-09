@@ -85,14 +85,11 @@ spec:
           resources:
             requests:
               memory: 80Mi
+        # Nobody signs in through SSO and no notification is configured.
         dex:
-          resources:
-            requests:
-              memory: 80Mi
+          enabled: false
         notifications:
-          resources:
-            requests:
-              memory: 64Mi
+          enabled: false
         redis:
           resources:
             requests:

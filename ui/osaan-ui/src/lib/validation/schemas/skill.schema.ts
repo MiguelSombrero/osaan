@@ -16,5 +16,3 @@ export const getSkillsRequestSchema = GetSkillsQueryParams.extend({
   size: GetSkillsQueryParams.shape.size.removeDefault().max(100).optional(),
   sort: z.array(z.string().trim().min(1).max(100)).optional(),
 });
-
-export type GetSkillsRequest = z.infer<typeof getSkillsRequestSchema>;

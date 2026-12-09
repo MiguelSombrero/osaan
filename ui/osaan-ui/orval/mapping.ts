@@ -4,7 +4,7 @@ import type { InputTransformerFn } from 'orval';
 
 type Json = Record<string, unknown>;
 
-export interface Route {
+interface Route {
   /** The Next.js API path. `{name}` segments are path parameters. */
   path: string;
   /** Names the generated function and hook, when the service's operationId would not fit. */

@@ -10,6 +10,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
+import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
@@ -23,8 +24,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -271,7 +270,7 @@ class CompetenceServiceTest {
         Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
         when(repository.findById(other.getId())).thenReturn(Optional.of(other));
 
-        assertStatus(() -> service.deleteCompetence(user, other.getId()), HttpStatus.FORBIDDEN);
+        assertThrows(() -> service.deleteCompetence(user, other.getId()), ForbiddenException.class);
 
         verify(repository, never()).delete(any());
     }
@@ -281,14 +280,14 @@ class CompetenceServiceTest {
         UUID missing = UUID.randomUUID();
         when(repository.findById(missing)).thenReturn(Optional.empty());
 
-        assertStatus(() -> service.deleteCompetence(user, missing), HttpStatus.NOT_FOUND);
+        assertThrows(() -> service.deleteCompetence(user, missing), ResourceNotFoundException.class);
     }
 
     @Test
     void deleteCompetence_userHasNoEmployee_reportsNotFound() {
         when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
 
-        assertStatus(() -> service.deleteCompetence(user, UUID.randomUUID()), HttpStatus.NOT_FOUND);
+        assertThrows(() -> service.deleteCompetence(user, UUID.randomUUID()), ResourceNotFoundException.class);
 
         verifyNoInteractions(repository);
     }
@@ -353,7 +352,7 @@ class CompetenceServiceTest {
         Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
         when(repository.findById(other.getId())).thenReturn(Optional.of(other));
 
-        assertStatus(() -> service.updateCompetenceRating(user, other.getId(), 5), HttpStatus.FORBIDDEN);
+        assertThrows(() -> service.updateCompetenceRating(user, other.getId(), 5), ForbiddenException.class);
 
         verify(repository, never()).save(any());
     }
@@ -363,7 +362,7 @@ class CompetenceServiceTest {
         UUID missing = UUID.randomUUID();
         when(repository.findById(missing)).thenReturn(Optional.empty());
 
-        assertStatus(() -> service.updateCompetenceRating(user, missing, 5), HttpStatus.NOT_FOUND);
+        assertThrows(() -> service.updateCompetenceRating(user, missing, 5), ResourceNotFoundException.class);
     }
 
     @Test
@@ -429,9 +428,7 @@ class CompetenceServiceTest {
         return captor.getValue();
     }
 
-    private static void assertStatus(ThrowingCallable call, HttpStatus status) {
-        assertThatThrownBy(call)
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(status));
+    private static void assertThrows(ThrowingCallable call, Class<? extends RuntimeException> type) {
+        assertThatThrownBy(call).isInstanceOf(type);
     }
 }

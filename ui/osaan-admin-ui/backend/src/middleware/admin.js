@@ -2,7 +2,7 @@ import { isKeycloakEnabled } from '../config/env.js';
 import { NotFoundError } from '../utils/errors.js';
 import { realmRoles } from '../utils/roles.js';
 
-export const ADMIN_ROLE = 'ADMIN';
+const ADMIN_ROLE = 'ADMIN';
 
 // Only an admin may use the API: anyone else gets the 404 an unknown route
 // gets, so a user without the role cannot tell the API exists. Runs after

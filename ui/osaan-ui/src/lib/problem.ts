@@ -17,7 +17,7 @@ const TYPES: Record<number, string> = {
   503: 'https://problems.osaan.fi/service-unavailable',
 };
 
-export const statusTitle = (status: number) => TITLES[status] ?? (status >= 500 ? 'Server Error' : 'Request Failed');
+const statusTitle = (status: number) => TITLES[status] ?? (status >= 500 ? 'Server Error' : 'Request Failed');
 
 /**
  * A failure of a route handler or of the route guard, as the services and the admin backend send
