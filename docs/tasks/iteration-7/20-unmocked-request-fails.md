@@ -1,6 +1,6 @@
 # Task 20: An unmocked request fails the UI test that sends it
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-6
 
@@ -39,6 +39,6 @@ error state for a request nobody mocked.
 
 ## Acceptance criteria
 
-- [ ] In each UI, `npm test` fails a test that sends an unmocked request and
+- [x] In each UI, `npm test` fails a test that sends an unmocked request and
       handles its rejection; the PR shows that run's output
-- [ ] `make verify` passes
+- [x] `make verify` passes
