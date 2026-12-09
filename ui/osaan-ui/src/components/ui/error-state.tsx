@@ -51,4 +51,3 @@ function ErrorState({
 }
 
 export { ErrorState };
-export type { ErrorStateProps };

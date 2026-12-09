@@ -74,7 +74,8 @@ npm run build
   layer there restores v3 defaults 4 dropped (pointer cursor on buttons, auto
   margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
   with `tailwind-merge` 3
-- Server Components by default; no client component without `'use client'`
+- Pages are client components (`'use client'`) that call the BFF's API routes with
+  TanStack Query; only the layouts and `auth/unavailable` are server components
 - Validation: the generated Zod schemas (`src/api/generated/zod/`) are the
   contract of every request. `src/lib/validation/schemas/` adapts them where
   the browser differs from the service (trimmed and bounded text, a required

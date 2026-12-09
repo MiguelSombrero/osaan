@@ -28,15 +28,11 @@
       "protocol": "openid-connect",
       "redirectUris": [
         "http://localhost:3000/*",
-        "http://localhost:3002/*",
-        "https://localhost:3000/*",
-        "https://localhost:3002/*"
+        "https://localhost:3000/*"
       ],
       "webOrigins": [
         "http://localhost:3000",
-        "http://localhost:3002",
-        "https://localhost:3000",
-        "https://localhost:3002"
+        "https://localhost:3000"
       ],
       "publicClient": false,
       "bearerOnly": false,
@@ -45,7 +41,7 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:3002/*##https://localhost:3000/*##https://localhost:3002/*"
+        "post.logout.redirect.uris": "http://localhost:3000/*##https://localhost:3000/*"
       },
       "protocolMappers": [
         {
@@ -68,14 +64,10 @@
       "enabled": true,
       "protocol": "openid-connect",
       "redirectUris": [
-        "http://localhost:3001/*",
         "http://localhost:3000/*",
-        "http://localhost:8085/*",
         "http://localhost:5173/*"
       ],
       "webOrigins": [
-        "http://localhost:3001",
-        "http://localhost:8085",
         "http://localhost:3000",
         "http://localhost:5173"
       ],
@@ -86,7 +78,7 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8085/*##http://localhost:3000/*##http://localhost:3001/*##http://keycloak:8443/*"
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:3000/*"
       },
       "protocolMappers": [
         {

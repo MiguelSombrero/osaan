@@ -37,6 +37,11 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
         return createProblemDetail(NOT_FOUND, ex.getMessage(), ex);
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbiddenExceptions(ForbiddenException ex) {
+        return createProblemDetail(FORBIDDEN, "Access is denied", ex);
+    }
+
     /**
      * A service this one calls refused the request. Authentication, access, missing and conflicting
      * answers mean the same to this service's caller; any other 4xx is a request this service

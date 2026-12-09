@@ -6,6 +6,8 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
+import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.context.WebApplicationContext;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -184,7 +185,7 @@ class CompetenceControllerTest {
     @ParameterizedTest
     @ValueSource(ints = {403, 404})
     void deleteCompetence_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
-        doThrow(new ResponseStatusException(HttpStatus.valueOf(statusCode)))
+        doThrow(exceptionFor(statusCode))
                 .when(service).deleteCompetence(USER, COMPETENCE_ID);
 
         mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
@@ -229,7 +230,7 @@ class CompetenceControllerTest {
     @ValueSource(ints = {403, 404})
     void updateCompetenceRating_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
         when(service.updateCompetenceRating(any(), any(), anyInt()))
-                .thenThrow(new ResponseStatusException(HttpStatus.valueOf(statusCode)));
+                .thenThrow(exceptionFor(statusCode));
 
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
@@ -295,5 +296,9 @@ class CompetenceControllerTest {
         mockMvc.perform(get(COMPETENCES))
                 .andExpect(status().isInternalServerError())
                 .andExpect(matchesExport(EXPORT, COMPETENCES));
+    }
+
+    private static RuntimeException exceptionFor(int statusCode) {
+        return statusCode == 403 ? new ForbiddenException("not yours") : new ResourceNotFoundException("missing");
     }
 }

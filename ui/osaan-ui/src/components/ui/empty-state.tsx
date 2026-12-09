@@ -29,4 +29,3 @@ function EmptyState({ title, description, icon, action, className }: EmptyStateP
 }
 
 export { EmptyState };
-export type { EmptyStateProps };

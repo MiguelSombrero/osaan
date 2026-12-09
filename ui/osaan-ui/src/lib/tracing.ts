@@ -7,7 +7,7 @@ import { ParentBasedSampler, SamplingDecision, type Sampler } from '@opentelemet
 const PROBE_PATH = /^\/api\/health(\?|$)/;
 
 /** Samples every trace except the one a health probe starts. */
-export const traceSampler: Sampler = new ParentBasedSampler({
+const traceSampler: Sampler = new ParentBasedSampler({
   root: {
     // Next.js starts a request's span named just "GET", with the target as an attribute
     shouldSample(_context, _traceId, _spanName, _spanKind, attributes) {

@@ -11,13 +11,12 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
+import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -111,9 +110,9 @@ class CompetenceService implements ManageCompetencesPort {
     public void deleteCompetence(AuthenticatedUser user, UUID competenceId) {
         Employee employee = requireEmployee(user);
         Competence competence = repository.findById(competenceId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Competence not found"));
         if (!competence.getEmployeeId().equals(employee.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            throw new ForbiddenException("Competence " + competenceId + " belongs to another employee");
         }
         repository.delete(competence);
     }
@@ -122,9 +121,9 @@ class CompetenceService implements ManageCompetencesPort {
     public Competence updateCompetenceRating(AuthenticatedUser user, UUID competenceId, int rating) {
         Employee employee = requireEmployee(user);
         Competence competence = repository.findById(competenceId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Competence not found"));
         if (!competence.getEmployeeId().equals(employee.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            throw new ForbiddenException("Competence " + competenceId + " belongs to another employee");
         }
         if (competence.getRating() == rating) {
             return competence;
@@ -250,6 +249,6 @@ class CompetenceService implements ManageCompetencesPort {
 
     private Employee requireEmployee(AuthenticatedUser user) {
         return integration.getEmployeeByKeycloakId(user.keycloakId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
     }
 }
