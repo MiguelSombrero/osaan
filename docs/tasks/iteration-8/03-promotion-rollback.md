@@ -6,9 +6,9 @@
 
 ## Why
 
-Once staging reads `environments/osaan-staging/release.yaml` (task 02),
-a PR that changes that file is the promotion, and its revert is the
-rollback. Nothing checks the file today:
+Once staging reads `environments/osaan-staging/release.yaml`
+([task 02](02-staging-environment.md)), a PR that changes that file is the
+promotion, and its revert is the rollback. Nothing checks the file today:
 
 - A version tag or an image digest that does not exist would show only in
   the cluster, as a `ComparisonError` or an `ImagePullBackOff`, after the
@@ -17,36 +17,48 @@ rollback. Nothing checks the file today:
   watch `osaan-dev` and `istio-system` only, and Testkube's
   `additionalNamespaces` does not list a staging namespace. Nothing would
   test staging after a sync.
-- `scripts/cluster-status.mjs` reports every ArgoCD Application but runs
-  the Testkube checks for the dev workflows only.
+- `scripts/cluster-status.mjs` reports every ArgoCD Application, but its
+  Testkube checks cover only the dev workflows.
 
 ## Scope
 
-- `make verify` fails when `release.yaml` names a version tag that is not
-  in the repository, or an image digest that is not in the registry.
-- A Testkube smoke run checks staging after each sync, against the staging
-  hosts, and a rollback triggers it too.
-- `make cluster-status` covers staging's Applications and its latest
-  smoke run.
+- **The check.** When `release.yaml` changes, `make verify` fails if the
+  file names a version tag that is not in the repository or an image
+  digest that is not in the registry.
+- **Smoke on staging.** A Testkube smoke run checks staging against the
+  staging hosts after each sync that changes an image, a rollback
+  included.
+- **Status.** `make cluster-status` covers staging's Applications and its
+  latest smoke run.
 
 ## Constraints
 
+- **The digest check runs in `make verify`, only when `release.yaml`
+  changes.** Decided by the PO at refinement on 2026-12-09 ("Only when
+  release.yaml changes"). It checks the tag with git and each digest with
+  an anonymous registry `HEAD` request, which does not count against
+  Docker Hub's pull limit. No other change needs the network for it.
+  Rejected: checking only in the release workflow, which leaves a
+  hand-edited rollback unchecked until the cluster.
 - **Promotion and rollback are pull requests** (PO, 2026-12-06,
   [iteration 8](../iteration-8.md#decided-before-refinement)). Nothing
   promotes or rolls back outside git.
+- Staging's hosts are in [task 07](07-dev-hosts.md), and the version
+  format is in [task 01](01-release-workflow.md).
+- Its cluster check needs two releases. The PO starts a second release
+  before it.
 
 ## Open questions
 
-1. Whether `make verify` may reach Docker Hub to check the digests, or the
-   check runs only in the release workflow.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] A scripts test fails today and passes after: the check rejects a
       `release.yaml` with a missing version tag and one with a missing
-      digest, and passes the real one.
+      digest, passes the real one, and runs only when the file changed.
       `node --test scripts/*.test.mjs`
 - [ ] `make verify` passes
-- [ ] On k3d with ArgoCD pointed at the branch, changing `release.yaml` to
+- [ ] On k3d with ArgoCD pointed at the branch, setting `release.yaml` to
       the previous release rolls staging back, a smoke run passes after
       the sync, and `make cluster-status` shows both

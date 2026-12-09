@@ -51,11 +51,13 @@ the options for a second environment:
   back again: the migrations apply to that data, RabbitMQ events keep
   flowing, sessions survive, and the smoke suite passes on the old release
   with the new schema.
-- **DW-5:** A code-only change inside one service or UI goes to its PR
-  without `make cluster-verify`, and a change that needs the cluster still
-  runs it. `make cluster-verify` tells which kind a change is.
-- **DW-6:** Nobody can mistake `main` for the product: it follows the
-  latest release, or it is gone.
+- **DW-5:** For a code-only change inside one service or UI,
+  `make cluster-verify` reports that no cluster is needed and deploys
+  nothing. A change that needs the cluster still runs in k3d before its PR.
+- **DW-6:** `main` is gone, and the version tags and GitHub Releases name
+  what was released.
+- **DW-7:** Every gateway host is `<service>.<env>.test`: dev's on
+  `.dev.test`, staging's on `.staging.test`. No `.local` host is left.
 
 ## Tasks
 
@@ -66,11 +68,19 @@ the options for a second environment:
 | [03](iteration-8/03-promotion-rollback.md) | Promotion and rollback by pull request | needs-refinement |
 | [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | needs-refinement |
 | [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | needs-refinement |
-| [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | needs-refinement |
+| [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
+| [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | needs-refinement |
+
+Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
+Iteration 7's app registry and image scanning, which this iteration builds
+on, were done. The PO's answers are `Constraints` in the task files. 06 was
+dropped there: retiring `main` needs no change in the repository, and its
+steps are in 01's PR.
 
 **Order.**
 
-1. 05 first, on its own: 01's candidate rule relies on it.
-2. 01, then 02: staging runs a release, so one must exist.
-3. 03 after 02, 04 after 03, which needs two releases on staging.
-4. 06 after 01.
+1. 05 and 07 are independent and go first.
+2. 01, after which the PO starts the first release.
+3. 02 after 01 and 07: staging runs a release, on the new hosts.
+4. 03 after 02, with a second release started before its cluster check.
+5. 04 after 03.
