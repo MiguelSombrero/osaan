@@ -1,8 +1,6 @@
 // @vitest-environment node
-// What the server sends to the services: the signed-in user's own Keycloak
-// access token as the bearer, renewed when it ran out, and nothing when
-// sign-in is off. Real PostgreSQL and Valkey, a fake Keycloak, and a fake
-// service that records what it is sent. Needs Docker.
+// The bearer the server sends to the services, against real PostgreSQL and Valkey and a fake
+// Keycloak. Needs Docker.
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signIn, startAuthStack, type AuthStack } from '@/test/auth-harness';

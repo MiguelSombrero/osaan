@@ -32,9 +32,7 @@ class SessionStore extends RedisStore {
   }
 }
 
-// express-openid-connect keeps the session itself: in Valkey through this
-// store when Redis is on, otherwise in an encrypted cookie. connect-redis
-// builds on express-session's Store, so express-session stays a dependency.
+// connect-redis builds on express-session's Store, so express-session stays a dependency.
 export function createSession() {
   const cookie = { httpOnly: true, sameSite: 'Lax', secure: appConfig.session.cookieSecure };
   const secret = appConfig.session.secret || 'dev-secret';

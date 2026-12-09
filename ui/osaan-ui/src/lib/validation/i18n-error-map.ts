@@ -1,14 +1,8 @@
 import type { z } from 'zod';
 import type { TFunction } from 'i18next';
 
-/**
- * Both entry points below resolve a message through the same key chain:
- *
- *   validation.fields.<field>.<code>  →  most specific
- *   validation.custom.<message>       →  custom refinements only
- *   validation.codes.<code>           →  code-level default
- *   validation.generic                →  last resort
- */
+// Key chain, most specific first: validation.fields.<field>.<code>, validation.custom.<message>,
+// validation.codes.<code>, validation.generic.
 
 const MISSING = '__osaan_validation_key_missing__';
 
@@ -55,11 +49,8 @@ export function getValidationErrorMessage(issue: z.core.$ZodIssue, t: TFunction)
   );
 }
 
-/**
- * react-hook-form flattens Zod issues into `FieldError`, keeping the issue code
- * as `type` but dropping `path` and the `minimum`/`maximum` bounds — so the field
- * name is passed in explicitly and interpolation params are unavailable here.
- */
+// react-hook-form's FieldError drops the issue's path and bounds: the field name is passed in, and
+// there is nothing to interpolate.
 interface FieldErrorLike {
   type?: string | number;
   message?: string;

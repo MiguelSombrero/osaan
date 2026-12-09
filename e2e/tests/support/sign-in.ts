@@ -7,17 +7,11 @@ import * as path from "path";
 export const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
 export const signOut = /^(sign out|kirjaudu ulos)$/i;
 
-// Better Auth allows 3 sign-in requests per 10 seconds from one client
-// address, and the runner is one address for every test and browser. The
-// suite therefore signs in once per user, in osaan-ui.setup.ts, and the tests
-// reuse that session (`test.use({ storageState: authFile(user) })`). Only a
-// test of the sign-in itself signs in again, and every sign-in waits until
-// the one before it is far enough back to stay under the limit.
+// Better Auth allows 3 sign-ins per 10 seconds from one address, and the runner is one address:
+// the setup signs each user in once, and every other sign-in waits out this gap.
 const SIGN_IN_GAP_MS = 4_000;
 
-// The time of the last sign-in is kept in a file: Playwright starts a new
-// worker process for the setup project and for each project after it, and a
-// variable would start at zero in each of them.
+// A file, not a variable: each project runs in a worker process of its own.
 const lastSignInFile = path.resolve(__dirname, "../../playwright/.auth/last-sign-in");
 
 export async function waitForSignInSlot() {

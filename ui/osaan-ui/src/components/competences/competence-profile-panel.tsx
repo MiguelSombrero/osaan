@@ -79,7 +79,6 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
       </span>
 
       <div className="flex items-center gap-2.5 shrink-0">
-        {/* Interactive rating dots — hover previews, click to save */}
         <div
           className="flex items-center gap-[3px]"
           role="group"
@@ -114,7 +113,7 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
           {t(`rating${displayRating}`, { defaultValue: String(displayRating) })}
         </span>
 
-        {/* Delete button — fades in on row hover, and shows on keyboard focus */}
+        {/* Shows on keyboard focus too, not only on row hover */}
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
@@ -160,7 +159,6 @@ function CompetenceProfilePanel({ profile, isLoading, error, onRatingUpdated }: 
 
   return (
     <section aria-label={t('yourProfile')}>
-      {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-lg font-semibold text-stone-950 leading-tight">
@@ -177,7 +175,6 @@ function CompetenceProfilePanel({ profile, isLoading, error, onRatingUpdated }: 
         )}
       </div>
 
-      {/* Panel body */}
       <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
         {isLoading && (
           <div className="flex items-center gap-2 px-5 py-4">

@@ -56,7 +56,6 @@ export default function SubscriptionsPage() {
 
   return (
     <AppShell>
-      {/* Editorial hero */}
       <header className="relative mb-12 sm:mb-16">
         <div className="flex items-center gap-3 mb-6">
           <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-saffron-700">
@@ -83,7 +82,6 @@ export default function SubscriptionsPage() {
             </p>
           </div>
 
-          {/* Live counter */}
           <div className="relative bg-white border border-stone-200 rounded-md px-6 py-5 min-w-[180px]">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-stone-400 mb-2">
               {t('subscriptionsActive', { defaultValue: 'Active watches' })}
@@ -106,7 +104,6 @@ export default function SubscriptionsPage() {
         </div>
       </header>
 
-      {/* Toast */}
       {toast && (
         <div
           className="mb-6 flex items-center gap-3 px-4 py-3 rounded-md text-sm font-sans border"
@@ -160,7 +157,6 @@ export default function SubscriptionsPage() {
         </div>
       )}
 
-      {/* Composer */}
       <section aria-labelledby="composer-heading" className="mb-14 sm:mb-16">
         <h2 id="composer-heading" className="sr-only">
           {t('composerHeading', { defaultValue: 'New subscription' })}
@@ -172,7 +168,6 @@ export default function SubscriptionsPage() {
         />
       </section>
 
-      {/* Ledger */}
       <section aria-labelledby="ledger-heading">
         <div className="flex items-baseline gap-3 mb-5 sm:mb-6">
           <h2

@@ -1,7 +1,5 @@
 import { isKeycloakEnabled } from '@/lib/config';
 
-// Better Auth serves everything under /api/auth: sign-in, the Keycloak
-// callback, the session and sign-out.
 async function handle(request: Request): Promise<Response> {
   if (!isKeycloakEnabled) {
     // Sign-in is off: nobody is signed in, and nothing else is on offer

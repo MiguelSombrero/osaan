@@ -56,12 +56,8 @@ export function createAuthOptions(
       // The sign-in state travels in a cookie, so starting a sign-in needs no Valkey
       storeStateStrategy: 'cookie',
     },
-    // Better Auth's own limits, on in every environment: three sign-in requests
-    // per ten seconds and a hundred of any other per client address, counted in
-    // Valkey, when there is one, so the replicas share them. The address comes
-    // from X-Forwarded-For, which any client can set, so it is the last one that
-    // is not a proxy of the mesh (config.auth.trustedProxies); what the client
-    // wrote before it is ignored.
+    // Counted in Valkey when there is one, so replicas share them. The client address is the last
+    // X-Forwarded-For entry that is not a mesh proxy (config.auth.trustedProxies): clients can set the rest.
     rateLimit: { enabled: true },
     ...(config.auth.trustedProxies.length > 0
       ? { advanced: { ipAddress: { trustedProxies: [...config.auth.trustedProxies] } } }

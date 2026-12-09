@@ -49,7 +49,6 @@ function NavBar() {
     <header className="sticky top-0 z-40 bg-white border-b border-stone-200">
       <div className="max-w-7xl mx-auto px-[var(--page-x)]">
         <div className="flex h-14 items-center justify-between gap-6">
-          {/* Logo */}
           <Link
             href="/"
             className="font-display text-xl font-semibold text-stone-950 hover:text-saffron-600 transition-colors shrink-0"
@@ -57,7 +56,6 @@ function NavBar() {
             Osaan
           </Link>
 
-          {/* Nav links */}
           {isAuthenticated && (
             <nav className="flex items-center gap-1" aria-label={t('mainNavigation')}>
               {links.map((link) => (
@@ -77,7 +75,6 @@ function NavBar() {
             </nav>
           )}
 
-          {/* Right side */}
           <div className="flex items-center gap-2 ml-auto">
             <LanguageSelector />
             {!isLoading && (

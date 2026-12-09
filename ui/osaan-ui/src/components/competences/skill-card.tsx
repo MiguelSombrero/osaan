@@ -46,7 +46,6 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         <span id={nameId}>{skill.name}</span>
       </button>
 
-      {/* Remove button — only when selected */}
       {selected && (
         <button
           type="button"
@@ -61,14 +60,13 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         </button>
       )}
 
-      {/* Hint — only when not selected, on hover or keyboard focus */}
       {!selected && (
         <p className="mt-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
           {t('clickToSelect')}
         </p>
       )}
 
-      {/* Rating — slides in when selected; inert while closed, so focus cannot reach it */}
+      {/* Inert while closed, so focus cannot reach it */}
       <div
         className={cn(
           'expandable',

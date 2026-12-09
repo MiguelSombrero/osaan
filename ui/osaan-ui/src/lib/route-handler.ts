@@ -19,14 +19,7 @@ export function validate<T extends z.ZodType>(schema: T, value: unknown): z.outp
   return parsed.data;
 }
 
-/**
- * The answer for any failure inside a route, always `application/problem+json` with the real status:
- * - invalid input, and a 4xx the service answered: that status;
- * - no session or a token the service rejected: the 401 that sends the browser to sign in;
- * - a 5xx from a service: 502; no answer from it, or a session that could not be checked: a
- *   retryable 503. What the service said stays in the log, not in the answer;
- * - anything else is the route's own bug: 500.
- */
+// What a service said stays in the log, never in the answer.
 function failureResponse(error: unknown, label: string): NextResponse {
   if (error instanceof RequestValidationError) {
     return problemResponse(400, { title: 'Validation failed', errors: z.flattenError(error.error) });

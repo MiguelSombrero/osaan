@@ -1,4 +1,3 @@
-// backend/src/utils/errors.js
 export class AppError extends Error {
   constructor(status, type, title, detail, instance) {
     super(title);

@@ -42,7 +42,6 @@ public class ServiceSecurityConfiguration {
                 .csrf(csrf -> csrf.ignoringRequestMatchers(ServiceSecurityConfiguration::isDirectApiWrite))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
 
-        // Only services that need a user principal get a seeded identity during a local run.
         if (rules.localUser() && environment.matchesProfiles("local")) {
             http.addFilterBefore(new LocalUserFilter(), AnonymousAuthenticationFilter.class);
         }
@@ -99,8 +98,7 @@ public class ServiceSecurityConfiguration {
                 .build();
     }
 
-    // In sign-in-off mode, ordinary API writes still work without a CSRF token.
-    // These are non-simple browser requests, and a cross-origin request still requires CSRF protection.
+    // With sign-in off, API writes need no CSRF token: they are non-simple requests, and a cross-origin one still does.
     private static boolean isDirectApiWrite(HttpServletRequest request) {
         try {
             if (CorsUtils.isCorsRequest(request)) {
@@ -113,7 +111,6 @@ public class ServiceSecurityConfiguration {
                 default -> false;
             };
         } catch (IllegalArgumentException ex) {
-            // An unparseable origin or content type does not qualify for the API exception.
             return false;
         }
     }

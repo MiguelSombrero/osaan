@@ -45,33 +45,27 @@
 }
 
 :root {
-  /* Page */
   --background: #faf9f7;
   --surface: #ffffff;
 
-  /* Text */
   --text-primary: #1a1714;
   --text-secondary: #2e2926;
   --text-muted: #6b6560;
 
-  /* Borders */
   --border: #ccc7c0;
   --border-subtle: #ebe8e4;
 
-  /* Accent — saffron */
   --accent: #c47a1e;
   --accent-hover: #d98e2a;
   --accent-bg: #fdf3e3;
   --accent-subtle: #fef9f1;
 
-  /* Rating scale */
   --rating-1: #d1ccc6;
   --rating-2: #e8c87a;
   --rating-3: #d98e2a;
   --rating-4: #b36b10;
   --rating-5: #2d6a4f;
 
-  /* Spacing */
   --page-x: clamp(1rem, 4vw, 3rem);
 }
 
@@ -115,7 +109,6 @@
     outline-color: var(--accent);
   }
 
-  /* Focus ring */
   *:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -123,7 +116,6 @@
   }
 }
 
-/* Smooth max-height transition for skill card rating reveal */
 @utility expandable {
   overflow: hidden;
   transition: max-height 0.2s ease, opacity 0.2s ease;

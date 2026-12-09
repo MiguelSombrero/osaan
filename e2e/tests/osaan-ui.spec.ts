@@ -27,10 +27,8 @@ const changeLanguage = /^(change language|vaihda kieli)$/i;
 // A rating dot in a form is named like "4 — Advanced".
 const rate = (level: number) => new RegExp(`^${level} — `);
 
-// The write tests share the dev database with the seeded data, so each browser
-// project writes only data that is its own to delete, and each run first
-// removes what an interrupted one left behind.
-//
+// The write tests share the dev database, so each browser project writes only data of its own,
+// and each run first removes what an interrupted one left behind.
 // Competences: petri's competence in a catalog skill that no seeded profile has.
 const testCompetenceSkills: Record<string, string> = {
   chromium: "matlab",
@@ -64,9 +62,7 @@ interface Competence {
   rating: number;
 }
 
-// The signed-in user's profile and subscriptions, read and cleaned up through
-// the UI's own API with the session's cookie. The API takes the user from the
-// token, not from the employee id in the path.
+// The API takes the user from the token, not from the employee id in the path.
 async function competences(page: Requester): Promise<Competence[]> {
   const response = await page.request.get("/api/competences/me");
   expect(response.status(), "read the profile").toBe(200);
@@ -138,9 +134,6 @@ test("the chosen language survives a reload", async ({ page }) => {
   expect(served).toContain("Sign in with Keycloak");
 });
 
-// Sign-out ends the app's session and Keycloak's, so the next visit asks for
-// credentials again; signing in again gives access that works, with tokens the
-// server holds and the browser never sees.
 test("a user can sign out, is asked to sign in again, and gets access back", async ({ page }) => {
   await signIn(page, "liisa");
   expect((await page.request.get("/api/competences/me")).status(), "signed in").toBe(200);
@@ -321,8 +314,7 @@ test.describe("signed in as petri", () => {
   });
 });
 
-// competence-matching-service sends its mail to Mailpit, which the tests reach through the
-// gateway as the smoke test does. From the Mac: MAIL_GW_HTTP=http://localhost:9080
+// Mailpit, through the gateway as in the smoke test. From the Mac: MAIL_GW_HTTP=http://localhost:9080
 const mailGateway =
   process.env.MAIL_GW_HTTP ?? "http://istio-ingressgateway.istio-system.svc.cluster.local";
 const managerMail = "mikko.virtanen@example.com";

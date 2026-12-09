@@ -11,16 +11,13 @@ const serviceName = 'osaan-admin-backend';
 // Probes and Prometheus scrapes are not traced
 const UNTRACED_PATHS = /^\/(health|metrics)(\?|$)/;
 
-// OTLP over HTTP to the OpenTelemetry Collector, which forwards to Jaeger
 const tracingEndpoint = process.env.TRACING_ENDPOINT || 'http://otel-collector.istio-system:4318/v1/traces';
 
 export const sdk = new NodeSDK({
   serviceName,
   traceExporter: new OTLPTraceExporter({ url: tracingEndpoint }),
-  // The default propagator is W3C trace context, which the services
-  // (Micrometer Tracing) and the waypoint (Envoy's OpenTelemetry tracer) read
-  // Traces only: metrics are prom-client's /metrics, and logs go to stdout.
-  // Left out, NodeSDK would export both over OTLP to localhost:4318.
+  // Traces only: metrics are prom-client's /metrics and logs go to stdout. Left out, NodeSDK would
+  // export both over OTLP to localhost:4318.
   metricReaders: [],
   logRecordProcessors: [],
   instrumentations: [

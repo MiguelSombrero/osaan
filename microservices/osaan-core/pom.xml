@@ -42,9 +42,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- Validates the committed exports. It only works here: it needs
-             swagger-core 2, so in this module the customizer compiles against
-             swagger-models 2, while every service runs springdoc's 3. -->
+        <!-- Validates the exports. Only here: it needs swagger-core 2, while the services run springdoc's 3. -->
         <dependency>
             <groupId>io.swagger.parser.v3</groupId>
             <artifactId>swagger-parser</artifactId>

@@ -23,10 +23,8 @@ export const config = {
   isDev: nodeEnv === 'development',
   isProd: nodeEnv === 'production',
 
-  // URLs
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
 
-  // Microservice URLs (server-side only)
   skillCatalogApiUrl:
     process.env.SKILL_CATALOG_API_URL || 'http://localhost:8092',
   employeeApiUrl: process.env.EMPLOYEE_API_URL || 'http://localhost:8091',
@@ -50,20 +48,16 @@ export const config = {
     trustedProxies: list(process.env.AUTH_TRUSTED_PROXIES),
   },
 
-  // Keycloak
   keycloak: {
     enabled: bool(process.env.KEYCLOAK_ENABLED, false),
-    // The realm's URL as the server calls it: the issuer, unless the back channel
-    // is another address, as in k3d, which names Keycloak's in-cluster Service.
-    // Browsers' URLs come from the discovery document read there.
+    // k3d calls Keycloak's in-cluster Service; browsers' URLs come from the discovery read there.
     backchannelUrl: process.env.KEYCLOAK_BACKCHANNEL_URL || process.env.KEYCLOAK_ISSUER || '',
     clientId: process.env.KEYCLOAK_CLIENT_ID || '',
     clientSecret: process.env.KEYCLOAK_CLIENT_SECRET || '',
   },
 
-  // PostgreSQL, for the accounts and provider tokens. The variable names are
-  // the ones the microservices read, so k3d supplies them from the same
-  // operator-generated secret. The defaults are the Compose database.
+  // The microservices' variable names, so k3d supplies them from the same operator-generated
+  // secret. The defaults are the Compose database.
   postgres: {
     host: process.env.POSTGRESQL_HOST || 'localhost',
     port: number(process.env.POSTGRES_PORT, 5432),
@@ -76,7 +70,6 @@ export const config = {
     schema: 'auth',
   },
 
-  // Redis
   redis: {
     enabled: bool(process.env.REDIS_ENABLED, false),
     host: process.env.REDIS_HOST || 'localhost',

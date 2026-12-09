@@ -1,5 +1,4 @@
-# Shared settings come from osaan-core. The import is a document of its own so
-# that the one below overrides what it imports.
+# A document of its own, so that the one below overrides what it imports.
 spring:
   config:
     import: classpath:osaan-defaults.yaml

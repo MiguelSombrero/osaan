@@ -269,11 +269,8 @@ describe('Keycloak behind a back channel', () => {
   });
 });
 
-// Better Auth limits sign-in requests per client address: three every ten
-// seconds. Behind the Istio gateway the address is the one the gateway
-// appended to X-Forwarded-For, after whatever the client sent itself and
-// before the mesh's own hops, so the limit is counted per real client and a
-// client cannot get a fresh count by making up an address.
+// Behind the Istio gateway the client address is the one the gateway appended to X-Forwarded-For,
+// so a client cannot get a fresh count by making up an address.
 describe('rate limiting', () => {
   const MESH = '10.42.0.0/16';
   const meshHop = '10.42.3.4';

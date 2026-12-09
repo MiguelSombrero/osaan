@@ -1,29 +1,25 @@
 import { enUS, fiFI } from '@mui/material/locale';
 import { alpha, createTheme } from '@mui/material/styles';
 
-// "Education & Wisdom" Palette
-// Primary: Deep Indigo/Navy - represents wisdom, authority, depth
-// Secondary: Amber/Gold - represents enlightenment, spark of knowledge
-// Background: Soft parchment/paper tones
 const palette = {
   primary: {
-    main: '#283593', // Indigo 800
+    main: '#283593',
     light: '#5f5fc4',
     dark: '#001064',
     contrastText: '#ffffff',
   },
   secondary: {
-    main: '#f9a825', // Yellow 800
+    main: '#f9a825',
     light: '#ffd95b',
     dark: '#c17900',
     contrastText: '#000000',
   },
   background: {
-    default: '#f4f6f8', // Very light grey/blue, easy on eyes
+    default: '#f4f6f8',
     paper: '#ffffff',
   },
   text: {
-    primary: '#1c2434', // Dark blue-grey, softer than pure black
+    primary: '#1c2434',
     secondary: '#637381',
   },
 };
@@ -75,8 +71,8 @@ const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundImage: 'none', // Remove default dark mode overlay if we switch
-          boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)', // Soft, diffused shadow
+          backgroundImage: 'none',
+          boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
         },
         elevation1: {
           boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.05)',
@@ -86,7 +82,7 @@ const theme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          textTransform: 'none', // More modern, less aggressive
+          textTransform: 'none',
           fontWeight: 600,
           borderRadius: 8,
           padding: '8px 24px',

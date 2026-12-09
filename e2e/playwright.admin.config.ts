@@ -1,7 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The admin UI's tests, run by the osaan-admin-ui-e2e workflow. An admin tool,
-// so one browser is enough.
 export default defineConfig({
   testDir: "./tests/admin",
   forbidOnly: !!process.env.CI,

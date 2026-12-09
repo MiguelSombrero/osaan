@@ -21,7 +21,6 @@ export async function assertAuthProblem(res, status, instance) {
   assert.equal(problem.instance, instance);
 }
 
-// Starts an HTTP server on a free port and returns its base URL.
 export function listen(server) {
   return new Promise(resolve => {
     server.listen(0, '127.0.0.1', () => {
@@ -62,8 +61,6 @@ export async function fakeUpstream() {
   return upstream;
 }
 
-// Imports the Express app with TARGET_API set and, unless `env` says
-// otherwise, auth and Redis off: the way the backend runs in development.
 // env.js reads the environment once, on import, so one app per test file.
 export async function loadApp(targetApi, env = {}) {
   Object.assign(process.env, {

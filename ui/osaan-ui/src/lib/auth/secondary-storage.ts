@@ -1,8 +1,7 @@
 import type { SecondaryStorage } from 'better-auth';
 import { getRedisClient } from '../redis';
 
-// Keys are prefixed so that the sessions cannot collide with whatever else
-// shares the Valkey deployment.
+// Other users of the Valkey deployment must not collide with the sessions.
 const PREFIX = 'auth:';
 
 /**
@@ -48,9 +47,8 @@ export const valkeySecondaryStorage: SecondaryStorage = {
     }
   },
 
-  // Counts a rate-limited request. While Valkey is away the request is let
-  // through (0 is under every limit): refusing would fail every /api/auth call
-  // with "too many requests", and a sign-in cannot finish without Valkey anyway.
+  // While Valkey is away the request is let through (0 is under every limit): refusing would fail
+  // every /api/auth call, and a sign-in cannot finish without Valkey anyway.
   async increment(key, ttl) {
     try {
       const client = await getRedisClient();

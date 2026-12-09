@@ -1,5 +1,4 @@
-// One config for Vite and Vitest: defineConfig from 'vitest/config' is Vite's,
-// typed with the `test` key. Vitest turns server.open off for its own server.
+// defineConfig from 'vitest/config' is Vite's, typed with the `test` key.
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
@@ -9,9 +8,8 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // The libraries the first page needs, in chunks of their own: together with the
-        // app they pass Vite's 500 kB limit, and they change less often than it does.
-        // `$initial` leaves what only one page imports in that page's chunk.
+        // The first page's libraries in chunks of their own: with the app they pass Vite's 500 kB limit,
+        // and they change less often. `$initial` keeps a one-page import in that page's chunk.
         codeSplitting: {
           groups: [
             {

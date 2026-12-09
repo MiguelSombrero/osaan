@@ -1,9 +1,5 @@
-// Runs once when the server starts. It starts the trace export when
-// TRACING_ENDPOINT is set (see `startTracing`). With sign-in on, it creates
-// Better Auth's tables in PostgreSQL (see `provisionAuthSchema`) in the background, so that
-// the first sign-in does not wait for it and the server does not wait for
-// PostgreSQL. A request that comes first provisions it itself, and one that
-// fails is retried here every few seconds.
+// The auth schema is provisioned in the background, so neither startup nor the first sign-in waits
+// for PostgreSQL; a request that comes first provisions it itself.
 const RETRY_MS = 5_000;
 const ATTEMPTS = 24;
 

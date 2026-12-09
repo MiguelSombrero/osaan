@@ -1,5 +1,4 @@
-# Shared settings come from osaan-core. The import is a document of its own so
-# that the one below overrides what it imports.
+# A document of its own, so that the one below overrides what it imports.
 spring:
   config:
     import: classpath:osaan-defaults.yaml
@@ -18,8 +17,7 @@ spring:
         competenceRated-out-0:
           destination: competence.rated.queue
           producer:
-            # Declares the consumer's queue before the first publish, whether or not
-            # the consumer has done so yet; without it the event is dropped
+            # Declares the consumer's queue, so an event sent before the consumer starts is not dropped
             requiredGroups: competence-matching-service
         skillDeleted-in-0:
           destination: skill.deleted.queue
@@ -35,12 +33,10 @@ spring:
               autoBindDlq: true
               republishToDlq: true
   rabbitmq:
-    # The credentials are not declared: k3d sets SPRING_RABBITMQ_USERNAME and
-    # SPRING_RABBITMQ_PASSWORD from a Secret, and without them Spring Boot signs
-    # in as guest, which the Compose broker accepts.
+    # No credentials: k3d sets them from a Secret, and Compose's broker accepts guest.
     host: ${SPRING_RABBITMQ_HOST:rabbitmq.osaan-dev.svc.cluster.local}
     port: ${SPRING_RABBITMQ_PORT:5672}
-    # The publisher waits for the broker to confirm each event
+    # CompetenceEventProducer waits for these confirms
     publisher-confirm-type: correlated
 
 api:

@@ -13,16 +13,12 @@ function requireSignIn(req, _res, next) {
 
 export const authMiddleware = isKeycloakEnabled ? requireSignIn : (_req, _res, next) => next();
 
-// What the library discovers the realm from. Given the issuer, it requires the
-// document to name the very address it was read from, which a back channel
-// cannot; given the document's own URL it takes the issuer from the document,
-// verifies ID tokens against that, and calls the endpoints the document lists.
+// Given the issuer, the library wants the document to name the address it was read from, which a
+// back channel cannot; given the document's URL, it takes the issuer from the document.
 const discoveryUrl = ({ issuerBaseUrl, backchannelUrl }) =>
   backchannelUrl ? `${backchannelUrl}/.well-known/openid-configuration` : issuerBaseUrl;
 
-// A browser follows the callback as a page, so a failed sign-in (Keycloak
-// answered an error, the state did not match, the code was not accepted) goes
-// back to the admin UI, which says so, instead of answering problem+json
+// The browser follows the callback as a page, so a failed sign-in goes back to the UI, not to problem+json
 function signInFailed(err, req, res, next) {
   if (res.headersSent) return next(err);
   if ((err.status ?? 500) < 500) {

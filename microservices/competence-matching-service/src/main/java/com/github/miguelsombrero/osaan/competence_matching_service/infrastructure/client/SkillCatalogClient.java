@@ -21,7 +21,6 @@ class SkillCatalogClient implements SkillCatalogPort {
 
     SkillCatalogClient(@Value("${skill.service.url}") String skillCatalogUrl, RestClient.Builder clientBuilder) {
         this.skillCatalogUrl = skillCatalogUrl;
-        // The caller's token is the one the catalog is asked with
         this.client = clientBuilder.requestInterceptor(new BearerTokenRelayInterceptor()).build();
     }
 

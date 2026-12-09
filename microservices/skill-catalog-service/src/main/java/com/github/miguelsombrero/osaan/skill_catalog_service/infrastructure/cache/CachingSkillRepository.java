@@ -115,9 +115,8 @@ public class CachingSkillRepository implements SkillRepository {
     }
 
     /**
-     * A delete may have committed and emptied the cache after the row was read, and the put would then
-     * outlive it. So the row is looked up again after the put: a delete that this does not see
-     * empties the cache later, and takes the entry with it.
+     * A delete that committed after the row was read would be outlived by the put, so the row is read
+     * again after it: a delete this misses empties the cache later.
      */
     private Optional<Skill> cacheUnlessDeleted(String key, Skill skill) {
         cache.put(key, skill);

@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { server } from './mocks/server';
 
-// The image Docker Compose runs (k3d's operator image is the same PostgreSQL
-// major and minor), so the tests follow its upgrades
+// Compose's image, the same PostgreSQL minor as k3d's, so the tests follow its upgrades
 const compose = readFileSync(
   new URL('../../../../docker-compose.yaml', import.meta.url),
   'utf8'
