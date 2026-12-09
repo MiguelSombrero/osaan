@@ -1,7 +1,4 @@
-// ArgoCD's repo-server decrypts environments/osaan-dev/secrets with the one age
-// key that setup-cluster.sh gives it. A file encrypted for any other recipient
-// is committed without complaint and fails only when ArgoCD syncs it.
-// check-secrets.mjs keeps the files encrypted and listed by the generator.
+// A file encrypted for another recipient fails only when ArgoCD syncs it.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

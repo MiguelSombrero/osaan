@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-// k3d is the only full-stack runtime and its versions are the source of truth.
-// Fails when docker-compose.yaml runs anything but the shared infrastructure,
-// an image whose version differs from what the k3d files declare, or a port
-// published beyond the workstation's loopback address.
-//
-// Usage: node scripts/check-compose-versions.mjs
+// k3d's versions are the source of truth.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,8 +9,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const END = String.raw`(?: +#.*)?$`;
 const line = (source) => new RegExp(source + END, 'm');
 
-// One entry per Compose service: where k3d declares the version, and the image
-// Compose must run for it.
 export const COMPONENTS = [
   {
     service: 'osaan-db',
@@ -49,8 +42,7 @@ export const COMPONENTS = [
   },
 ];
 
-// Compose publishes a port on every interface unless it names a host address,
-// and the Wi-Fi then reaches the database and the broker.
+// Without a host address Compose publishes on every interface, Wi-Fi included.
 const LOOPBACK = '127.0.0.1';
 
 export function findProblems(services, read) {

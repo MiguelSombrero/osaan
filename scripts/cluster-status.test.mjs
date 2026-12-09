@@ -138,7 +138,6 @@ test('no workflows at all is not a failure of the executions', () => {
   assert.equal(summarizeExecutions([]).ok, true);
 });
 
-// --- Istio workload certificates ---
 // Sample output of `istioctl ztunnel-config certificate <pod> -o json`.
 const ztunnelDump = [
   { identity: 'spiffe://cluster.local/ns/osaan-dev/sa/employee-service', state: 'Available', certChain: [{ validFrom: '2026-12-01T08:00:00Z', expirationTime: '2026-12-02T08:00:00Z' }, { validFrom: '2026-01-01T00:00:00Z', expirationTime: '2036-01-01T00:00:00Z' }] },
@@ -203,7 +202,6 @@ test('the report lists each workload with its recreate command, and says nothing
   assert.equal(lines[1], '  osaan-dev/deploy/x (expired 2026-12-02T08:00:00Z): kubectl rollout restart deploy/x');
 });
 
-// --- cert-manager Certificates ---
 // One item of `kubectl get certificates -A -o json`.
 function certificate(name, { ready = 'True', notAfter, namespace = 'osaan-dev' } = {}) {
   const status = { conditions: [{ type: 'Ready', status: ready }] };

@@ -1,13 +1,5 @@
 #!/usr/bin/env node
-// The one gate: tests, lint, type-check and build for every component, or for
-// the ones a diff touches. CI runs the same command on every pull request.
-//
-// Usage:
-//   node scripts/verify.mjs                      every component
-//   node scripts/verify.mjs --only a,b           the named components
-//   node scripts/verify.mjs --changed origin/dev what differs from a base,
-//                                                uncommitted changes included
-//   add --list to print the selected names as JSON instead of running them
+// The one gate; CI runs the same command on every pull request.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,12 +12,11 @@ export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
 const VALKEY_ACL = 'argocd/apps/valkey-app.yaml';
-// The sign-in failures both UI backends' tests hold them to
+// Both UI backends' tests read it.
 const AUTH_PROBLEMS = 'ui/auth-problems.json';
 const vitest = run('npx', '--no-install', 'vitest', 'run');
 
-// A service's configuration test loads its environment values, so a change to
-// them verifies the service too.
+// A service's configuration test loads its environment values.
 const mavenModule = (name, ...readByTests) => ({
   name,
   dir: 'microservices',
@@ -37,8 +28,7 @@ export const COMPONENTS = [
   {
     name: 'scripts',
     dir: '.',
-    // Selected by every change, so it has no paths: its tests read files all over
-    // the repository, and a list of them goes stale (see selectComponents).
+    // Selected by every change (see selectComponents).
     paths: [],
     steps: [
       // The one dependency of the scripts themselves, for check-secrets
@@ -56,8 +46,7 @@ export const COMPONENTS = [
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
-  // The cache test runs under the Valkey ACL that k3d declares, as the UI
-  // backends' session tests below do.
+  // The cache test runs under k3d's Valkey ACL.
   ...SERVICE_APPS.map((app) => mavenModule(app.name, ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : []))),
   {
     name: 'admin-backend',
@@ -123,9 +112,8 @@ const NAMES = COMPONENTS.map((c) => c.name);
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
   if (changedFiles.length === 0) return [];
-  // The scripts component's tests read the realm, the smoke test, the Dockerfiles,
-  // the Helm values and more, and its checks scan the whole repository. A list of
-  // those files went stale and let a breaking change pass, so it runs every time.
+  // Its tests read files all over the repository; a path list went stale and
+  // let a breaking change pass.
   return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => f === p || f.startsWith(p)))).map((c) => c.name);
 }
 
@@ -153,8 +141,6 @@ export function parseArgs(argv) {
   return options;
 }
 
-// Locally, reinstall only when node_modules is missing or older than the
-// lockfile; CI always starts clean.
 export function needsNpmCi({ ci, installedAt, lockfileAt }) {
   return ci || installedAt === null || lockfileAt > installedAt;
 }
@@ -173,8 +159,7 @@ export function changedFiles(base) {
   ];
 }
 
-// A base the clone does not have (the all-zero id of a first push, a history
-// rewritten away) cannot be diffed; the safe plan is every component.
+// A first push's all-zero id or rewritten history: plan every component.
 export function baseExists(base) {
   try {
     execFileSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`], { cwd: ROOT, stdio: 'ignore' });

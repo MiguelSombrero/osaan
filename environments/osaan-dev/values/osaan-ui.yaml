@@ -9,18 +9,17 @@ probes:
     path: /api/health
   liveness:
     path: /api/health
-# The nextjs account that the image runs as.
+# Must match the image's user.
 podSecurityContext:
   runAsUser: 1001
   runAsGroup: 1001
-# Next.js's prerender and image caches, the one place besides /tmp that it writes.
 writablePaths:
   - /tmp
   - /app/.next/cache
 appSecret:
   enabled: true
   secretName: osaan-ui-secret
-# The secret keeps Better Auth's secret under the name NextAuth used
+# The key name NextAuth used
 betterAuth:
   secretKey: NEXTAUTH_SECRET
 postgres:
@@ -30,12 +29,8 @@ configMap:
     NODE_ENV: production
     NEXT_PUBLIC_APP_URL: https://osaan.local
     BETTER_AUTH_URL: https://osaan.local
-    # The pods of k3d's one node, 10.42.0.2 to 10.42.0.255: the gateway, the
-    # waypoint and every other pod. The client address Better Auth rate-limits by
-    # is the last X-Forwarded-For entry outside them; what a client wrote itself
-    # in front of that is ignored. 10.42.0.1 is left out on purpose: it is the
-    # node's bridge, where Docker's NAT makes every request from the host arrive,
-    # so in k3d it is the one client address that can be seen.
+    # Every pod, 10.42.0.2-255. Not 10.42.0.1: the node bridge, where host
+    # requests arrive through Docker's NAT, is the one client address k3d shows.
     AUTH_TRUSTED_PROXIES: 10.42.0.2/31,10.42.0.4/30,10.42.0.8/29,10.42.0.16/28,10.42.0.32/27,10.42.0.64/26,10.42.0.128/25
     KEYCLOAK_ENABLED: "true"
     KEYCLOAK_ISSUER: https://keycloak.local/realms/osaan

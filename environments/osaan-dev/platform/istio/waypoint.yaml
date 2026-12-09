@@ -1,7 +1,3 @@
-# The waypoint of osaan-dev: the L7 proxy in front of the Osaan services (they
-# carry the istio.io/use-waypoint label), which keeps the HTTP telemetry and
-# the traces that sidecars gave. The database, the cache and the broker stay on
-# ztunnel's L4 path.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -9,7 +5,6 @@ metadata:
   namespace: osaan-dev
 spec:
   gatewayClassName: istio-waypoint
-  # What istiod changes in the Deployment it generates: the ConfigMap below.
   infrastructure:
     parametersRef:
       group: ""
@@ -20,9 +15,7 @@ spec:
       port: 15008
       protocol: HBONE
 ---
-# A strategic merge patch over the generated Deployment. The seccomp profile is
-# the one setting istiod leaves out of what the restricted Pod Security level,
-# which osaan-dev enforces, asks of a pod.
+# istiod omits the seccomp profile that restricted Pod Security requires.
 apiVersion: v1
 kind: ConfigMap
 metadata:

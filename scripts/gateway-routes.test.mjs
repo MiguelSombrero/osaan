@@ -1,7 +1,4 @@
-// Ingress is the Kubernetes Gateway API (iteration 4 task 05): one Gateway
-// with a listener for every host the cluster serves, and one HTTPRoute for every
-// listener. These are the cross-file agreements whose breaking would show only
-// as a 404 or a failed handshake in the cluster.
+// Cross-file agreements that would show only as a 404 or a failed handshake.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,8 +19,6 @@ const gatewayResources = documents(GATEWAY_DIR);
 const gateways = gatewayResources.filter((d) => d.kind === 'Gateway' && d.apiVersion.startsWith('gateway.networking.k8s.io/'));
 const routes = gatewayResources.filter((d) => d.kind === 'HTTPRoute');
 
-// Every hostname a browser or test reaches through the ingress gateway, from the
-// places that list them.
 const smokeHosts = [...readFileSync(join(ROOT, 'e2e/tests/smoke/smoke.spec.ts'), 'utf8').matchAll(/host:\s*"([^"]+)"/g)].map((m) => m[1]);
 const coreDnsText = readFileSync(join(ROOT, 'environments/osaan-dev/coredns/coredns-custom.yaml'), 'utf8');
 const coreDnsHosts = [...coreDnsText.matchAll(/rewrite name exact (\S+) istio-ingressgateway/g)].map((m) => m[1]);
@@ -43,7 +38,6 @@ test('every host the cluster serves has a listener', () => {
   assert.equal(new Set(listenerHosts).size, listenerHosts.length, 'one listener per host');
 });
 
-// What cert-manager issues, and for which names.
 const [certificate] = readYamlDocuments(join(ROOT, 'environments/osaan-dev/platform/certificate/osaan-certificate.yaml'));
 
 test('every HTTPS listener terminates TLS with a certificate that is issued for its host', () => {

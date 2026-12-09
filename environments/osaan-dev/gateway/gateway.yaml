@@ -1,7 +1,4 @@
-# The one ingress of the cluster. Istio provisions its Deployment and Service from
-# this Gateway; the name override keeps the names the smoke tests, the CoreDNS
-# override and docs/common-failures.md use. Each route lives beside its backend, so
-# a listener lets in the namespaces below, and no ReferenceGrant is needed.
+# The name override keeps the names the smoke tests and CoreDNS override use.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:

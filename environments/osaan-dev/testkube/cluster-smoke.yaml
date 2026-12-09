@@ -20,8 +20,6 @@ spec:
   container:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     workingDir: /data/repo/e2e
-    # Measured with 1 worker: about 220 MiB working set. Playwright's default,
-    # half the node's CPUs, was 5 workers and 500 MiB.
     resources:
       requests:
         cpu: "500m"

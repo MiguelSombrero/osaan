@@ -1,7 +1,3 @@
-// The UI images run as a numeric non-root user, and the osaan-ui chart runs
-// their pods as that user with no privilege escalation and every capability
-// dropped. All UI images start from pinned base images and exclude host
-// node_modules. The Node bases and workflows share the root Node major.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -12,7 +8,6 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 const UI_APPS = APPS.filter((app) => app.kind === 'ui').map(({ name, dockerfile }) => ({ app: name, dockerfile }));
 
-// The stages of a Dockerfile: each FROM with the instructions that follow it.
 function stages(dockerfile) {
   const found = [];
   const instructions = dockerfile.replace(/\\\r?\n/g, ' ').split('\n').map((l) => l.trim());
@@ -35,8 +30,7 @@ function unpinnedBases(dockerfile) {
   return all.map((s) => s.image).filter((image) => !names.has(image) && !isPinned(image));
 }
 
-// The final stage's USER as [uid, gid], or null; Kubernetes can only tell a
-// user is not root when it is numeric.
+// Kubernetes can only tell a numeric user is not root.
 function imageUser(dockerfile) {
   const users = (stages(dockerfile).at(-1)?.lines ?? []).filter((l) => /^USER\s/i.test(l));
   const user = users.at(-1)?.split(/\s+/)[1];

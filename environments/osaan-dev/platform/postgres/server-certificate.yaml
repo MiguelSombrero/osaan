@@ -1,11 +1,5 @@
-# The certificate that osaan-db serves, issued from the cluster CA that the
-# osaan-ca Bundle publishes, so every client that trusts the Bundle verifies it
-# (the Cluster's certificates in postgres.yaml). It names the services
-# CloudNativePG creates for the Cluster. cert-manager renews it before it
-# expires; the label makes CloudNativePG reload the renewed Secret into the
-# running instance, with no restart. The CA stays, so connections made after a
-# renewal verify like those before it. The Secret is not named osaan-db-server:
-# CloudNativePG owns a Secret of that name when it makes its own certificate.
+# Not osaan-db-server: CloudNativePG owns that name. The label makes it reload a
+# renewal without a restart.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

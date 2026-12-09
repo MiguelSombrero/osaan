@@ -1,7 +1,7 @@
 name: osaan-admin-ui
 image:
   repository: miguelsombrero/osaan-admin-ui-frontend
-# The nginx user that the image runs as.
+# Must match the image's user.
 podSecurityContext:
   runAsUser: 101
   runAsGroup: 101

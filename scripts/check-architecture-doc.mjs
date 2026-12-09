@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// Usage: node scripts/check-architecture-doc.mjs [repository-root]
-//
-// Keeps docs/architecture.md an overview: a word budget for the whole file, and
-// Key decisions as one table row each, so prose cannot grow back into it.
+// Keeps docs/architecture.md an overview, so prose cannot grow back into it.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

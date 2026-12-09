@@ -1,17 +1,7 @@
 #!/usr/bin/env node
-// PostToolUse hook for Claude Code's Edit|Write (.claude/settings.json) and
-// Codex's apply_patch (.codex/hooks.json): runs the fast checkers that cover
-// the edited files, each once, and reports a failure to the agent in the same
-// turn. It only warns: a checker may be red mid-task, and
-// `make verify`, the pre-push hook and CI stay the gates. A pass prints
-// nothing.
-//
-// The repository root is this script's own, never the session's working
-// directory, so an edit in another worktree or outside the repository runs
-// nothing. Every route stays under about 5 s; Java gets none, since nothing
-// that fast checks it.
-//
-// Usage: the hook payload (JSON) on stdin.
+// PostToolUse hook (.claude/settings.json, .codex/hooks.json). It only warns: a
+// checker may be red mid-task. The root is this script's, so an edit in another
+// worktree runs nothing. Every route stays under ~5 s, so Java gets none.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -23,7 +13,6 @@ const TIMEOUT_MS = 20_000;
 const YAML = /\.(ya?ml)(\.example)?$/;
 const COMPOSE_FILES = new Set(['docker-compose.yaml', ...COMPOSE_COMPONENTS.map((c) => c.file)]);
 
-// The UI packages and the flags of their own lint script.
 const LINTED = [
   { dir: 'ui/osaan-ui', flags: [] },
   { dir: 'ui/osaan-admin-ui/frontend', flags: ['--max-warnings=0'] },
@@ -33,8 +22,6 @@ const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 
 const checker = (name) => ({ label: `node scripts/${name}.mjs`, cmd: process.execPath, args: [join(ROOT, 'scripts', `${name}.mjs`)], cwd: ROOT });
 
-// The checks that cover `files`, paths relative to the root: each checker
-// once, and ESLint once per UI package for all of its edited files.
 export function checksFor(files) {
   const names = new Set();
   const linted = new Map();
@@ -45,8 +32,7 @@ export function checksFor(files) {
     // The layout check also catches an ArgoCD resource written anywhere outside argocd/.
     if (YAML.test(file) || /^(argocd|charts|environments)\//.test(file)) names.add('check-gitops-layout');
     if (COMPOSE_FILES.has(file)) names.add('check-compose-versions');
-    // About 5 s: it renders every Application, so only an Application edit runs
-    // it; apps.json says which Applications the ApplicationSets make.
+    // ~5 s: it renders every Application.
     if (file.startsWith('argocd/apps/') || file === 'apps.json') names.add('memory-budget');
 
     const pkg = LINTED.find(({ dir }) => file.startsWith(`${dir}/`));
@@ -66,14 +52,10 @@ export function checksFor(files) {
   return checks;
 }
 
-// A file header of an apply_patch patch. Its content lines start with +, -
-// or a space, so they never match.
+// Content lines start with +, - or a space, so they never match.
 const PATCH_FILE = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
 
-// The absolute paths a hook payload edited. Claude Code's Edit and Write name
-// one in tool_input.file_path. Codex's apply_patch has only the patch text in
-// tool_input.command, whose headers name the files relative to the session's
-// cwd.
+// apply_patch names files only in its patch headers, relative to the session's cwd.
 export function editedPaths(payload) {
   const input = payload?.tool_input;
   if (typeof input?.file_path === 'string') return [input.file_path];
@@ -85,9 +67,7 @@ export function editedPaths(payload) {
     .filter(Boolean);
 }
 
-// The edited path relative to the root, or null when it lies outside this
-// worktree: outside the root, or inside a nested checkout (another worktree
-// under .claude/worktrees/ has its own .git).
+// Null outside this worktree, including a nested checkout under .claude/worktrees/.
 export function repositoryPath(filePath) {
   if (typeof filePath !== 'string' || !isAbsolute(filePath)) return null;
   let dir = dirname(filePath);

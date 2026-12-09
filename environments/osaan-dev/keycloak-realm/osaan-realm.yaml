@@ -1,9 +1,4 @@
-# The osaan realm, applied by keycloak-config-cli (sync-job.yaml) on every sync
-# of the keycloak-realm Application: an edit in git reaches the live realm.
-# Client secrets are placeholders that the Job fills from the
-# keycloak-realm-clients Secret (environments/osaan-dev/secrets/keycloak.enc.yaml).
-# Users, roles, clients and redirect URIs the console adds are left alone: the
-# tool only deletes what it created itself.
+# keycloak-config-cli deletes only what it created: console additions stay.
 id: osaan
 realm: osaan
 displayName: Osaan

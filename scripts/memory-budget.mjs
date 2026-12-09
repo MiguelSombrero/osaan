@@ -1,24 +1,5 @@
 #!/usr/bin/env node
-// The cluster's memory budget: adds up the memory requests that every ArgoCD
-// Application declares, rendered from its chart and values, and fails when the
-// total passes 75% of what the k3d node can allocate, or when a pod declares no
-// request at all (the total would then be a guess).
-//
-// Usage: node scripts/memory-budget.mjs
-//
-// What it counts, one pod at a time: a Deployment's or StatefulSet's replicas,
-// a DaemonSet's once per node, and the pods operators create from a custom
-// resource (CloudNativePG Cluster, Keycloak, RabbitmqCluster, and the proxies
-// Istio provisions for a Gateway). A pod needs the larger of its init
-// containers and its app containers, as the scheduler counts it. Jobs, CronJobs
-// and the pods Testkube starts per run are not counted: they come and go, and
-// the 25% left over is what they run in.
-//
-// Rendering needs no cluster. Remote Helm charts are downloaded once, by
-// `helm pull`, into a cache directory (OSAAN_CHART_CACHE, else
-// ~/.cache/osaan-charts) keyed by chart and version, so a second run is
-// offline; Kustomize bases that name remote files are cached the same way,
-// keyed by the content of their directory. CI starts with an empty cache.
+// Jobs and Testkube runs are not counted: they come and go in the share left over.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,25 +10,20 @@ import { IMAGES_BRANCH } from './record-image-tags.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The one number the PO decided: declared requests stay within this share of
-// the node's allocatable memory, the observability stack included.
+// Decided by the PO.
 export const BUDGET_SHARE = 0.75;
 
-// The kubelet in k3d reports its memory 2.4% above the container's limit:
-// k3d 5.9.0 writes the fake /proc/meminfo in units of 1000 (see setup-cluster.sh).
+// k3d 5.9.0 writes the fake /proc/meminfo in units of 1000.
 export const KUBELET_REPORTS_EXTRA = 1.024;
 
 const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
 
-// Applications that have no pod to count, each with the reason. Anything else
-// that renders to nothing is a mistake and is not skipped silently.
+// Anything else that renders to nothing is a mistake.
 export const NO_PODS = {
   'gateway-api-crds': 'CustomResourceDefinitions from an external repository',
   secrets: 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
 };
-
-// --- Quantities -----------------------------------------------------------
 
 const SUFFIXES = {
   n: 1e-9, u: 1e-6, m: 1e-3, '': 1,
@@ -55,7 +31,6 @@ const SUFFIXES = {
   Ki: 1024, Mi: 1024 ** 2, Gi: 1024 ** 3, Ti: 1024 ** 4, Pi: 1024 ** 5, Ei: 1024 ** 6,
 };
 
-// A Kubernetes quantity in bytes: `128Mi`, `1G`, `134217728`, `129e6`, `1.5Gi`.
 export function parseQuantity(value) {
   if (typeof value === 'number') return value;
   const match = /^([+-]?(?:\d+\.?\d*|\.\d+))(?:([eE][+-]?\d+)|(Ki|Mi|Gi|Ti|Pi|Ei|[numkMGTPE]?))$/.exec(String(value).trim());
@@ -64,11 +39,6 @@ export function parseQuantity(value) {
   return Number(number + (exponent ?? '')) * SUFFIXES[suffix ?? ''];
 }
 
-// --- The node -------------------------------------------------------------
-
-// What the node can allocate, from the flags setup-cluster.sh creates it with:
-// the container's memory limit, as the kubelet reports it, less what it keeps
-// for k3s (system-reserved) and the point where it starts to evict.
 export function nodeAllocatableBytes(setupScript) {
   const flag = (pattern, what) => {
     const match = pattern.exec(setupScript);
@@ -86,22 +56,17 @@ export function nodeAllocatableBytes(setupScript) {
 
 export const NODES = 1;
 
-// The Kubernetes version k3s runs, for charts that check it.
+// For charts that check the Kubernetes version.
 export const kubeVersion = (setupScript) => /rancher\/k3s:(v\d+\.\d+\.\d+)/.exec(setupScript)?.[1];
 
-// --- Pods -----------------------------------------------------------------
-
-// A container's memory request; an unset request defaults to its limit.
+// An unset request defaults to the limit, as in Kubernetes.
 export function containerRequest(container) {
   const value = container.resources?.requests?.memory ?? container.resources?.limits?.memory;
   return value === undefined ? null : parseQuantity(value);
 }
 
-// The memory the scheduler reserves for one pod, and the long-running
-// containers that declare none: the larger of the app containers (plus the init
-// containers that keep running beside them) and each init container that runs
-// on its own first. An init container without a request counts as zero and is
-// not reported: it runs for seconds, then its memory is free again.
+// As the scheduler counts it. An init container without a request is not
+// reported: it runs for seconds.
 export function podMemory(podSpec) {
   const missing = [];
   const request = (container, longRunning) => {
@@ -121,13 +86,9 @@ export function podMemory(podSpec) {
 
 const pod = (kind, name, replicas, spec) => ({ kind, name, replicas, ...podMemory(spec) });
 
-// Pods an operator creates from a custom resource take their resources from its spec.
 const operatorPod = (doc, replicas) => pod(doc.kind, doc.metadata.name, replicas, { containers: [{ name: doc.kind, resources: doc.spec?.resources }] });
 
-// Istio provisions a Deployment for each Gateway of its classes, and gives its
-// proxy the resources istiod's values name: `global.proxy.resources` for the
-// `istio` class, `global.waypoint.resources` for `istio-waypoint`. Istiod's
-// injector ConfigMap carries the values it runs with, chart defaults included.
+// Istiod's injector ConfigMap carries its values, chart defaults included.
 export function gatewayResources(docs) {
   const injector = docs.find((d) => d.kind === 'ConfigMap' && d.metadata.name === 'istio-sidecar-injector');
   if (!injector) return {};
@@ -135,7 +96,6 @@ export function gatewayResources(docs) {
   return { istio: global.proxy?.resources, 'istio-waypoint': global.waypoint?.resources };
 }
 
-// The pods of every counted resource in a rendered manifest.
 export function podsOf(docs, { nodes = NODES, gateways = {} } = {}) {
   const pods = [];
   for (const doc of docs) {
@@ -157,11 +117,6 @@ export function podsOf(docs, { nodes = NODES, gateways = {} } = {}) {
   return pods;
 }
 
-// --- The budget -----------------------------------------------------------
-
-// `apps` maps an Application's name to its pods. Problems: pods with a
-// container that declares no memory request (reported by name, counted as
-// zero), and a total above the budget.
 export function evaluate(apps, allocatable, share = BUDGET_SHARE) {
   const budget = allocatable * share;
   const problems = [];
@@ -192,10 +147,7 @@ export function report({ rows, total, budget }, allocatable) {
   return lines.join('\n');
 }
 
-// --- Parsing and rendering ------------------------------------------------
-
-// Helm parses YAML here, as in scripts/test-support/read-yaml.mjs: no package
-// is installed for scripts, and a multi-document stream is one helm run.
+// Helm parses the YAML: scripts install no packages.
 export function parseDocuments(text) {
   const decoder = mkdtempSync(join(tmpdir(), 'memory-budget-'));
   try {
@@ -223,7 +175,6 @@ const chartCache = () => process.env.OSAAN_CHART_CACHE ?? join(process.env.XDG_C
 
 const run = (cmd, args, options = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 512 * MIB, stdio: ['ignore', 'pipe', 'pipe'], ...options });
 
-// A downloaded copy of a remote chart, fetched once per chart and version.
 export function chartDirectory({ repoURL, chart, targetRevision }, cache = chartCache()) {
   if (!/^https?:\/\//.test(repoURL)) throw new Error(`${chart}: only HTTP Helm repositories are supported, not ${repoURL}`);
   const slot = join(cache, `${chart}-${targetRevision}`);
@@ -245,7 +196,6 @@ export function chartDirectory({ repoURL, chart, targetRevision }, cache = chart
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
   entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 
-// Renders what one Application's source deploys, as ArgoCD would.
 export function renderSource(source, { namespace, name, root = ROOT, kube, cache } = {}) {
   const helmArgs = (releaseDir) => {
     const helm = source.helm ?? {};
@@ -285,9 +235,7 @@ export function renderSource(source, { namespace, name, root = ROOT, kube, cache
     .flatMap((file) => parseDocuments(readFileSync(file, 'utf8')));
 }
 
-// `kubectl kustomize` of a directory. When it names remote files its output is
-// cached, keyed by everything in the directory (the remote files are pinned by
-// version in their URLs).
+// Remote resources are pinned by version, so the directory's content is the cache key.
 function kustomize(dir, cache = chartCache()) {
   const files = walk(dir).sort();
   const text = files.map((file) => readFileSync(file, 'utf8')).join('\n');
@@ -301,10 +249,7 @@ function kustomize(dir, cache = chartCache()) {
   return parseDocuments(readFileSync(cached, 'utf8'));
 }
 
-// --- Applications ---------------------------------------------------------
-
-// `{{.key}}` from a list element; `{{ index .images .key }}` is the commit tag
-// the git generator reads from images.yaml, which does not change a request.
+// The image tag changes no request, so it renders as a placeholder.
 export function expandTemplate(value, params) {
   if (typeof value === 'string') {
     return value
@@ -320,10 +265,7 @@ export function expandTemplate(value, params) {
   return value;
 }
 
-// The parameter sets of an ApplicationSet's generators: list elements, the
-// entries of a git files generator's JSON file (the app registry) and a matrix
-// of them, filtered by the generator's selector. The image tags are on their own
-// branch, not in the working tree, and change no request: they add nothing.
+// The image tags' branch is not in the working tree and changes no request.
 function generate(generator) {
   const { selector, ...kinds } = generator;
   const params = parameters(kinds);
@@ -344,7 +286,6 @@ function parameters(generator) {
   throw new Error(`ApplicationSet generator ${Object.keys(generator).join(', ')} is not supported by the memory budget`);
 }
 
-// Every Application the argocd/apps directory declares, with ApplicationSets expanded.
 export function applicationsIn(documents) {
   const apps = [];
   for (const doc of documents) {

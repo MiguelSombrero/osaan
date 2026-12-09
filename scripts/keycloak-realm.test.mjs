@@ -1,7 +1,4 @@
-// Keycloak's realm and admin follow git: a PostSync Job applies them, reading
-// the secrets from SOPS. The Job, the realm file, the secrets, the Keycloak
-// resource and the Application name one another, and a name that does not
-// match fails only in the cluster, when the Job runs.
+// These files name one another; a mismatch fails only when the Job runs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -202,9 +199,7 @@ test('no admin can sign in: the Job fails and says which secret to check', () =>
   assert.deepEqual(result.calls, []);
 });
 
-// The seeded users: the ids the services' seed data names. Keycloak's admin API
-// gives a user created through it a random id, so the Job's first container
-// imports these with their ids before keycloak-config-cli finds them by name.
+// The ids the services' seed data names.
 const seededUsersFile = join(REALM_DIR, 'seeded-users.txt');
 const seededUsers = () =>
   readFileSync(seededUsersFile, 'utf8')

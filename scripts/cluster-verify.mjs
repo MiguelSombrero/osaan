@@ -1,22 +1,6 @@
 #!/usr/bin/env node
-// Verifies the working tree in k3d-osaan-dev before it merges: builds the
-// changed apps' images locally, imports them into k3d, pauses ArgoCD auto-sync
-// for those apps only, deploys the branch's chart and values with the local
-// images, waits for the rollout, checks through the gateway that the User UI
-// limits sign-ins per client address (check-client-address.mjs), runs the
-// cluster-smoke, osaan-ui-e2e and
-// osaan-admin-ui-e2e Testkube workflows with the working tree's e2e/ tests, and
-// restores auto-sync, also when a step fails or the run is interrupted. ArgoCD
-// then returns the apps to what dev declares, and the images the run imported
-// are removed from the k3d node. The TestTriggers that would run dev's
-// workflows on every image change are disabled until dev's images are back.
-//
-// Usage:
-//   node scripts/cluster-verify.mjs                      what differs from origin/dev
-//   node scripts/cluster-verify.mjs --changed <base>     what differs from <base>
-//   node scripts/cluster-verify.mjs --only a,b           the named ArgoCD apps
-//   node scripts/cluster-verify.mjs --list               print the selection and stop
-//   node scripts/cluster-verify.mjs --reset              return every app to what dev declares
+// Deploys the working tree to k3d with local images and runs the Testkube
+// workflows; auto-sync and the TestTriggers are restored however the run ends.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -34,16 +18,14 @@ const CLUSTER = 'osaan-dev';
 const CONTEXT = `k3d-${CLUSTER}`;
 const MIN_DOCKER_FREE_PERCENT = 20;
 const NAMESPACE = 'osaan-dev';
-// Where Testkube puts a workflow's git content; the workflows' workingDir is under it.
+// Where Testkube mounts a workflow's git content.
 const REPO_MOUNT = '/data/repo';
 const MANAGED_BY = { 'app.kubernetes.io/managed-by': 'cluster-verify' };
 
 export const ROOT_APP = 'osaan-apps';
 const TRIGGERS = 'testtriggers.tests.testkube.io';
 
-// One chart serves every app.
 const CHART = 'charts/osaan-app';
-// What cluster-verify deploys and runs belongs to the one environment it verifies.
 const ENVIRONMENT = 'environments/osaan-dev';
 const TEST_PATHS = ['e2e/', ...WORKFLOWS.map((w) => `${ENVIRONMENT}/testkube/${w}.yaml`)];
 
@@ -84,17 +66,13 @@ export function parseArgs(argv) {
   return options;
 }
 
-// --- the run -----------------------------------------------------------------
-
 class Interrupted extends Error {
   constructor() {
     super('interrupted');
   }
 }
 
-// Every change to the cluster pushes its undo before the next step starts;
-// the undos run in reverse whatever happens, and one failing undo does not
-// stop the others.
+// Undos run in reverse whatever happens; a failing one does not stop the rest.
 export async function runClusterVerify({ apps, tests }, ops, { log = console.log, interrupted = () => false } = {}) {
   const undo = [];
   const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [] };
@@ -156,8 +134,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     result.ok = true;
   } catch (err) {
     result.error = err;
-    // Ctrl-C reaches the running command too, so its step fails rather than
-    // reaching the check between steps.
+    // Ctrl-C also fails the running command, before the check between steps.
     result.interrupted = err instanceof Interrupted || interrupted();
   }
   if (undo.length > 0) log('restore auto-sync and remove the workflow copies');
@@ -177,9 +154,8 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       log(`warning: ${err.message}`);
     }
   }
-  // ArgoCD putting dev's images back is an image update too, so the triggers
-  // stay disabled until it has, even after Ctrl-C. Then nothing runs the local
-  // images any more.
+  // Restoring dev's images is an image update too: the triggers stay off until
+  // it is done, even after Ctrl-C.
   const restored = result.restoreErrors.length === 0;
   if (paused && restored) {
     log("wait for dev's images");
@@ -190,8 +166,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     }
   }
   if (imported.length > 0) {
-    // With auto-sync still off a pod may run them, and make cluster-reset
-    // leaves them in the node: the run already says so.
+    // With auto-sync still off a pod may still run them.
     if (restored) {
       log('remove the imported images from the k3d node');
       try {
@@ -213,16 +188,13 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
   return result;
 }
 
-// --- what goes into the cluster ----------------------------------------------
-
 export function trackingId(app, object) {
   const group = object.apiVersion.includes('/') ? object.apiVersion.split('/')[0] : '';
   const namespace = object.metadata.namespace ?? NAMESPACE;
   return `${app}:${group}/${object.kind}:${namespace}/${object.metadata.name}`;
 }
 
-// ArgoCD's tracking annotation keeps the objects the app's own: while paused
-// it shows them OutOfSync, and when auto-sync is back it reverts and prunes them.
+// Tracked as the app's own, so ArgoCD reverts and prunes them once auto-sync is back.
 export function withTracking(app, objects) {
   return objects.map((object) => {
     const copy = structuredClone(object);
@@ -231,8 +203,7 @@ export function withTracking(app, objects) {
   });
 }
 
-// A copy under its own name, with fresh metadata so ArgoCD neither tracks nor
-// prunes it, that runs the given files instead of cloning dev.
+// Fresh metadata, so ArgoCD neither tracks nor prunes the copy.
 export function workflowCopy(manifest, files) {
   const copy = structuredClone(manifest);
   copy.metadata = {
@@ -260,8 +231,6 @@ export function buildCommands(app, image) {
   commands.push(['docker', ['build', '-f', app.dockerfile, '-t', image, app.source]]);
   return commands;
 }
-
-// --- commands ----------------------------------------------------------------
 
 function sh(cmd, args, { input, capture = false, env, cwd = '.' } = {}) {
   if (!capture) console.log(`$ ${cwd === '.' ? '' : `cd ${cwd} && `}${[cmd, ...args].join(' ')}`);
@@ -304,16 +273,14 @@ export function imageStorageOps({ runId, command = sh }) {
       const tags = listTags().flatMap((image) => {
         const [repository, id] = image.split(':');
         if (!repository.startsWith('osaan-local/') || !NAMES.includes(repository.slice('osaan-local/'.length))) return [];
-        // New tags record the controller PID, which is shared across worktrees
-        // on the host. Recognize the old timestamp-only tags for cleanup too.
+        // Also matches the old timestamp-only tags.
         const run = id?.match(/^cluster-verify-(\d{17})-([1-9]\d{0,8})-[0-9a-f]{8}$/);
         const timestamp = run?.[1] ?? id?.match(/^\d{14}$/)?.[0].padEnd(17, '0');
         return timestamp ? [{ image, id, timestamp, pid: run ? Number(run[2]) : null }] : [];
       });
       tags.sort((a, b) => b.timestamp.localeCompare(a.timestamp) || b.id.localeCompare(a.id));
       const latest = tags[0]?.id;
-      // Older worktrees have timestamp-only tags with no recorded owner.
-      // Defer their cleanup while another verification process is visible.
+      // Old tags record no owner PID: keep them while any other run is visible.
       const legacyRunMayBeActive = tags.some(({ id, pid }) => id !== latest && pid === null) &&
         command('ps', ['-ww', '-A', '-o', 'pid=', '-o', 'args='], { capture: true }).split('\n').some((line) => {
           const owner = line.match(/^\s*(\d+)\s+(?:\S*\/)?node(?:js)?\s+/);
@@ -331,8 +298,7 @@ export function imageStorageOps({ runId, command = sh }) {
       }
     },
 
-    // `k3d image import` puts each image in the node's containerd under docker.io/.
-    // An image that is gone already is what this wants.
+    // k3d imports under docker.io/; an image already gone is fine.
     removeNodeImages(images) {
       const errors = [];
       for (const image of images) {
@@ -372,8 +338,7 @@ const getJson = (kind, name, namespace = 'argocd') =>
 const patch = (kind, name, body, namespace = 'argocd') =>
   kubectl(['-n', namespace, 'patch', kind, name, '--type', 'merge', '-p', JSON.stringify(body)], { capture: true });
 
-// kubectl prints one JSON object per input document, one after another, so
-// split the stream at each top-level object's closing brace.
+// kubectl prints one JSON object per document, concatenated.
 export function parseJsonStream(text) {
   const objects = [];
   let depth = 0;
@@ -392,10 +357,8 @@ export function parseJsonStream(text) {
   return objects.flatMap((o) => (o.kind === 'List' ? o.items : [o]));
 }
 
-// kubectl parses the YAML, so the script needs no YAML library.
-// An object that names no namespace gets `namespace`, as ArgoCD gives the chart's
-// output the Application's destination; kubectl would otherwise say `default`.
-// Left out, an object keeps its own namespace.
+// Objects without a namespace get `namespace`, as ArgoCD gives them the
+// destination's; kubectl would say `default`.
 function toObjects(yaml, namespace) {
   return parseJsonStream(kubectl([...(namespace ? ['-n', namespace] : []), 'create', '--dry-run=client', '-o', 'json', '-f', '-'], { input: yaml, capture: true }));
 }
@@ -418,8 +381,7 @@ function e2eFiles() {
   return files;
 }
 
-// A disabled TestTrigger drops the events it sees (Testkube checks the flag
-// when the event arrives, before the trigger's delay), so nothing is run late.
+// A disabled trigger drops events (checked before its delay), so nothing runs late.
 export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000 }) {
   const kubectlIn = (namespace, ...args) =>
     command('kubectl', ['--context', CONTEXT, '-n', namespace, ...args], { capture: true });
@@ -485,8 +447,7 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
 function clusterOps({ runId }) {
   const deployments = new Map();
   let kubeconfigDir = null;
-  // Testkube's CLI talks to the current kube context; pin it to the cluster
-  // without changing the user's current context.
+  // Pins Testkube's CLI to the cluster without changing the user's context.
   const kubeconfig = () => {
     if (!kubeconfigDir) {
       kubeconfigDir = mkdtempSync(join(tmpdir(), 'cluster-verify-'));
@@ -549,7 +510,6 @@ function clusterOps({ runId }) {
 
     async deploy(name, image) {
       const at = image.lastIndexOf(':');
-      // The value files the app's ApplicationSet lists, in its order.
       const { valueFiles } = await import('./render-chart.mjs');
       const yaml = sh(
         'helm',
@@ -619,7 +579,6 @@ function clusterOps({ runId }) {
   };
 }
 
-// Polls until check() returns null; throws its last message on timeout.
 async function waitFor(seconds, check, interval = 5000) {
   const deadline = Date.now() + seconds * 1000;
   for (;;) {
@@ -629,8 +588,6 @@ async function waitFor(seconds, check, interval = 5000) {
     await sleep(interval);
   }
 }
-
-// --- make cluster-reset --------------------------------------------------------
 
 async function reset() {
   const log = (msg) => console.log(`\n=== cluster-reset: ${msg}`);
@@ -687,8 +644,6 @@ async function reset() {
     await restoreTriggers();
   }
 }
-
-// --- main --------------------------------------------------------------------
 
 async function main(argv) {
   const options = parseArgs(argv);

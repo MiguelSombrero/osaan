@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Keeps the GitOps layout: the reusable charts hold no environment values,
-// every ArgoCD resource lives under argocd/, and no Application or
-// ApplicationSet uses the `default` AppProject.
-//
-// Usage: node scripts/check-gitops-layout.mjs
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +11,6 @@ const documents = (content) => content.split(/^---[ \t]*$/m);
 const metadataName = (doc) => doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1];
 const field = (doc, name) => doc.match(new RegExp(`^${name}:[ \\t]*["']?([^\\s"'#]+)`, 'm'))?.[1];
 
-// `files` are repository paths, `read` returns a file's text.
 export function findProblems(files, read) {
   const problems = [];
 

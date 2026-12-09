@@ -1,8 +1,4 @@
-// The cluster CA is published by one trust-manager Bundle, and whatever verifies
-// a certificate it signed reads it from there: the services as a Java
-// truststore, the UI backends as NODE_EXTRA_CA_CERTS, Keycloak as a PEM file.
-// The Bundle, the CA's Secret, the charts and the environment values name one
-// another, and a mismatch shows only in the cluster, as a TLS error.
+// A name mismatch shows only in the cluster, as a TLS error.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -12,13 +8,11 @@ import { effectiveValues, renderDeployment, SERVICES } from './render-chart.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ENVIRONMENT = join(ROOT, 'environments/osaan-dev');
-// The apps whose backend signs in at Keycloak.
 const UI_BACKENDS = ['osaan-ui', 'osaan-admin-backend'];
 
 const certificates = readYamlDocuments(join(ENVIRONMENT, 'platform/certificate/selfsigned-issuer.yaml'));
 const bundle = readYamlDocuments(join(ENVIRONMENT, 'platform/certificate/osaan-ca-bundle.yaml')).find((d) => d.kind === 'Bundle');
 const trustManager = readYamlDocuments(join(ROOT, 'argocd/apps/cert-manager-app.yaml')).find((d) => d.metadata.name === 'trust-manager');
-// What an app gets: the chart's values with the environment's, as ArgoCD lists them.
 const appValues = (app) => effectiveValues(app);
 
 test('the Bundle publishes the CA that signs the gateway certificate, from trust-manager\'s trust namespace', () => {

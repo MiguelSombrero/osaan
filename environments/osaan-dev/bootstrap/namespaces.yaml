@@ -1,7 +1,4 @@
-# The namespaces that take a bootstrap input before any Application runs:
-# setup-cluster.sh puts the age key in argocd and the Docker Hub pull
-# credentials in osaan-dev and testkube. Every other namespace is created by
-# the Application that deploys into it.
+# Namespaces setup-cluster.sh writes Secrets into before any Application runs.
 kind: Namespace
 apiVersion: v1
 metadata:
@@ -16,8 +13,6 @@ metadata:
   labels:
     name: osaan-dev
     istio.io/dataplane-mode: ambient
-    # A pod that breaks the restricted level is refused; a workload that would
-    # make one is warned about when it is applied, and audited.
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/warn: restricted
     pod-security.kubernetes.io/audit: restricted

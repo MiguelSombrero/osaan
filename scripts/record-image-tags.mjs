@@ -1,46 +1,23 @@
 #!/usr/bin/env node
-// Records which commit each Osaan image was built from. CI runs this after it
-// pushes images: it commits the commit-SHA tags to images.yaml on the
-// osaan-dev-images branch, which holds that file and nothing else, and the
-// ArgoCD applications read the tags from there (charts and values come from
-// dev).
-//
-// The commit is made with git plumbing on top of the branch's tip, so the
-// checkout it runs in is left as it is, and it is pushed without force. When
-// another build's tag landed first the push is rejected, and the script reads
-// the branch again and applies its change on top of that one, so every
-// build's tag lands whichever order they finish in. A tag only moves forward:
-// builds finish in any order, so one for an older commit that finishes last
-// finds a newer commit recorded and leaves it. It never creates the branch:
-// the product owner seeds it (see the task 02 pull request).
-//
-// Usage: node scripts/record-image-tags.mjs --sha <commit sha> [--pushed <dir>] [<app>...]
-// The apps are ArgoCD application names, named on the command line or, with
-// --pushed, by the marker files the build legs left in <dir>: one empty file
-// per image a leg pushed, so a leg that failed leaves out its app only. Run it
-// in a checkout of dev with its full history, whose `origin` can push to the
-// branch.
+// Builds finish in any order: a rejected push re-reads the branch and retries,
+// and a tag only moves forward. It never creates the branch; the PO seeds it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// The apps are the registry's: each Application's chart reads images.<name>.
 import { APP_NAMES } from './apps.mjs';
 
 export const IMAGES_BRANCH = 'osaan-dev-images';
 const FILE = 'images.yaml';
 const HEADER = [
-  '# The image tag each Osaan application runs: the commit its image was built from.',
-  `# CI writes this file with scripts/record-image-tags.mjs; nothing else commits to`,
-  `# the ${IMAGES_BRANCH} branch, and the ArgoCD applications read it from here.`,
+  `# Written by CI (scripts/record-image-tags.mjs); nothing else commits to ${IMAGES_BRANCH}.`,
   'images:',
 ];
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
 const AUTHOR = { GIT_AUTHOR_NAME: 'github-actions[bot]', GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com' };
 
-// The tags of an images.yaml, by app. Refuses a file that is not the shape
-// this script writes, so that it never rewrites what it does not understand.
+// Refuses any other shape, so it never rewrites what it does not understand.
 export function parseImages(text) {
   const lines = text.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'));
   if (lines.length === 0) return {};
@@ -59,7 +36,6 @@ export function parseImages(text) {
   return tags;
 }
 
-// The file's text with the given apps' tags set and every other tag as it was.
 export function withTags(text, tags) {
   const all = parseImages(text);
   for (const [app, tag] of Object.entries(tags)) {
@@ -71,8 +47,7 @@ export function withTags(text, tags) {
   return `${[...HEADER, ...lines].join('\n')}\n`;
 }
 
-// The apps whose images the build legs pushed: one marker file per app in
-// `dir`, which does not exist when no leg ran. In the order of APP_NAMES.
+// One marker file per pushed app; `dir` does not exist when no leg ran.
 export function pushedApps(dir) {
   if (!existsSync(dir)) return [];
   const found = readdirSync(dir);
@@ -85,8 +60,7 @@ export function pushedApps(dir) {
 export const defaultGit = (cwd, args, { env, input } = {}) =>
   execFileSync('git', args, { cwd, env: { ...process.env, ...env }, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 
-// Whether the repository has the commit, fetching it from the remote when the
-// checkout was made before it landed.
+// Fetches the commit when the checkout predates it.
 export function hasCommit(git, cwd, remote, commit) {
   const has = () => {
     try {
@@ -105,10 +79,7 @@ export function hasCommit(git, cwd, remote, commit) {
   return has();
 }
 
-// Splits `tags` into those that move the recorded tag forward and those that
-// would move it back, which stay as recorded. A tag replaces another only when
-// its commit descends from the recorded one. A recorded commit that is gone
-// from the repository cannot be compared and is replaced.
+// A recorded commit that is gone cannot be compared, so it is replaced.
 function newerOnly({ git, cwd, remote, recorded, tags }) {
   const forward = {};
   const kept = {};
@@ -130,10 +101,7 @@ function newerOnly({ git, cwd, remote, recorded, tags }) {
   return { forward, kept };
 }
 
-// Commits `tags` on top of the branch and pushes; `kept` in the result names
-// the apps left at a newer commit. `beforePush` runs between
-// building the commit and pushing it, for tests that need another build to
-// land at that moment.
+// `beforePush` lets a test land another build between commit and push.
 export function recordImageTags({
   tags,
   cwd = '.',
@@ -163,7 +131,7 @@ export function recordImageTags({
       const next = withTags(current, forward);
       if (next.trimEnd() === current.trimEnd()) return { pushed: false, commit: tip, attempts: attempt, kept };
 
-      // A commit with a tree of its own: the branch's files, with images.yaml replaced.
+      // Plumbing, so the checkout is left as it is.
       rmSync(env.GIT_INDEX_FILE, { force: true });
       git(cwd, ['read-tree', tip], { env });
       writeFileSync(join(scratch, FILE), next);

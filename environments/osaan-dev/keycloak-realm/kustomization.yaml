@@ -1,7 +1,5 @@
-# The osaan realm and the Job that applies it. The generated ConfigMaps carry
-# a hash of their content in the name, so an edited realm file changes the Job's
-# volumes and the sync has something to apply. Applied by the keycloak-realm
-# Application.
+# Generated names hash the content, so an edited file changes the Job and
+# triggers a sync.
 namespace: keycloak
 resources:
   - sync-job.yaml

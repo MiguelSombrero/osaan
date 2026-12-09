@@ -1,7 +1,3 @@
-# The operators the platform runs, each at the version it ran when ArgoCD took
-# it over from setup-cluster.sh. Keycloak and RabbitMQ publish no Helm chart:
-# their release manifests come in through a Kustomize remote resource pinned to
-# the release tag, in environments/osaan-dev/operators/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -51,14 +47,12 @@ spec:
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
     targetRevision: dev
-    # Release manifests of one Keycloak version, and the memory request.
     path: environments/osaan-dev/operators/keycloak
   destination:
     server: https://kubernetes.default.svc
     namespace: keycloak
   syncPolicy:
-    # Keycloak is in the ambient mesh, as osaan-dev is. Its NetworkPolicy opens
-    # the mesh's tunnel port (platform/keycloak/network-policy.yaml).
+    # platform/keycloak/network-policy.yaml opens the mesh tunnel port.
     managedNamespaceMetadata:
       labels:
         istio.io/dataplane-mode: ambient
@@ -87,8 +81,7 @@ spec:
   source:
     repoURL: https://github.com/MiguelSombrero/osaan.git
     targetRevision: dev
-    # The release manifest of one operator version, and the memory request. It
-    # issues its webhook certificate with cert-manager, which is up before wave -1.
+    # Its webhook certificate needs cert-manager (wave -2).
     path: environments/osaan-dev/operators/rabbitmq
   destination:
     server: https://kubernetes.default.svc

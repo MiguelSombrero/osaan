@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Usage: node scripts/check-markdown-links.mjs [repository-root]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';

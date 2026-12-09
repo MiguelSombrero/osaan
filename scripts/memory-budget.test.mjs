@@ -1,8 +1,4 @@
-// The memory budget adds up what a cluster reserves, so the arithmetic is
-// tested on its own: units, which container counts, replicas, nodes, what the
-// operators' custom resources stand for, and what fails. The rendering is
-// tested on local sources; the real Applications are rendered by the
-// `node scripts/memory-budget.mjs` step of `make verify`.
+// The real Applications render in `make verify`'s memory-budget step.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

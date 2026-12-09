@@ -1,7 +1,5 @@
-// apps.json is the one list of the Osaan apps. What deploys, builds and verifies
-// them must get every app from it, and every entry must have the files those
-// need: a mismatch would show only after merge, as an image that is built and
-// never deployed, or deployed and never verified.
+// A mismatch shows only after merge: an image built and never deployed, or
+// deployed and never verified.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';

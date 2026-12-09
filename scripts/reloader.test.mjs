@@ -1,6 +1,4 @@
-// A Secret's values never pass through the app chart, so no checksum restarts a
-// pod when one changes. Reloader does, for the workloads that carry its
-// annotation, and one without it keeps the old value until restarted by hand.
+// No checksum covers Secrets: without Reloader's annotation a pod keeps the old value.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';

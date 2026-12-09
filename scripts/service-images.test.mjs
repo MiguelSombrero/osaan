@@ -1,5 +1,3 @@
-// Every service image comes from one definition that starts from a JRE and
-// runs as a non-root user, and CI and the chart agree with it.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -12,7 +10,6 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DOCKERFILE = 'microservices/Dockerfile';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-// The stages of a Dockerfile: each FROM with the instructions that follow it.
 function stages(dockerfile) {
   const found = [];
   const instructions = dockerfile.replace(/\\\r?\n/g, ' ').split('\n').map((l) => l.trim());

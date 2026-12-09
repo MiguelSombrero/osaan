@@ -1,8 +1,5 @@
-// Keycloak's traffic (iteration 7 task 02): its database connection verifies
-// the server, and the apps call it at its in-cluster Service while tokens keep
-// the issuer that browsers see. These are agreements between files whose
-// breaking would show only in the cluster, as a failed start, a 401, or calls
-// that quietly still leave through the ingress gateway.
+// Cross-file agreements that would show only in the cluster: a failed start, a
+// 401, or calls that quietly still leave through the gateway.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -17,7 +14,6 @@ const route = readYamlDocuments(join(ENVIRONMENT, 'gateway/keycloak-route.yaml')
 const { realm } = readYaml(join(ENVIRONMENT, 'keycloak-realm/osaan-realm.yaml'));
 
 const { name, namespace } = keycloak.metadata;
-// The Service the operator makes for the Keycloak resource
 const service = `${name}-service`;
 const { httpPort } = keycloak.spec.http;
 
@@ -49,7 +45,6 @@ test('the back channel is the Service the gateway routes to, and Keycloak names 
   assert.equal(route.metadata.namespace, namespace);
 });
 
-// How each app is told the two addresses
 const APPS = [
   ...SERVICES.map((app) => ({ app, issuerKey: 'ISSUER_URI', backKey: 'JWK_SET_URI', back: `${backChannel}/protocol/openid-connect/certs` })),
   { app: 'osaan-ui', issuerKey: 'KEYCLOAK_ISSUER', backKey: 'KEYCLOAK_BACKCHANNEL_URL', back: backChannel },

@@ -1,4 +1,2 @@
-# What an nginx frontend shares in osaan-dev: nothing yet. nginx writes only
-# under /tmp (ui/osaan-admin-ui/frontend/nginx.conf), which the chart's default
-# emptyDir covers. The file keeps every app's first values file of the same kind.
+# Empty: argocd/apps/ui-appset.yaml needs a defaults file for every app.
 {}

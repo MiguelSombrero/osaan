@@ -1,6 +1,3 @@
-// Every Osaan workload deploys from the one app chart, with the values that its
-// ApplicationSet lists. What the chart promises every pod, whichever values
-// file forgot it, is checked on the rendered manifests.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { APPS } from './apps.mjs';
@@ -31,7 +28,6 @@ for (const app of APP_NAMES) {
     assert.equal(typeof pod.securityContext.runAsUser, 'number', 'a numeric user, which the kubelet can check against runAsNonRoot');
     for (const container of pod.containers) {
       assert.equal(container.securityContext.readOnlyRootFilesystem, true, container.name);
-      // The root filesystem cannot be written, so every runtime path is a volume that can.
       const scratch = pod.volumes.filter((v) => v.emptyDir).map((v) => v.name);
       const writable = container.volumeMounts.filter((m) => scratch.includes(m.name)).map((m) => m.mountPath);
       assert.ok(writable.includes('/tmp'), `${app} can write /tmp`);

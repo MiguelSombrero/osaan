@@ -1,8 +1,5 @@
-// Every client of osaan-db verifies the server's certificate: cert-manager
-// issues it from the cluster CA that the trust Bundle publishes, CloudNativePG
-// serves it, and the apps connect with verification on. A name, a CA or a
-// setting that does not match fails only in the cluster, as a TLS error at
-// the first connection or, for a renewal, months later.
+// A mismatch fails only in the cluster: a TLS error at the first connection
+// or, for a renewal, months later.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

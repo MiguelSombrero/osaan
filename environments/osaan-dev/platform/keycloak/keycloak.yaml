@@ -5,24 +5,18 @@ metadata:
   namespace: keycloak
 spec:
   instances: 1
-  # One dev instance: nothing to share a cache with. Set `ispn` again before
-  # raising `instances`.
+  # Set `ispn` again before raising `instances`.
   additionalOptions:
     - name: cache
       value: local
-    # Verifies osaan-db's certificate and host name against the cluster CA that
-    # the truststores below mount. pgjdbc alone would only prefer TLS.
+    # pgjdbc alone would only prefer TLS.
     - name: db-url-properties
       value: "?sslmode=verify-full&sslrootcert=/opt/keycloak/conf/truststores/configmap-osaan-ca/ca.crt"
-  # The cluster CA, which trust-manager publishes in this namespace as the
-  # ConfigMap osaan-ca (platform/certificate/osaan-ca-bundle.yaml)
   truststores:
     osaan-ca:
       configMap:
         name: osaan-ca
-  # Sized from use. The JVM needs about 400Mi besides the heap, so change the
-  # limit and the heap together. The realm is not declared here: the
-  # keycloak-realm Application applies it (environments/osaan-dev/keycloak-realm).
+  # The JVM needs about 400Mi besides the heap: change limit and heap together.
   resources:
     requests:
       memory: 640Mi
@@ -42,18 +36,13 @@ spec:
       name: osaan-db-keycloakuser
       key: password
     database: keycloakdb
-  # `hostname` is the issuer of every token and the address browsers are sent to.
-  # An app that calls Keycloak at its Service is given in-cluster token, user info
-  # and key endpoints by the discovery document (backchannelDynamic).
+  # backchannelDynamic gives callers at the Service in-cluster endpoints in discovery.
   hostname:
     hostname: https://keycloak.local
     admin: https://keycloak.local
     strict: false
     backchannelDynamic: true
-  # Plain HTTP only: the namespace is in the ambient mesh, so the gateway's and
-  # the apps' traffic to it is mTLS between ztunnels. The database pods stay
-  # outside the mesh (platform/postgres/postgres.yaml): that connection is
-  # PostgreSQL's own TLS, verified above.
+  # Plain HTTP: the ambient mesh encrypts it.
   http:
     httpEnabled: true
     httpPort: 8080

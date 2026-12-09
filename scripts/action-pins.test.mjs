@@ -20,9 +20,7 @@ function calls(workflow) {
 }
 
 function pinProblems(source) {
-  // Parse the YAML to find real calls, including reusable workflows and flow
-  // mappings. Expose inline version comments as values in a second parse so
-  // we can check the annotation on each actual call.
+  // A second parse exposes the inline version comments as values.
   const annotated = source.replace(VERSIONED_USE, (_, key, single, double, plain, version) =>
     key + JSON.stringify([single ?? double ?? plain, version]));
   const annotatedCalls = calls(parseYaml(annotated));
@@ -99,9 +97,8 @@ for (const file of workflowFiles) {
   });
 }
 
-// A vulnerability scan fails one thing, a pull request, and only for a finding
-// that a version bump can fix. The image scans report, so that a CVE in a base
-// image does not stop an unrelated fix from being deployed.
+// Only a pull request fails on a fixable finding: a base-image CVE must not
+// block an unrelated fix.
 const trivySteps = workflowFiles.flatMap((file) =>
   Object.entries(parseYaml(readWorkflow(file)).jobs).flatMap(([job, { steps = [] }]) =>
     steps.filter((step) => step.uses?.startsWith('aquasecurity/trivy-action@'))

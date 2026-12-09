@@ -1,6 +1,4 @@
-// Each app signs in to Valkey as its own ACL user and sees only its own keys.
-// The users are declared three times, in valkey-app.yaml, in the apps' values
-// and in the encrypted redis-secret, and a mismatch shows only in the cluster.
+// Users are declared in three places; a mismatch shows only in the cluster.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';

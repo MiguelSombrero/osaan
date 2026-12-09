@@ -14,13 +14,9 @@ spec:
     helm:
       releaseName: otel-collector
       values: |
-        # One Collector for the one node: it receives OTLP from the services, both
-        # UI backends and the waypoint, sends the traces to Jaeger and, with the
-        # logs of the pods under /var/log/pods, the logs to Loki.
         mode: daemonset
         fullnameOverride: otel-collector
-        # The Kubernetes distribution: it has the file log receiver and the
-        # Kubernetes attributes processor; the core image has neither.
+        # The core image lacks the file log receiver and k8s attributes processor.
         image:
           repository: otel/opentelemetry-collector-k8s
         command:
@@ -32,7 +28,6 @@ spec:
             enabled: true
           kubernetesAttributes:
             enabled: true
-        # The services reach it by its Service, not a host port.
         ports:
           otlp:
             hostPort: null
@@ -48,7 +43,7 @@ spec:
             enabled: false
           metrics:
             enabled: false
-        # The kubelet writes the pods' logs readable by root only.
+        # Pod logs are readable by root only.
         securityContext:
           runAsUser: 0
           runAsGroup: 0
@@ -56,7 +51,6 @@ spec:
           readOnlyRootFilesystem: true
           capabilities:
             drop: [ALL]
-        # The memory limiter holds 80% of the limit.
         resources:
           requests:
             cpu: 50m
@@ -65,8 +59,7 @@ spec:
             memory: 256Mi
         config:
           receivers:
-            # The logs of the Osaan applications and what they run on; the
-            # platform's own namespaces stay out of Loki.
+            # Platform namespaces stay out of Loki.
             file_log:
               include:
                 - /var/log/pods/osaan-dev_*/*/*.log

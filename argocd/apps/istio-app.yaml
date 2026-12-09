@@ -47,11 +47,8 @@ spec:
     helm:
       releaseName: istiod
       values: |
-        # Ambient mode: istiod serves ztunnel and the waypoint of osaan-dev.
         profile: ambient
-        # Memory requests: what istiod, the ingress gateway and the waypoint
-        # use here, not the chart's 2 GiB and 128 MiB. The memory budget reads the
-        # gateways' from here (scripts/memory-budget.mjs).
+        # scripts/memory-budget.mjs reads the gateway requests here.
         resources:
           requests:
             memory: 160Mi
@@ -66,18 +63,13 @@ spec:
                 memory: 96Mi
         pilot:
           env:
-            # Workload certificates live 7 days, not 24 hours: the cluster
-            # sleeps with the Mac, which stops the renewals but not the clock.
-            # Istiod issues what a proxy asks for up to its maximum of 90 days,
-            # and this is the lifetime of one that asks for none.
+            # 7 days, not 24 h: the cluster sleeps with the Mac, which stops
+            # renewals but not the clock.
             DEFAULT_WORKLOAD_CERT_TTL: 168h
         meshConfig:
           accessLogFile: /dev/stdout
           accessLogEncoding: JSON
-          # The proxies (the waypoint and the ingress gateway) send their spans as
-          # OTLP over gRPC to the OpenTelemetry Collector; the Telemetry resource
-          # in istio-system (environments/osaan-dev/platform/istio/telemetry.yaml)
-          # turns it on and samples every request.
+          # Turned on by environments/osaan-dev/platform/istio/telemetry.yaml.
           extensionProviders:
             - name: otel-collector
               opentelemetry:
@@ -85,8 +77,7 @@ spec:
                 port: 4317
           defaultConfig:
             proxyMetadata:
-              # What the waypoint and the ingress gateway ask Istiod for;
-              # ztunnel's own request is its SECRET_TTL.
+              # The waypoint and gateway; ztunnel sets its own.
               SECRET_TTL: 168h
   destination:
     server: https://kubernetes.default.svc
@@ -112,7 +103,7 @@ metadata:
   name: istio-cni
   namespace: argocd
   annotations:
-    # Before anything in osaan-dev starts: the node agent enrols the pods.
+    # The node agent must enrol osaan-dev pods before they start.
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   project: platform
@@ -125,10 +116,8 @@ spec:
       values: |
         profile: ambient
         global:
-          # k3s keeps its CNI configuration and binaries in its own folders. The
-          # chart's k3d platform names /bin, where k3s no longer looks.
+          # Not k3d: that names /bin, where k3s no longer looks.
           platform: k3s
-        # The node agent's own size, not the chart's 100 Mi.
         resources:
           requests:
             memory: 104Mi
@@ -158,13 +147,12 @@ spec:
     helm:
       releaseName: ztunnel
       values: |
-        # The node proxy's own size, not the chart's 512 Mi.
         resources:
           requests:
             cpu: 50m
             memory: 24Mi
         env:
-          # How long its workload certificates live; istiod issues them that long.
+          # Matches DEFAULT_WORKLOAD_CERT_TTL in istiod.
           SECRET_TTL: 168h
   destination:
     server: https://kubernetes.default.svc

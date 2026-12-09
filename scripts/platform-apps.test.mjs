@@ -1,6 +1,3 @@
-// Every platform component is one ArgoCD Application at a pinned version, and
-// a fresh cluster converges without a manual step: the Applications wait for
-// what they depend on, and the pieces of one setting agree with one another.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

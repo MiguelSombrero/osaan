@@ -13,23 +13,20 @@ spec:
     targetRevision: "1.1.0"  # https://github.com/valkey-io/valkey-helm/releases
     helm:
       values: |
-        # Pinned, with docker-compose.yaml following: not the chart's appVersion.
+        # docker-compose.yaml follows this tag.
         image:
           tag: "9.2.1"
         resources:
           requests:
             memory: 16Mi
-        # Valkey reads the passwords below when it starts, and the apps restart
-        # with a changed one.
         workloadAnnotations:
           secret.reloader.stakater.com/auto: "true"
         auth:
           enabled: true
           # One key per user, named after it
           usersExistingSecret: redis-secret
-          # A user per app, held to its own key prefix and to the commands it
-          # sends: no command categories, since FLUSHALL and the like ignore key
-          # patterns. The chart insists on `default`, so it is listed, switched off.
+          # No command categories: FLUSHALL and the like ignore key patterns.
+          # The chart requires `default`, so it is listed, switched off.
           aclUsers:
             default:
               permissions: "off -@all"
@@ -38,11 +35,9 @@ spec:
             osaan-admin-backend:
               permissions: "~osaan-admin:* -@all +get +set +del +expire +ping +client|setinfo"
             skill-catalog-service:
-              # Spring empties the cache with KEYS, which lists every app's key
-              # names but reads none; INFO is its health check.
+              # Spring evicts the cache with KEYS; INFO is its health check.
               permissions: "~skills::* -@all +get +set +del +keys +info +ping +client|setinfo"
-        # The chart's probes sign in as `default`. A server that refuses an
-        # unauthenticated PING is up and enforcing the ACL.
+        # The chart's probes sign in as `default`; NOAUTH means up and enforcing the ACL.
         startupProbe:
           customProbe: &probe
             exec:

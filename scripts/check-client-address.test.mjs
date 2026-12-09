@@ -5,9 +5,7 @@ import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { checkClientAddress, MESH_EXPECTED, OUTSIDE_EXPECTED, PROBE } from './check-client-address.mjs';
 
-// What the User UI does with the header, as the cluster would show it: a
-// limit of three per client, the client being the made-up value inside the
-// mesh and one address outside it.
+// The User UI's limit as the cluster shows it: three per client.
 function limiter({ believesMadeUpValues }) {
   const counts = new Map();
   return async (place, values) =>

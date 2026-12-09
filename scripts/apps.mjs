@@ -1,9 +1,4 @@
-// The app registry, apps.json: every Osaan app once, with what is the same in
-// every environment. The ApplicationSets read the file with ArgoCD's git file
-// generator, and the scripts and build.yml read it through this module. To add
-// an app: its entry here, its source and Dockerfile, and its values in
-// environments/<env>/values/<name>.yaml.
-//
+// apps.json fields. A new app also needs environments/<env>/values/<name>.yaml.
 //   name        the ArgoCD Application and the app's key in images.yaml
 //   kind        service (Spring Boot, built with Maven) or ui
 //   source      the app's directory, which is also its Docker build context
@@ -26,7 +21,6 @@ export function appNamed(name) {
   return app;
 }
 
-// What every service is built from besides its own source.
 export const MAVEN_SHARED_PATHS = [
   'microservices/osaan-core/',
   'microservices/pom.xml',
@@ -35,6 +29,5 @@ export const MAVEN_SHARED_PATHS = [
   'microservices/.mvn/',
 ];
 
-// What goes into an app's image, as git pathspecs.
 export const sourcePaths = (app) =>
   app.kind === 'service' ? [`${app.source}/`, app.dockerfile, ...MAVEN_SHARED_PATHS] : [`${app.source}/`];

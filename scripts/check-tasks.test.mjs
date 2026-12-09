@@ -255,7 +255,6 @@ test('a missing Covers line is an error when the iteration has Done when ids', (
   assert.match(errors.join('\n'), /missing "Covers"/);
 });
 
-// The pull request check: a task the diff touches must not stay in-progress.
 function leftInProgress(statuses) {
   const root = mkdtempSync(join(tmpdir(), 'check-tasks-pr-'));
   const dir = join(root, 'docs', 'tasks', 'iteration-0');
