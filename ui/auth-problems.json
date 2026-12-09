@@ -1,0 +1,10 @@
+{
+  "401": {
+    "type": "https://problems.osaan.fi/unauthorized",
+    "title": "Unauthorized"
+  },
+  "503": {
+    "type": "https://problems.osaan.fi/service-unavailable",
+    "title": "Service Unavailable"
+  }
+}

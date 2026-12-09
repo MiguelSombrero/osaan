@@ -55,6 +55,9 @@ Signing in and out both return to the Vite frontend. Without Redis the backend
 keeps the session in an encrypted cookie; add `REDIS_ENABLED=true` to keep it
 in the Compose Valkey.
 
+What the backend answers when it cannot sign a request in, 401 or 503, is the
+[contract both UIs' backends share](../../docs/architecture.md#sign-in-failures).
+
 ## Run in Kubernetes
 
 Set `SESSION_SECRET` when running the backend in production. In k3d it comes

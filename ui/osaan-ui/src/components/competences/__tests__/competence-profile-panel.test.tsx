@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '@/api/fetcher';
 import {
   getDeleteCompetenceMockHandler404,
   getUpdateCompetenceRatingMockHandler503,
@@ -48,5 +49,15 @@ describe('CompetenceProfilePanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.'
     );
+  });
+
+  it('asks the user to try again when the profile could not be loaded for now', () => {
+    renderWithProviders(
+      <CompetenceProfilePanel profile={undefined} isLoading={false} error={new ApiError('unavailable', 503)} />
+    );
+
+    expect(
+      screen.getByText('Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.')
+    ).toBeInTheDocument();
   });
 });

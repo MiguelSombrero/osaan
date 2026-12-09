@@ -20,6 +20,8 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui', publicIssuer }
     subject: 'a1b2c3d4-0001-4000-a000-000000000001',
     // When false, a refresh_token grant answers 400 invalid_grant
     refreshSucceeds: true,
+    // 'silent' drops every connection; 'failing' answers 503 to everything
+    outage: undefined,
     // The realm roles in every access token issued from now on
     roles: ['ADMIN'],
     // Every token request's grant_type, in order
@@ -85,6 +87,8 @@ export async function fakeKeycloak({ clientId = 'osaan-admin-ui', publicIssuer }
     let body = '';
     req.on('data', chunk => (body += chunk));
     req.on('end', () => {
+      if (provider.outage === 'silent') return req.socket.destroy();
+      if (provider.outage === 'failing') return res.writeHead(503).end();
       const path = new URL(req.url, 'http://localhost').pathname.replace('/realms/osaan', '');
       const [status, answer] = answers[path]?.(body) ?? [404, {}];
       res.writeHead(status, { 'Content-Type': 'application/json' });

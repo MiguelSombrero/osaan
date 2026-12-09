@@ -11,7 +11,10 @@ import { AuthUnavailableError, ManagerAccessDeniedError, SignInRequiredError } f
  */
 export function authFailureResponse(error: unknown): NextResponse | null {
   if (error instanceof SignInRequiredError) return signInRequiredResponse();
-  if (error instanceof AuthUnavailableError) return authUnavailableResponse();
+  if (error instanceof AuthUnavailableError) {
+    console.error('[Auth] The session could not be checked or renewed:', error);
+    return authUnavailableResponse();
+  }
   if (error instanceof ManagerAccessDeniedError) {
     return problemResponse(404, { title: 'Not Found' });
   }

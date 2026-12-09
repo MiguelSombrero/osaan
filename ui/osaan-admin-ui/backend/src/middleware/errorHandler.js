@@ -6,7 +6,12 @@ export function errorHandler(err, req, res, next) {
 
   // If it's our custom AppError, use its ProblemDetail
   if (err instanceof AppError) {
-    return res.status(err.status).type('application/problem+json').json(err.toProblemDetail());
+    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+    // The session store fails outside any route, so it cannot name the path
+    return res
+      .status(err.status)
+      .type('application/problem+json')
+      .json({ ...err.toProblemDetail(), instance: err.instance ?? req.originalUrl });
   }
 
   // OIDC/Auth errors

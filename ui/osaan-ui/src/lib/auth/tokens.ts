@@ -57,9 +57,15 @@ export async function getAccessToken(headers: Headers): Promise<string> {
   const inFlight = renewals.get(account.id);
   if (inFlight) return inFlight;
 
-  const renewal = renew(context, account, session.session.token).finally(() => {
-    renewals.delete(account.id);
-  });
+  const renewal = renew(context, account, session.session.token)
+    .catch((error: unknown) => {
+      if (error instanceof SignInRequiredError || error instanceof AuthUnavailableError) throw error;
+      // The renewed tokens could not be stored, say: not the user's doing either
+      throw new AuthUnavailableError('The renewal could not be completed', { cause: error });
+    })
+    .finally(() => {
+      renewals.delete(account.id);
+    });
   renewals.set(account.id, renewal);
   return renewal;
 }
@@ -118,8 +124,9 @@ async function renew(context: AuthContext, account: Account, sessionToken: strin
       return rejected();
     }
     // Anything else (a 5xx, throttling, a misconfigured client) is not the user's doing
-    console.error(`[Auth] Keycloak answered the refresh with ${response.status} ${body.error ?? ''}`);
-    throw new AuthUnavailableError(`Keycloak answered the refresh with ${response.status}`);
+    throw new AuthUnavailableError(
+      `Keycloak answered the refresh with ${response.status} ${body.error ?? ''}`.trim()
+    );
   }
 
   const tokens = (await response.json().catch(() => null)) as {

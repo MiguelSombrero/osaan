@@ -37,7 +37,7 @@ function ErrorState({
         {title ?? t('somethingWentWrong')}
       </p>
       {message && (
-        <p className="mt-1.5 text-sm text-stone-600 max-w-xs">{message}</p>
+        <p className="mt-1.5 text-sm text-stone-600 max-w-xs" suppressHydrationWarning>{message}</p>
       )}
       {onRetry && (
         <div className="mt-5">

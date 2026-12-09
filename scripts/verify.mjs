@@ -20,6 +20,8 @@ export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
 const VALKEY_ACL = 'argocd/apps/valkey-app.yaml';
+// The sign-in failures both UI backends' tests hold them to
+const AUTH_PROBLEMS = 'ui/auth-problems.json';
 const vitest = run('npx', '--no-install', 'vitest', 'run');
 
 // A service's configuration test loads its environment values, so a change to
@@ -61,7 +63,7 @@ export const COMPONENTS = [
     name: 'admin-backend',
     dir: appNamed('osaan-admin-backend').source,
     // The sign-in test compares .env.development with the Compose realm.
-    paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/', VALKEY_ACL],
+    paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/', VALKEY_ACL, AUTH_PROBLEMS],
     steps: [npmCi, run('npm', 'run', 'lint'), run('npm', 'test')],
   },
   {
@@ -87,6 +89,7 @@ export const COMPONENTS = [
       'microservices/competence-profile-service/openapi/',
       'microservices/competence-matching-service/openapi/',
       VALKEY_ACL,
+      AUTH_PROBLEMS,
     ],
     steps: [
       npmCi,
