@@ -1,6 +1,6 @@
 # Task 16: The admin backend's metrics on a maintained client
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-9
 
@@ -25,16 +25,20 @@ it supports Node 26.
 
 ## Constraints
 
-**None.**
+- Swept at refinement on 2026-12-09 with nothing left open. Version from
+  the registry that day: `@prometheus-io/client` 0.16.1 (engines Node
+  `^22 || ^24 || >=26`). It keeps `collectDefaultMetrics` and the default
+  `register`, and its registry still answers `text/plain; version=0.0.4`, so
+  the `/metrics` test runs unchanged before and after.
 
 ## Open questions
 
-Not swept yet.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] The `/metrics` test passes before and after the swap:
-      `(cd ui/osaan-admin-ui/backend && npm test)`
+- [ ] `(cd ui/osaan-admin-ui/backend && npm test)`: the `/metrics` test
+      passes before and after the swap
 - [ ] The metric names `/metrics` serves before and after are compared, and
       every difference is in the PR
 - [ ] `make cluster-verify COMPONENTS=osaan-admin-backend` passes, and the
