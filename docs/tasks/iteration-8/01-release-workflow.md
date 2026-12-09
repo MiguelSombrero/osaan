@@ -55,7 +55,9 @@ mistake it for the product ([task 06](06-main-branch.md)).
   - create the `release` Environment with themself as its reviewer;
   - allow GitHub Actions to create pull requests;
   - take `refs/heads/main` out of the "Basic rules" ruleset, which forbids
-    deleting it, and delete `main`.
+    deleting it, and delete `main`;
+  - add a tag ruleset on `refs/tags/v*` that blocks updates and deletion,
+    and still lets the workflow create the tag.
 
 ## Constraints
 
@@ -110,6 +112,12 @@ mistake it for the product ([task 06](06-main-branch.md)).
 - New actions are pinned to a full commit SHA (iteration 5).
 - The release reuses the dev images byte for byte: a digest in the release
   is a digest that ran in `osaan-dev`.
+- **A version tag never moves.** Decided by the PO on 2026-12-09 ("Yes,
+  add it"), after the refinement. Staging reads the chart and values at the
+  tag, so a moved or deleted tag would silently change what it runs. A tag
+  ruleset makes the tag as fixed as a published artifact. Rejected:
+  releasing the chart as an OCI artifact, since the only consumer is
+  ArgoCD, which reads git, and the values would still come from git.
 
 ## Open questions
 
