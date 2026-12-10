@@ -130,7 +130,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | An example message per event, tested on both sides | A test running both services | End to end is k3d's to cover |
 | k3d is the only full-stack runtime; Compose has infrastructure at k3d's versions | A full Compose deployment | It drifted and doubled upgrades |
 | ArgoCD owns every component, itself included; the script only bootstraps | CI deploying; the script installing | No cluster credentials in CI, one owner each |
-| Images tagged with the commit; CI records tags on `osaan-dev-images` | ArgoCD Image Updater; a ruleset-bypassing App | Git names what runs; rollback is a revert |
+| Images tagged with the commit, recorded on `osaan-dev-images`; a release adds a `vYYYY.MM.N` tag at the same digest and signs it | ArgoCD Image Updater; rebuilding at release | Git names what runs; a release is what dev ran |
 | `charts/` defaults, `environments/<env>/` values, `argocd/` resources, two AppProjects | Values beside charts; `default` project | New environments touch no chart; no Application deploys anywhere |
 | One hardened app chart for all seven workloads | A chart per kind | Two charts drifted into copies |
 | A fixable HIGH or CRITICAL dependency CVE fails the pull request; image findings only report | Failing image builds | A base image's CVE must not block an unrelated fix |

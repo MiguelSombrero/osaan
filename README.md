@@ -243,6 +243,36 @@ It removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
+### Release
+
+A release names the images dev ran as one version, `vYYYY.MM.N` (N counts the
+month's releases from 0), and does not rebuild them. Before starting it, run
+`make cluster-status` and check that the dev runs of the candidate passed:
+GitHub cannot see Testkube. Then start the Release workflow on `dev` (Actions,
+Release, Run workflow), leaving the commit empty for the newest commit that
+`osaan-dev-images` records, or naming an older recorded one. The plan appears in
+the run's summary; approve the `release` Environment to go on.
+
+The workflow refuses a candidate whose Build run did not succeed or whose
+images are not all in the registry, and stops on a fixable HIGH or CRITICAL
+finding in any image (fix it, or accept it with a reason and an expiry in
+[.trivyignore](.trivyignore)). It then tags each image with the version, signs
+it with keyless cosign, creates the git tag and a GitHub Release with notes
+from the merged PRs, and opens a pull request that sets
+`environments/osaan-staging/release.yaml` to the version and the digests. Check
+a signature with:
+
+```bash
+cosign verify --certificate-identity-regexp '^https://github.com/<owner>/osaan/\.github/workflows/release\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com <user>/<image>@<digest>
+```
+
+A pull request that changes the workflow or `scripts/release.mjs` runs the same
+plan and scan as a dry run, which publishes nothing and needs no approval. An
+image built before BuildKit attestations were added has no SBOM or provenance
+and is refused: run the Build workflow on `dev` once, which rebuilds every
+image, and release the commit it records.
+
 ## Test data
 
 The following AI generated users are seeded for local development. Each user's username is also their password.

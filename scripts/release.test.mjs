@@ -1,0 +1,349 @@
+// Runs against bare repositories, a fake registry and a fake GitHub: no network, never origin.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { APPS, APP_NAMES } from './apps.mjs';
+import { IMAGES_BRANCH, recordImageTags, withTags } from './record-image-tags.mjs';
+import { parseYaml } from './test-support/read-yaml.mjs';
+import { nextVersion, parseRelease, planRelease, renderRelease } from './release.mjs';
+
+const SCRIPT = fileURLToPath(new URL('./release.mjs', import.meta.url));
+const USER = 'osaanhub';
+const NOW = new Date('2026-12-10T10:00:00Z');
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const digestOf = (text) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
+const repoOf = (app) => `${USER}/${APPS.find((a) => a.name === app).image}`;
+
+let scratch;
+let counter = 0;
+before(() => {
+  scratch = mkdtempSync(join(tmpdir(), 'release-'));
+});
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+function clone(remote) {
+  const dir = join(scratch, `clone-${++counter}`);
+  git(scratch, 'clone', '--quiet', remote, dir);
+  git(dir, 'config', 'user.name', 'tester');
+  git(dir, 'config', 'user.email', 'tester@example.com');
+  return dir;
+}
+
+// dev with `count` commits, and osaan-dev-images seeded with every app at the first of them.
+function origin(count = 4) {
+  const remote = join(scratch, `origin-${++counter}`);
+  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
+  const work = clone(remote);
+  const commits = [];
+  for (let i = 0; i < count; i++) {
+    git(work, 'commit', '--quiet', '--allow-empty', '-m', `change ${i}`);
+    commits.push(git(work, 'rev-parse', 'HEAD'));
+  }
+  git(work, 'push', '--quiet', 'origin', 'dev');
+  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
+  writeFileSync(join(work, 'images.yaml'), withTags('', Object.fromEntries(APP_NAMES.map((app) => [app, commits[0]]))));
+  git(work, 'add', 'images.yaml');
+  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
+  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+  return { remote, commits };
+}
+
+const record = (remote, tags) => recordImageTags({ cwd: clone(remote), tags });
+const tag = (remote, name, commit) => git(remote, 'tag', name, commit);
+
+// Every recorded tag is in the registry, with its attestations, unless the test removes it.
+function registryFor(remote, { missing = [], unattested = [], extra = {} } = {}) {
+  const known = { ...extra };
+  const commits = git(remote, 'rev-list', 'dev').split('\n');
+  for (const app of APP_NAMES) for (const commit of commits) known[`${repoOf(app)}:${commit}`] = digestOf(`${app}@${commit}`);
+  for (const app of missing) for (const commit of commits) delete known[`${repoOf(app)}:${commit}`];
+  return {
+    digest: async (repository, name) => known[`${repository}:${name}`] ?? null,
+    attestations: async (repository, digest) => {
+      const app = APPS.find((a) => repository === `${USER}/${a.image}`).name;
+      return unattested.includes(app) ? { provenance: true, sbom: false } : { provenance: true, sbom: true };
+    },
+  };
+}
+
+const succeeded = async () => ({ status: 'completed', conclusion: 'success' });
+const plan = (remote, options = {}) =>
+  planRelease({ cwd: clone(remote), user: USER, now: NOW, registry: registryFor(remote), builds: succeeded, ...options });
+
+test('the candidate is the newest recorded commit, and each app gets the digest of its own recorded tag', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'employee-service': commits[1] });
+  record(remote, { 'osaan-ui': commits[2] });
+  const release = await plan(remote);
+  assert.equal(release.commit, commits[2]);
+  assert.equal(release.version, 'v2026.12.0');
+  assert.deepEqual(
+    Object.fromEntries(release.images.map((image) => [image.app, image.digest])),
+    Object.fromEntries(APP_NAMES.map((app) => [app, digestOf(`${app}@${{ 'employee-service': commits[1], 'osaan-ui': commits[2] }[app] ?? commits[0]}`)])),
+  );
+  assert.deepEqual(parseRelease(release.releaseYaml), { version: 'v2026.12.0', digests: Object.fromEntries(release.images.map((image) => [image.app, image.digest])) });
+});
+
+test('naming an older recorded commit releases the images that were current then, not the newest ones', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'employee-service': commits[1] });
+  record(remote, { 'osaan-ui': commits[2] });
+  record(remote, { 'employee-service': commits[3] });
+  const release = await plan(remote, { commit: commits[2] });
+  const byApp = Object.fromEntries(release.images.map((image) => [image.app, image]));
+  assert.equal(release.commit, commits[2]);
+  assert.equal(byApp['employee-service'].tag, commits[1]);
+  assert.equal(byApp['osaan-ui'].tag, commits[2]);
+  assert.equal(byApp['skill-catalog-service'].tag, commits[0]);
+});
+
+test('a commit that was never recorded is refused', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  await assert.rejects(plan(remote, { commit: commits[3] }), /not recorded/);
+  await assert.rejects(plan(remote, { commit: 'main' }), /full commit SHA/);
+});
+
+test('the version counts the releases of the month and starts again in a new month', () => {
+  const december = new Date('2026-12-31T23:59:59Z');
+  assert.deepEqual(nextVersion([], december), { version: 'v2026.12.0', previous: null });
+  assert.deepEqual(nextVersion(['v2026.12.0', 'v2026.12.1'], december), { version: 'v2026.12.2', previous: 'v2026.12.1' });
+  assert.deepEqual(nextVersion(['v2026.12.9', 'v2026.12.10', 'v2026.12.2'], december), { version: 'v2026.12.11', previous: 'v2026.12.10' });
+  assert.deepEqual(nextVersion(['v2026.12.3', 'v2026.11.7'], new Date('2027-01-01T00:00:00Z')), { version: 'v2027.01.0', previous: 'v2026.12.3' });
+  assert.deepEqual(nextVersion(['v2026.12.3', 'not-a-version', 'v1'], december), { version: 'v2026.12.4', previous: 'v2026.12.3' });
+});
+
+test('the next version follows the tags of the repository', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  tag(remote, 'v2026.11.4', commits[0]);
+  assert.equal((await plan(remote)).version, 'v2026.12.0');
+  tag(remote, 'v2026.12.0', commits[0]);
+  const release = await plan(remote);
+  assert.equal(release.version, 'v2026.12.1');
+  assert.equal(release.previous, 'v2026.12.0');
+});
+
+test('a commit whose Build did not succeed is refused, and so is one with no Build run', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  for (const run of [{ status: 'completed', conclusion: 'failure' }, { status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'cancelled' }]) {
+    await assert.rejects(plan(remote, { builds: async () => run }), /Build/);
+  }
+  await assert.rejects(plan(remote, { builds: async () => null }), /no Build run/);
+});
+
+test('Build is asked about the candidate, not about the commits of the older tags', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[2] });
+  const asked = [];
+  await plan(remote, { builds: async (sha) => (asked.push(sha), { status: 'completed', conclusion: 'success' }) });
+  assert.deepEqual(asked, [commits[2]]);
+});
+
+test('a recorded tag that is not in the registry is refused, naming every such app', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  await assert.rejects(
+    plan(remote, { registry: registryFor(remote, { missing: ['osaan-ui', 'employee-service'] }) }),
+    (err) => /osaan-ui/.test(err.message) && /employee-service/.test(err.message) && !/skill-catalog-service/.test(err.message),
+  );
+});
+
+test('a version whose image tag already names another digest is refused, and the same digest is a resume', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  const other = registryFor(remote, { extra: { [`${repoOf('osaan-ui')}:v2026.12.0`]: digestOf('somewhere else') } });
+  await assert.rejects(plan(remote, { registry: other }), /v2026\.12\.0.*osaan-ui|osaan-ui.*v2026\.12\.0/);
+  const same = registryFor(remote, { extra: { [`${repoOf('osaan-ui')}:v2026.12.0`]: digestOf(`osaan-ui@${commits[1]}`) } });
+  assert.equal((await plan(remote, { registry: same })).version, 'v2026.12.0');
+});
+
+test('a commit that already carries a version is refused', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  tag(remote, 'v2026.12.0', commits[1]);
+  await assert.rejects(plan(remote), /already released as v2026\.12\.0/);
+});
+
+test('an image without provenance and an SBOM is refused, and only a dry run lets it through, saying so', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  const registry = registryFor(remote, { unattested: ['osaan-ui', 'osaan-admin-ui'] });
+  await assert.rejects(plan(remote, { registry }), (err) => /osaan-ui/.test(err.message) && /osaan-admin-ui/.test(err.message) && /SBOM/.test(err.message));
+  const release = await plan(remote, { registry, dryRun: true });
+  assert.equal(release.warnings.length, 2);
+  assert.match(release.warnings.join('\n'), /osaan-admin-ui/);
+});
+
+test('a dry run still refuses what a release refuses', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  await assert.rejects(plan(remote, { dryRun: true, builds: async () => ({ status: 'completed', conclusion: 'failure' }) }), /Build/);
+  await assert.rejects(plan(remote, { dryRun: true, registry: registryFor(remote, { missing: ['osaan-ui'] }) }), /osaan-ui/);
+});
+
+test('there is nothing to release while osaan-dev-images does not exist', async () => {
+  const remote = join(scratch, `origin-${++counter}`);
+  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
+  const work = clone(remote);
+  git(work, 'commit', '--quiet', '--allow-empty', '-m', 'dev');
+  git(work, 'push', '--quiet', 'origin', 'dev');
+  await assert.rejects(planRelease({ cwd: clone(remote), user: USER, now: NOW, registry: {}, builds: succeeded }), /osaan-dev-images/);
+});
+
+test('release.yaml is one version and one digest per app, in the registry order, and nothing else is accepted', () => {
+  const digests = Object.fromEntries(APP_NAMES.map((app) => [app, digestOf(app)]));
+  const text = renderRelease({ version: 'v2026.12.0', digests });
+  assert.match(text, /^# .*\nversion: v2026\.12\.0\ndigests:\n {2}employee-service: sha256:[0-9a-f]{64}\n/);
+  assert.deepEqual(parseRelease(text), { version: 'v2026.12.0', digests });
+  const bad = (change) => assert.throws(() => parseRelease(change(text)));
+  bad((t) => t.replace('v2026.12.0', 'latest'));
+  bad((t) => t.replace(/sha256:[0-9a-f]{64}/, 'sha256:abc'));
+  bad((t) => t.replace(/ {2}osaan-ui: .*\n/, ''));
+  bad((t) => `${t}  osaan-ui: ${digestOf('x')}\n`);
+  bad((t) => t.replace('digests:', 'images:'));
+  assert.throws(() => renderRelease({ version: 'v2026.12.0', digests: { ...digests, nope: digestOf('x') } }), /unknown app/);
+});
+
+// The command, with the registry and GitHub faked over HTTP.
+function fakeServer({ remote, buildConclusion = 'success', attested = true }) {
+  const commits = git(remote, 'rev-list', 'dev').split('\n');
+  const platform = (app, commit, arch) => digestOf(`${app}@${commit}@${arch}`);
+  const index = (app, commit) => ({
+    manifests: ['amd64', 'arm64'].flatMap((arch) => [
+      { digest: platform(app, commit, arch), platform: { os: 'linux', architecture: arch } },
+      ...(attested
+        ? [{ digest: digestOf(`${platform(app, commit, arch)}.att`), platform: { os: 'unknown', architecture: 'unknown' }, annotations: { 'vnd.docker.reference.type': 'attestation-manifest', 'vnd.docker.reference.digest': platform(app, commit, arch) } }]
+        : []),
+    ]),
+  });
+  const requests = [];
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    requests.push(`${req.method} ${url.pathname}${url.search}`);
+    const json = (body, headers = {}) => {
+      res.writeHead(200, { 'content-type': 'application/json', ...headers });
+      res.end(req.method === 'HEAD' ? '' : JSON.stringify(body));
+    };
+    if (url.pathname === '/token') return json({ token: 'anonymous' });
+    if (url.pathname === '/repos/o/r/actions/workflows/build.yml/runs') {
+      const known = commits.includes(url.searchParams.get('head_sha'));
+      return json({ workflow_runs: known ? [{ status: 'completed', conclusion: buildConclusion, created_at: '2026-12-10T00:00:00Z' }] : [] });
+    }
+    const manifest = url.pathname.match(/^\/v2\/(.+)\/manifests\/(.+)$/);
+    if (manifest) {
+      const [, repository, reference] = manifest;
+      if (req.headers.authorization !== 'Bearer anonymous') {
+        res.writeHead(401);
+        return res.end();
+      }
+      const app = APPS.find((a) => repository === `${USER}/${a.image}`);
+      const found = commits.find((commit) => reference === commit);
+      if (app && found) return json(index(app.name, found), { 'docker-content-digest': digestOf(`${app.name}@${found}`) });
+      for (const a of APPS) {
+        for (const commit of commits) {
+          if (repository !== `${USER}/${a.image}` || reference !== digestOf(`${a.name}@${commit}`)) continue;
+          return json(index(a.name, commit));
+        }
+        for (const commit of commits) for (const arch of ['amd64', 'arm64']) {
+          if (repository === `${USER}/${a.image}` && reference === digestOf(`${platform(a.name, commit, arch)}.att`)) {
+            return json({ layers: [{ annotations: { 'in-toto.io/predicate-type': 'https://slsa.dev/provenance/v1' } }, { annotations: { 'in-toto.io/predicate-type': 'https://spdx.dev/Document' } }] });
+          }
+        }
+      }
+    }
+    res.writeHead(404);
+    res.end();
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, requests, base: `http://127.0.0.1:${server.address().port}` })));
+}
+
+function run(args, env, cwd) {
+  return new Promise((resolve) => {
+    const child = spawn('node', [SCRIPT, ...args], { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+test('the command resolves digests over HTTP and writes release.yaml, the plan and the step outputs', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  const { server, requests, base } = await fakeServer({ remote });
+  try {
+    const out = join(scratch, `out-${++counter}`);
+    const outputs = join(scratch, `outputs-${counter}`);
+    const result = await run(['plan', '--user', USER, '--out', out, '--dry-run'], {
+      GITHUB_REPOSITORY: 'o/r',
+      GITHUB_TOKEN: 'token',
+      GITHUB_OUTPUT: outputs,
+      OSAAN_REGISTRY_URL: base,
+      OSAAN_REGISTRY_AUTH_URL: `${base}/token`,
+      OSAAN_GITHUB_API_URL: base,
+    }, clone(remote));
+    assert.equal(result.status, 0, result.stderr);
+    const release = parseRelease(readFileSync(join(out, 'release.yaml'), 'utf8'));
+    assert.match(release.version, /^v\d{4}\.\d{2}\.0$/);
+    assert.equal(release.digests['osaan-ui'], digestOf(`osaan-ui@${commits[1]}`));
+    const planned = JSON.parse(readFileSync(join(out, 'plan.json'), 'utf8'));
+    assert.equal(planned.commit, commits[1]);
+    assert.equal(planned.images.length, APP_NAMES.length);
+    const lines = readFileSync(outputs, 'utf8');
+    assert.match(lines, new RegExp(`^commit=${commits[1]}$`, 'm'));
+    assert.match(lines, /^version=v\d{4}\.\d{2}\.0$/m);
+    assert.deepEqual(JSON.parse(lines.match(/^matrix=(.*)$/m)[1]).map((image) => image.app), APP_NAMES);
+    assert.ok(requests.every((line) => !line.startsWith('PUT') && !line.startsWith('POST') && !line.startsWith('DELETE')), 'only reads');
+  } finally {
+    server.close();
+  }
+});
+
+test('the command exits non-zero and writes no release.yaml when the Build failed or an image is not attested', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  for (const options of [{ buildConclusion: 'failure' }, { attested: false }]) {
+    const { server, base } = await fakeServer({ remote, ...options });
+    try {
+      const out = join(scratch, `out-${++counter}`);
+      const result = await run(['plan', '--user', USER, '--out', out], {
+        GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'token', OSAAN_REGISTRY_URL: base, OSAAN_REGISTRY_AUTH_URL: `${base}/token`, OSAAN_GITHUB_API_URL: base,
+      }, clone(remote));
+      assert.notEqual(result.status, 0, JSON.stringify(options));
+      assert.ok(!existsSync(join(out, 'release.yaml')));
+    } finally {
+      server.close();
+    }
+  }
+});
+
+// A pull request runs the plan and the scan; a missed condition would release on every PR.
+const workflows = (file) => parseYaml(readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8'));
+
+test('on a pull request nothing is published or promoted, and only a dispatch can', () => {
+  const { jobs } = workflows('release.yml');
+  assert.match(jobs.publish.if, /workflow_dispatch/);
+  assert.ok(jobs.promote.needs.includes('publish'));
+  assert.equal(jobs.publish.environment, 'release');
+  assert.match(jobs.plan.if, /refs\/heads\/dev/);
+});
+
+test('the workflow starts Verify on the promotion branch, which Verify accepts', () => {
+  const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  const dispatched = [...release.matchAll(/gh workflow run (\S+)/g)].map((match) => match[1]);
+  assert.deepEqual(dispatched, ['verify.yml']);
+  for (const file of dispatched) {
+    const workflow = workflows(file);
+    // YAML 1.1 reads the key `on` as true.
+    assert.ok('workflow_dispatch' in (workflow.on ?? workflow.true), `${file} must have a workflow_dispatch trigger`);
+  }
+});

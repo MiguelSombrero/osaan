@@ -112,11 +112,14 @@ test('a Trivy step that can fail does so only on a fixable HIGH or CRITICAL find
   }
 });
 
-test('only the dependency scan of a pull request fails, and the required check waits for it', () => {
-  assert.deepEqual(failing.map(({ file }) => file), ['verify.yml']);
+test('only a pull request\'s dependency scan and the release\'s image scan fail, and what follows waits for them', () => {
+  assert.deepEqual(failing.map(({ file, job }) => `${file}:${job}`), ['release.yml:scan', 'verify.yml:vulnerabilities']);
   const passed = parseYaml(readWorkflow('verify.yml')).jobs['verify-passed'];
-  const [{ job }] = failing;
-  assert.ok(passed.needs.includes(job), `verify-passed must need ${job}`);
   // It runs `always()`, so a result it does not read passes whatever it is.
-  assert.ok(passed.steps[0].run.includes(`needs.${job}.result`), `verify-passed must read ${job}'s result`);
+  assert.ok(passed.needs.includes('vulnerabilities'), 'verify-passed must need vulnerabilities');
+  assert.ok(passed.steps[0].run.includes('needs.vulnerabilities.result'), "verify-passed must read vulnerabilities' result");
+  // A job that needs `scan` without an `if` runs only after it succeeded.
+  const publish = parseYaml(readWorkflow('release.yml')).jobs.publish;
+  assert.ok(publish.needs.includes('scan'), 'publish must need scan');
+  assert.doesNotMatch(String(publish.if), /always\(\)|failure\(\)|cancelled\(\)/, 'publish must not run after a failed scan');
 });

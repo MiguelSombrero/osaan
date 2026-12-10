@@ -6,6 +6,9 @@ on:
     branches: [dev]
   push:
     branches: [dev]
+  # The release workflow starts it on a promotion PR's branch: a PR opened with
+  # GITHUB_TOKEN starts no workflow, and the check is required.
+  workflow_dispatch:
 
 # Runs on dev each check their own pushed range, so none is cancelled.
 concurrency:
@@ -34,7 +37,7 @@ jobs:
       - id: plan
         env:
           # An unusable commit plans every component.
-          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
+          BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref || 'dev') }}
         run: |
           components=$(node scripts/verify.mjs --changed "$BASE" --list)
           echo "Components to verify: ${components}"

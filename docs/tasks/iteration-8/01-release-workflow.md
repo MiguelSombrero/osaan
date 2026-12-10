@@ -1,6 +1,6 @@
 # Task 01: Release workflow
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-1, DW-6
 
@@ -125,7 +125,7 @@ mistake it for the product ([task 06](06-main-branch.md)).
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. Given `dev` and
+- [x] A scripts test fails today and passes after. Given `dev` and
       `osaan-dev-images` histories in throwaway bare repositories and a
       fake registry, the release script:
       - picks the candidate, the next version and the digests, and writes
@@ -135,10 +135,10 @@ mistake it for the product ([task 06](06-main-branch.md)).
         missing.
 
       `node --test scripts/*.test.mjs`
-- [ ] On the PR, the workflow's dry run resolves the real digests of the
+- [x] On the PR, the workflow's dry run resolves the real digests of the
       newest record, runs the scan gate, and produces the notes and
       `release.yaml` without pushing anything. The run is linked in the PR.
-- [ ] A Build run dispatched on the branch pushes images whose index
+- [x] A Build run dispatched on the branch pushes images whose index
       carries provenance and an SBOM
       (`docker buildx imagetools inspect --format '{{json .Provenance}}'`)
-- [ ] `make verify` passes
+- [x] `make verify` passes

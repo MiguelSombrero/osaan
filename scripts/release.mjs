@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+// What a release is decided by, so the release workflow only acts on it:
+//   node scripts/release.mjs plan --user <Docker Hub user> --out <dir> [--commit <sha>] [--dry-run]
+// writes release.yaml (the file environments/osaan-staging/ reads) and plan.json
+// to <dir>. It reads git, the registry and GitHub, and writes nothing else.
+//
+// OSAAN_REGISTRY_URL, OSAAN_REGISTRY_AUTH_URL and OSAAN_GITHUB_API_URL point
+// the clients elsewhere, which the tests use.
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { APPS, APP_NAMES } from './apps.mjs';
+import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
+
+export const RELEASE_FILE = 'environments/osaan-staging/release.yaml';
+const VERSION = /^v(\d{4})\.(\d{2})\.(\d+)$/;
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const HEADER = `# Written by the release workflow (scripts/release.mjs); a promotion pull request changes it.`;
+
+// The version is the date of the release and N counts that month's releases
+// from 0. N follows the newest tag, so it never repeats.
+export function nextVersion(tags, now) {
+  const released = tags
+    .map((name) => name.match(VERSION))
+    .filter(Boolean)
+    .map(([name, year, month, n]) => ({ name, year, month, n: Number(n) }))
+    .sort((a, b) => a.year.localeCompare(b.year) || a.month.localeCompare(b.month) || a.n - b.n);
+  const year = String(now.getUTCFullYear());
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const sameMonth = released.filter((release) => release.year === year && release.month === month);
+  const n = sameMonth.length === 0 ? 0 : sameMonth[sameMonth.length - 1].n + 1;
+  return { version: `v${year}.${month}.${n}`, previous: released.length === 0 ? null : released[released.length - 1].name };
+}
+
+// The file environments/osaan-staging/release.yaml, which staging reads and a
+// promotion pull request changes: one version, which names the git tag, the
+// chart and values at it and the image tags; and one digest per app in apps.json.
+//   version: v2026.12.0
+//   digests:
+//     employee-service: sha256:<64 hex digits>
+export function renderRelease({ version, digests }) {
+  if (!VERSION.test(version)) throw new Error(`"${version}" is not a version like v2026.12.0`);
+  for (const app of Object.keys(digests)) if (!APP_NAMES.includes(app)) throw new Error(`unknown app "${app}"; known: ${APP_NAMES.join(', ')}`);
+  const lines = APP_NAMES.map((app) => {
+    if (!DIGEST.test(digests[app] ?? '')) throw new Error(`the digest of ${app} is not sha256:<64 hex digits>: ${digests[app]}`);
+    return `  ${app}: ${digests[app]}`;
+  });
+  return `${[HEADER, `version: ${version}`, 'digests:', ...lines].join('\n')}\n`;
+}
+
+// Refuses any other shape, so a hand-edited rollback cannot say anything the
+// staging Applications would read differently.
+export function parseRelease(text) {
+  const lines = text.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'));
+  const version = lines[0]?.match(/^version: (\S+)$/)?.[1];
+  if (!version || !VERSION.test(version)) throw new Error(`${RELEASE_FILE}: expected "version: vYYYY.MM.N" first, found "${lines[0]}"`);
+  if (lines[1] !== 'digests:') throw new Error(`${RELEASE_FILE}: expected "digests:" second, found "${lines[1]}"`);
+  const digests = {};
+  for (const line of lines.slice(2)) {
+    const entry = line.match(/^ {2}([a-z][a-z0-9-]*): (\S+)$/);
+    if (!entry) throw new Error(`${RELEASE_FILE}: expected '  <app>: sha256:<digest>', found "${line}"`);
+    const [, app, digest] = entry;
+    if (!APP_NAMES.includes(app)) throw new Error(`${RELEASE_FILE}: unknown app "${app}"`);
+    if (app in digests) throw new Error(`${RELEASE_FILE}: "${app}" is listed twice`);
+    if (!DIGEST.test(digest)) throw new Error(`${RELEASE_FILE}: the digest of ${app} is not sha256:<64 hex digits>: ${digest}`);
+    digests[app] = digest;
+  }
+  const missing = APP_NAMES.filter((app) => !(app in digests));
+  if (missing.length > 0) throw new Error(`${RELEASE_FILE}: no digest for ${missing.join(', ')}`);
+  return { version, digests };
+}
+
+const MANIFEST_TYPES = [
+  'application/vnd.oci.image.index.v1+json',
+  'application/vnd.docker.distribution.manifest.list.v2+json',
+  'application/vnd.oci.image.manifest.v1+json',
+  'application/vnd.docker.distribution.manifest.v2+json',
+].join(', ');
+const SBOM_TYPES = ['https://spdx.dev/Document', 'https://cyclonedx.org/bom'];
+
+// Anonymous reads of a public repository: a pull of a manifest does not count
+// against Docker Hub's rate limit.
+export function hubRegistry({
+  fetch: request = fetch,
+  registryUrl = process.env.OSAAN_REGISTRY_URL ?? 'https://registry-1.docker.io',
+  authUrl = process.env.OSAAN_REGISTRY_AUTH_URL ?? 'https://auth.docker.io/token?service=registry.docker.io',
+} = {}) {
+  const tokens = new Map();
+  async function token(repository) {
+    if (!tokens.has(repository)) {
+      const response = await request(`${authUrl}${authUrl.includes('?') ? '&' : '?'}scope=repository:${repository}:pull`);
+      if (!response.ok) throw new Error(`the registry's token service answered ${response.status} for ${repository}`);
+      tokens.set(repository, (await response.json()).token);
+    }
+    return tokens.get(repository);
+  }
+  const manifestRequest = async (method, repository, reference) =>
+    request(`${registryUrl}/v2/${repository}/manifests/${reference}`, {
+      method,
+      headers: { accept: MANIFEST_TYPES, authorization: `Bearer ${await token(repository)}` },
+    });
+  async function manifest(repository, reference) {
+    const response = await manifestRequest('GET', repository, reference);
+    if (!response.ok) throw new Error(`the registry answered ${response.status} for ${repository}@${reference}`);
+    return response.json();
+  }
+  return {
+    async digest(repository, tag) {
+      const response = await manifestRequest('HEAD', repository, tag);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`the registry answered ${response.status} for ${repository}:${tag}`);
+      return response.headers.get('docker-content-digest');
+    },
+    // Whether every platform image of the index carries both, as BuildKit attaches them.
+    async attestations(repository, digest) {
+      const entries = (await manifest(repository, digest)).manifests ?? [];
+      const isAttestation = (entry) => entry.annotations?.['vnd.docker.reference.type'] === 'attestation-manifest';
+      const attestedBy = new Map(entries.filter(isAttestation).map((entry) => [entry.annotations['vnd.docker.reference.digest'], entry.digest]));
+      const images = entries.filter((entry) => !isAttestation(entry));
+      let provenance = images.length > 0;
+      let sbom = images.length > 0;
+      for (const image of images) {
+        const attestation = attestedBy.get(image.digest);
+        const types = attestation ? ((await manifest(repository, attestation)).layers ?? []).map((layer) => layer.annotations?.['in-toto.io/predicate-type'] ?? '') : [];
+        provenance &&= types.some((type) => type.startsWith('https://slsa.dev/provenance'));
+        sbom &&= types.some((type) => SBOM_TYPES.some((sbomType) => type.startsWith(sbomType)));
+      }
+      return { provenance, sbom };
+    },
+  };
+}
+
+// The newest Build run of a dev commit: a rerun or a dispatch after a failure counts.
+export function githubBuilds({
+  repository,
+  token,
+  fetch: request = fetch,
+  apiUrl = process.env.OSAAN_GITHUB_API_URL ?? 'https://api.github.com',
+}) {
+  return async (sha) => {
+    const response = await request(`${apiUrl}/repos/${repository}/actions/workflows/build.yml/runs?head_sha=${sha}&branch=dev&per_page=20`, {
+      headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28' },
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status} for the Build runs of ${sha}`);
+    const runs = ((await response.json()).workflow_runs ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return runs.length === 0 ? null : { status: runs[0].status, conclusion: runs[0].conclusion };
+  };
+}
+
+function ancestorOf(git, cwd, older, newer) {
+  try {
+    git(cwd, ['merge-base', '--is-ancestor', older, newer]);
+    return true;
+  } catch (err) {
+    if (err.status !== 1) throw err;
+    return false;
+  }
+}
+
+// Every commit an app was ever recorded at, newest record first.
+function recordedHistory(git, cwd, tip) {
+  const history = Object.fromEntries(APP_NAMES.map((app) => [app, []]));
+  for (const line of git(cwd, ['log', '-p', '-U0', '--format=', tip, '--', 'images.yaml']).split('\n')) {
+    const added = line.match(/^\+ {2}([a-z][a-z0-9-]*): "([0-9a-f]{40})"$/);
+    if (added && added[1] in history) history[added[1]].push(added[2]);
+  }
+  return history;
+}
+
+function fetchRef(git, cwd, remote, ref, missing) {
+  try {
+    git(cwd, ['fetch', '--quiet', remote, ref]);
+  } catch (err) {
+    if (/couldn't find remote ref/i.test(err.message + (err.stderr ?? ''))) throw new Error(missing);
+    throw err;
+  }
+  return git(cwd, ['rev-parse', 'FETCH_HEAD']);
+}
+
+// Throws when a release must not be made. A dry run reports a missing
+// attestation instead, because the images built before they were added have none.
+export async function planRelease({ cwd = '.', remote = 'origin', commit, user, now = new Date(), registry, builds, dryRun = false, git = defaultGit }) {
+  const imagesTip = fetchRef(git, cwd, remote, `refs/heads/${IMAGES_BRANCH}`, `${IMAGES_BRANCH} does not exist on ${remote}, so no image is recorded`);
+  const devTip = fetchRef(git, cwd, remote, 'refs/heads/dev', `dev does not exist on ${remote}`);
+  git(cwd, ['fetch', '--quiet', remote, 'refs/tags/v*:refs/tags/v*']);
+
+  const history = recordedHistory(git, cwd, imagesTip);
+  const recorded = new Set(Object.values(history).flat());
+  const present = (sha) => hasCommit(git, cwd, remote, sha);
+
+  let candidate = commit;
+  if (candidate === undefined) {
+    const current = [...new Set(Object.values(parseImages(git(cwd, ['show', `${imagesTip}:images.yaml`]))))];
+    if (current.length === 0) throw new Error(`${IMAGES_BRANCH} records no image`);
+    for (const sha of current) if (!present(sha)) throw new Error(`${sha} is recorded on ${IMAGES_BRANCH} but is not a commit of this repository`);
+    candidate = current.reduce((newest, sha) => {
+      if (ancestorOf(git, cwd, newest, sha)) return sha;
+      if (ancestorOf(git, cwd, sha, newest)) return newest;
+      throw new Error(`${newest} and ${sha} are both recorded and neither is an ancestor of the other`);
+    });
+  } else {
+    if (!COMMIT_SHA.test(candidate)) throw new Error(`--commit needs a full commit SHA, not "${candidate}"`);
+    if (!recorded.has(candidate)) throw new Error(`${candidate} is not recorded on ${IMAGES_BRANCH}`);
+    if (!present(candidate)) throw new Error(`${candidate} is not a commit of this repository`);
+  }
+  if (!ancestorOf(git, cwd, candidate, devTip)) throw new Error(`${candidate} is not on dev`);
+
+  const released = git(cwd, ['tag', '--points-at', candidate]).split('\n').filter((name) => VERSION.test(name));
+  if (released.length > 0) throw new Error(`${candidate} is already released as ${released.join(', ')}`);
+
+  // An app that did not change keeps an older tag; the images are those that ran at the candidate.
+  const tags = {};
+  const problems = [];
+  for (const app of APP_NAMES) {
+    tags[app] = history[app].find((sha) => (sha === candidate || (present(sha) && ancestorOf(git, cwd, sha, candidate))));
+    if (tags[app] === undefined) problems.push(`no image of ${app} is recorded at or before ${candidate}`);
+  }
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+
+  const run = await builds(candidate);
+  if (run === null) throw new Error(`there is no Build run of ${candidate} on dev`);
+  if (run.status !== 'completed' || run.conclusion !== 'success') {
+    throw new Error(`the newest Build run of ${candidate} is ${run.status}${run.conclusion ? ` (${run.conclusion})` : ''}, not a success`);
+  }
+
+  const { version, previous } = nextVersion(git(cwd, ['tag', '--list', 'v*']).split('\n'), now);
+  const images = await Promise.all(
+    APPS.map(async (app) => {
+      const repository = `${user}/${app.image}`;
+      const tag = tags[app.name];
+      const [digest, versioned] = await Promise.all([registry.digest(repository, tag), registry.digest(repository, version)]);
+      return { app: app.name, image: app.image, repository, tag, digest, versioned };
+    }),
+  );
+  const missing = images.filter((image) => image.digest === null);
+  if (missing.length > 0) throw new Error(`not in the registry: ${missing.map((image) => `${image.image}:${image.tag}`).join(', ')}`);
+  const taken = images.filter((image) => image.versioned !== null && image.versioned !== image.digest);
+  if (taken.length > 0) {
+    throw new Error(
+      `${version} is already an image tag of another digest: ${taken.map((image) => image.app).join(', ')}. A version tag never moves: an earlier attempt to release another commit left it, so release that commit, or delete the tags in the registry.`,
+    );
+  }
+
+  const warnings = [];
+  for (const image of images) {
+    const { provenance, sbom } = await registry.attestations(image.repository, image.digest);
+    if (!provenance || !sbom) {
+      warnings.push(`${image.app} (${image.digest}) lacks ${[provenance ? null : 'provenance', sbom ? null : 'an SBOM'].filter(Boolean).join(' and ')}`);
+    }
+  }
+  if (warnings.length > 0 && !dryRun) {
+    throw new Error(`${warnings.join('\n')}\nrun the Build workflow on dev to rebuild every image, then release the commit it records`);
+  }
+
+  // The Docker Hub user is a secret, so it stays out of every output.
+  const releaseImages = images.map(({ app, image, tag, digest }) => ({ app, image, tag, digest }));
+  return {
+    version,
+    previous,
+    commit: candidate,
+    images: releaseImages,
+    releaseYaml: renderRelease({ version, digests: Object.fromEntries(releaseImages.map((image) => [image.app, image.digest])) }),
+    warnings,
+  };
+}
+
+function parseArgs(argv) {
+  const options = { command: argv[0], user: null, out: null, commit: undefined, dryRun: false };
+  for (let i = 1; i < argv.length; i++) {
+    if (argv[i] === '--user') options.user = argv[++i] ?? null;
+    else if (argv[i] === '--out') options.out = argv[++i] ?? null;
+    else if (argv[i] === '--commit') options.commit = argv[++i] ?? null;
+    else if (argv[i] === '--dry-run') options.dryRun = true;
+    else throw new Error(`unknown argument "${argv[i]}"`);
+  }
+  if (options.command !== 'plan' || !options.user || !options.out || options.commit === null) {
+    throw new Error('usage: release.mjs plan --user <Docker Hub user> --out <dir> [--commit <sha>] [--dry-run]');
+  }
+  if (options.commit === '') options.commit = undefined;
+  return options;
+}
+
+function summary({ version, previous, commit, images, warnings }, dryRun) {
+  return [
+    `## ${dryRun ? 'Dry run of ' : ''}${version}`,
+    '',
+    `Candidate \`${commit}\`; the previous release is ${previous ?? 'none'}.`,
+    '',
+    '| App | Recorded tag | Digest |',
+    '|---|---|---|',
+    ...images.map((image) => `| ${image.app} | \`${image.tag.slice(0, 7)}\` | \`${image.digest}\` |`),
+    ...(warnings.length === 0 ? [] : ['', 'A release would be refused:', ...warnings.map((warning) => `- ${warning}`)]),
+    '',
+  ].join('\n');
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const options = parseArgs(process.argv.slice(2));
+    const release = await planRelease({
+      user: options.user,
+      commit: options.commit,
+      dryRun: options.dryRun,
+      registry: hubRegistry(),
+      builds: githubBuilds({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN }),
+    });
+    mkdirSync(options.out, { recursive: true });
+    writeFileSync(join(options.out, 'release.yaml'), release.releaseYaml);
+    writeFileSync(join(options.out, 'plan.json'), `${JSON.stringify({ ...release, releaseYaml: undefined, dryRun: options.dryRun }, null, 2)}\n`);
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        `commit=${release.commit}\nversion=${release.version}\nprevious=${release.previous ?? ''}\nmatrix=${JSON.stringify(release.images)}\n`,
+      );
+    }
+    console.log(summary(release, options.dryRun));
+  } catch (err) {
+    console.error(`release: ${err.stderr ? `${err.message}\n${err.stderr}` : err.message}`);
+    process.exit(1);
+  }
+}

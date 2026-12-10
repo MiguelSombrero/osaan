@@ -94,6 +94,8 @@ jobs:
           file: ${{ inputs.dockerfile }}
           outputs: type=registry,rewrite-timestamp=true
           platforms: linux/amd64,linux/arm64
+          provenance: mode=max
+          sbom: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }}:${{ github.sha }}
 
@@ -179,6 +181,8 @@ jobs:
           file: ${{ inputs.dockerfile }}
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=${{ secrets.DOCKERHUB_USERNAME }}/${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
           cache-from: type=gha,scope=${{ inputs.app }}-${{ matrix.arch }}
           cache-to: type=gha,scope=${{ inputs.app }}-${{ matrix.arch }},mode=max
 
