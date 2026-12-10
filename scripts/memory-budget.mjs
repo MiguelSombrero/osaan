@@ -2,7 +2,7 @@
 // Jobs and Testkube runs are not counted: they come and go in the share left over.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -237,6 +237,7 @@ export function renderSource(source, { namespace, name, root = ROOT, kube, cache
 
 // Remote resources are pinned by version, so the directory's content is the cache key.
 function kustomize(dir, cache = chartCache()) {
+  if (/^\s*-\s*ksops-generator\.yaml\s*$/m.test(readFileSync(join(dir, 'kustomization.yaml'), 'utf8'))) return kustomizeWithoutKsops(dir, cache);
   const files = walk(dir).sort();
   const text = files.map((file) => readFileSync(file, 'utf8')).join('\n');
   if (!/^\s*-?\s*https?:\/\//m.test(text)) return parseDocuments(run('kubectl', ['kustomize', dir]));
@@ -247,6 +248,19 @@ function kustomize(dir, cache = chartCache()) {
     writeFileSync(cached, run('kubectl', ['kustomize', dir]));
   }
   return parseDocuments(readFileSync(cached, 'utf8'));
+}
+
+// kubectl cannot run KSOPS, and the Secrets it makes hold no pods.
+function kustomizeWithoutKsops(dir, cache) {
+  const scratch = mkdtempSync(join(tmpdir(), 'memory-budget-ksops-'));
+  try {
+    cpSync(dir, scratch, { recursive: true });
+    const file = join(scratch, 'kustomization.yaml');
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/^generators:\n(?:\s+-.*\n?)+/m, ''));
+    return kustomize(scratch, cache);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 // The image tag changes no request, so it renders as a placeholder.

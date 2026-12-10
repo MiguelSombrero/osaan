@@ -1,5 +1,7 @@
 # Generated names hash the content, so an edited file changes the Job and
-# triggers a sync.
+# triggers a sync. The client secrets are generated here too, not in `secrets`:
+# a changed value then makes this Application OutOfSync and the PostSync Job
+# writes it to Keycloak.
 namespace: keycloak
 resources:
   - sync-job.yaml
@@ -12,3 +14,5 @@ configMapGenerator:
       - ensure-admin.sh
       - seed-users.sh
       - seeded-users.txt
+generators:
+  - ksops-generator.yaml
