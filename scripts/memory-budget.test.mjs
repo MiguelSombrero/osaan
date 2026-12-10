@@ -169,12 +169,13 @@ test('a Kustomize directory and a plain directory are rendered as ArgoCD does', 
     mkdirSync(join(root, 'plain/nested'), { recursive: true });
     const app = (name, memory) => `apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ${name}\nspec:\n  replicas: 1\n  template:\n    spec:\n      containers:\n        - name: c\n          resources:\n            requests:\n              memory: ${memory}\n`;
     writeFileSync(join(root, 'kust/deployment.yaml'), app('app', '10Mi'));
-    writeFileSync(join(root, 'kust/kustomization.yaml'), 'resources:\n  - deployment.yaml\npatches:\n  - target:\n      kind: Deployment\n    patch: |-\n      - op: replace\n        path: /spec/template/spec/containers/0/resources/requests/memory\n        value: 20Mi\n');
+    writeFileSync(join(root, 'kust/kustomization.yaml'), 'resources:\n  - deployment.yaml\npatches:\n  - target:\n      kind: Deployment\n    patch: |-\n      - op: replace\n        path: /spec/template/spec/containers/0/resources/requests/memory\n        value: 20Mi\ngenerators:\n  - ksops-generator.yaml\n');
+    writeFileSync(join(root, 'kust/ksops-generator.yaml'), 'apiVersion: viaduct.ai/v1\nkind: ksops\nmetadata:\n  name: s\nfiles:\n  - ./s.enc.yaml\n');
     writeFileSync(join(root, 'plain/top.yaml'), `${app('one', '1Mi')}---\n${app('two', '2Mi')}`);
     writeFileSync(join(root, 'plain/nested/deep.yaml'), app('deep', '4Mi'));
     writeFileSync(join(root, 'plain/skipped.yaml'), app('skipped', '8Mi'));
     const total = (source) => podsOf(renderSource({ repoURL: osaan, ...source }, { root, namespace: 'n', name: 'x' })).reduce((sum, p) => sum + p.bytes * p.replicas, 0);
-    assert.equal(total({ path: 'kust' }), 20 * MI, 'the patch applies');
+    assert.equal(total({ path: 'kust' }), 20 * MI, 'the patch applies, and the KSOPS generator, which only makes Secrets, is left out');
     assert.equal(total({ path: 'plain' }), 11 * MI, 'a directory is not recursive unless it says so, and every document of a file counts');
     assert.equal(total({ path: 'plain', directory: { recurse: true, exclude: 'skipped.yaml' } }), 7 * MI);
   } finally {
