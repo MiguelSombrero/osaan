@@ -1,6 +1,6 @@
 # Task 07: Dev's hosts named `<service>.dev.test`
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-7
 
@@ -65,13 +65,13 @@ of its own ([task 02](02-staging-environment.md)), and the PO chose one
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after: every host on the
+- [x] A scripts test fails today and passes after: every host on the
       gateway, in the certificate, in the CoreDNS override, in the realm's
       redirect URIs and in the values' URLs is a `.test` name.
       `scripts/gateway-routes.test.mjs` already checks that the
       certificate covers the gateway's hosts.
       `node --test scripts/*.test.mjs`
-- [ ] `make verify` passes, and `make cluster-verify` passes the smoke and
+- [x] `make verify` passes, and `make cluster-verify` passes the smoke and
       both e2e workflows on the new hosts
-- [ ] In a browser, `mikko` signs in on `osaan.dev.test` and
+- [x] In a browser, `mikko` signs in on `osaan.dev.test` and
       `admin.dev.test`, and the tool hosts load
