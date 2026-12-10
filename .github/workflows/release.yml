@@ -98,7 +98,7 @@ jobs:
           TRIVY_PLATFORM: linux/arm64
         with:
           version: v0.77.0
-          image-ref: ${{ matrix.image.image }}@${{ matrix.image.digest }}
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image.image }}@${{ matrix.image.digest }}
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
@@ -122,6 +122,7 @@ jobs:
       COMMIT: ${{ needs.plan.outputs.commit }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -137,8 +138,9 @@ jobs:
       # No rebuild: the version is another name for the digest that ran in dev.
       - name: Tag every image with the version
         run: |
-          jq -r '.images[] | "\(.repository) \(.digest)"' plan/plan.json > plan/images.txt
-          while read -r repository digest; do
+          jq -r '.images[] | "\(.image) \(.digest)"' plan/plan.json > plan/images.txt
+          while read -r image digest; do
+            repository="$DOCKERHUB_USERNAME/$image"
             docker buildx imagetools create -t "$repository:$VERSION" "$repository@$digest"
             tagged=$(docker buildx imagetools inspect "$repository:$VERSION" --format '{{.Manifest.Digest}}')
             [ "$tagged" = "$digest" ] || { echo "$repository:$VERSION is $tagged, not $digest"; exit 1; }
@@ -146,7 +148,8 @@ jobs:
 
       - name: Sign every image and check the signature
         run: |
-          while read -r repository digest; do
+          while read -r image digest; do
+            repository="$DOCKERHUB_USERNAME/$image"
             cosign sign --yes "$repository@$digest"
             cosign verify \
               --certificate-identity "${{ github.server_url }}/${{ github.workflow_ref }}" \

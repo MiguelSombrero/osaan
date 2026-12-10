@@ -224,11 +224,11 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
       const repository = `${user}/${app.image}`;
       const tag = tags[app.name];
       const [digest, versioned] = await Promise.all([registry.digest(repository, tag), registry.digest(repository, version)]);
-      return { app: app.name, repository, tag, digest, versioned };
+      return { app: app.name, image: app.image, repository, tag, digest, versioned };
     }),
   );
   const missing = images.filter((image) => image.digest === null);
-  if (missing.length > 0) throw new Error(`not in the registry: ${missing.map((image) => `${image.repository}:${image.tag}`).join(', ')}`);
+  if (missing.length > 0) throw new Error(`not in the registry: ${missing.map((image) => `${image.image}:${image.tag}`).join(', ')}`);
   const taken = images.filter((image) => image.versioned !== null && image.versioned !== image.digest);
   if (taken.length > 0) {
     throw new Error(`${version} is already an image tag of another digest: ${taken.map((image) => image.app).join(', ')}; a version tag never moves`);
@@ -238,14 +238,15 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   for (const image of images) {
     const { provenance, sbom } = await registry.attestations(image.repository, image.digest);
     if (!provenance || !sbom) {
-      warnings.push(`${image.app} (${image.repository}@${image.digest}) lacks ${[provenance ? null : 'provenance', sbom ? null : 'an SBOM'].filter(Boolean).join(' and ')}`);
+      warnings.push(`${image.app} (${image.digest}) lacks ${[provenance ? null : 'provenance', sbom ? null : 'an SBOM'].filter(Boolean).join(' and ')}`);
     }
   }
   if (warnings.length > 0 && !dryRun) {
     throw new Error(`${warnings.join('\n')}\nrun the Build workflow on dev to rebuild every image, then release the commit it records`);
   }
 
-  const releaseImages = images.map(({ app, repository, tag, digest }) => ({ app, repository, tag, digest }));
+  // The Docker Hub user is a secret, so it stays out of every output.
+  const releaseImages = images.map(({ app, image, tag, digest }) => ({ app, image, tag, digest }));
   return {
     version,
     previous,
@@ -300,10 +301,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(join(options.out, 'release.yaml'), release.releaseYaml);
     writeFileSync(join(options.out, 'plan.json'), `${JSON.stringify({ ...release, releaseYaml: undefined, dryRun: options.dryRun }, null, 2)}\n`);
     if (process.env.GITHUB_OUTPUT) {
-      const matrix = release.images.map(({ app, repository, digest }) => ({ app, image: repository, digest }));
       appendFileSync(
         process.env.GITHUB_OUTPUT,
-        `commit=${release.commit}\nversion=${release.version}\nprevious=${release.previous ?? ''}\nmatrix=${JSON.stringify(matrix)}\n`,
+        `commit=${release.commit}\nversion=${release.version}\nprevious=${release.previous ?? ''}\nmatrix=${JSON.stringify(release.images)}\n`,
       );
     }
     console.log(summary(release, options.dryRun));
