@@ -61,6 +61,8 @@ the options for a second environment:
 - **DW-8:** `make trace ID=<traceId>` prints one request's spans across
   the apps as a tree, with the log lines that carry its trace ID, in a few
   KB instead of the raw API's hundreds.
+- **DW-9:** A `429` from Maven Central no longer fails a `Verify` or
+  `Build` job that would otherwise pass.
 
 ## Tasks
 
@@ -74,6 +76,7 @@ the options for a second environment:
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | done |
 | [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | refined |
+| [09](iteration-8/09-maven-central-429.md) | A Maven Central 429 does not fail a CI job | needs-refinement |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds
@@ -91,3 +94,8 @@ steps are in 01's PR.
 
 08 was added on 2026-12-10 at the PO's request ("Yes, new task in
 iteration 8"). It is independent and fits any wave.
+
+09 was added on 2026-12-10 at the PO's request ("add a task to iteration 8
+for fixing 429"), after three CI jobs failed on Maven Central rate limits
+while the first release was being prepared. It is independent and needs
+refinement before it starts.
