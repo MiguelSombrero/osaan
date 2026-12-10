@@ -21,11 +21,11 @@ configMap:
     PORT: "3001"
     TARGET_API: http://skill-catalog-service:80
     SESSION_COOKIE_SECURE: "true"
-    BASE_URL: https://osaan.admin.local
-    LOGIN_REDIRECT_URL: https://osaan.admin.local/skills
-    LOGOUT_REDIRECT_URL: https://osaan.admin.local
+    BASE_URL: https://admin.dev.test
+    LOGIN_REDIRECT_URL: https://admin.dev.test/skills
+    LOGOUT_REDIRECT_URL: https://admin.dev.test
     KEYCLOAK_ENABLED: "true"
-    KEYCLOAK_ISSUER_BASE_URL: https://keycloak.local/realms/osaan
+    KEYCLOAK_ISSUER_BASE_URL: https://keycloak.dev.test/realms/osaan
     KEYCLOAK_CLIENT_ID: osaan-admin-ui
 resources:
   requests:

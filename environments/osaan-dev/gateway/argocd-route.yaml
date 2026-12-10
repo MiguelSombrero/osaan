@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: https-argocd
   hostnames:
-    - argocd.local
+    - argocd.dev.test
   rules:
     - backendRefs:
         - name: argocd-server

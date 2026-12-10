@@ -23,7 +23,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: {
     baseURL:
-      process.env.BASE_URL || "https://osaan.local",
+      process.env.BASE_URL || "https://osaan.dev.test",
     ignoreHTTPSErrors: true,
     trace: "on-first-retry",
   },

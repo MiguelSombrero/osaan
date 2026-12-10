@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: https-osaan
   hostnames:
-    - osaan.local
+    - osaan.dev.test
   rules:
     - backendRefs:
         - name: osaan-ui

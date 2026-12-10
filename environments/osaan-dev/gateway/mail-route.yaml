@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: http-mail
   hostnames:
-    - mail.local
+    - mail.dev.test
   rules:
     - backendRefs:
         - name: mailpit-svc

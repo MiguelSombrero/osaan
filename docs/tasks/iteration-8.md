@@ -69,7 +69,7 @@ the options for a second environment:
 | [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | refined |
 | [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | refined |
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
-| [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | refined |
+| [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | in-progress |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds

@@ -15,16 +15,16 @@ const GW_HTTPS =
 type Endpoint = { gw: string; host: string; path: string; status?: number; redirectsTo?: string };
 
 const endpoints: Endpoint[] = [
-  { gw: GW_HTTP,  host: "kiali.local",      path: "/", status: 302, redirectsTo: "/kiali/" },
-  { gw: GW_HTTP,  host: "grafana.local",     path: "/login" },
-  { gw: GW_HTTP,  host: "jaeger.local",      path: "/" },
-  { gw: GW_HTTP,  host: "prometheus.local",  path: "/-/healthy" },
-  { gw: GW_HTTP,  host: "rabbit.local",      path: "/" },
-  { gw: GW_HTTP,  host: "mail.local",        path: "/" },
-  { gw: GW_HTTPS, host: "keycloak.local",    path: "/realms/master/.well-known/openid-configuration" },
-  { gw: GW_HTTPS, host: "argocd.local",      path: "/" },
-  { gw: GW_HTTPS, host: "osaan.local",       path: "/" },
-  { gw: GW_HTTPS, host: "osaan.admin.local", path: "/" },
+  { gw: GW_HTTP,  host: "kiali.dev.test",      path: "/", status: 302, redirectsTo: "/kiali/" },
+  { gw: GW_HTTP,  host: "grafana.dev.test",     path: "/login" },
+  { gw: GW_HTTP,  host: "jaeger.dev.test",      path: "/" },
+  { gw: GW_HTTP,  host: "prometheus.dev.test",  path: "/-/healthy" },
+  { gw: GW_HTTP,  host: "rabbit.dev.test",      path: "/" },
+  { gw: GW_HTTP,  host: "mail.dev.test",        path: "/" },
+  { gw: GW_HTTPS, host: "keycloak.dev.test",    path: "/realms/master/.well-known/openid-configuration" },
+  { gw: GW_HTTPS, host: "argocd.dev.test",      path: "/" },
+  { gw: GW_HTTPS, host: "osaan.dev.test",       path: "/" },
+  { gw: GW_HTTPS, host: "admin.dev.test", path: "/" },
 ];
 
 type Answer = { status: number; location?: string };

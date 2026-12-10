@@ -68,7 +68,7 @@ to 2 GiB; `osaan-admin-ui-e2e` uses about 560 MiB and is limited to 1 GiB.
 
 Use Node.js 26 for the host commands in this README.
 
-From the repository root, with the cluster running and the `*.local` hosts in
+From the repository root, with the cluster running and the `*.dev.test` hosts in
 `/etc/hosts`:
 
 ```bash
@@ -83,7 +83,7 @@ npx playwright test --workers=1
 
 ## Run admin UI tests from the host
 
-From the repository root, with the cluster running and the `*.local` hosts in
+From the repository root, with the cluster running and the `*.dev.test` hosts in
 `/etc/hosts`:
 
 ```bash

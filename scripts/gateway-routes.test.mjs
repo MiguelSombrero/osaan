@@ -24,7 +24,7 @@ const coreDnsText = readFileSync(join(ROOT, 'environments/osaan-dev/coredns/core
 const coreDnsHosts = [...coreDnsText.matchAll(/rewrite name exact (\S+) istio-ingressgateway/g)].map((m) => m[1]);
 
 // The provisioned Deployment and Service take the Gateway's name override, and
-// CoreDNS sends the hosts the services call (keycloak.local) to that Service.
+// CoreDNS sends the hosts the services call (keycloak.dev.test) to that Service.
 test('the Gateway is provisioned under the name CoreDNS rewrites the hosts to', () => {
   assert.equal(gateways.length, 1);
   const targets = new Set([...coreDnsText.matchAll(/rewrite name exact \S+ (\S+) answer/g)].map((m) => m[1]));

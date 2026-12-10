@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: "html",
   use: {
-    baseURL: process.env.ADMIN_BASE_URL || "https://osaan.admin.local",
+    baseURL: process.env.ADMIN_BASE_URL || "https://admin.dev.test",
     ignoreHTTPSErrors: true,
     trace: "on-first-retry",
   },

@@ -38,8 +38,8 @@ spec:
     database: keycloakdb
   # backchannelDynamic gives callers at the Service in-cluster endpoints in discovery.
   hostname:
-    hostname: https://keycloak.local
-    admin: https://keycloak.local
+    hostname: https://keycloak.dev.test
+    admin: https://keycloak.dev.test
     strict: false
     backchannelDynamic: true
   # Plain HTTP: the ambient mesh encrypts it.

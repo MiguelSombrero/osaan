@@ -64,7 +64,7 @@ Set `SESSION_SECRET` when running the backend in production. In k3d it comes
 from the environment's encrypted Secret.
 
 After [cluster setup](../../README.md#kubernetes), ArgoCD syncs the app.
-Open [osaan.admin.local](https://osaan.admin.local) and sign in as `anna` with
+Open [admin.dev.test](https://admin.dev.test) and sign in as `anna` with
 the matching [test password](../../README.md#test-data).
 
 The backend allows 120 requests per minute per signed-in account, across

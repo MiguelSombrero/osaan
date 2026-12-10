@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: http-rabbit
   hostnames:
-    - rabbit.local
+    - rabbit.dev.test
   rules:
     - backendRefs:
         - name: rabbitmq

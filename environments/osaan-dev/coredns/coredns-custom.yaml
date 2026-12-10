@@ -7,6 +7,6 @@ metadata:
   namespace: kube-system
 data:
   gateway-hosts.override: |
-    rewrite name exact keycloak.local istio-ingressgateway.istio-system.svc.cluster.local answer auto
-    rewrite name exact osaan.local istio-ingressgateway.istio-system.svc.cluster.local answer auto
-    rewrite name exact osaan.admin.local istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact keycloak.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact osaan.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact admin.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto

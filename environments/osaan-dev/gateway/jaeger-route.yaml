@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: http-jaeger
   hostnames:
-    - jaeger.local
+    - jaeger.dev.test
   rules:
     - backendRefs:
         - name: jaeger

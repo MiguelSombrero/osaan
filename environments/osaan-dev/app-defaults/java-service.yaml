@@ -41,7 +41,7 @@ prometheus:
 configMap:
   data:
     TRACING_ENDPOINT: http://otel-collector.istio-system:4318/v1/traces
-    ISSUER_URI: https://keycloak.local/realms/osaan
+    ISSUER_URI: https://keycloak.dev.test/realms/osaan
     JWK_SET_URI: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan/protocol/openid-connect/certs
     # Verify against the JVM truststore below; pgjdbc otherwise reads its own root.crt.
     POSTGRES_URL_PARAMS: sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory

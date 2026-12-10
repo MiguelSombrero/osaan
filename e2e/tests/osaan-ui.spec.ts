@@ -323,14 +323,14 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
   playwright,
 }) => {
   const skill = testCompetenceSkills[test.info().project.name];
-  const baseURL = process.env.BASE_URL ?? "https://osaan.local";
+  const baseURL = process.env.BASE_URL ?? "https://osaan.dev.test";
   const signedIn = (user: string) =>
     playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: authFile(user) });
   const petri = await signedIn("petri");
   const mikko = await signedIn("mikko");
   const mail = await playwright.request.newContext({
     baseURL: mailGateway,
-    extraHTTPHeaders: { Host: "mail.local" },
+    extraHTTPHeaders: { Host: "mail.dev.test" },
   });
   const mailsAboutTheSkill = async () => {
     const found = await mail.get(

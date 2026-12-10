@@ -174,7 +174,7 @@ spec:
             # port (grpc_port is Tempo-only).
             internal_url: http://jaeger.istio-system:16685
             use_grpc: true
-            external_url: http://jaeger.local:9080
+            external_url: http://jaeger.dev.test:9080
           grafana:
             enabled: true
             in_cluster_url: http://grafana.istio-system:80

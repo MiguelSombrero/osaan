@@ -10,7 +10,7 @@ spec:
   gatewayClassName: istio
   listeners:
     - name: https-keycloak
-      hostname: keycloak.local
+      hostname: keycloak.dev.test
       port: 443
       protocol: HTTPS
       tls:
@@ -26,7 +26,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: https-osaan
-      hostname: osaan.local
+      hostname: osaan.dev.test
       port: 443
       protocol: HTTPS
       tls:
@@ -42,7 +42,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: https-osaan-admin
-      hostname: osaan.admin.local
+      hostname: admin.dev.test
       port: 443
       protocol: HTTPS
       tls:
@@ -58,7 +58,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: https-argocd
-      hostname: argocd.local
+      hostname: argocd.dev.test
       port: 443
       protocol: HTTPS
       tls:
@@ -74,7 +74,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-kiali
-      hostname: kiali.local
+      hostname: kiali.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -86,7 +86,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-grafana
-      hostname: grafana.local
+      hostname: grafana.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -98,7 +98,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-jaeger
-      hostname: jaeger.local
+      hostname: jaeger.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -110,7 +110,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-prometheus
-      hostname: prometheus.local
+      hostname: prometheus.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -122,7 +122,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-rabbit
-      hostname: rabbit.local
+      hostname: rabbit.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:
@@ -134,7 +134,7 @@ spec:
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
     - name: http-mail
-      hostname: mail.local
+      hostname: mail.dev.test
       port: 80
       protocol: HTTP
       allowedRoutes:

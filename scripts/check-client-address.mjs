@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const CONTEXT = 'k3d-osaan-dev';
 const NAMESPACE = 'osaan-dev';
 const DEPLOYMENT = 'osaan-ui-dep';
-const URL_ = 'https://osaan.local';
+const URL_ = 'https://osaan.dev.test';
 const WINDOW_MS = 10_000;
 
 // Runs under node, in a pod or on the host.
