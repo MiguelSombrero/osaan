@@ -44,7 +44,14 @@ export default defineConfig({
 
     {
       name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
+      use: {
+        ...devices["Desktop Firefox"],
+        // From the Mac Firefox waits 35 s on each new *.local host (docs/common-failures.md). Not in
+        // the cluster (Testkube sets CI), where the names resolve to the gateway and this would not.
+        ...(process.env.CI
+          ? {}
+          : { launchOptions: { firefoxUserPrefs: { "network.dns.localDomains": "osaan.dev.test,keycloak.dev.test" } } }),
+      },
       dependencies: ["setup"],
     },
 

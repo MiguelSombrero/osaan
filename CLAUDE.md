@@ -93,7 +93,7 @@ make verify COMPONENTS=osaan-ui   # named components only
 make verify-changed               # only what differs from origin/dev
 make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate, every cert-manager Certificate Ready with 30+ days left
 make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright report
-make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored
+make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored; code in one app only: says no cluster is needed
 make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only
 make cluster-reset                # every ArgoCD app back to what dev declares
 make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<merge commit> for a window
