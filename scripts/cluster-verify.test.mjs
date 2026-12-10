@@ -77,7 +77,7 @@ test('a change to the e2e tests or the workflows runs the tests without deployin
 });
 
 test('a change nothing deploys selects nothing', () => {
-  assert.deepEqual(selectApps(['docs/tasks/iteration-0.md', 'scripts/verify.mjs', 'environments/osaan-dev/gateway/osaan-gateway.yaml']), {
+  assert.deepEqual(selectApps(['docs/tasks/iteration-0.md', 'scripts/verify.mjs', 'environments/osaan-dev/gateway/osaan-route.yaml']), {
     apps: [],
     tests: false,
   });
@@ -108,7 +108,7 @@ test('a chart, values, registry, ArgoCD, platform, gateway, realm, secret, Testk
     'apps.json',
     'argocd/apps/istio.yaml',
     'environments/osaan-dev/platform/mailpit.yaml',
-    'environments/osaan-dev/gateway/osaan-gateway.yaml',
+    'environments/osaan-dev/gateway/osaan-route.yaml',
     'environments/osaan-dev/keycloak-realm/osaan-realm.yaml',
     'environments/osaan-dev/secrets/argocd-secret.enc.yaml',
     'environments/osaan-dev/testkube/osaan-ui-e2e.yaml',

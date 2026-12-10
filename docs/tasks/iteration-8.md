@@ -67,7 +67,7 @@ the options for a second environment:
 | [02](iteration-8/02-staging-environment.md) | The `osaan-staging` environment | refined |
 | [03](iteration-8/03-promotion-rollback.md) | Promotion and rollback by pull request | refined |
 | [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | refined |
-| [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | in-progress |
+| [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | done |
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | refined |
 
