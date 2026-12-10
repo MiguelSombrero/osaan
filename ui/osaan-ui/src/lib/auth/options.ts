@@ -1,10 +1,13 @@
 import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { genericOAuth } from 'better-auth/plugins';
 import type { Pool } from 'pg';
 import { config } from '../config';
 import { PROVIDER_ID } from './provider';
 
 const SESSION_SECONDS = 24 * 60 * 60;
+
+const logoutHintKey = (sessionToken: string) => `logout-hint:${sessionToken}`;
 
 interface KeycloakUserInfo {
   sub: string;
@@ -62,6 +65,43 @@ export function createAuthOptions(
     ...(config.auth.trustedProxies.length > 0
       ? { advanced: { ipAddress: { trustedProxies: [...config.auth.trustedProxies] } } }
       : {}),
+    // Keycloak ends the session its logout hint names, and the account holds one ID token per
+    // user: the latest sign-in's. So each session's ID token is kept beside it, in the store for
+    // short-lived values (Valkey when there is one, with its expiry), and sign-out puts it back
+    // in the account before Better Auth builds the logout URL.
+    databaseHooks: {
+      session: {
+        create: {
+          // The account holds this sign-in's tokens already: the callback updated it a moment ago
+          after: async (session, ctx) => {
+            const accounts = await ctx?.context.internalAdapter.findAccounts(session.userId);
+            const idToken = accounts?.find((account) => account.providerId === PROVIDER_ID)?.idToken;
+            if (!idToken) return;
+            await ctx?.context.internalAdapter.createVerificationValue({
+              identifier: logoutHintKey(session.token),
+              value: idToken,
+              // A session kept alive past this falls back to the account's ID token
+              expiresAt: session.expiresAt,
+            });
+          },
+        },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/sign-out') return;
+        const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+        if (!token) return;
+        const { internalAdapter } = ctx.context;
+        const hint = await internalAdapter.findVerificationValue(logoutHintKey(token));
+        if (!hint) return;
+        const session = await internalAdapter.findSession(token);
+        const accounts = session ? await internalAdapter.findAccounts(session.user.id) : [];
+        const account = accounts.find((candidate) => candidate.providerId === PROVIDER_ID);
+        if (account) await internalAdapter.updateAccount(account.id, { idToken: hint.value });
+        await internalAdapter.deleteVerificationByIdentifier(logoutHintKey(token));
+      }),
+    },
     onAPIError: { errorURL: '/auth/error' },
     plugins: [
       genericOAuth({

@@ -1,6 +1,6 @@
 # Task 05: `cluster-verify` only where a cluster is needed
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-5
 
@@ -58,7 +58,7 @@ that the image update triggers in `osaan-dev` cover it too
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. These change sets are
+- [x] A scripts test fails today and passes after. These change sets are
       classified as code-only:
       - a set inside one app's source;
       - one app's lockfile or `pom.xml`.
@@ -70,7 +70,7 @@ that the image update triggers in `osaan-dev` cover it too
       - `osaan-core`.
 
       `node --test scripts/*.test.mjs`
-- [ ] On a throwaway commit that changes only `employee-service`'s Java,
+- [x] On a throwaway commit that changes only `employee-service`'s Java,
       `make cluster-verify` reports that no cluster is needed and pauses no
       Application
-- [ ] `make verify` passes
+- [x] `make verify` passes

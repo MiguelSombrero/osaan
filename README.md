@@ -237,6 +237,8 @@ repository's Security tab: from every build on `dev`, and for the running
 images weekly.
 
 Run `make cluster-verify` to test changed application images against k3d.
+A change that lies in one app's source (its lockfile or `pom.xml` included,
+its Dockerfile not) needs no cluster: it says so and touches nothing.
 It removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
