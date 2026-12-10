@@ -1,6 +1,6 @@
 # Task 18: A replica that loses the token refresh race keeps the session
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 
@@ -40,10 +40,10 @@ every time.
 
 ## Acceptance criteria
 
-- [ ] A test in which the winner writes late fails today and passes after:
+- [x] A test in which the winner writes late fails today and passes after:
       both requests succeed. `npx vitest run src/lib/__tests__/auth-tokens.test.ts`
       in `ui/osaan-ui`
-- [ ] A refresh token Keycloak rejects with nobody renewing still ends the
+- [x] A refresh token Keycloak rejects with nobody renewing still ends the
       session, within the timeout: the existing `a refresh Keycloak
       rejects` tests pass in the same file
-- [ ] `make verify` passes
+- [x] `make verify` passes

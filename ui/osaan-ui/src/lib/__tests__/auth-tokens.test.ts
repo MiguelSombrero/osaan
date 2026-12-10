@@ -136,8 +136,38 @@ describe('an expired access token', () => {
     const session = await (await loaded.getAuth()).api.getSession({ headers: first.headers });
     expect(session).not.toBeNull();
   });
+
+  it('keeps the session of the replica that loses the race when the winner stores the renewed tokens late', async () => {
+    stack.idp.refreshMode = 'rotate';
+    const first = await signedIn(USERS.anna);
+    await expireAccessToken(USERS.anna);
+    stack.idp.refreshDelayMs = 300;
+    const second = await stack.load();
+    const secondTokens = await import('@/lib/auth/tokens');
+    // Whichever replica Keycloak answers first wins, and its write lands after the loser's rejection
+    const writeLate = async (auth: Awaited<ReturnType<LoadedAuth['getAuth']>>) => {
+      const { internalAdapter } = await auth.$context;
+      const write = internalAdapter.updateAccount.bind(internalAdapter);
+      vi.spyOn(internalAdapter, 'updateAccount').mockImplementation(async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return write(...args);
+      });
+    };
+    await writeLate(await second.getAuth());
+    await writeLate(await loaded.getAuth());
+
+    const results = await Promise.allSettled([
+      tokens.getAccessToken(first.headers),
+      secondTokens.getAccessToken(first.headers),
+    ]);
+    await second.resetAuth();
+
+    expect(results.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(await (await loaded.getAuth()).api.getSession({ headers: first.headers })).not.toBeNull();
+  });
 });
 
+// A rejection waits up to REFRESH_TIMEOUT_MS for another replica's write before it ends the session
 describe('a refresh Keycloak rejects', () => {
   it('requires a new sign-in and ends the session', async () => {
     const { headers, auth, jar } = await signedIn(USERS.liisa);
@@ -150,7 +180,7 @@ describe('a refresh Keycloak rejects', () => {
     expect(await auth.api.getSession({ headers })).toBeNull();
     expect(await stack.inspector!.exists(`auth:${sessionToken}`)).toBe(0);
     await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.SignInRequiredError);
-  });
+  }, 15_000);
 
   it('lets the user sign in again and get a working token', async () => {
     const { headers } = await signedIn(USERS.liisa);
@@ -162,7 +192,7 @@ describe('a refresh Keycloak rejects', () => {
     const fresh = await signedIn(USERS.liisa);
 
     expect(subjectOf(await tokens.getAccessToken(fresh.headers))).toBe(USERS.liisa.sub);
-  });
+  }, 15_000);
 });
 
 describe('a refresh that fails for a temporary reason', () => {
