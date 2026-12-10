@@ -79,7 +79,7 @@ and iteration 8 waits only on the app registry.
 | [18](iteration-7/18-refresh-race.md) | A replica that loses the token refresh race keeps the session | done |
 | [19](iteration-7/19-sign-out-e2e-flake.md) | The sign-out e2e test passes without a retry | refined |
 | [20](iteration-7/20-unmocked-request-fails.md) | An unmocked request fails the UI test that sends it | done |
-| [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | in-progress |
+| [21](iteration-7/21-keycloak-client-secret-sync.md) | A changed client secret reaches Keycloak on sync | done |
 
 **Order.** Tasks that edit the same files go one after another:
 

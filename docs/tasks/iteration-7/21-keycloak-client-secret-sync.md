@@ -1,6 +1,6 @@
 # Task 21: A changed client secret reaches Keycloak on sync
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-8
 
@@ -42,11 +42,11 @@ Checked on k3d on 2026-12-08: a synced change of a SOPS Secret left the
 
 ## Acceptance criteria
 
-- [ ] On k3d, changing a UI's client secret in both SOPS files and letting
+- [x] On k3d, changing a UI's client secret in both SOPS files and letting
       ArgoCD sync leaves sign-in to that UI working:
       `testkube run testworkflow cluster-smoke --watch` and the UI's e2e
       workflow pass. The values are reverted afterwards.
-- [ ] With `secrets` and `keycloak-realm` pointed at the branch, the Secret
+- [x] With `secrets` and `keycloak-realm` pointed at the branch, the Secret
       has moved without a gap: `make cluster-status` passes and the
       `cluster-smoke` workflow signs in to both UIs
-- [ ] `make verify` passes
+- [x] `make verify` passes
