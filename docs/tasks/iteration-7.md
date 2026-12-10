@@ -92,3 +92,100 @@ and iteration 8 waits only on the app registry.
 6. Last, 06, so its sweep also finds what the others leave unused.
 7. 16 to 21, refined on 2026-12-09 while 06 was under way: independent of
    one another and of 06, any order.
+
+## Closing notes
+
+The `Done when` criteria were run on `dev` (`de30f791`) on 2026-12-10, on a
+cluster deleted and created again. `make verify` passed every component.
+`make cluster-status` passed, and smoke (10 tests), the admin e2e (4) and
+the osaan-ui e2e (44) passed, none flaky.
+
+- **Seen running:** both UIs' security headers, no Google Fonts reference,
+  gzip and immutable cache headers on the admin assets, and no admin chunk
+  over 500 kB (DW-1); Keycloak in the mesh, `sslmode=verify-full`, the
+  services and BFFs pointed at Keycloak's in-cluster Service with only
+  browser traffic through the gateway, the sign-in routes answering 429
+  after 120 requests a minute, and no open CodeQL alert (DW-2); no DEBUG or
+  TRACE line, no stack trace in the services' logs after the e2e run, and
+  Kiali's traces API answering for all seven apps (DW-3); the admin
+  language surviving a reload (DW-4); seven Applications generated from
+  `apps.json` and Valkey refusing an unauthenticated request (DW-6);
+  Dependabot alerts and push protection on, a passing scan of the seven
+  images, Renovate's `[SECURITY]` pull requests outside its Monday window
+  (DW-7); `restricted` enforced, and a changed Secret replacing the pod
+  within 5 s (DW-8); Prometheus scraping the admin backend, including a
+  metric only the new client serves (DW-9).
+- **Shown by tests only:** the screen-reader and keyboard checks, the
+  skill list and the translations (DW-4); the session contract and the
+  delete races (DW-5); the dead-code sweep (DW-6); that a fixable HIGH or
+  CRITICAL fails a pull request, which the task 07 branch showed with a
+  planted pin, and the weekly cron, which had not fired yet (DW-7); a
+  changed client secret reaching Keycloak (DW-8). A 4xx and a 5xx logged
+  once (DW-3) was not seen either: no request that reaches a service's
+  error handler can be sent without signing in.
+- **DW-7:** the Security tab holds about 250 open Trivy findings in the
+  images and lockfiles, about 85 of them HIGH, mostly base-image packages.
+  Task 07 decided they are reported, not fixed.
+- The hosts above are the `.local` ones of this commit; iteration 8 task 07
+  renames them.
+
+On 2026-12-10 the PO saw these results and closed the iteration ("Go, as
+proposed"). The findings the tasks left were decided so:
+
+- osaan-ui's home page offers "Sign in" while Valkey is down (task 12).
+  Dropped by the PO.
+- The original sign-out e2e flake (task 19) was never reproduced; the fix
+  stops a real bug, a stale Keycloak logout hint. Dropped: the cause is
+  unproven and the test passed 44 of 44 on the new cluster. Reopen it if the
+  test flakes again.
+- osaan-ui is on MSW 2 and the admin frontend on MSW 3. Left as is by the
+  PO.
+- The Firefox DNS preference in `e2e/playwright.config.ts` serves host runs
+  only. Kept; `docs/common-failures.md` has the symptom.
+- A tab left open across a redeploy needs a reload (tasks 01 and 04).
+  Dropped: the error text says to reload.
+- The tunnel port reaches every port of Keycloak's pod (task 02). Dropped:
+  with `cache: local` nothing listens there. Its revert steps and the left
+  Secret `keycloak-tls` matter only on an old cluster. Dropped.
+- The admin backend's `/api/login` and rate limiter answer problem+json to a
+  page navigation (task 05). Dropped.
+- The admin skill search sends surrounding spaces, so `"  agile  "` finds
+  nothing (task 05). Dropped: an admin typing a space.
+- Every image already has fixable HIGH findings, transitive npm and Maven
+  findings may need `npm update` by hand, and a new CVE fails every open
+  pull request through the devDependency gate (task 07). Dropped: decided
+  in the task.
+- `lifecycle.test.js`'s SIGTERM drain flaked once under load (task 08).
+  Dropped: it is in `docs/common-failures.md` and passed here.
+- The graph's trace link uses `jaeger.local` (task 09). Left to
+  [iteration 8 task 07](iteration-8/07-dev-hosts.md), which renames the
+  hosts.
+- skill-catalog's Valkey user may run `KEYS`; the Valkey chart insists on a
+  `default` user; `retry` covers failed syncs only (task 10). Dropped:
+  dev data, and no secret can be read.
+- competence-matching has the check-then-save race for subscriptions, and a
+  one-query window stays in the skill cache (task 13). Dropped: a
+  subscription for a deleted skill never fires, since IDs are not reused.
+- The Pod Security test copies istiod's waypoint settings and cannot see
+  operators' pods (task 14). Dropped: an Istio upgrade shows in the cluster,
+  and `restricted` held on the new cluster.
+- A Secret changed while Reloader is down restarts nothing (task 15).
+  Dropped: Reloader's default.
+- `npm run format:check` warns on six admin-backend files (task 16).
+  Dropped: formatting is not a gate.
+- A refresh token Keycloak rejects takes 5 s to end the session (task 18).
+  Dropped: accepted at refinement.
+- No permanent test of the unmocked-request check; a late request fails the
+  next test (task 20). Dropped: a test that must fail cannot sit in the
+  suite.
+- Unused exports in Orval's `generated/`, starters that `dependency:analyze`
+  calls unused, and the review's PL-21 (its file was not named; the stale
+  realm URIs are gone) (task 06). Dropped: generated code.
+- Three lists stay hand-written: the admin e2e trigger, `verify.mjs`'s UI
+  checks and the edit hook's linted packages (task 11). Dropped: a test holds
+  the triggers to the registry.
+- osaan-ui's guard checks only for a session cookie, so a dead session with
+  invalid input gets 400 before 401, and its problem bodies have no
+  `instance` (task 12). Dropped.
+- A client secret is changed in two SOPS files, and Reloader may restart the
+  UI a moment before the Job has run (task 21). Dropped: the README says so.
