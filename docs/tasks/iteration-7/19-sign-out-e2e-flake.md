@@ -1,6 +1,6 @@
 # Task 19: The sign-out e2e test passes without a retry
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 

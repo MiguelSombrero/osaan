@@ -215,6 +215,25 @@ describe('sign-out', () => {
     expect(logout.searchParams.get('client_id')).toBe('osaan-ui');
   });
 
+  it("asks Keycloak to end this session, not the one the user signed in to last", async () => {
+    const first = await signIn(auth, stack.idp, USERS.liisa);
+    await signIn(auth, stack.idp, USERS.liisa);
+
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/sign-out`, {
+        method: 'POST',
+        headers: { origin: BASE_URL, cookie: first.jar.header, 'content-type': 'application/json' },
+        body: '{}',
+      })
+    );
+    const { url } = (await response.json()) as { url: string };
+
+    // The ID token's nonce is the one this session's sign-in started with
+    const hint = new URL(url).searchParams.get('id_token_hint')!;
+    const claims = JSON.parse(Buffer.from(hint.split('.')[1], 'base64url').toString());
+    expect(claims.nonce).toBe(new URL(first.authorizeUrl).searchParams.get('nonce'));
+  });
+
   it('treats the old session cookie as signed out afterwards', async () => {
     const { jar } = await signIn(auth, stack.idp, USERS.liisa);
     const stale = jar.header;
