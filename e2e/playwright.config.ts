@@ -17,8 +17,6 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
-  /* From the Mac each new connection to a *.local host waits 5 s
-     (docs/common-failures.md); in Testkube a test takes a few seconds. */
   timeout: 60_000,
   expect: { timeout: 15_000 },
   use: {
@@ -46,11 +44,6 @@ export default defineConfig({
       name: "firefox",
       use: {
         ...devices["Desktop Firefox"],
-        // From the Mac Firefox waits 35 s on each new *.local host (docs/common-failures.md). Not in
-        // the cluster (Testkube sets CI), where the names resolve to the gateway and this would not.
-        ...(process.env.CI
-          ? {}
-          : { launchOptions: { firefoxUserPrefs: { "network.dns.localDomains": "osaan.dev.test,keycloak.dev.test" } } }),
       },
       dependencies: ["setup"],
     },
