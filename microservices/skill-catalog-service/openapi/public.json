@@ -102,9 +102,9 @@
       "bearer" : {
         "flows" : {
           "authorizationCode" : {
-            "authorizationUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/auth",
+            "authorizationUrl" : "https://keycloak.dev.test/realms/osaan/protocol/openid-connect/auth",
             "scopes" : { },
-            "tokenUrl" : "https://keycloak.local/realms/osaan/protocol/openid-connect/token"
+            "tokenUrl" : "https://keycloak.dev.test/realms/osaan/protocol/openid-connect/token"
           }
         },
         "type" : "oauth2"

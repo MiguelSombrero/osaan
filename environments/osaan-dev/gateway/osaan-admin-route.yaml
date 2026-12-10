@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: https-osaan-admin
   hostnames:
-    - osaan.admin.local
+    - admin.dev.test
   rules:
     - matches:
         - path:

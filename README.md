@@ -86,23 +86,23 @@ reset and nothing is served. Add the gateway hosts to
 `/etc/hosts`:
 
 ```text
-127.0.0.1 osaan.admin.local osaan.local
-127.0.0.1 grafana.local mail.local kiali.local prometheus.local rabbit.local jaeger.local
-127.0.0.1 keycloak keycloak.local argocd.local
+127.0.0.1 admin.dev.test osaan.dev.test
+127.0.0.1 grafana.dev.test mail.dev.test kiali.dev.test prometheus.dev.test rabbit.dev.test jaeger.dev.test
+127.0.0.1 keycloak keycloak.dev.test argocd.dev.test
 ```
 
 | UI | Address |
 |---|---|
-| Osaan | [osaan.local](https://osaan.local) |
-| Osaan Admin | [osaan.admin.local](https://osaan.admin.local) |
-| Keycloak | [keycloak.local](https://keycloak.local) |
-| ArgoCD | [argocd.local](https://argocd.local) |
-| Kiali | [kiali.local:9080](http://kiali.local:9080) |
-| Grafana | [grafana.local:9080](http://grafana.local:9080) (`admin` and the password in `grafana.enc.yaml`: `sops decrypt environments/osaan-dev/secrets/grafana.enc.yaml`) |
-| Jaeger | [jaeger.local:9080](http://jaeger.local:9080) |
-| Prometheus | [prometheus.local:9080](http://prometheus.local:9080) |
-| RabbitMQ | [rabbit.local:9080](http://rabbit.local:9080) |
-| Mailpit | [mail.local:9080](http://mail.local:9080) |
+| Osaan | [osaan.dev.test](https://osaan.dev.test) |
+| Osaan Admin | [admin.dev.test](https://admin.dev.test) |
+| Keycloak | [keycloak.dev.test](https://keycloak.dev.test) |
+| ArgoCD | [argocd.dev.test](https://argocd.dev.test) |
+| Kiali | [kiali.dev.test:9080](http://kiali.dev.test:9080) |
+| Grafana | [grafana.dev.test:9080](http://grafana.dev.test:9080) (`admin` and the password in `grafana.enc.yaml`: `sops decrypt environments/osaan-dev/secrets/grafana.enc.yaml`) |
+| Jaeger | [jaeger.dev.test:9080](http://jaeger.dev.test:9080) |
+| Prometheus | [prometheus.dev.test:9080](http://prometheus.dev.test:9080) |
+| RabbitMQ | [rabbit.dev.test:9080](http://rabbit.dev.test:9080) |
+| Mailpit | [mail.dev.test:9080](http://mail.dev.test:9080) |
 
 ### Cluster secrets
 
@@ -198,7 +198,7 @@ An `employees.keycloak_id` that no longer matches the seed's shows an empty
 profile; set it back to the seed migration's value the same way.
 
 The same Job replaces the operator's temporary admin with a permanent one.
-Sign in to the [Keycloak console](https://keycloak.local) as `admin` with the
+Sign in to the [Keycloak console](https://keycloak.dev.test) as `admin` with the
 password in `keycloak.enc.yaml` (`sops decrypt environments/osaan-dev/secrets/keycloak.enc.yaml`).
 A changed admin password in that file does not change the live one: reset it
 in the console first, or the Job cannot sign in and fails.

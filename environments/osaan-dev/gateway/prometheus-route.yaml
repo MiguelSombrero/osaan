@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: http-prometheus
   hostnames:
-    - prometheus.local
+    - prometheus.dev.test
   rules:
     - backendRefs:
         - name: prometheus-server

@@ -6,16 +6,16 @@ metadata:
 spec:
   commonName: local
   dnsNames:
-    - keycloak.local
-    - osaan.admin.local
-    - osaan.local
-    - grafana.local
-    - mail.local
-    - kiali.local
-    - prometheus.local
-    - rabbit.local
-    - jaeger.local
-    - argocd.local
+    - keycloak.dev.test
+    - admin.dev.test
+    - osaan.dev.test
+    - grafana.dev.test
+    - mail.dev.test
+    - kiali.dev.test
+    - prometheus.dev.test
+    - rabbit.dev.test
+    - jaeger.dev.test
+    - argocd.dev.test
   issuerRef:
     name: ca-issuer
     kind: ClusterIssuer

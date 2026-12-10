@@ -24,7 +24,7 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("test-user");
         assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("test-password");
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
-                .isEqualTo("https://keycloak.local/realms/osaan");
+                .isEqualTo("https://keycloak.dev.test/realms/osaan");
         assertThat(environment.getProperty("management.server.port")).isEqualTo("4004");
         assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
                 .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
@@ -51,7 +51,7 @@ class ServiceConfigurationTest {
         Environment environment = ServiceConfiguration.load(Map.of());
 
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
-                .isEqualTo("https://keycloak.local/realms/osaan");
+                .isEqualTo("https://keycloak.dev.test/realms/osaan");
         assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
                 .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
         assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");

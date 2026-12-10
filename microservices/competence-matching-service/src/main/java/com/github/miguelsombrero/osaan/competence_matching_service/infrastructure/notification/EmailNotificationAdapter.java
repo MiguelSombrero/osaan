@@ -20,7 +20,7 @@ public class EmailNotificationAdapter implements NotificationPort {
         log.debug("Sending the email about event {}", event.eventId());
 
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("competence-matching-service@osaan.local");
+        message.setFrom("competence-matching-service@osaan.dev.test");
         message.setTo(to);
         String employee = event.firstName() + " " + event.lastName();
         message.setSubject(employee + " is rated " + event.rating() + " in " + event.skillName());

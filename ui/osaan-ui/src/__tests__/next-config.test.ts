@@ -9,7 +9,7 @@ describe('next.config', () => {
     'sends the security headers for %s',
     async (path) => {
       const { headers } = await unstable_getResponseFromNextConfig({
-        url: `https://osaan.local${path}`,
+        url: `https://osaan.dev.test${path}`,
         nextConfig,
       });
 

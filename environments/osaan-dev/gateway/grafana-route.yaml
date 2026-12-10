@@ -9,7 +9,7 @@ spec:
       namespace: istio-system
       sectionName: http-grafana
   hostnames:
-    - grafana.local
+    - grafana.dev.test
   rules:
     - backendRefs:
         - name: grafana
