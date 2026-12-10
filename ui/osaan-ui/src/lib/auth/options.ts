@@ -80,6 +80,7 @@ export function createAuthOptions(
             await ctx?.context.internalAdapter.createVerificationValue({
               identifier: logoutHintKey(session.token),
               value: idToken,
+              // A session kept alive past this falls back to the account's ID token
               expiresAt: session.expiresAt,
             });
           },

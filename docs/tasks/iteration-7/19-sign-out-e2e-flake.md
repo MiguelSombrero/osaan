@@ -1,6 +1,6 @@
 # Task 19: The sign-out e2e test passes without a retry
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [7](../iteration-7.md)
 - **Covers:** DW-5
 
@@ -36,11 +36,11 @@ has finished. The User UI's other sign-out finding,
 
 ## Acceptance criteria
 
-- [ ] The cause is stated in the PR, with the run or log that shows it
-- [ ] With the branch on k3d, the sign-out test passes 30 times in a row in
+- [x] The cause is stated in the PR, with the run or log that shows it
+- [x] With the branch on k3d, the sign-out test passes 30 times in a row in
       Firefox with no retry:
       `npx playwright test --project=firefox --repeat-each=30 --retries=0 -g "can sign out"`
       in `e2e`
-- [ ] `testkube run testworkflow osaan-ui-e2e --watch` then reports no failed
+- [x] `testkube run testworkflow osaan-ui-e2e --watch` then reports no failed
       and no flaky test
-- [ ] `make verify` passes
+- [x] `make verify` passes
