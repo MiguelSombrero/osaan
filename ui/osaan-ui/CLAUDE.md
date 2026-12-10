@@ -18,7 +18,7 @@ npm run build
 
 - Routes under `src/app/` (`page.tsx`, `layout.tsx`, nested); API route handlers under `src/app/api/` proxy to the microservices
 - Auth: Better Auth with Keycloak (Generic OAuth), in `src/lib/auth/`:
-  `options.ts` (the settings), `index.ts` (`getAuth()`: the instance, made on
+  `options.ts` (the settings; each session's Keycloak logout hint is kept apart from the account's, which holds only the latest sign-in's), `index.ts` (`getAuth()`: the instance, made on
   first use, never on import), `schema.ts` (creates and migrates the `auth`
   PostgreSQL schema), `secondary-storage.ts` (sessions in Valkey through
   `redis.ts`), `tokens.ts` (`getAccessToken(headers)`: the Keycloak token for
