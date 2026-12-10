@@ -33,6 +33,12 @@ export function nextVersion(tags, now) {
   return { version: `v${year}.${month}.${n}`, previous: released.length === 0 ? null : released[released.length - 1].name };
 }
 
+// The file environments/osaan-staging/release.yaml, which staging reads and a
+// promotion pull request changes: one version, which names the git tag, the
+// chart and values at it and the image tags; and one digest per app in apps.json.
+//   version: v2026.12.0
+//   digests:
+//     employee-service: sha256:<64 hex digits>
 export function renderRelease({ version, digests }) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not a version like v2026.12.0`);
   for (const app of Object.keys(digests)) if (!APP_NAMES.includes(app)) throw new Error(`unknown app "${app}"; known: ${APP_NAMES.join(', ')}`);
@@ -231,7 +237,9 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   if (missing.length > 0) throw new Error(`not in the registry: ${missing.map((image) => `${image.image}:${image.tag}`).join(', ')}`);
   const taken = images.filter((image) => image.versioned !== null && image.versioned !== image.digest);
   if (taken.length > 0) {
-    throw new Error(`${version} is already an image tag of another digest: ${taken.map((image) => image.app).join(', ')}; a version tag never moves`);
+    throw new Error(
+      `${version} is already an image tag of another digest: ${taken.map((image) => image.app).join(', ')}. A version tag never moves: an earlier attempt to release another commit left it, so release that commit, or delete the tags in the registry.`,
+    );
   }
 
   const warnings = [];
