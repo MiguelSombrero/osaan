@@ -1,6 +1,6 @@
 # Task 08: Agents read a request's trace in one command
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-8
 
