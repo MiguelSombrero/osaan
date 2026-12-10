@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { APP_NAMES, APPS, SERVICE_APPS, WORKFLOWS } from './apps.mjs';
 import {
   buildCommands,
+  clusterVerdict,
   imageStorageOps,
   ROOT_APP,
   parseArgs,
@@ -80,6 +81,65 @@ test('a change nothing deploys selects nothing', () => {
     apps: [],
     tests: false,
   });
+});
+
+test('a change inside one app, or its lockfile or pom.xml, needs no cluster', () => {
+  for (const file of [
+    'microservices/employee-service/src/main/java/fi/osaan/employee/Employee.java',
+    'microservices/employee-service/pom.xml',
+    'ui/osaan-ui/src/app/page.tsx',
+    'ui/osaan-ui/package-lock.json',
+    'ui/osaan-admin-ui/backend/package-lock.json',
+  ]) {
+    assert.equal(clusterVerdict([file]).needsCluster, false, file);
+  }
+});
+
+test('files that deploy nothing do not make a one-app change need the cluster', () => {
+  const verdict = clusterVerdict(['microservices/employee-service/src/A.java', 'docs/tasks/iteration-8.md', 'scripts/verify.mjs']);
+  assert.equal(verdict.needsCluster, false);
+  assert.match(verdict.reason, /employee-service/);
+});
+
+test('a chart, values, registry, ArgoCD, platform, gateway, realm, secret, Testkube or e2e change needs the cluster', () => {
+  for (const file of [
+    'charts/osaan-app/templates/deployment.yaml',
+    'environments/osaan-dev/values/employee-service.yaml',
+    'apps.json',
+    'argocd/apps/istio.yaml',
+    'environments/osaan-dev/platform/mailpit.yaml',
+    'environments/osaan-dev/gateway/osaan-gateway.yaml',
+    'environments/osaan-dev/keycloak-realm/osaan-realm.yaml',
+    'environments/osaan-dev/secrets/argocd-secret.enc.yaml',
+    'environments/osaan-dev/testkube/osaan-ui-e2e.yaml',
+    'e2e/tests/smoke/smoke.spec.ts',
+  ]) {
+    // Beside an app's code, so that only the path can decide.
+    const verdict = clusterVerdict(['microservices/employee-service/src/A.java', file]);
+    assert.equal(verdict.needsCluster, true, file);
+    assert.ok(verdict.reason.includes(file), `${file}: ${verdict.reason}`);
+  }
+});
+
+test('any Dockerfile needs the cluster, a base image change among them', () => {
+  for (const file of ['microservices/Dockerfile', 'ui/osaan-ui/Dockerfile', 'ui/osaan-admin-ui/backend/Dockerfile']) {
+    assert.equal(clusterVerdict([file]).needsCluster, true, file);
+  }
+});
+
+test('code in two apps, osaan-core or the shared Maven build needs the cluster', () => {
+  assert.equal(
+    clusterVerdict(['microservices/employee-service/src/A.java', 'microservices/skill-catalog-service/src/B.java']).needsCluster,
+    true,
+  );
+  assert.equal(clusterVerdict(['ui/osaan-ui/src/a.ts', 'ui/osaan-admin-ui/frontend/src/b.ts']).needsCluster, true);
+  for (const file of ['microservices/osaan-core/src/main/java/A.java', 'microservices/pom.xml', 'microservices/.mvn/wrapper/maven-wrapper.properties']) {
+    assert.equal(clusterVerdict([file]).needsCluster, true, file);
+  }
+});
+
+test('a change that touches no app and no cluster path has nothing to verify', () => {
+  assert.equal(clusterVerdict(['docs/tasks/iteration-8.md']).needsCluster, false);
 });
 
 test('apps come back in the declared order, each once', () => {

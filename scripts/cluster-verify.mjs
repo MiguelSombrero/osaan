@@ -45,6 +45,20 @@ export function selectApps(files) {
   return { apps, tests };
 }
 
+// Deployed config and image definitions need the cluster; so does code in
+// more than one app, which includes osaan-core and the shared Maven build.
+// A dependency file inside one app is code: its own tests run it.
+const CLUSTER_PATHS = ['environments/', 'argocd/', CHART + '/', 'e2e/', REGISTRY_FILE];
+
+export function clusterVerdict(files) {
+  const config = files.find((f) => CLUSTER_PATHS.some((p) => f === p || f.startsWith(p)) || APPS.some((a) => a.dockerfile === f));
+  if (config) return { needsCluster: true, reason: `${config} is deployed configuration or an image definition` };
+  const { apps } = selectApps(files);
+  if (apps.length > 1) return { needsCluster: true, reason: `the change reaches ${apps.join(', ')}` };
+  if (apps.length === 1) return { needsCluster: false, reason: `the change lies in ${apps[0]}'s source` };
+  return { needsCluster: false, reason: 'no app or cluster file changed' };
+}
+
 export function parseArgs(argv) {
   const options = { only: null, changed: 'origin/dev', list: false, reset: false };
   for (let i = 0; i < argv.length; i++) {
@@ -651,15 +665,27 @@ async function main(argv) {
     await reset();
     return 0;
   }
+  const files = options.only ? [] : changedFiles(options.changed);
   const selection = options.only
     ? { apps: NAMES.filter((n) => options.only.includes(n)), tests: true }
-    : selectApps(changedFiles(options.changed));
+    : selectApps(files);
   if (options.list) {
     console.log(JSON.stringify(selection));
     return 0;
   }
   if (selection.apps.length === 0 && !selection.tests) {
-    console.log(`cluster-verify: nothing deployable or tested differs from ${options.changed}. Name apps with COMPONENTS=...`);
+    const { needsCluster, reason } = clusterVerdict(files);
+    // Gateway, realm, secrets and platform files deploy through ArgoCD, which this script does not drive.
+    const note = needsCluster ? ` ${reason}, but no app to deploy: verify it with ArgoCD pointed at the branch.` : '';
+    console.log(`cluster-verify: nothing deployable or tested differs from ${options.changed}.${note} Name apps with COMPONENTS=...`);
+    return 0;
+  }
+  const verdict = options.only ? { needsCluster: true } : clusterVerdict(files);
+  if (!verdict.needsCluster) {
+    console.log(
+      `cluster-verify: no cluster is needed: ${verdict.reason}. Its unit and Testcontainers tests (make verify) cover it before merge, ` +
+        'and the dev Testkube runs after it. Fix a failed dev run at once. Nothing was paused or deployed. Name apps with COMPONENTS=... to run it anyway.',
+    );
     return 0;
   }
   kubectl(['config', 'get-contexts', CONTEXT], { capture: true });
