@@ -58,6 +58,9 @@ the options for a second environment:
   what was released.
 - **DW-7:** Every gateway host is `<service>.<env>.test`: dev's on
   `.dev.test`, staging's on `.staging.test`. No `.local` host is left.
+- **DW-8:** `make trace ID=<traceId>` prints one request's spans across
+  the apps as a tree, with the log lines that carry its trace ID, in a few
+  KB instead of the raw API's hundreds.
 
 ## Tasks
 
@@ -70,6 +73,7 @@ the options for a second environment:
 | [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | done |
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | refined |
+| [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | refined |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds
@@ -84,3 +88,6 @@ steps are in 01's PR.
 3. 02 after 01 and 07: staging runs a release, on the new hosts.
 4. 03 after 02, with a second release started before its cluster check.
 5. 04 after 03.
+
+08 was added on 2026-12-10 at the PO's request ("Yes, new task in
+iteration 8"). It is independent and fits any wave.
