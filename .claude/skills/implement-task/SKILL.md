@@ -38,9 +38,13 @@ this orders them.
    write it to a file in the scratchpad and read that. Until iteration 0 tasks 03 and 04
    have added `make verify` and `make cluster-verify`, run each suite and
    check directly, and say so in the PR.
-7. **Watch it work.** A change to anything deployable runs
-   `make cluster-verify` (an ArgoCD app change also verifies with ArgoCD
-   pointed at the branch). A UI change is used in a browser; a backend
+7. **Watch it work.** Always run `make cluster-verify` and let it decide:
+   a change that lies in one app's source (its lockfile or `pom.xml`
+   included, its Dockerfile not) prints that no cluster is needed and touches
+   nothing; anything else deploys to k3d (an ArgoCD app change also verifies
+   with ArgoCD pointed at the branch). A code-only change relies on its tests
+   before merge and on the dev Testkube runs after it: **fix a failed dev run
+   forward at once.** A UI change is used in a browser; a backend
    change is called on its endpoint. Report what you saw, not what you
    expected. Screenshots stay in the scratchpad, never in a commit or PR.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the
