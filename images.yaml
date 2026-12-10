@@ -2,7 +2,7 @@
 images:
   employee-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
   skill-catalog-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  competence-profile-service: "cab83b49991301cecaad8c107fc95196b94894ba"
+  competence-profile-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
   competence-matching-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
   osaan-ui: "311dab560bd42ecb95404d1729f1b845f6bec189"
   osaan-admin-ui: "311dab560bd42ecb95404d1729f1b845f6bec189"
