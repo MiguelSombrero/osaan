@@ -11,6 +11,8 @@ on:
         description: A dev commit that osaan-dev-images recorded, when not the newest. Empty for the newest.
         required: false
         default: ""
+  push:
+    branches: [iteration-8/release-workflow]
   pull_request:
     branches: [dev]
     paths:
