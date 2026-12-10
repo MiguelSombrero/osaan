@@ -166,10 +166,13 @@ on sync. The tool only deletes what it created, so a user, role or client made
 in the console stays; an edit made in the console to something the file
 declares is overwritten. Client secrets are `$(env:NAME)` placeholders filled
 from the `keycloak-realm-clients` secret, which holds the same values as the
-UIs' `KEYCLOAK_CLIENT_SECRET`: change both
-[secret files](environments/osaan-dev/secrets/) together. The UI restarts by
-itself, but a changed secret alone does not start a sync of `keycloak-realm`:
-sync it in ArgoCD, and sign-ins work again.
+UIs' `KEYCLOAK_CLIENT_SECRET`: change both secret files together
+([the UI's](environments/osaan-dev/secrets/) and
+[the realm's](environments/osaan-dev/keycloak-realm/client-secrets.enc.yaml)).
+The realm's secret is part of the `keycloak-realm` application, so a change
+syncs it and the Job writes the new value to Keycloak. The UI restarts by
+itself the moment its own secret syncs, so a sign-in can fail until the Job
+has run.
 
 Keycloak's admin API gives a created user a random id, but the services find
 a user's profile by the id the seed data names (`keycloak_id` in

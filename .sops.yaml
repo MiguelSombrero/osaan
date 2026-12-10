@@ -1,5 +1,5 @@
 # Only data is encrypted, so a diff still shows the key names.
 creation_rules:
-  - path_regex: environments/[^/]+/secrets/.+\.enc\.ya?ml$
+  - path_regex: environments/[^/]+/(secrets|keycloak-realm)/.+\.enc\.ya?ml$
     encrypted_regex: ^(data|stringData)$
     age: age1wfrlkmzsms3qf29fx266mv2pm030405e3chgtatpssj594kkt3jsaa2j0k
