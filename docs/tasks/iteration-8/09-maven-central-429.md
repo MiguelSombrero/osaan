@@ -1,6 +1,6 @@
 # Task 09: A Maven Central 429 does not fail a CI job
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-9
 
