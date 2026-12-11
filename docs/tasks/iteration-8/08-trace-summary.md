@@ -1,6 +1,6 @@
 # Task 08: Agents read a request's trace in one command
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-8
 
@@ -69,18 +69,18 @@ What the raw APIs return is the problem. Measured on 2026-12-10:
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. From a trimmed Jaeger
+- [x] A scripts test fails today and passes after. From a trimmed Jaeger
       `/api/v3` response recorded from `osaan-dev`, with app and mesh spans
       of three apps, the script builds the tree in parent order, marks the
       span in error, and names each span by its `apps.json` app. From a
       Loki response, it keeps only lines with the trace ID, in time order.
       `node --test scripts/*.test.mjs`
-- [ ] On `osaan-dev`, after a signed-in request through the admin UI,
+- [x] On `osaan-dev`, after a signed-in request through the admin UI,
       `make trace ID=<its traceId>` prints spans of `osaan-admin-backend`
       and the service it called, and their log lines, in under 10 KB
-- [ ] `make trace APP=employee-service` lists its latest traces, one line
+- [x] `make trace APP=employee-service` lists its latest traces, one line
       each
-- [ ] The scripts test above also covers `NS`: from a response with spans
+- [x] The scripts test above also covers `NS`: from a response with spans
       in two app namespaces, only the chosen one's and `istio-system`'s are
       kept
-- [ ] `make verify` passes
+- [x] `make verify` passes

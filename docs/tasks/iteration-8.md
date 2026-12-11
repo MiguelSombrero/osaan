@@ -78,7 +78,7 @@ the options for a second environment:
 | [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | done |
 | [06](iteration-8/06-main-branch.md) | `main` follows the latest release, or is retired | dropped |
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | done |
-| [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | refined |
+| [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | done |
 | [09](iteration-8/09-maven-central-429.md) | A Maven Central 429 does not fail a CI job | needs-refinement |
 | [10](iteration-8/10-one-test-run-per-rollout.md) | A rollout of dev's images runs each cluster test once | needs-refinement |
 

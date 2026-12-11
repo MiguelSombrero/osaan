@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report process-metrics cluster-verify cluster-reset build-services up down clean restart
+.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset build-services up down clean restart
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
@@ -25,6 +25,9 @@ cluster-status:
 
 test-report:
 	@node scripts/test-report.mjs $(if $(WORKFLOW),--workflow $(WORKFLOW),)
+
+trace:
+	@node scripts/trace.mjs $(if $(ID),--id $(ID),) $(if $(APP),--app $(APP),) $(if $(NS),--ns $(NS),)
 
 process-metrics:
 	@node scripts/process-metrics.mjs $(if $(BETTERMENT),--betterment $(BETTERMENT),)
