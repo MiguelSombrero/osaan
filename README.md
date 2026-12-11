@@ -278,6 +278,22 @@ It removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
+### Mutation testing
+
+`make mutation` changes the production code this branch changed against
+`origin/dev` and reports the mutants that no test notices: file, line, the
+mutation, and the tests that ran against it. [PIT](https://pitest.org) runs
+the changed classes of each Maven module with that module's unit and slice
+tests (never `*IT`), and [Stryker](https://stryker-mutator.io) the changed
+files of `osaan-ui` and `osaan-admin-ui/frontend` with the Vitest files that
+import them. Run `npm ci` in both UI projects first. It is report-only and in no
+gate or CI job: [implement-task](.claude/skills/implement-task/SKILL.md) has
+each survivor killed by a better test or justified in the PR. `BASE=<ref>`
+compares with another base, and `TESTS='*ManageSkillsServiceTest'` limits PIT to
+the matching test classes. The Node `scripts` and `osaan-admin-ui/backend`
+are out of scope. What it selects is in `scripts/mutation-scope.mjs`; reports
+go to `target/pit-reports/` and `reports/mutation/`.
+
 ### Release
 
 A release names the images dev ran as one version, `vYYYY.MM.N` (N counts the
