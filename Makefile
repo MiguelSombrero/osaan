@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset build-services up down clean restart
+.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
@@ -41,6 +41,11 @@ cluster-verify:
 
 cluster-reset:
 	@node scripts/cluster-verify.mjs --reset
+
+# A promotion pull request's branch, pushed; the current branch when BRANCH is empty.
+# BASE_BRANCH stands in for dev, to rehearse when no newer release exists.
+staging-rehearsal:
+	@node scripts/staging-rehearsal.mjs $(if $(BRANCH),--branch $(BRANCH),) $(if $(BASE_BRANCH),--base $(BASE_BRANCH),)
 
 build-services:
 	cd microservices && ./mvnw -B --no-transfer-progress clean package -DskipTests
