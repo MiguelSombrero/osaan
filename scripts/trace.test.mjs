@@ -66,6 +66,7 @@ test('NS keeps the chosen namespace\'s spans and the ingress gateway\'s', () => 
   assert.deepEqual([...namespacesOf(inNamespace(both, 'osaan-dev'))].sort(), ['istio-system', 'osaan-dev']);
   assert.deepEqual([...namespacesOf(inNamespace(both, 'osaan-staging'))].sort(), ['istio-system', 'osaan-staging']);
   assert.equal(inNamespace(both, 'osaan-staging').filter((s) => s.namespace === 'istio-system').length, dev.filter((s) => s.namespace === 'istio-system').length);
+  assert.deepEqual(inNamespace(dev, 'osaan-staging'), [], 'a trace without a span of the namespace is none of its traces');
   assert.ok(inNamespace(dev, 'osaan-dev').every((s) => s.namespace === 'osaan-dev' || s.deployment === 'istio-ingressgateway'));
 });
 
