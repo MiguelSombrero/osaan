@@ -153,13 +153,22 @@ jobs:
           done < plan/images.txt
 
       # cosign exits 0 only once sigstore's log and Docker Hub took the signature, but Docker Hub
-      # can list it minutes later, so no verify follows. A rerun adds a duplicate, which is harmless.
+      # can list it minutes later, so no verify follows a sign. A rerun skips an image that already
+      # verifies, so it asks sigstore's log for as few entries as it can; one signed a moment ago
+      # may not list yet and is signed again, which is harmless.
       - name: Sign every image
         run: |
           while read -r image digest; do
+            ref="$DOCKERHUB_USERNAME/$image@$digest"
+            if cosign verify \
+              --certificate-identity "${{ github.server_url }}/${{ github.workflow_ref }}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              "$ref" > /dev/null 2>&1; then
+              continue
+            fi
             # cosign tries sigstore's log only twice, and it has answered 500 to both.
             for attempt in 1 2 3 4; do
-              cosign sign --yes "$DOCKERHUB_USERNAME/$image@$digest" && continue 2
+              cosign sign --yes "$ref" && continue 2
               [ "$attempt" -lt 4 ] && sleep 15
             done
             echo "Could not sign $image@$digest in 4 attempts"
