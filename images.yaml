@@ -1,9 +1,9 @@
 # Written by CI (scripts/record-image-tags.mjs); nothing else commits to osaan-dev-images.
 images:
-  employee-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  skill-catalog-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  competence-profile-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  competence-matching-service: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  osaan-ui: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  osaan-admin-ui: "311dab560bd42ecb95404d1729f1b845f6bec189"
-  osaan-admin-backend: "311dab560bd42ecb95404d1729f1b845f6bec189"
+  employee-service: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  skill-catalog-service: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  competence-profile-service: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  competence-matching-service: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  osaan-ui: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  osaan-admin-ui: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
+  osaan-admin-backend: "203e306d35ec4f42d40563867ffb5e87a94b1f5c"
