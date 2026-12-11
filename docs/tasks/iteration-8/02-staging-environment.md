@@ -1,6 +1,6 @@
 # Task 02: The `osaan-staging` environment
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-2
 

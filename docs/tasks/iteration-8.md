@@ -69,7 +69,7 @@ the options for a second environment:
 | ID | Task | Status |
 |---|---|---|
 | [01](iteration-8/01-release-workflow.md) | Release workflow | done |
-| [02](iteration-8/02-staging-environment.md) | The `osaan-staging` environment | refined |
+| [02](iteration-8/02-staging-environment.md) | The `osaan-staging` environment | in-progress |
 | [03](iteration-8/03-promotion-rollback.md) | Promotion and rollback by pull request | refined |
 | [04](iteration-8/04-upgrade-rollback-test.md) | Upgrade and rollback tested on staging | refined |
 | [05](iteration-8/05-cluster-verify-scope.md) | `cluster-verify` only where a cluster is needed | done |
