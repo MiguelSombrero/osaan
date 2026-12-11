@@ -25,10 +25,10 @@ test('the Bundle publishes the CA that signs the gateway certificate, from trust
   assert.equal(values.app?.trust?.namespace ?? 'cert-manager', ca.metadata.namespace);
 });
 
-test('the Bundle goes where it is mounted: osaan-dev and osaan-staging, where the apps run, and Keycloak\'s namespace', () => {
+test('the Bundle goes where it is mounted: osaan-dev and osaan-staging, where the apps run, Keycloak\'s namespace and testkube, where the smoke runs check the gateway certificate', () => {
   const keycloak = readYamlDocuments(join(ENVIRONMENT, 'platform/keycloak/keycloak.yaml'))[0];
   assert.deepEqual(bundle.spec.target.namespaceSelector, {
-    matchExpressions: [{ key: 'kubernetes.io/metadata.name', operator: 'In', values: ['osaan-dev', 'osaan-staging', keycloak.metadata.namespace] }],
+    matchExpressions: [{ key: 'kubernetes.io/metadata.name', operator: 'In', values: ['osaan-dev', 'osaan-staging', keycloak.metadata.namespace, 'testkube'] }],
   });
 });
 

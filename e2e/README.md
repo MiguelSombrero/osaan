@@ -106,5 +106,8 @@ cd e2e
 npm ci
 export SMOKE_GW_HTTP=http://localhost:9080
 export SMOKE_GW_HTTPS=https://localhost
+# The gateway certificate is signed by the cluster CA, which the smoke tests check it against
+kubectl -n osaan-dev get configmap osaan-ca -o jsonpath='{.data.ca\.crt}' > "$TMPDIR/osaan-ca.crt"
+export NODE_EXTRA_CA_CERTS="$TMPDIR/osaan-ca.crt"
 npx playwright test --config playwright.smoke.config.ts
 ```

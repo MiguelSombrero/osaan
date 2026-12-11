@@ -17,7 +17,8 @@ export type Endpoint = { gw: string; host: string; path: string; status?: number
 type Answer = { status: number; location?: string };
 
 // The gateway picks a TLS server by SNI, which Playwright's request context cannot set apart from
-// the URL.
+// the URL. The certificate is checked against the cluster CA: in the cluster the Testkube
+// workflows mount it, from the host NODE_EXTRA_CA_CERTS names it (e2e/README.md).
 function httpsAnswer(gw: string, host: string, path: string): Promise<Answer> {
   const url = new URL(gw);
   return new Promise((resolve, reject) => {
@@ -29,7 +30,6 @@ function httpsAnswer(gw: string, host: string, path: string): Promise<Answer> {
         method: "GET",
         servername: host,
         headers: { Host: host },
-        rejectUnauthorized: false,
         timeout: 15_000,
       },
       (res) => {
