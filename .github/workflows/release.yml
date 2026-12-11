@@ -152,34 +152,17 @@ jobs:
             [ "$tagged" = "$digest" ] || { echo "$repository:$VERSION is $tagged, not $digest"; exit 1; }
           done < plan/images.txt
 
-      - name: Sign every image and check the signature
+      # cosign exits 0 only once sigstore's log and Docker Hub took the signature, but Docker Hub
+      # can list it minutes later, so no verify follows. A rerun adds a duplicate, which is harmless.
+      - name: Sign every image
         run: |
-          verify() {
-            cosign verify \
-              --certificate-identity "${{ github.server_url }}/${{ github.workflow_ref }}" \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-              "$1" > /dev/null
-          }
           while read -r image digest; do
-            ref="$DOCKERHUB_USERNAME/$image@$digest"
-            # A rerun does not sign again what an earlier run signed.
-            if verify "$ref"; then continue; fi
-            # Sigstore's public log now and then answers 500; nothing is pushed until it accepts.
-            signed=
+            # cosign tries sigstore's log only twice, and it has answered 500 to both.
             for attempt in 1 2 3 4; do
-              if cosign sign --yes "$ref"; then signed=1; break; fi
+              cosign sign --yes "$DOCKERHUB_USERNAME/$image@$digest" && continue 2
               [ "$attempt" -lt 4 ] && sleep 15
             done
-            if [ -z "$signed" ]; then
-              echo "Could not sign $image@$digest in 4 attempts"
-              exit 1
-            fi
-            # Docker Hub lists a new signature a few seconds after the push.
-            for attempt in $(seq 1 12); do
-              verify "$ref" && continue 2
-              sleep 10
-            done
-            echo "No signature for $image@$digest two minutes after signing it"
+            echo "Could not sign $image@$digest in 4 attempts"
             exit 1
           done < plan/images.txt
 
