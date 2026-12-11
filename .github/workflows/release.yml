@@ -159,7 +159,16 @@ jobs:
             ref="$DOCKERHUB_USERNAME/$image@$digest"
             # A rerun does not sign again what an earlier run signed.
             if verify "$ref"; then continue; fi
-            cosign sign --yes "$ref"
+            # Sigstore's public log now and then answers 500; nothing is pushed until it accepts.
+            signed=
+            for attempt in 1 2 3 4; do
+              if cosign sign --yes "$ref"; then signed=1; break; fi
+              [ "$attempt" -lt 4 ] && sleep 15
+            done
+            if [ -z "$signed" ]; then
+              echo "Could not sign $image@$digest in 4 attempts"
+              exit 1
+            fi
             # Docker Hub lists a new signature a few seconds after the push.
             for attempt in $(seq 1 12); do
               verify "$ref" && continue 2
