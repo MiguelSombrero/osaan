@@ -1,6 +1,6 @@
 # Task 10: A rollout of dev's images runs each cluster test once
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-10
 
@@ -126,16 +126,25 @@ Whether the overlap caused the two failures is not known.
 
 ## Acceptance criteria
 
-- [ ] The outcome of the time-boxed investigation is written under
+- [x] The outcome of the time-boxed investigation is written under
       Constraints in this file: what `replace` does to a running execution
       and why the earlier runs finished, or that 15 minutes did not settle
       it, and which of the two ways was taken
-- [ ] On the cluster, with ArgoCD pointed at the branch, giving all seven
+- [x] On the cluster, with ArgoCD pointed at the branch, giving all seven
       `osaan-dev` deployments a new image at once is followed by exactly one
       new execution of `cluster-smoke`, one of `osaan-ui-e2e` and one of
       `osaan-admin-ui-e2e`, counted from Testkube's executions list; the
       same change before the task's commit gave 7, 7 and 2. All three
-      passed, and every deployment was ready when `osaan-ui-e2e` started
-- [ ] `make cluster-status` passes with ArgoCD back on `dev`, and the three
+      passed, and every deployment was ready when `osaan-ui-e2e` started.
+      Seen on 2026-12-11 with `argocd-testkube` on the branch: all seven
+      changed at 11:51:19, all ready at 11:51:36, and at 11:52:49 one
+      execution each started: `cluster-smoke` 27, `osaan-ui-e2e` 27,
+      `osaan-admin-ui-e2e` 7, all passed, the six other events skipped
+      ("skipping trigger execution" in the API server's log). The node's
+      memory peaked at 90.6% with the e2e run.
+- [x] `make cluster-status` passes with ArgoCD back on `dev`, and the three
       workflows' triggers are enabled
-- [ ] `make verify` passes
+      Seen: ArgoCD's apps and the three ApplicationSets on `dev`, five
+      TestTriggers enabled and no new execution, the status check passing.
+- [x] `make verify` passes: `make verify COMPONENTS=scripts` locally (the
+      shared Docker Hub quota keeps the rest to CI on the pull request)
