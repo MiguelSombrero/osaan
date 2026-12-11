@@ -1,6 +1,6 @@
 # Task 02: The `osaan-staging` environment
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-2
 
@@ -99,7 +99,7 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. Every app in the
+- [x] A scripts test fails today and passes after. Every app in the
       registry renders a staging Application that:
       - deploys to `osaan-staging`, under a project that allows only that
         namespace;
@@ -108,9 +108,9 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
       - lists the staging overlay as its last values file.
 
       `node --test scripts/*.test.mjs`
-- [ ] `make verify` passes, and `scripts/memory-budget.mjs` counts staging
+- [x] `make verify` passes, and `scripts/memory-budget.mjs` counts staging
       within the 75% budget
-- [ ] On k3d with ArgoCD pointed at the branch, every staging Application
+- [x] On k3d with ArgoCD pointed at the branch, every staging Application
       is Synced and Healthy on the first release, and dev's still are.
       `mikko` signs in to both UIs on the staging hosts through the
       `osaan-staging` realm.
