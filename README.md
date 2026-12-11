@@ -107,10 +107,11 @@ reset and nothing is served. Add the gateway hosts to
 ### Staging
 
 `osaan-staging` is a second environment in the same cluster. It runs the
-release that [`environments/osaan-staging/release.yaml`](environments/osaan-staging/release.yaml)
-names: the chart and dev's values at the version's git tag, then
+release that `environments/osaan-staging/release.yaml` names: the chart and dev's values at the version's git tag, then
 [staging's overlay](environments/osaan-staging/values/), and each image by the
-digest of the release. It has its own PostgreSQL, RabbitMQ, Valkey, Mailpit,
+digest of the release. The file does not exist until the first promotion
+([Release](#release)), and until then no app runs in staging, only its platform.
+It has its own PostgreSQL, RabbitMQ, Valkey, Mailpit,
 waypoint and secrets, and an `osaan-staging` realm in the shared Keycloak, which
 stays at `keycloak.dev.test`. Add its hosts to `/etc/hosts`:
 

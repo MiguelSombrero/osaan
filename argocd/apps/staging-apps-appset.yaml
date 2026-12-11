@@ -1,6 +1,7 @@
 # What staging runs is release.yaml: the chart and the values at the version's
 # git tag, and each image by the digest the release names. A promotion or a
-# rollback is a change to that file on dev.
+# rollback is a change to that file on dev. Without the file the generator
+# gives nothing, so no staging app exists.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

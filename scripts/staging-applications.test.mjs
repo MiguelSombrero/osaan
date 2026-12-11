@@ -6,8 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS } from './apps.mjs';
-import { applicationsIn, renderSource } from './memory-budget.mjs';
-import { RELEASE_FILE, parseRelease } from './release.mjs';
+import { applicationsIn, plannedRelease, renderSource } from './memory-budget.mjs';
 import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -17,7 +16,8 @@ const argocd = readdirSync(join(ROOT, 'argocd'), { recursive: true, withFileType
   .filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name))
   .flatMap((entry) => readYamlDocuments(join(entry.parentPath, entry.name)));
 const project = argocd.find((d) => d.kind === 'AppProject' && d.metadata.name === NAMESPACE);
-const release = parseRelease(readFileSync(join(ROOT, RELEASE_FILE), 'utf8'));
+// release.yaml does not exist before the first promotion: the test then renders a planned release.
+const release = plannedRelease();
 const applications = applicationsIn(argocd.filter((d) => d.kind === 'ApplicationSet' && d.metadata.name.startsWith('osaan-staging')));
 
 test('a project allows osaan-staging and no other namespace', () => {

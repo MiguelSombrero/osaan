@@ -90,6 +90,9 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
 - The memory budget is 75% of what the node can allocate (PO). Measured on
   2026-12-09: 6968 Mi, 51% of 13.4 GiB, before staging. Iteration 9 counts
   on about 1.3 GiB of the budget being left after staging.
+- **Staging starts at v2026.12.1.** Decided by the PO on 2026-12-11: the tag
+  v2026.12.0 predates the overlay, so this task adds no `release.yaml`. Staging
+  has no apps, and stays green, until the first promotion creates the file.
 - It runs after task 01, since staging runs a release, and after task 07,
   which renames the hosts.
 

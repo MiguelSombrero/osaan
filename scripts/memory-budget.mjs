@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APP_NAMES } from './apps.mjs';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 
@@ -265,6 +266,14 @@ function kustomizeWithoutKsops(dir, cache) {
   }
 }
 
+// Staging has no release.yaml until the first promotion. Its apps count as if
+// they ran, so the budget never forgets them; a release changes no request.
+export function plannedRelease(root = ROOT) {
+  const file = join(root, RELEASE_FILE);
+  if (existsSync(file)) return parseRelease(readFileSync(file, 'utf8'));
+  return { version: 'v0.0.0', digests: Object.fromEntries(APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`])) };
+}
+
 // An image tag changes no request, so what no generator gives renders as a placeholder.
 export function expandTemplate(value, params) {
   if (typeof value === 'string') {
@@ -295,8 +304,7 @@ function parameters(generator) {
   if (generator.git) {
     if (generator.git.revision === IMAGES_BRANCH) return [{}];
     return generator.git.files.flatMap(({ path }) => {
-      const text = readFileSync(join(ROOT, path), 'utf8');
-      return path === RELEASE_FILE ? [parseRelease(text)] : JSON.parse(text);
+      return path === RELEASE_FILE ? [plannedRelease()] : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
     });
   }
   if (generator.matrix) {
