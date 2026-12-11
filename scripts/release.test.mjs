@@ -349,32 +349,51 @@ test('the workflow starts Verify on the promotion branch, which Verify accepts',
 });
 
 // The step runs under `bash -e`, where a failed `cosign sign` must reach the retry and not end the step.
-function sign({ failing = '', failures = 0 } = {}) {
+function sign({ failing = '', failures = 0, verified = [] } = {}) {
   const dir = mkdtempSync(join(scratch, 'sign-'));
   mkdirSync(join(dir, 'bin'));
   mkdirSync(join(dir, 'plan'));
   writeFileSync(join(dir, 'plan/images.txt'), 'osaan-ui sha256:aaa\nosaan-employee-service sha256:bbb\n');
-  // Fails `cosign sign` of the reference in FAILING its first FAILURES times.
+  // `cosign verify` succeeds for the references in VERIFIED and is not logged; it fails `cosign sign`
+  // of the reference in FAILING its first FAILURES times.
   writeFileSync(join(dir, 'bin/cosign'), `#!/bin/sh
+if [ "$1" = verify ]; then
+  for ref; do :; done
+  case " $VERIFIED " in *" $ref "*) exit 0 ;; esac
+  exit 1
+fi
 echo "cosign $*" >> "$LOG"
 [ "$3" = "$FAILING" ] || exit 0
 n=$(cat count 2>/dev/null || echo 0); echo $((n + 1)) > count
 [ "$n" -ge "$FAILURES" ]
 `, { mode: 0o755 });
   writeFileSync(join(dir, 'bin/sleep'), '#!/bin/sh\necho "sleep $*" >> "$LOG"\n', { mode: 0o755 });
-  const step = workflows('release.yml').jobs.publish.steps.find((s) => s.name === 'Sign every image').run;
+  // Actions fills in the identity expression before bash sees it.
+  const step = workflows('release.yml').jobs.publish.steps.find((s) => s.name === 'Sign every image').run
+    .replaceAll('${{ github.server_url }}/${{ github.workflow_ref }}', 'https://example.test/workflow');
   const log = join(dir, 'log');
-  const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, LOG: log, DOCKERHUB_USERNAME: USER, FAILING: failing, FAILURES: String(failures) };
+  writeFileSync(log, '');
+  const env = {
+    ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, LOG: log, DOCKERHUB_USERNAME: USER,
+    FAILING: failing, FAILURES: String(failures), VERIFIED: verified.map((ref) => `${USER}/${ref}`).join(' '),
+  };
   const { status, stdout } = spawnSync('bash', ['-e', '-c', step], { cwd: dir, env, encoding: 'utf8' });
-  return { status, stdout, calls: readFileSync(log, 'utf8').trim().split('\n') };
+  return { status, stdout, calls: readFileSync(log, 'utf8').split('\n').filter(Boolean) };
 }
 
 const signOf = (ref) => `cosign sign --yes ${USER}/${ref}`;
 
-test('the release signs each image once and reads nothing back, so a rerun signs them again', () => {
+test('the release signs each image that does not verify once, and reads nothing back after a sign', () => {
   const { status, calls } = sign();
   assert.equal(status, 0);
   assert.deepEqual(calls, [signOf('osaan-ui@sha256:aaa'), signOf('osaan-employee-service@sha256:bbb')]);
+});
+
+test('a rerun signs only the images that do not verify yet', () => {
+  const { status, calls } = sign({ verified: ['osaan-ui@sha256:aaa'] });
+  assert.equal(status, 0);
+  assert.deepEqual(calls, [signOf('osaan-employee-service@sha256:bbb')]);
+  assert.deepEqual(sign({ verified: ['osaan-ui@sha256:aaa', 'osaan-employee-service@sha256:bbb'] }).calls, []);
 });
 
 test('a failed signing is tried again, 15 s apart, up to four times', () => {
