@@ -63,6 +63,9 @@ the options for a second environment:
   KB instead of the raw API's hundreds.
 - **DW-9:** A `429` from Maven Central no longer fails a `Verify` or
   `Build` job that would otherwise pass.
+- **DW-10:** When the images of `osaan-dev` change, `cluster-smoke`,
+  `osaan-ui-e2e` and `osaan-admin-ui-e2e` each run once, after the last
+  deployment has rolled out, instead of once per updated deployment.
 
 ## Tasks
 
@@ -77,6 +80,7 @@ the options for a second environment:
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | done |
 | [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | refined |
 | [09](iteration-8/09-maven-central-429.md) | A Maven Central 429 does not fail a CI job | needs-refinement |
+| [10](iteration-8/10-one-test-run-per-rollout.md) | A rollout of dev's images runs each cluster test once | needs-refinement |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds
@@ -99,3 +103,7 @@ iteration 8"). It is independent and fits any wave.
 for fixing 429"), after three CI jobs failed on Maven Central rate limits
 while the first release was being prepared. It is independent and needs
 refinement before it starts.
+
+10 was added on 2026-12-11 at the PO's request ("Yes, add task"), after
+the images of one `Build` ran each cluster test seven times. It is
+independent and needs refinement before it starts.
