@@ -308,6 +308,23 @@ image built before BuildKit attestations were added has no SBOM or provenance
 and is refused: run the Build workflow on `dev` once, which rebuilds every
 image, and release the commit it records.
 
+### Promotion and rollback
+
+Merging the release's pull request promotes staging. A rollback is a pull
+request that sets `environments/osaan-staging/release.yaml` to an earlier
+release's version and digests (copy them from that release's pull request, or
+`git revert` the promotion); the earlier release must be one that contains
+staging's files, v2026.12.1 or later. When the file changes, `make verify`
+fails the pull request if the version is not a tag of this repository or a
+digest is not in the registry (`scripts/check-release.mjs`: `git ls-remote`
+and an anonymous registry `HEAD`, which does not count against Docker Hub's
+pull limit).
+
+Once ArgoCD has changed the images, one `staging-smoke` run checks the staging
+hosts, 90 seconds after the first image update so that every Deployment has
+rolled out. `make cluster-status` shows staging's Applications and that run
+with the rest.
+
 ## Test data
 
 The following AI generated users are seeded for local development. Each user's username is also their password.

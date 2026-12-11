@@ -21,4 +21,4 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [osaan-dev, osaan-staging, keycloak]
+          values: [osaan-dev, osaan-staging, keycloak, testkube]

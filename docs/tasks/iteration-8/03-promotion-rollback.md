@@ -1,6 +1,6 @@
 # Task 03: Promotion and rollback by pull request
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-3
 
@@ -54,11 +54,27 @@ promotion, and its revert is the rollback. Nothing checks the file today:
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after: the check rejects a
+- [x] A scripts test fails today and passes after: the check rejects a
       `release.yaml` with a missing version tag and one with a missing
       digest, passes the real one, and runs only when the file changed.
       `node --test scripts/*.test.mjs`
-- [ ] `make verify` passes
-- [ ] On k3d with ArgoCD pointed at the branch, setting `release.yaml` to
+      Seen: `scripts/check-release.test.mjs` failed with a missing module
+      before the check existed; 571 scripts tests pass now. The script also
+      passed on the real file against Docker Hub and failed on a copy with
+      a wrong version and a wrong digest.
+- [x] `make verify` passes
+      Seen: `make verify COMPONENTS=scripts,e2e,release` locally (the
+      shared Docker Hub quota keeps the rest to CI on the pull request).
+- [x] On k3d with ArgoCD pointed at the branch, setting `release.yaml` to
       the previous release rolls staging back, a smoke run passes after
       the sync, and `make cluster-status` shows both
+      Seen on 2026-12-11 with staging on v2026.12.2: `argocd-testkube` and
+      the staging ApplicationSet on a temporary branch whose `release.yaml`
+      named v2026.12.1 (it passed the new check). All seven Deployments ran
+      v2026.12.1 at its digests and were ready 15 seconds after the change;
+      90 seconds after the first image event one `staging-smoke` execution
+      started and passed, and the six other events were skipped.
+      `make cluster-status` listed every `staging-*` Application Synced and
+      Healthy and `staging-smoke` passed (it exited 1 only for `osaan-apps`,
+      which I had taken off auto-sync). The cluster is back on `dev`, and
+      the status check passes.

@@ -16,10 +16,22 @@ spec:
 
   pod:
     priorityClassName: osaan-test
+    # The gateway certificate is signed by the cluster CA, which trust-manager publishes here.
+    volumes:
+      - name: osaan-ca
+        configMap:
+          name: osaan-ca
 
   container:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     workingDir: /data/repo/e2e
+    env:
+      - name: NODE_EXTRA_CA_CERTS
+        value: /etc/osaan-ca/ca.crt
+    volumeMounts:
+      - name: osaan-ca
+        mountPath: /etc/osaan-ca
+        readOnly: true
     resources:
       requests:
         cpu: "500m"

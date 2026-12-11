@@ -87,8 +87,9 @@ test('every TestTrigger fires for each deployment of its namespace and for no ot
     ['smoke-trigger-keycloak', 'keycloak', ['keycloak-operator']],
     ['smoke-trigger-istio-system', 'istio-system', ['istiod', 'istio-ingressgateway']],
     ['osaan-dev-deployment-trigger', 'osaan-dev', OSAAN_DEPLOYMENTS],
+    ['osaan-staging-deployment-trigger', 'osaan-staging', OSAAN_DEPLOYMENTS],
   ];
-  const namespaces = ['osaan-dev', 'keycloak', 'istio-system', TESTKUBE_NAMESPACE, 'argocd', 'osaan-dev-2'];
+  const namespaces = ['osaan-dev', 'osaan-staging', 'keycloak', 'istio-system', TESTKUBE_NAMESPACE, 'argocd', 'osaan-dev-2'];
   for (const [name, own, names] of smoke) {
     const trigger = triggerNamed(name);
     for (const deployment of names) {
@@ -107,6 +108,8 @@ test("the image update of an app's deployment runs every workflow the registry n
     for (const workflow of app.workflows) assert.ok(run.has(workflow), `${app.name} runs ${workflow}`);
   }
   assert.deepEqual([...runs({ namespace: 'keycloak', name: 'keycloak-operator' })], ['cluster-smoke']);
+  // Staging is tested by its own smoke workflow, which dev's updates never run.
+  for (const app of APPS) assert.deepEqual([...runs({ namespace: 'osaan-staging', name: deployments(app.name) })], ['staging-smoke'], app.name);
   assert.deepEqual([...runs({ namespace: TESTKUBE_NAMESPACE, name: 'testkube-api-server' })], []);
 });
 
@@ -115,12 +118,12 @@ test("the image update of an app's deployment runs every workflow the registry n
 // matches it sleeps the trigger's delay and then schedules the executions, unless the policy is
 // `forbid` and an execution of that trigger is still queued or running (skipped, no sleep) or
 // `replace` (the running ones are aborted, and the new execution is made all the same).
-const RUN_SECONDS = { 'cluster-smoke': 8, 'osaan-ui-e2e': 75, 'osaan-admin-ui-e2e': 12 };
+const RUN_SECONDS = { 'cluster-smoke': 8, 'staging-smoke': 8, 'osaan-ui-e2e': 75, 'osaan-admin-ui-e2e': 12 };
 const ROLLOUT_SECONDS = 20; // the slowest of seven osaan-dev deployments changed at once, in task 10
 const ARRIVAL_SECONDS = 2; // the seven image updates reach Testkube within this
 
-function burst(order, declared = triggers) {
-  const events = OSAAN_DEPLOYMENTS.map((name, i) => ({ namespace: 'osaan-dev', name, at: (i * ARRIVAL_SECONDS) / OSAAN_DEPLOYMENTS.length }));
+function burst(order, namespace, declared = triggers) {
+  const events = OSAAN_DEPLOYMENTS.map((name, i) => ({ namespace, name, at: (i * ARRIVAL_SECONDS) / OSAAN_DEPLOYMENTS.length }));
   const active = new Map();
   const runs = [];
   let clock = 0;
@@ -143,12 +146,23 @@ function burst(order, declared = triggers) {
 test('seven osaan-dev deployments updated at once run each workflow once, after the last has rolled out', () => {
   // Testkube walks a burst's triggers in no fixed order.
   for (const order of [(list) => list, (list) => [...list].reverse()]) {
-    const runs = burst(order);
-    for (const workflow of Object.keys(RUN_SECONDS)) {
+    const runs = burst(order, 'osaan-dev');
+    assert.deepEqual([...new Set(runs.map((run) => run.workflow))].sort(), ['cluster-smoke', 'osaan-admin-ui-e2e', 'osaan-ui-e2e']);
+    for (const workflow of new Set(runs.map((run) => run.workflow))) {
       const own = runs.filter((run) => run.workflow === workflow);
       assert.equal(own.length, 1, `${workflow} runs ${own.length} times`);
       assert.ok(own[0].start >= ARRIVAL_SECONDS + ROLLOUT_SECONDS, `${workflow} starts at ${own[0].start}s, before the rollout is over`);
     }
+  }
+});
+
+// A promotion or a rollback gives every osaan-staging Deployment a new image within seconds.
+test('seven osaan-staging deployments updated at once run the smoke workflow once, after the last has rolled out', () => {
+  for (const order of [(list) => list, (list) => [...list].reverse()]) {
+    const runs = burst(order, 'osaan-staging');
+    assert.equal(runs.length, 1, `${runs.length} runs`);
+    assert.equal(runs[0].workflow, 'staging-smoke');
+    assert.ok(runs[0].start >= ARRIVAL_SECONDS + ROLLOUT_SECONDS, `starts at ${runs[0].start}s, before the rollout is over`);
   }
 });
 

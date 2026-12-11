@@ -40,7 +40,7 @@ spec:
             storage: minio
           multinamespace:
             enabled: true
-          additionalNamespaces: [osaan-dev, keycloak, istio-system]
+          additionalNamespaces: [osaan-dev, osaan-staging, keycloak, istio-system]
           resources:
             requests:
               memory: 208Mi
