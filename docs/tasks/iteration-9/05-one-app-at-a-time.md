@@ -35,9 +35,9 @@ each would start a second version at the same moment. Checked on
 
 ## Scope
 
-- **Order.** A promotion rolls the three UIs together, then the four
-  services one at a time, each step starting once the one before it is
-  Healthy.
+- **Order.** `RollingSync` on the staging ApplicationSet rolls the three
+  UIs together, then the four services one at a time, each step starting
+  once the one before it is Healthy.
 - **No downtime.** A probe that requests both UI hosts once a second,
   on pages that call every service, through a whole promotion, sees no
   failed request.
@@ -47,7 +47,10 @@ each would start a second version at the same moment. Checked on
 - **An abort is put right by a revert.** After a rollout is aborted, the
   promotion PR's revert brings every app back to the previous release,
   Synced and Healthy.
-- **The rehearsal still works** with the new ordering.
+- **The rehearsal still works** with the new ordering
+  ([iteration 8 task 04](../iteration-8/04-upgrade-rollback-test.md)):
+  it no longer needs to pause auto-sync, but it must not leave staging's
+  Applications out of step with `RollingSync`.
 
 ## Constraints
 
@@ -57,6 +60,16 @@ each would start a second version at the same moment. Checked on
   needed, the lever is the node's memory (`--servers-memory` in
   `setup-cluster.sh` and Docker's VM, with the cluster recreated), not
   the share.
+- **`RollingSync` orders the apps.** Decided by the PO at refinement on
+  2026-12-11 ("RollingSync"). ArgoCD's Progressive Syncs are enabled on
+  the ApplicationSet controller, and the staging ApplicationSet gets five
+  steps: the UIs, then each service. Auto-sync and self-heal are off for
+  staging's Applications, which the controller syncs when they go
+  OutOfSync. Rejected: one Application with seven sources and sync waves,
+  which keeps auto-sync but loses per-app status in ArgoCD and
+  `make cluster-status`.
+- **Room on the node comes first** ([task 06](06-node-memory.md)).
+- **Nothing is promoted or aborted by hand** ([task 01](01-argo-rollouts.md)).
 - **Promotion and rollback are pull requests**
   ([iteration 8 task 03](../iteration-8/03-promotion-rollback.md)).
 - Builds on [task 03](03-blue-green-uis.md) and
@@ -64,16 +77,7 @@ each would start a second version at the same moment. Checked on
 
 ## Open questions
 
-1. **How the order is enforced.** `RollingSync` on the staging
-   ApplicationSet, which turns off auto-sync and self-heal for staging's
-   apps, or one staging Application holding all seven apps with sync
-   waves inside it, which keeps auto-sync and merges seven Applications
-   into one.
-2. **Room on the node.** Real use is already 90% of allocatable. One
-   service's second version and an e2e run during its canary would take
-   it near eviction. Raise the node's memory in this iteration (Docker's
-   VM and `--servers-memory`, cluster recreated, staging's data seeded
-   again), or keep it and measure first.
+**None.**
 
 ## Acceptance criteria
 

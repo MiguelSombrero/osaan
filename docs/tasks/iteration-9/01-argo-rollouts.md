@@ -39,9 +39,19 @@ Argo Rollouts v1.11.0 (2026-12-09), its Helm chart `argo-rollouts`
 
 ## Constraints
 
-- **Both are new dependencies, which the PO approves first** (PO,
-  2026-12-06, [iteration 9](../iteration-9.md#decided-before-refinement)).
-  Neither is added before this task is `refined`.
+- **Argo Rollouts and the Gateway API plugin are approved.** Decided by
+  the PO at refinement on 2026-12-11 ("Approve both"), with no spike
+  first. The plugin's open Istio issues do not block a canary between
+  two Services: #89 (2024) ended in a plugin download problem, and #177
+  (2026-04) asks for Istio-only backend kinds (`ServiceEntry` hostnames)
+  that Osaan does not use. This task's cluster turn proves the plugin
+  loads, and [task 04](04-analysed-canaries.md)'s canary proves the
+  routing through the waypoint.
+- **Nothing is promoted or aborted by hand.** Decided by the PO at
+  refinement on 2026-12-11 ("Automatic, no tool"). Blue-green switches
+  follow the e2e run, canaries follow their analysis, and a failed or
+  aborted rollout is put right by reverting the promotion PR. No
+  `kubectl-argo-rollouts` plugin or `argocd` CLI is added to the host.
 - **Versions come from the registry**, through the `upgrade-component`
   skill's rule: the versions in `Why` are re-read at implementation.
 - **Staging only.** Dev keeps Deployments with `Recreate` (PO,
@@ -53,18 +63,7 @@ Argo Rollouts v1.11.0 (2026-12-09), its Helm chart `argo-rollouts`
 
 ## Open questions
 
-1. **The plugin's Istio issue.** Checked on 2026-12-11: the plugin's
-   issue #89 ("Error occurs when deploying canary in istio environment
-   using gateway", 2024) ended in a plugin download problem, not in
-   routing. #177 (2026-04) asks for Istio-only backend kinds
-   (`ServiceEntry` hostnames), which Osaan does not use. Neither blocks a
-   canary between two Services. Is that enough, or is a spike wanted
-   before the plugin is approved?
-2. **How a rollout is promoted or aborted by hand**, if ever: the
-   `kubectl-argo-rollouts` plugin (a new tool on the host), ArgoCD's
-   built-in resource actions for `Rollout` (no `argocd` CLI is installed
-   either), or nothing by hand, with every rollout fully automated and a
-   bad one put right by reverting the promotion PR.
+**None.**
 
 ## Acceptance criteria
 

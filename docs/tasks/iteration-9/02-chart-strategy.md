@@ -41,8 +41,10 @@ starts. Checked on 2026-12-11:
 - **No fight with ArgoCD.** ArgoCD ignores the parts the controller
   changes at run time (the `HTTPRoute` weights, the Services' selectors),
   so self-heal does not undo a rollout.
-- **Tests on staging still run after a promotion,** now that its
-  Deployments are gone (open question 1).
+- **The Rollouts start staging's tests.** An analysis step's Job starts
+  a Testkube workflow, waits for its result and passes or fails the
+  step. The `staging-smoke` trigger is removed, and `staging-smoke` runs
+  after the UIs' switch instead.
 - **Status.** `make cluster-status` reports a Rollout that is paused,
   degraded or aborted, by name.
 
@@ -57,19 +59,25 @@ starts. Checked on 2026-12-11:
 - **Never ship values with or before the image they need** (`CLAUDE.md`):
   the chart and the staging overlay reach staging together at the
   version tag, so a release that carries this task switches staging.
+- **Rollouts start the Testkube workflows, with Testkube's CLI image.**
+  Decided by the PO at refinement on 2026-12-11 ("Rollouts, Testkube CLI
+  image"). An analysis Job runs `kubeshop/testkube-cli` (approved as a
+  new image, at a pinned version) to run a workflow and wait for it, and
+  its exit code is the step's result. It runs in `osaan-staging`, so it
+  meets restricted Pod Security and runs in the ambient mesh. Rejected: a
+  `kubectl` image that creates a `TestWorkflowExecution` (more script of
+  our own), and Testkube 2.16's new `WorkflowTrigger` (no RBAC in our
+  namespaces, new, and it cannot hold back a switch, only react to one).
+- **Where `staging-smoke` runs now.** Not decided at the agenda; the PO
+  confirms it by moving this task to `refined`. It runs as the UIs'
+  post-promotion analysis, against the active hosts after the switch,
+  and keeps iteration 8's smoke run after each promotion and rollback.
+  Its `TestTrigger` goes, since it would never fire.
 - Builds on [task 01](01-argo-rollouts.md), the controller and its CRDs.
 
 ## Open questions
 
-1. **What tests staging after a promotion**, now that a `TestTrigger`
-   cannot see a Rollout: the Rollouts run the Testkube workflows
-   themselves (an analysis step whose Job starts the workflow and waits
-   for its result), or Testkube 2.16's new `WorkflowTrigger` watches the
-   Rollouts, with the RBAC the chart leaves out added by hand.
-2. **The image the analysis Job runs** to start a Testkube workflow, if
-   the Rollouts run them: Testkube's own CLI image (`kubeshop/testkube-cli`,
-   a new image from the vendor whose chart already runs), or a `kubectl`
-   image that creates a `TestWorkflowExecution` and waits on its status.
+**None.**
 
 ## Acceptance criteria
 
@@ -81,6 +89,7 @@ starts. Checked on 2026-12-11:
 - [ ] On k3d with the staging ApplicationSet pointed at the branch, every
       staging app runs as a Rollout, Synced and Healthy, and dev's apps
       are unchanged
-- [ ] A Rollout aborted by hand on the cluster shows by name in
+- [ ] A Rollout aborted on the cluster (its `status.abort` patched with
+      `kubectl`) shows by name in
       `make cluster-status`, which exits non-zero
 - [ ] `make verify` passes

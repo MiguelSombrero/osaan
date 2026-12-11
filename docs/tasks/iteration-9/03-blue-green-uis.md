@@ -27,16 +27,19 @@ sees the new version before users do. Checked on 2026-12-11:
 ## Scope
 
 - **A preview.** During a promotion, each UI's new version (osaan-ui,
-  osaan-admin-ui and osaan-admin-backend) is reachable on staging through
-  a preview route, and users keep the old version.
+  osaan-admin-ui and osaan-admin-backend) is reachable on staging's own
+  hosts with a preview header, and requests without it keep the old
+  version.
 - **E2e before the switch.** `osaan-ui-e2e` and `osaan-admin-ui-e2e` run
   against the previews, signed in through the `osaan-staging` realm, and
   leave staging's data as they found it.
-- **The switch.** The UIs' traffic moves to the new version only when
-  both suites pass. When either fails, the old version keeps serving and
-  the preview is scaled down.
+- **The switch.** Each UI's traffic moves to its new version on its own
+  once its suite passes: `osaan-ui-e2e` for osaan-ui, and
+  `osaan-admin-ui-e2e` for both admin Rollouts. When a suite fails, the
+  old version keeps serving and the preview is scaled down.
 - **The admin UI moves as one.** Its frontend and backend previews are
-  tested together, and neither switches without the other.
+  tested together, through the header on `admin.staging.test`, and
+  neither switches without the other.
 
 ## Constraints
 
@@ -44,6 +47,24 @@ sees the new version before users do. Checked on 2026-12-11:
   [iteration 9](../iteration-9.md#decided-before-refinement)): a page
   from the new version can ask the old one for asset chunks it doesn't
   have.
+- **The preview is a header on the same hosts.** Decided by the PO at
+  refinement on 2026-12-11 ("Header on same hosts"). Staging's routes
+  send a request that carries the preview header to the preview Services,
+  and the e2e suites set it on every request, so sign-in, cookies and the
+  realm's redirects work unchanged. Seeing a preview in a browser needs
+  an extension that sets the header. Rejected: preview hosts, which need
+  a listener, certificate names, CoreDNS entries, `/etc/hosts` lines,
+  realm redirects and both UIs' auth to follow the request's host.
+- **The switch is automatic** ([task 01](01-argo-rollouts.md)): decided
+  by the PO at refinement on 2026-12-11 ("Automatic, no tool"). Nothing
+  waits for a person.
+- **The routes come after the chart's release.** Staging's routes are
+  read from `dev`, and the chart at the version tag. A route to a
+  preview Service that does not exist yet is Degraded, so the header
+  rules merge only once a release with [task 02](02-chart-strategy.md)'s
+  chart is on staging.
+- The Rollouts start the e2e suites as decided in
+  [task 02](02-chart-strategy.md).
 - **The UIs roll together** ([task 05](05-one-app-at-a-time.md)): their
   three second versions request 232 Mi in all.
 - Staging's data is seeded once and kept
@@ -53,15 +74,7 @@ sees the new version before users do. Checked on 2026-12-11:
 
 ## Open questions
 
-1. **How the preview is reached.** A header on the same hosts (the
-   e2e suite sends it on every request, and the routes send it to the
-   preview Services), or preview hosts (for example
-   `osaan-preview.staging.test`) with their own listener, certificate
-   name, CoreDNS entry, `/etc/hosts` line and realm redirects. A sign-in
-   on a preview host returns to the active host, so the UIs' auth would
-   have to follow the request's host.
-2. **Whether the switch is automatic** once the e2e suites pass, or
-   waits for someone to promote it.
+**None.**
 
 ## Acceptance criteria
 

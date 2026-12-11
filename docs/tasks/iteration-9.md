@@ -31,13 +31,14 @@ Deployments with `Recreate`.
   same Deployments with `Recreate` as today, staging renders a `Rollout`
   per app, and `make cluster-status` reports a Rollout that is paused,
   degraded or aborted.
-- **DW-3:** On a promotion, each UI's new version is served on a preview
-  route, the e2e suite passes against that preview, and only then does
-  the UI's traffic switch. A preview that fails the suite is never
+- **DW-3:** On a promotion, each UI's new version is served to requests
+  that carry a preview header, the e2e suite passes against that
+  preview, and only then does the UI's traffic switch. A preview that fails the suite is never
   switched to, and users stay on the old version.
-- **DW-4:** On a promotion, each service's new version takes a weighted
-  share of its east-west traffic through the waypoint, step by step,
-  while an analysis checks its error rate and latency in Prometheus. A
+- **DW-4:** On a promotion, each service's new version takes half of its
+  east-west traffic through the waypoint, while an e2e run sends traffic
+  and an analysis checks its error rate and latency in Prometheus, and
+  then all of it. A
   version that fails the analysis is aborted automatically, and all the
   traffic goes back to the old version.
 - **DW-5:** A promotion rolls the UIs together, then the services one at
@@ -55,3 +56,19 @@ Deployments with `Recreate`.
 | [03](iteration-9/03-blue-green-uis.md) | Blue-green for the UIs | needs-refinement |
 | [04](iteration-9/04-analysed-canaries.md) | Analysed canaries for the services | needs-refinement |
 | [05](iteration-9/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | needs-refinement |
+| [06](iteration-9/06-node-memory.md) | Room on the node for a second version | needs-refinement |
+
+Refined on 2026-12-11. The PO's answers are `Constraints` in the task
+files. 06 was added there: real memory use was 90% of what the node can
+allocate, too little for a second version and an e2e run together.
+
+**Order.**
+
+1. 01 and 06 are independent and go first. 06 recreates the cluster.
+2. 02 after 01. Its chart reaches staging only with the next release.
+3. 03 and 04 after 02 and 06, with a release that carries 02's chart on
+   staging. 03's preview routes are read from `dev`, so they merge only
+   after that release.
+4. 05 after 03 and 04, and after
+   [iteration 8 task 04](iteration-8/04-upgrade-rollback-test.md)'s
+   rehearsal, which it must keep working.
