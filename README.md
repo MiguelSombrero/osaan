@@ -295,7 +295,7 @@ finding in any image (fix it, or accept it with a reason and an expiry in
 it with keyless cosign, creates the git tag and a GitHub Release with notes
 from the merged PRs, and opens a pull request that sets
 `environments/osaan-staging/release.yaml` to the version and the digests. Check
-a signature with:
+a signature with the command below; Docker Hub can take minutes to list a new one:
 
 ```bash
 cosign verify --certificate-identity-regexp '^https://github.com/<owner>/osaan/\.github/workflows/release\.yml@' \

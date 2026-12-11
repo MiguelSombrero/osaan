@@ -1,8 +1,8 @@
 // Runs against bare repositories, a fake registry and a fake GitHub: no network, never origin.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -346,4 +346,51 @@ test('the workflow starts Verify on the promotion branch, which Verify accepts',
     // YAML 1.1 reads the key `on` as true.
     assert.ok('workflow_dispatch' in (workflow.on ?? workflow.true), `${file} must have a workflow_dispatch trigger`);
   }
+});
+
+// The step runs under `bash -e`, where a failed `cosign sign` must reach the retry and not end the step.
+function sign({ failing = '', failures = 0 } = {}) {
+  const dir = mkdtempSync(join(scratch, 'sign-'));
+  mkdirSync(join(dir, 'bin'));
+  mkdirSync(join(dir, 'plan'));
+  writeFileSync(join(dir, 'plan/images.txt'), 'osaan-ui sha256:aaa\nosaan-employee-service sha256:bbb\n');
+  // Fails `cosign sign` of the reference in FAILING its first FAILURES times.
+  writeFileSync(join(dir, 'bin/cosign'), `#!/bin/sh
+echo "cosign $*" >> "$LOG"
+[ "$3" = "$FAILING" ] || exit 0
+n=$(cat count 2>/dev/null || echo 0); echo $((n + 1)) > count
+[ "$n" -ge "$FAILURES" ]
+`, { mode: 0o755 });
+  writeFileSync(join(dir, 'bin/sleep'), '#!/bin/sh\necho "sleep $*" >> "$LOG"\n', { mode: 0o755 });
+  const step = workflows('release.yml').jobs.publish.steps.find((s) => s.name === 'Sign every image').run;
+  const log = join(dir, 'log');
+  const env = { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, LOG: log, DOCKERHUB_USERNAME: USER, FAILING: failing, FAILURES: String(failures) };
+  const { status, stdout } = spawnSync('bash', ['-e', '-c', step], { cwd: dir, env, encoding: 'utf8' });
+  return { status, stdout, calls: readFileSync(log, 'utf8').trim().split('\n') };
+}
+
+const signOf = (ref) => `cosign sign --yes ${USER}/${ref}`;
+
+test('the release signs each image once and reads nothing back, so a rerun signs them again', () => {
+  const { status, calls } = sign();
+  assert.equal(status, 0);
+  assert.deepEqual(calls, [signOf('osaan-ui@sha256:aaa'), signOf('osaan-employee-service@sha256:bbb')]);
+});
+
+test('a failed signing is tried again, 15 s apart, up to four times', () => {
+  const failing = `${USER}/osaan-employee-service@sha256:bbb`;
+  const retried = sign({ failing, failures: 3 });
+  assert.equal(retried.status, 0);
+  assert.deepEqual(retried.calls.slice(1), [
+    signOf('osaan-employee-service@sha256:bbb'), 'sleep 15',
+    signOf('osaan-employee-service@sha256:bbb'), 'sleep 15',
+    signOf('osaan-employee-service@sha256:bbb'), 'sleep 15',
+    signOf('osaan-employee-service@sha256:bbb'),
+  ]);
+
+  const failed = sign({ failing, failures: 4 });
+  assert.equal(failed.status, 1);
+  assert.equal(failed.calls.filter((call) => call.startsWith('cosign')).length, 5);
+  assert.equal(failed.calls.at(-1), signOf('osaan-employee-service@sha256:bbb'), 'no sleep after the last attempt');
+  assert.match(failed.stdout, /Could not sign osaan-employee-service@sha256:bbb in 4 attempts/);
 });
