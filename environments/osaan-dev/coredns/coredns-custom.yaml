@@ -10,3 +10,6 @@ data:
     rewrite name exact keycloak.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
     rewrite name exact osaan.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
     rewrite name exact admin.dev.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact osaan.staging.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact admin.staging.test istio-ingressgateway.istio-system.svc.cluster.local answer auto
+    rewrite name exact mail.staging.test istio-ingressgateway.istio-system.svc.cluster.local answer auto

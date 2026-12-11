@@ -1,0 +1,58 @@
+# What staging runs is release.yaml: the chart and the values at the version's
+# git tag, and each image by the digest the release names. A promotion or a
+# rollback is a change to that file on dev. Without the file the generator
+# gives nothing, so no staging app exists.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: osaan-staging-apps
+  namespace: argocd
+spec:
+  # A matrix, not a second `ref` source: Argo CD rejects two revisions of one
+  # repository.
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: dev
+              pathParamPrefix: registry
+              files:
+                - path: apps.json
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: dev
+              files:
+                - path: environments/osaan-staging/release.yaml
+  template:
+    metadata:
+      name: "staging-{{.name}}"
+      namespace: argocd
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+    spec:
+      project: osaan-staging
+      source:
+        repoURL: https://github.com/MiguelSombrero/osaan.git
+        targetRevision: '{{.version}}'
+        path: charts/osaan-app
+        helm:
+          # Dev's values at the tag, then what staging changes. A new variable
+          # reaches staging with the image that needs it.
+          valueFiles:
+            - /environments/osaan-dev/app-defaults/{{.defaults}}.yaml
+            - /environments/osaan-dev/values/{{.name}}.yaml
+            - /environments/osaan-staging/values/{{.name}}.yaml
+          parameters:
+            - name: image.tag
+              value: '{{.version}}@{{ index .digests .name }}'
+              forceString: true
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: osaan-staging
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

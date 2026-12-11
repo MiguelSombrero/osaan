@@ -104,6 +104,41 @@ reset and nothing is served. Add the gateway hosts to
 | RabbitMQ | [rabbit.dev.test:9080](http://rabbit.dev.test:9080) |
 | Mailpit | [mail.dev.test:9080](http://mail.dev.test:9080) |
 
+### Staging
+
+`osaan-staging` is a second environment in the same cluster. It runs the
+release that `environments/osaan-staging/release.yaml` names: the chart and dev's values at the version's git tag, then
+[staging's overlay](environments/osaan-staging/values/), and each image by the
+digest of the release. The file does not exist until the first promotion
+([Release](#release)), and until then no app runs in staging, only its platform.
+It has its own PostgreSQL, RabbitMQ, Valkey, Mailpit,
+waypoint and secrets, and an `osaan-staging` realm in the shared Keycloak, which
+stays at `keycloak.dev.test`. Add its hosts to `/etc/hosts`:
+
+```text
+127.0.0.1 osaan.staging.test admin.staging.test mail.staging.test
+```
+
+| UI | Address |
+|---|---|
+| Osaan | [osaan.staging.test](https://osaan.staging.test) |
+| Osaan Admin | [admin.staging.test](https://admin.staging.test) |
+| Mailpit | [mail.staging.test:9080](http://mail.staging.test:9080) |
+
+The seeded users are those of [Test data](#test-data), in the staging realm. They
+and the database are seeded once and kept across promotions and rollbacks. To
+reset them by hand, delete the database, which the services seed again when they
+restart, and the realm, which `staging-keycloak-realm` creates and seeds again:
+
+```bash
+kubectl -n osaan-staging delete cluster.postgresql.cnpg.io osaan-db
+kubectl -n osaan-staging rollout restart deploy
+```
+
+Then, in the [Keycloak console](https://keycloak.dev.test), choose the
+`osaan-staging` realm, Realm settings, Action, Delete, and sync the
+`staging-keycloak-realm` application.
+
 ### Cluster secrets
 
 Every secret the platform and the apps read lives in git as a

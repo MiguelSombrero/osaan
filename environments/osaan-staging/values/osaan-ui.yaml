@@ -1,0 +1,8 @@
+# What staging changes of dev's values.
+configMap:
+  data:
+    NEXT_PUBLIC_APP_URL: https://osaan.staging.test
+    BETTER_AUTH_URL: https://osaan.staging.test
+    KEYCLOAK_ISSUER: https://keycloak.dev.test/realms/osaan-staging
+    KEYCLOAK_BACKCHANNEL_URL: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan-staging
+    REDIS_HOST: valkey.osaan-staging.svc.cluster.local

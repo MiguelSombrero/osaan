@@ -1,0 +1,220 @@
+# Staging's own Postgres, RabbitMQ, Mailpit, waypoint, Valkey, Reloader and
+# secrets. They are the environment, not the version: read from dev.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-namespace
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  # A Namespace is cluster-scoped, which osaan-staging's project does not allow.
+  project: platform
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    path: environments/osaan-staging/namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: osaan-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-secrets
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: osaan-staging
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    path: environments/osaan-staging/secrets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: osaan-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Keeps decrypted values out of last-applied.
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: osaan-staging
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    path: environments/osaan-staging/platform
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: osaan-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Other Applications install its CRDs.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-reloader
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: osaan-staging
+  source:
+    repoURL: https://stakater.github.io/stakater-charts
+    chart: reloader
+    targetRevision: "2.2.21"   # https://github.com/stakater/Reloader/releases
+    helm:
+      releaseName: reloader
+      values: |
+        fullnameOverride: reloader
+        reloader:
+          watchGlobally: false
+          ignoreConfigMaps: true   # the app chart's checksum/config covers them
+          reloadStrategy: annotations
+          readOnlyRootFileSystem: true
+          deployment:
+            containerSecurityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 24Mi
+              limits:
+                memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: osaan-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-keycloak-realm
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # In the Keycloak namespace, which this project does not allow.
+  project: platform
+  source:
+    repoURL: https://github.com/MiguelSombrero/osaan.git
+    targetRevision: dev
+    path: environments/osaan-staging/keycloak-realm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keycloak
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-valkey
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: osaan-staging
+  source:
+    repoURL: https://valkey.io/valkey-helm/
+    chart: valkey
+    targetRevision: "1.1.0"  # https://github.com/valkey-io/valkey-helm/releases
+    helm:
+      # The Service is named after the release, and the apps' REDIS_HOST names it.
+      releaseName: valkey
+      values: |
+        # docker-compose.yaml follows this tag.
+        image:
+          tag: "9.2.1"
+        resources:
+          requests:
+            memory: 16Mi
+        workloadAnnotations:
+          secret.reloader.stakater.com/auto: "true"
+        auth:
+          enabled: true
+          # One key per user, named after it
+          usersExistingSecret: redis-secret
+          # No command categories: FLUSHALL and the like ignore key patterns.
+          # The chart requires `default`, so it is listed, switched off.
+          aclUsers:
+            default:
+              permissions: "off -@all"
+            osaan-ui:
+              permissions: "~auth:* -@all +get +set +getdel +del +incr +expire +multi +exec +ping +client|setinfo"
+            osaan-admin-backend:
+              permissions: "~osaan-admin:* -@all +get +set +del +expire +ping +client|setinfo"
+            skill-catalog-service:
+              # Spring evicts the cache with KEYS; INFO is its health check.
+              permissions: "~skills::* -@all +get +set +del +keys +info +ping +client|setinfo"
+        # The chart's probes sign in as `default`; NOAUTH means up and enforcing the ACL.
+        startupProbe:
+          customProbe: &probe
+            exec:
+              command:
+                - sh
+                - -c
+                - 'r=$(valkey-cli -p 6379 ping 2>&1); case "$r" in NOAUTH*) exit 0;; esac; echo "$r"; exit 1'
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
+        livenessProbe:
+          customProbe: *probe
+        readinessProbe:
+          customProbe: *probe
+        service:
+          port: 6379
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: osaan-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

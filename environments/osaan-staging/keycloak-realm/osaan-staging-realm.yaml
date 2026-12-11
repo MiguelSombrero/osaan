@@ -1,0 +1,71 @@
+# keycloak-config-cli deletes only what it created: console additions stay.
+# No users: seed-users.json is imported once, so staging keeps what its users change.
+id: osaan-staging
+realm: osaan-staging
+displayName: Osaan staging
+enabled: true
+roles:
+  realm:
+    - name: ADMIN
+      description: Administrator role for Osaan
+    - name: MANAGER
+      description: Manager or project leader role for Osaan
+    - name: USER
+      description: Regular user role for Osaan
+clients:
+  - clientId: osaan-ui
+    name: Osaan UI
+    secret: $(env:OSAAN_UI_CLIENT_SECRET)
+    enabled: true
+    protocol: openid-connect
+    redirectUris:
+      - https://osaan.staging.test/*
+    webOrigins:
+      - https://osaan.staging.test
+    publicClient: false
+    bearerOnly: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: false
+    standardFlowEnabled: true
+    implicitFlowEnabled: false
+    attributes:
+      post.logout.redirect.uris: >-
+        https://osaan.staging.test/*
+    protocolMappers:
+      # What the services require of a token's aud (osaan-defaults.yaml)
+      - name: osaan-services-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: osaan-services
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"
+  - clientId: osaan-admin-ui
+    name: Osaan Admin UI
+    secret: $(env:OSAAN_ADMIN_UI_CLIENT_SECRET)
+    enabled: true
+    protocol: openid-connect
+    redirectUris:
+      - https://admin.staging.test/*
+    webOrigins:
+      - https://admin.staging.test
+    publicClient: false
+    bearerOnly: false
+    directAccessGrantsEnabled: false
+    serviceAccountsEnabled: false
+    standardFlowEnabled: true
+    implicitFlowEnabled: false
+    attributes:
+      post.logout.redirect.uris: >-
+        https://admin.staging.test/*
+    protocolMappers:
+      # What the services require of a token's aud (osaan-defaults.yaml)
+      - name: osaan-services-audience
+        protocol: openid-connect
+        protocolMapper: oidc-audience-mapper
+        config:
+          included.custom.audience: osaan-services
+          access.token.claim: "true"
+          id.token.claim: "false"
+          introspection.token.claim: "true"

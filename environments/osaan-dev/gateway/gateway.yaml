@@ -1,4 +1,5 @@
 # The name override keeps the names the smoke tests and CoreDNS override use.
+# One ingress for the cluster: the listeners at the end serve osaan-staging's hosts.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -145,3 +146,47 @@ spec:
               - key: kubernetes.io/metadata.name
                 operator: In
                 values: [istio-system, argocd, keycloak, osaan-dev]
+    - name: https-osaan-staging
+      hostname: osaan.staging.test
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [osaan-staging]
+    - name: https-osaan-admin-staging
+      hostname: admin.staging.test
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: osaan-certificate
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [osaan-staging]
+    - name: http-mail-staging
+      hostname: mail.staging.test
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [osaan-staging]

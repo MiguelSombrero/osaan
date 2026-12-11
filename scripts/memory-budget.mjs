@@ -6,7 +6,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APP_NAMES } from './apps.mjs';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
+import { RELEASE_FILE, parseRelease } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,6 +25,8 @@ const GIB = 1024 ** 3;
 export const NO_PODS = {
   'gateway-api-crds': 'CustomResourceDefinitions from an external repository',
   secrets: 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
+  'staging-routes': 'HTTPRoutes only',
+  'staging-secrets': 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
 };
 
 const SUFFIXES = {
@@ -263,11 +267,19 @@ function kustomizeWithoutKsops(dir, cache) {
   }
 }
 
-// The image tag changes no request, so it renders as a placeholder.
+// Staging has no release.yaml until the first promotion. Its apps count as if
+// they ran, so the budget never forgets them; a release changes no request.
+export function plannedRelease(root = ROOT) {
+  const file = join(root, RELEASE_FILE);
+  if (existsSync(file)) return parseRelease(readFileSync(file, 'utf8'));
+  return { version: 'v0.0.0', digests: Object.fromEntries(APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`])) };
+}
+
+// An image tag changes no request, so what no generator gives renders as a placeholder.
 export function expandTemplate(value, params) {
   if (typeof value === 'string') {
     return value
-      .replace(/\{\{\s*index\s+\.\w+\s+\.\w+\s*\}\}/g, 'placeholder')
+      .replace(/\{\{\s*index\s+\.(\w+)\s+\.(\w+)\s*\}\}/g, (_, map, key) => params[map]?.[params[key]] ?? 'placeholder')
       .replace(/\{\{\s*\.(\w+)\s*\}\}/g, (_, key) => {
         if (!(key in params)) throw new Error(`ApplicationSet template uses {{.${key}}}, which no generator gives`);
         return params[key];
@@ -292,7 +304,9 @@ function parameters(generator) {
   if (generator.list) return generator.list.elements;
   if (generator.git) {
     if (generator.git.revision === IMAGES_BRANCH) return [{}];
-    return generator.git.files.flatMap(({ path }) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')));
+    return generator.git.files.flatMap(({ path }) => {
+      return path === RELEASE_FILE ? [plannedRelease()] : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
+    });
   }
   if (generator.matrix) {
     return generator.matrix.generators.map(generate).reduce((all, next) => all.flatMap((a) => next.map((b) => ({ ...a, ...b }))), [{}]);

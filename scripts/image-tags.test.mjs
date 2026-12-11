@@ -63,11 +63,13 @@ for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, IMAGE_BUILD_FI
 
 // Not a second `ref: images` source: Argo CD (3.3 to 3.6) rejects another
 // revision of the repository it renders from.
-const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f))).filter((d) => d.kind === 'ApplicationSet');
+// Staging's reads its images from release.yaml: scripts/staging-applications.test.mjs.
+const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f)))
+  .filter((d) => d.kind === 'ApplicationSet' && d.spec.template.spec.project === 'osaan');
 const generators = (set) => set.spec.generators[0].matrix.generators.map((g) => g.git);
 
 test('the two ApplicationSets take every Osaan app from the registry', () => {
-  assert.equal(appSets.filter((s) => s.spec.template.spec.project === 'osaan').length, 2);
+  assert.equal(appSets.length, 2);
   assert.deepEqual(appSets.map((s) => s.spec.generators[0].selector.matchLabels.kind).sort(), ['service', 'ui']);
 });
 

@@ -1,0 +1,30 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: osaan-admin
+  namespace: osaan-staging
+spec:
+  parentRefs:
+    - name: ingress
+      namespace: istio-system
+      sectionName: https-osaan-admin-staging
+  hostnames:
+    - admin.staging.test
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+        - path:
+            type: PathPrefix
+            value: /callback
+      backendRefs:
+        - name: osaan-admin-backend
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: osaan-admin-ui
+          port: 80
