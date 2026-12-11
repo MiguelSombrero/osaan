@@ -18,7 +18,7 @@ const argocd = readdirSync(join(ROOT, 'argocd'), { recursive: true, withFileType
 const project = argocd.find((d) => d.kind === 'AppProject' && d.metadata.name === NAMESPACE);
 // release.yaml does not exist before the first promotion: the test then renders a planned release.
 const release = plannedRelease();
-const applications = applicationsIn(argocd.filter((d) => d.kind === 'ApplicationSet' && d.metadata.name.startsWith('osaan-staging')));
+const applications = applicationsIn(argocd.filter((d) => d.kind === 'ApplicationSet' && d.metadata.name === 'osaan-staging-apps'));
 
 test('a project allows osaan-staging and no other namespace', () => {
   assert.ok(project, 'argocd/projects declares the AppProject osaan-staging');
@@ -80,6 +80,16 @@ test("staging's apps find the waypoint their Services name, in their own namespa
     const service = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).find((d) => d.kind === 'Service');
     assert.equal(service.metadata.labels['istio.io/use-waypoint'], waypoint.metadata.name, metadata.name);
   }
+});
+
+// A route whose Service is missing is Degraded, so staging-platform, which runs before
+// any release exists, must route only to what it deploys itself.
+test("staging's platform routes to no Service that an app creates", () => {
+  const appServices = new Set(applications.flatMap(({ metadata, spec }) => renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).filter((d) => d.kind === 'Service').map((d) => d.metadata.name)));
+  const routes = readdirSync(join(ROOT, 'environments/osaan-staging/platform/routes')).flatMap((f) => readYamlDocuments(join(ROOT, 'environments/osaan-staging/platform/routes', f)));
+  const backends = routes.flatMap((r) => r.spec.rules.flatMap((rule) => rule.backendRefs.map((b) => b.name)));
+  assert.ok(backends.length > 0);
+  assert.deepEqual(backends.filter((name) => appServices.has(name)), []);
 });
 
 // Both Valkeys are the same chart and ACL: an app's password is checked against it.

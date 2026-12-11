@@ -25,6 +25,7 @@ const GIB = 1024 ** 3;
 export const NO_PODS = {
   'gateway-api-crds': 'CustomResourceDefinitions from an external repository',
   secrets: 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
+  'staging-routes': 'HTTPRoutes only',
   'staging-secrets': 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
 };
 

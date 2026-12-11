@@ -16,7 +16,7 @@ const filesUnder = (dir) =>
 const documents = (dir) => filesUnder(dir).flatMap(readYamlDocuments);
 
 // Staging's routes are in its own namespace, on the listeners the cluster's one Gateway has for them.
-const gatewayResources = [...documents(GATEWAY_DIR), ...documents('environments/osaan-staging/platform/routes')];
+const gatewayResources = [...documents(GATEWAY_DIR), ...documents('environments/osaan-staging/platform/routes'), ...documents('environments/osaan-staging/routes')];
 const gateways = gatewayResources.filter((d) => d.kind === 'Gateway' && d.apiVersion.startsWith('gateway.networking.k8s.io/'));
 const routes = gatewayResources.filter((d) => d.kind === 'HTTPRoute');
 

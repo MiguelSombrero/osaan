@@ -35,7 +35,7 @@ test('the Gateway serves exactly the ten dev hosts and staging’s three', () =>
 test('the HTTPRoutes of each environment name only its hosts', () => {
   const routes = (dir, environment) => yamlFiles(dir, environment).flatMap(readYamlDocuments).filter((d) => d.kind === 'HTTPRoute');
   assert.deepEqual(sorted(routes('gateway', DEV).flatMap((r) => r.spec.hostnames)), HOSTS);
-  assert.deepEqual(sorted(routes('platform', STAGING).flatMap((r) => r.spec.hostnames)), STAGING_HOSTS);
+  assert.deepEqual(sorted([...routes('platform', STAGING), ...routes('routes', STAGING)].flatMap((r) => r.spec.hostnames)), STAGING_HOSTS);
 });
 
 test('the certificate covers exactly the dev and staging hosts', () => {
