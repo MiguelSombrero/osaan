@@ -22,7 +22,12 @@ export function releaseRepositories(root = ROOT) {
   return Object.fromEntries(
     APP_NAMES.map((app) => {
       const values = readFileSync(join(root, `environments/osaan-dev/values/${app}.yaml`), 'utf8');
-      const repository = values.match(/^image:\n(?:[ \t]+.*\n)*?[ \t]+repository: *(\S+)/m)?.[1];
+      // Line by line: a regular expression over the whole block backtracks badly on a long one.
+      const lines = values.split('\n');
+      let repository;
+      for (let i = lines.indexOf('image:') + 1; i > 0 && /^[ \t]/.test(lines[i] ?? '') && !repository; i++) {
+        repository = lines[i].match(/^[ \t]+repository: *(\S+)/)?.[1];
+      }
       if (!repository) throw new Error(`environments/osaan-dev/values/${app}.yaml names no image.repository`);
       return [app, repository];
     }),
