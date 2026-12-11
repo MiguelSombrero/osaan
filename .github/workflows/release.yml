@@ -142,8 +142,13 @@ jobs:
           jq -r '.images[] | "\(.image) \(.digest)"' plan/plan.json > plan/images.txt
           while read -r image digest; do
             repository="$DOCKERHUB_USERNAME/$image"
-            docker buildx imagetools create -t "$repository:$VERSION" "$repository@$digest"
-            tagged=$(docker buildx imagetools inspect "$repository:$VERSION" --format '{{.Manifest.Digest}}')
+            # A rerun does not copy again what an earlier run tagged: Docker Hub
+            # counts every manifest read of a copy against the account's pull limit.
+            tagged=$(docker buildx imagetools inspect "$repository:$VERSION" --format '{{.Manifest.Digest}}' 2>/dev/null || true)
+            if [ "$tagged" != "$digest" ]; then
+              docker buildx imagetools create -t "$repository:$VERSION" "$repository@$digest"
+              tagged=$(docker buildx imagetools inspect "$repository:$VERSION" --format '{{.Manifest.Digest}}')
+            fi
             [ "$tagged" = "$digest" ] || { echo "$repository:$VERSION is $tagged, not $digest"; exit 1; }
           done < plan/images.txt
 
