@@ -12,7 +12,7 @@ them after a killed run.
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
 | `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
-| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | the two admin UI deployments in `osaan-dev` |
+| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | `osaan-dev` |
 
 The user UI limits sign-in requests per client address (Better Auth's 3 per
 10 seconds), and the runner is one address. The suite signs in `mikko` and
@@ -51,8 +51,11 @@ testkube get testworkflowexecution --testworkflow cluster-smoke
 
 An image update of a deployment in a trigger's namespace runs its workflows
 (`kubectl -n testkube logs deploy/testkube-api-server | grep 'matches trigger'`
-shows the match). `make cluster-status` lists each workflow's latest execution
-and fails when one failed, naming the run. `make test-report WORKFLOW=<name>`
+shows the match). In `osaan-dev` one trigger runs all three, once per rollout:
+the first update waits 90 seconds, and the updates behind it are skipped
+while that run is active. An update that arrives after the run began is not
+tested until the next change. `make cluster-status` lists each workflow's
+latest execution and fails when one failed, naming the run. `make test-report WORKFLOW=<name>`
 downloads that execution's Playwright report and opens it
 (`npx playwright show-report`; it needs `npm ci` in this directory and the
 Testkube CLI).
