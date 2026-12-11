@@ -1,6 +1,6 @@
 # Task 10: A rollout of dev's images runs each cluster test once
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-10
 
