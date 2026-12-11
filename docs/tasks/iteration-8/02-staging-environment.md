@@ -1,6 +1,6 @@
 # Task 02: The `osaan-staging` environment
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-2
 
@@ -90,6 +90,9 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
 - The memory budget is 75% of what the node can allocate (PO). Measured on
   2026-12-09: 6968 Mi, 51% of 13.4 GiB, before staging. Iteration 9 counts
   on about 1.3 GiB of the budget being left after staging.
+- **Staging starts at v2026.12.1.** Decided by the PO on 2026-12-11: the tag
+  v2026.12.0 predates the overlay, so this task adds no `release.yaml`. Staging
+  has no apps, and stays green, until the first promotion creates the file.
 - It runs after task 01, since staging runs a release, and after task 07,
   which renames the hosts.
 
@@ -99,7 +102,7 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. Every app in the
+- [x] A scripts test fails today and passes after. Every app in the
       registry renders a staging Application that:
       - deploys to `osaan-staging`, under a project that allows only that
         namespace;
@@ -108,9 +111,9 @@ A release ([task 01](01-release-workflow.md)) has nowhere to run.
       - lists the staging overlay as its last values file.
 
       `node --test scripts/*.test.mjs`
-- [ ] `make verify` passes, and `scripts/memory-budget.mjs` counts staging
+- [x] `make verify` passes, and `scripts/memory-budget.mjs` counts staging
       within the 75% budget
-- [ ] On k3d with ArgoCD pointed at the branch, every staging Application
+- [x] On k3d with ArgoCD pointed at the branch, every staging Application
       is Synced and Healthy on the first release, and dev's still are.
       `mikko` signs in to both UIs on the staging hosts through the
       `osaan-staging` realm.

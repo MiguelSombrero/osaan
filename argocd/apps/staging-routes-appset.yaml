@@ -1,0 +1,36 @@
+# The routes to the UIs are generated from release.yaml too: a route whose Service
+# does not exist is Degraded, so without a release (before the first promotion)
+# there is no route.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: osaan-staging-routes
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/MiguelSombrero/osaan.git
+        revision: dev
+        files:
+          - path: environments/osaan-staging/release.yaml
+  template:
+    metadata:
+      name: staging-routes
+      namespace: argocd
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+    spec:
+      project: osaan-staging
+      source:
+        repoURL: https://github.com/MiguelSombrero/osaan.git
+        targetRevision: dev
+        path: environments/osaan-staging/routes
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: osaan-staging
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

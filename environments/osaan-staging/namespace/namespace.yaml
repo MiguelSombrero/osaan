@@ -1,0 +1,11 @@
+# The labels of osaan-dev's namespace (environments/osaan-dev/bootstrap/namespaces.yaml).
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: osaan-staging
+  labels:
+    name: osaan-staging
+    istio.io/dataplane-mode: ambient
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

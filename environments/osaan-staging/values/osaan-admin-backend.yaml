@@ -1,0 +1,9 @@
+# What staging changes of dev's values.
+configMap:
+  data:
+    BASE_URL: https://admin.staging.test
+    LOGIN_REDIRECT_URL: https://admin.staging.test/skills
+    LOGOUT_REDIRECT_URL: https://admin.staging.test
+    KEYCLOAK_ISSUER_BASE_URL: https://keycloak.dev.test/realms/osaan-staging
+    KEYCLOAK_BACKCHANNEL_URL: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan-staging
+    REDIS_HOST: valkey.osaan-staging.svc.cluster.local

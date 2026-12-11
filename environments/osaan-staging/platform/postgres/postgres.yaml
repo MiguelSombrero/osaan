@@ -1,0 +1,34 @@
+# Keycloak's database stays in osaan-dev's cluster: staging has a realm in the
+# shared Keycloak, not a Keycloak of its own.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: osaan-db
+  namespace: osaan-staging
+spec:
+  instances: 1
+  # docker-compose.yaml and Testcontainers follow this version.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  # Outside the mesh: the operator talks to them directly, over its own TLS.
+  inheritedMetadata:
+    labels:
+      istio.io/dataplane-mode: none
+  # cert-manager's, so clients verify it against osaan-ca.
+  certificates:
+    serverTLSSecret: osaan-db-server-cert
+    serverCASecret: osaan-db-server-cert
+  postgresql:
+    pg_hba:
+      # Ahead of CloudNativePG's last rule, which accepts anything.
+      - hostnossl all all all reject
+  bootstrap:
+    initdb:
+      database: osaan-db
+      owner: osaan-user
+      secret:
+        name: osaan-db-osaan-user
+  resources:
+    requests:
+      memory: 160Mi
+  storage:
+    size: 1Gi

@@ -1,0 +1,186 @@
+{
+  "ifResourceExists": "SKIP",
+  "users": [
+    {
+      "username": "anna",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Korhonen",
+      "email": "anna.korhonen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "anna",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "mikko",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Mikko",
+      "lastName": "Virtanen",
+      "email": "mikko.virtanen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mikko",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MANAGER",
+        "USER"
+      ]
+    },
+    {
+      "username": "liisa",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Liisa",
+      "lastName": "Laine",
+      "email": "liisa.laine@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "liisa",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "jari",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Jari",
+      "lastName": "Mäkinen",
+      "email": "jari.makinen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "jari",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "sari",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sari",
+      "lastName": "Niemi",
+      "email": "sari.niemi@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sari",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "aleksi",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Aleksi",
+      "lastName": "Järvinen",
+      "email": "aleksi.jarvinen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "aleksi",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "kaisa",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kaisa",
+      "lastName": "Hautamäki",
+      "email": "kaisa.hautamaki@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "kaisa",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "timo",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Timo",
+      "lastName": "Heikkinen",
+      "email": "timo.heikkinen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "timo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "emilia",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Emilia",
+      "lastName": "Salonen",
+      "email": "emilia.salonen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "emilia",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "petri",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Petri",
+      "lastName": "Leinonen",
+      "email": "petri.leinonen@staging.example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "petri",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    }
+  ]
+}

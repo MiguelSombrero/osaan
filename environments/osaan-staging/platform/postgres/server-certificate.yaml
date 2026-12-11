@@ -1,0 +1,31 @@
+# Not osaan-db-server: CloudNativePG owns that name. The label makes it reload a
+# renewal without a restart.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: osaan-db-server-cert
+  namespace: osaan-staging
+spec:
+  secretName: osaan-db-server-cert
+  secretTemplate:
+    labels:
+      cnpg.io/reload: ""
+  usages:
+    - server auth
+  dnsNames:
+    - osaan-db-rw
+    - osaan-db-rw.osaan-staging
+    - osaan-db-rw.osaan-staging.svc
+    - osaan-db-rw.osaan-staging.svc.cluster.local
+    - osaan-db-ro
+    - osaan-db-ro.osaan-staging
+    - osaan-db-ro.osaan-staging.svc
+    - osaan-db-ro.osaan-staging.svc.cluster.local
+    - osaan-db-r
+    - osaan-db-r.osaan-staging
+    - osaan-db-r.osaan-staging.svc
+    - osaan-db-r.osaan-staging.svc.cluster.local
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

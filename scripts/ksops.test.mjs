@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const DIRECTORIES = ['secrets', 'keycloak-realm'].map((d) => join(ROOT, 'environments/osaan-dev', d));
+const DIRECTORIES = ['osaan-dev', 'osaan-staging'].flatMap((environment) =>
+  ['secrets', 'keycloak-realm'].map((d) => join(ROOT, 'environments', environment, d)));
 const encryptedFiles = DIRECTORIES.flatMap((dir) =>
   readdirSync(dir).filter((f) => /\.enc\.ya?ml$/.test(f)).map((f) => join(dir, f)),
 );

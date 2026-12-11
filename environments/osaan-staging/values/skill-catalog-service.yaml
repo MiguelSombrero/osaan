@@ -1,0 +1,6 @@
+# What staging changes of dev's values.
+configMap:
+  data:
+    ISSUER_URI: https://keycloak.dev.test/realms/osaan-staging
+    JWK_SET_URI: http://osaan-keycloak-service.keycloak.svc:8080/realms/osaan-staging/protocol/openid-connect/certs
+    SPRING_DATA_REDIS_HOST: valkey.osaan-staging.svc.cluster.local
