@@ -1,6 +1,6 @@
 # Task 10: A rollout of dev's images runs each cluster test once
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-10
 
@@ -58,6 +58,28 @@ Whether the overlap caused the two failures is not known.
   experiment on the cluster. Nothing is built before the outcome is written
   in this file. If `replace` can be made to work, the fix is the
   trigger settings plus a `delay` longer than the slowest rollout.
+- **Outcome of the investigation (2026-12-11, 15 minutes: Testkube's source
+  at tag `2.16.0`, the API server's logs of the burst and of a four-service
+  burst the same morning).** `replace` cannot give one execution, and 15
+  minutes did not settle why it let some runs finish, so the fallback was taken.
+  - *What `replace` does.* `abortExecutions` (`pkg/triggers/scraper.go`)
+    aborts the trigger's registered executions that are `queued`, `running`
+    or `paused`, and nothing else. The event is then handled as usual: it waits
+    out the delay and schedules a new execution. Each event therefore still
+    makes one execution, and an aborted one stays in the executions list: the
+    four-service burst gave `osaan-ui-e2e` 21 to 23 `aborted` and 24 `passed`.
+    `replace` shortens runs; it never reduces their number.
+  - *Why the earlier runs finished.* The handler for the deployment informer
+    is one goroutine, and the delay is a `time.Sleep` inside it: every
+    (event, trigger) pair is handled in turn, each after the previous one's
+    sleep, in a random order of triggers (the 15 to 75 seconds between runs).
+    A smoke run lasts 7 seconds, so it is over before the next event is
+    looked at. For the e2e run the abort fired at 08:31:25 for an execution
+    created in that second, and at 08:30:55 there was no abort line at all for
+    run 14, 29 seconds into its run: the trigger had no active execution
+    registered. Which status dropped it is not shown; the scraper counts
+    `assigned`, `starting` and `scheduling` as finished, and the API reported
+    `scheduling` for run 24 of 2026-12-11 11:36.
 - **The fallback is `forbid` and a longer `delay`.** Same decision. Config
   only: `concurrencyPolicy: forbid` on the triggers of the three workflows,
   and a `delay` longer than the slowest rollout of `osaan-dev`, measured at

@@ -80,7 +80,7 @@ the options for a second environment:
 | [07](iteration-8/07-dev-hosts.md) | Dev's hosts named `<service>.dev.test` | done |
 | [08](iteration-8/08-trace-summary.md) | Agents read a request's trace in one command | done |
 | [09](iteration-8/09-maven-central-429.md) | A Maven Central 429 does not fail a CI job | done |
-| [10](iteration-8/10-one-test-run-per-rollout.md) | A rollout of dev's images runs each cluster test once | refined |
+| [10](iteration-8/10-one-test-run-per-rollout.md) | A rollout of dev's images runs each cluster test once | in-progress |
 
 Refined on 2026-12-09, before iteration 7 closed, at the PO's request.
 Iteration 7's app registry and image scanning, which this iteration builds
