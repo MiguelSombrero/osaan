@@ -1,0 +1,143 @@
+# Creates the osaan-staging realm in the shared Keycloak, applies its roles and
+# clients on every sync, and imports its users once: a partial import skips a
+# user that exists, so what a user changed in staging survives.
+# The admin is Keycloak's own, from the keycloak-admin Secret.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-realm-staging-sync
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  # On a fresh cluster the admin may not exist until osaan-dev's realm Job ran.
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: create-realm
+          # For kcadm.sh; keep at the operator's version.
+          image: quay.io/keycloak/keycloak:26.8.2
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              export HOME=/tmp
+              kcadm=/opt/keycloak/bin/kcadm.sh
+              "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$ADMIN_USERNAME" --password "$ADMIN_PASSWORD" > /dev/null
+              if ! "$kcadm" get realms --fields realm --format csv --noquotes | grep -qx osaan-staging; then
+                echo "Creating the realm osaan-staging"
+                "$kcadm" create realms -s realm=osaan-staging -s id=osaan-staging -s enabled=true
+              fi
+          env:
+            - name: KEYCLOAK_URL
+              value: http://osaan-keycloak-service.keycloak.svc:8080
+            - name: JAVA_OPTS
+              value: "-Xms32m -Xmx192m"
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: username }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: password }
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+        - name: config-cli
+          # quay.io has no pull limit. Tag: <config-cli>-<Keycloak it was built against>.
+          image: quay.io/adorsys/keycloak-config-cli:6.6.0-26.8.1
+          env:
+            - name: KEYCLOAK_URL
+              value: http://osaan-keycloak-service.keycloak.svc:8080
+            - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
+              value: "true"
+            - name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT
+              value: 300s
+            - name: KEYCLOAK_USER
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: username }
+            - name: KEYCLOAK_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: password }
+            - name: IMPORT_FILES_LOCATIONS
+              value: /config/*
+            - name: IMPORT_CACHE_ENABLED
+              value: "false"
+            - name: IMPORT_VARSUBSTITUTION_ENABLED
+              value: "true"
+            - name: IMPORT_VARSUBSTITUTION_UNDEFINEDISERROR
+              value: "true"
+            - name: OSAAN_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: keycloak-realm-clients-staging, key: OSAAN_UI_CLIENT_SECRET }
+            - name: OSAAN_ADMIN_UI_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: keycloak-realm-clients-staging, key: OSAAN_ADMIN_UI_CLIENT_SECRET }
+            - name: JAVA_OPTS
+              value: "-Xms64m -Xmx256m"
+          resources:
+            requests:
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: realm, mountPath: /config, readOnly: true }
+      containers:
+        # After config-cli, which creates the roles the users need.
+        - name: seed-users
+          image: quay.io/keycloak/keycloak:26.8.2
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              export HOME=/tmp
+              kcadm=/opt/keycloak/bin/kcadm.sh
+              "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$ADMIN_USERNAME" --password "$ADMIN_PASSWORD" > /dev/null
+              "$kcadm" create partialImport -r osaan-staging -f /users/seed-users.json
+          env:
+            - name: KEYCLOAK_URL
+              value: http://osaan-keycloak-service.keycloak.svc:8080
+            - name: JAVA_OPTS
+              value: "-Xms32m -Xmx192m"
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: username }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: keycloak-admin, key: password }
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: users, mountPath: /users, readOnly: true }
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm-staging
+        - name: users
+          configMap:
+            name: keycloak-realm-staging-users

@@ -1,0 +1,31 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: rabbitmq
+  namespace: osaan-staging
+spec:
+  replicas: 1
+  # docker-compose.yaml follows this tag.
+  image: rabbitmq:4.4.1-management
+  resources:
+    requests:
+      memory: 224Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: 500m
+  persistence:
+    storage: 1Gi
+  override:
+    statefulSet:
+      spec:
+        template:
+          spec:
+            securityContext:
+              runAsUser: 1000
+              fsGroup: 1000
+            containers:
+              - name: rabbitmq
+                securityContext:
+                  runAsUser: 1000
+                  runAsNonRoot: true

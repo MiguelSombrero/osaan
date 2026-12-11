@@ -1,0 +1,15 @@
+# The realm lives in the Keycloak that osaan-dev's Applications run; this
+# directory only names what staging needs in it. Generated names hash the
+# content, so an edited file changes the Job and triggers a sync.
+namespace: keycloak
+resources:
+  - sync-job.yaml
+configMapGenerator:
+  - name: keycloak-realm-staging
+    files:
+      - osaan-staging-realm.yaml
+  - name: keycloak-realm-staging-users
+    files:
+      - seed-users.json
+generators:
+  - ksops-generator.yaml

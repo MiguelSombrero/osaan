@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS } from './apps.mjs';
-import { applicationsIn } from './memory-budget.mjs';
+import { applicationsIn, renderSource } from './memory-budget.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
-import { readYamlDocuments } from './test-support/read-yaml.mjs';
+import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const NAMESPACE = 'osaan-staging';
@@ -49,4 +49,52 @@ for (const app of APPS) {
 
 test('no staging Application renders for an app that is not in the registry', () => {
   assert.deepEqual(applications.map((a) => a.metadata.name).sort(), APPS.map((a) => `staging-${a.name}`).sort());
+});
+
+// Dev's values at the tag leave names that mean osaan-dev, and a realm name, wherever the overlay misses one.
+test('nothing a staging app renders points at osaan-dev or at the osaan realm', () => {
+  for (const { metadata, spec } of applications) {
+    const rendered = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).filter((d) => d.kind === 'ConfigMap' || d.kind === 'Deployment');
+    assert.ok(rendered.length >= 2, metadata.name);
+    const text = JSON.stringify(rendered);
+    assert.doesNotMatch(text, /osaan-dev/, metadata.name);
+    assert.doesNotMatch(text, /\/realms\/osaan(?!-staging)/, metadata.name);
+  }
+});
+
+test('the namespace is in the ambient mesh and enforces restricted Pod Security, as osaan-dev is', () => {
+  const secrets = argocd.find((d) => d.kind === 'Application' && d.metadata.name === 'staging-secrets');
+  const { labels } = secrets.spec.syncPolicy.managedNamespaceMetadata;
+  const dev = readYamlDocuments(join(ROOT, 'environments/osaan-dev/bootstrap/namespaces.yaml')).find((d) => d.metadata.name === 'osaan-dev');
+  const { name, ...expected } = dev.metadata.labels;
+  assert.deepEqual(labels, Object.fromEntries(Object.entries(expected)), 'the same labels as osaan-dev');
+  assert.ok(secrets.spec.syncPolicy.syncOptions.includes('CreateNamespace=true'));
+});
+
+test("staging's apps find the waypoint their Services name, in their own namespace", () => {
+  const waypoint = readYamlDocuments(join(ROOT, 'environments/osaan-staging/platform/istio/waypoint.yaml')).find((d) => d.kind === 'Gateway');
+  assert.equal(waypoint.metadata.namespace, NAMESPACE);
+  assert.equal(waypoint.spec.gatewayClassName, 'istio-waypoint');
+  for (const { metadata, spec } of applications) {
+    const service = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).find((d) => d.kind === 'Service');
+    assert.equal(service.metadata.labels['istio.io/use-waypoint'], waypoint.metadata.name, metadata.name);
+  }
+});
+
+// Both Valkeys are the same chart and ACL: an app's password is checked against it.
+test("staging's Valkey has the values of dev's, in its own namespace", () => {
+  const valkey = (name) => argocd.find((d) => d.kind === 'Application' && d.metadata.name === name);
+  const [dev, staging] = ['valkey', 'staging-valkey'].map(valkey);
+  assert.deepEqual(parseYaml(staging.spec.source.helm.values), parseYaml(dev.spec.source.helm.values));
+  assert.equal(staging.spec.source.targetRevision, dev.spec.source.targetRevision);
+  assert.equal(staging.spec.destination.namespace, NAMESPACE);
+});
+
+// employee-service's seed migration keeps these ids as keycloak_id.
+test("the realm's seed users are the ones dev's realm has, with their ids and roles", () => {
+  const key = (user) => [user.id, user.username, user.email, [...user.realmRoles].sort().join()];
+  const dev = readYamlDocuments(join(ROOT, 'environments/osaan-dev/keycloak-realm/osaan-realm.yaml'))[0].users;
+  const staging = JSON.parse(readFileSync(join(ROOT, 'environments/osaan-staging/keycloak-realm/seed-users.json'), 'utf8'));
+  assert.equal(staging.ifResourceExists, 'SKIP', 'users apply once and are kept');
+  assert.deepEqual(staging.users.map(key), dev.map(key));
 });

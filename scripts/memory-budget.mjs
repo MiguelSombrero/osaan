@@ -7,6 +7,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
+import { RELEASE_FILE, parseRelease } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,6 +24,7 @@ const GIB = 1024 ** 3;
 export const NO_PODS = {
   'gateway-api-crds': 'CustomResourceDefinitions from an external repository',
   secrets: 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
+  'staging-secrets': 'Secrets only, decrypted by KSOPS with an age key that is not in the repository',
 };
 
 const SUFFIXES = {
@@ -263,11 +265,11 @@ function kustomizeWithoutKsops(dir, cache) {
   }
 }
 
-// The image tag changes no request, so it renders as a placeholder.
+// An image tag changes no request, so what no generator gives renders as a placeholder.
 export function expandTemplate(value, params) {
   if (typeof value === 'string') {
     return value
-      .replace(/\{\{\s*index\s+\.\w+\s+\.\w+\s*\}\}/g, 'placeholder')
+      .replace(/\{\{\s*index\s+\.(\w+)\s+\.(\w+)\s*\}\}/g, (_, map, key) => params[map]?.[params[key]] ?? 'placeholder')
       .replace(/\{\{\s*\.(\w+)\s*\}\}/g, (_, key) => {
         if (!(key in params)) throw new Error(`ApplicationSet template uses {{.${key}}}, which no generator gives`);
         return params[key];
@@ -292,7 +294,10 @@ function parameters(generator) {
   if (generator.list) return generator.list.elements;
   if (generator.git) {
     if (generator.git.revision === IMAGES_BRANCH) return [{}];
-    return generator.git.files.flatMap(({ path }) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')));
+    return generator.git.files.flatMap(({ path }) => {
+      const text = readFileSync(join(ROOT, path), 'utf8');
+      return path === RELEASE_FILE ? [parseRelease(text)] : JSON.parse(text);
+    });
   }
   if (generator.matrix) {
     return generator.matrix.generators.map(generate).reduce((all, next) => all.flatMap((a) => next.map((b) => ({ ...a, ...b }))), [{}]);

@@ -35,10 +35,10 @@ for (const app of APPS) {
   test(`${app.name} has its source, Dockerfile, values in every environment and checks in make verify`, () => {
     assert.ok(existsSync(`${ROOT}${app.source}`), app.source);
     assert.ok(existsSync(`${ROOT}${app.dockerfile}`), app.dockerfile);
+    // Staging reads dev's defaults and values, and lists its own file last.
+    assert.ok(existsSync(`${ROOT}environments/osaan-dev/app-defaults/${app.defaults}.yaml`), `app-defaults/${app.defaults}.yaml`);
     for (const environment of environments) {
-      for (const file of [`values/${app.name}.yaml`, `app-defaults/${app.defaults}.yaml`]) {
-        assert.ok(existsSync(`${ROOT}environments/${environment}/${file}`), `${environment}/${file}`);
-      }
+      assert.ok(existsSync(`${ROOT}environments/${environment}/values/${app.name}.yaml`), `${environment}/values/${app.name}.yaml`);
     }
     // CI pushes the registry's repository, and the pod pulls the one in the values.
     assert.equal(effectiveValues(app.name).image.repository.split('/').at(-1), app.image);

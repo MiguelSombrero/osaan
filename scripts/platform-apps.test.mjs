@@ -25,7 +25,8 @@ export function duplicateProblems(apps) {
   for (const app of apps) {
     const { source, destination } = app.spec;
     if (source.chart) {
-      seen('chart', `${source.repoURL}/${source.chart}`, app, charts);
+      // Staging runs the same charts in its own namespace.
+      seen('chart', `${source.repoURL}/${source.chart} in ${destination.namespace}`, app, charts);
       seen('release', `${source.helm?.releaseName ?? app.metadata.name} in ${destination.namespace}`, app, releases);
     } else if (source.path) {
       seen('path', `${source.repoURL}/${source.path}`, app, paths);
@@ -42,7 +43,8 @@ const application = (name, chart, namespace, releaseName) => ({
 test('two Applications that declare the same chart or release are a problem', () => {
   const a = application('a', 'istiod', 'istio-system');
   assert.deepEqual(duplicateProblems([a, application('b', 'gateway', 'istio-system')]), []);
-  assert.deepEqual(duplicateProblems([a, application('b', 'istiod', 'other')]), ['chart https://charts.example.org/istiod is declared by a and b']);
+  assert.deepEqual(duplicateProblems([a, application('b', 'istiod', 'istio-system', 'b')]), ['chart https://charts.example.org/istiod in istio-system is declared by a and b']);
+  assert.deepEqual(duplicateProblems([a, application('b', 'istiod', 'other')]), []);
   assert.deepEqual(duplicateProblems([a, application('a2', 'gateway', 'istio-system', 'a')]), ['release a in istio-system is declared by a and a2']);
   const git = (name, path) => ({ metadata: { name }, spec: { source: { repoURL: 'r', path }, destination: { namespace: 'n' } } });
   assert.equal(duplicateProblems([git('a', 'x'), git('b', 'x')]).length, 1);

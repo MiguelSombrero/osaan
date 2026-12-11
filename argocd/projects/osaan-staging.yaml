@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: osaan-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  description: Staging's apps, platform and secrets; nothing outside its namespace
+  sourceRepos:
+    - https://github.com/MiguelSombrero/osaan.git
+    - https://valkey.io/valkey-helm/
+    - https://stakater.github.io/stakater-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: osaan-staging
+  clusterResourceWhitelist: []

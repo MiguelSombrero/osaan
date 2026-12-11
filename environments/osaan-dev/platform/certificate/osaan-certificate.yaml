@@ -16,6 +16,9 @@ spec:
     - rabbit.dev.test
     - jaeger.dev.test
     - argocd.dev.test
+    - osaan.staging.test
+    - admin.staging.test
+    - mail.staging.test
   issuerRef:
     name: ca-issuer
     kind: ClusterIssuer

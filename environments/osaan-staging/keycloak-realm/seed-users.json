@@ -1,0 +1,196 @@
+{
+  "ifResourceExists": "SKIP",
+  "users": [
+    {
+      "id": "a1b2c3d4-0001-4000-a000-000000000001",
+      "username": "anna",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Anna",
+      "lastName": "Korhonen",
+      "email": "anna.korhonen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "anna",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0002-4000-a000-000000000002",
+      "username": "mikko",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Mikko",
+      "lastName": "Virtanen",
+      "email": "mikko.virtanen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mikko",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MANAGER",
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0003-4000-a000-000000000003",
+      "username": "liisa",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Liisa",
+      "lastName": "Laine",
+      "email": "liisa.laine@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "liisa",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0004-4000-a000-000000000004",
+      "username": "jari",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Jari",
+      "lastName": "Mäkinen",
+      "email": "jari.makinen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "jari",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0005-4000-a000-000000000005",
+      "username": "sari",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sari",
+      "lastName": "Niemi",
+      "email": "sari.niemi@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sari",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0006-4000-a000-000000000006",
+      "username": "aleksi",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Aleksi",
+      "lastName": "Järvinen",
+      "email": "aleksi.jarvinen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "aleksi",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0007-4000-a000-000000000007",
+      "username": "kaisa",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kaisa",
+      "lastName": "Hautamäki",
+      "email": "kaisa.hautamaki@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "kaisa",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0008-4000-a000-000000000008",
+      "username": "timo",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Timo",
+      "lastName": "Heikkinen",
+      "email": "timo.heikkinen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "timo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0009-4000-a000-000000000009",
+      "username": "emilia",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Emilia",
+      "lastName": "Salonen",
+      "email": "emilia.salonen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "emilia",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0010-4000-a000-000000000010",
+      "username": "petri",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Petri",
+      "lastName": "Leinonen",
+      "email": "petri.leinonen@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "petri",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "USER"
+      ]
+    }
+  ]
+}
