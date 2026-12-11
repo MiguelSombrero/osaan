@@ -59,13 +59,14 @@ function restrictedViolations(pod) {
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
   entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 
-// Every document of the environment that lands in osaan-dev: one that names the
-// namespace, or names none in platform/, which Argo CD syncs there.
-const declared = walk(ENVIRONMENT)
+// Every document of an environment that lands in its namespace: one that names
+// the namespace, or names none in platform/, which Argo CD syncs there.
+const declaredIn = (environment, namespace) => walk(environment)
   .filter((file) => /\.ya?ml$/.test(file))
   .filter((file) => /^kind:[ \t]*(Pod|Deployment|ReplicaSet|StatefulSet|DaemonSet|Job|CronJob|Gateway|ConfigMap)\b/m.test(readFileSync(file, 'utf8')))
   .flatMap((file) => parseDocuments(readFileSync(file, 'utf8')).filter(({ metadata }) =>
-    (metadata?.namespace ?? (relative(ENVIRONMENT, file).startsWith('platform/') ? NAMESPACE : undefined)) === NAMESPACE));
+    (metadata?.namespace ?? (relative(environment, file).startsWith('platform/') ? namespace : undefined)) === namespace));
+const declared = declaredIn(ENVIRONMENT, NAMESPACE);
 
 const podSpecOf = ({ kind, spec }) => {
   if (kind === 'Pod') return spec;
@@ -93,6 +94,16 @@ test('every workload the environment declares for osaan-dev meets the restricted
   const workloads = declared.filter(podSpecOf);
   assert.ok(workloads.some((w) => w.metadata.name === 'mailpit-dep'), 'Mailpit is among them');
   for (const workload of workloads) assert.deepEqual(restrictedViolations(podSpecOf(workload)), [], workload.metadata.name);
+});
+
+test('every workload the environment declares for osaan-staging meets the restricted level', () => {
+  const staging = declaredIn(fileURLToPath(new URL('../environments/osaan-staging', import.meta.url)), 'osaan-staging');
+  const workloads = staging.filter(podSpecOf);
+  assert.ok(workloads.some((w) => w.metadata.name === 'mailpit-dep'), 'Mailpit is among them');
+  for (const workload of workloads) assert.deepEqual(restrictedViolations(podSpecOf(workload)), [], workload.metadata.name);
+  const waypoint = staging.find((d) => d.kind === 'Gateway');
+  const overlay = parseYaml(staging.find((d) => d.kind === 'ConfigMap' && d.metadata.name === waypoint.spec.infrastructure.parametersRef.name).data.deployment).spec.template.spec;
+  assert.deepEqual(restrictedViolations(overlaid(GENERATED_WAYPOINT, overlay)), []);
 });
 
 test('every chart an Application installs into osaan-dev meets the restricted level', () => {

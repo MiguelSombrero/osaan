@@ -63,12 +63,13 @@ test('nothing a staging app renders points at osaan-dev or at the osaan realm', 
 });
 
 test('the namespace is in the ambient mesh and enforces restricted Pod Security, as osaan-dev is', () => {
-  const secrets = argocd.find((d) => d.kind === 'Application' && d.metadata.name === 'staging-secrets');
-  const { labels } = secrets.spec.syncPolicy.managedNamespaceMetadata;
+  const [staging] = readYamlDocuments(join(ROOT, 'environments/osaan-staging/namespace/namespace.yaml'));
   const dev = readYamlDocuments(join(ROOT, 'environments/osaan-dev/bootstrap/namespaces.yaml')).find((d) => d.metadata.name === 'osaan-dev');
-  const { name, ...expected } = dev.metadata.labels;
-  assert.deepEqual(labels, Object.fromEntries(Object.entries(expected)), 'the same labels as osaan-dev');
-  assert.ok(secrets.spec.syncPolicy.syncOptions.includes('CreateNamespace=true'));
+  assert.equal(staging.metadata.name, NAMESPACE);
+  assert.deepEqual(staging.metadata.labels, { ...dev.metadata.labels, name: NAMESPACE });
+  // The namespace goes in before anything that is created in it.
+  const wave = (name) => Number(argocd.find((d) => d.kind === 'Application' && d.metadata.name === name).metadata.annotations['argocd.argoproj.io/sync-wave']);
+  assert.ok(wave('staging-namespace') < wave('staging-secrets') && wave('staging-secrets') < wave('staging-platform'));
 });
 
 test("staging's apps find the waypoint their Services name, in their own namespace", () => {

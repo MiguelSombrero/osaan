@@ -29,6 +29,9 @@ spec:
       namespace: istio-system
     - server: https://kubernetes.default.svc
       namespace: osaan-dev
+    # Its Namespace and the Keycloak realm it takes.
+    - server: https://kubernetes.default.svc
+      namespace: osaan-staging
     - server: https://kubernetes.default.svc
       namespace: keycloak
     - server: https://kubernetes.default.svc
