@@ -39,8 +39,9 @@ cluster-reset:
 	@node scripts/cluster-verify.mjs --reset
 
 # A promotion pull request's branch, pushed; the current branch when BRANCH is empty.
+# BASE_BRANCH stands in for dev, to rehearse when no newer release exists.
 staging-rehearsal:
-	@node scripts/staging-rehearsal.mjs $(if $(BRANCH),--branch $(BRANCH),)
+	@node scripts/staging-rehearsal.mjs $(if $(BRANCH),--branch $(BRANCH),) $(if $(BASE_BRANCH),--base $(BASE_BRANCH),)
 
 build-services:
 	cd microservices && ./mvnw -B --no-transfer-progress clean package -DskipTests

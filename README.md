@@ -317,7 +317,7 @@ result in the pull request: check out its branch, or name it, and run
 make staging-rehearsal BRANCH=release/<version>
 ```
 
-It needs the branch pushed and staging on dev's release, and takes about ten
+It needs the branch pushed and staging on dev's release, and takes a few
 minutes. It pauses `osaan-apps` and the staging smoke trigger, dumps staging's
 database, writes marker data (two skills, a competence of `petri`) and signs
 in to both UIs with the previous release running, then points staging at the
@@ -331,7 +331,9 @@ and sessions again on the previous release, now on the new schema, and runs
 dump when a migration ran, and the marker data removed; seeded data is never
 touched. A passing run leaves the release's migrations applied, which the
 merge would apply anyway. If it is interrupted hard, `make cluster-reset`
-restores `osaan-apps` and so the ApplicationSet.
+restores `osaan-apps` and so the ApplicationSet. With no newer release to
+promote, `BASE_BRANCH=<a pushed branch whose release.yaml names an earlier
+release>` makes staging follow that branch first, standing in for dev.
 
 Merging the release's pull request promotes staging. A rollback is a pull
 request that sets `environments/osaan-staging/release.yaml` to an earlier
