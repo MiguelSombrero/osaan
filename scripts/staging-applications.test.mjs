@@ -107,3 +107,13 @@ test("the realm's seed users are dev's, without their ids or emails", () => {
     assert.ok(!seeded.includes(user.email), `${user.email} is not an employee of the seed migration`);
   }
 });
+
+test("the Valkey the apps are told to reach is the Service staging's Valkey makes", () => {
+  const { metadata, spec } = argocd.find((d) => d.kind === 'Application' && d.metadata.name === 'staging-valkey');
+  const service = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).find((d) => d.kind === 'Service');
+  const hosts = ['osaan-ui', 'osaan-admin-backend', 'skill-catalog-service'].map((app) => {
+    const { data } = renderSource(applications.find((a) => a.metadata.name === `staging-${app}`).spec.source, { namespace: NAMESPACE, name: app }).find((d) => d.kind === 'ConfigMap');
+    return data.REDIS_HOST ?? data.SPRING_DATA_REDIS_HOST;
+  });
+  assert.deepEqual(hosts, Array(3).fill(`${service.metadata.name}.${NAMESPACE}.svc.cluster.local`));
+});

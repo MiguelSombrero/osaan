@@ -167,6 +167,8 @@ spec:
     chart: valkey
     targetRevision: "1.1.0"  # https://github.com/valkey-io/valkey-helm/releases
     helm:
+      # The Service is named after the release, and the apps' REDIS_HOST names it.
+      releaseName: valkey
       values: |
         # docker-compose.yaml follows this tag.
         image:
