@@ -53,6 +53,11 @@ jobs:
             microservices/pom.xml
             microservices/*/pom.xml
             microservices/.mvn/wrapper/maven-wrapper.properties
+      # Maven Wrapper downloads its distribution from Maven Central, outside Maven's retries.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-${{ hashFiles('microservices/.mvn/wrapper/maven-wrapper.properties') }}
       # Maven Central answers 429 when Trivy fetches every missing POM itself.
       - name: Fill the local Maven repository
         working-directory: microservices

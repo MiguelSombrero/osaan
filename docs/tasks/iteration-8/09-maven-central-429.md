@@ -1,6 +1,6 @@
 # Task 09: A Maven Central 429 does not fail a CI job
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-9
 
@@ -78,14 +78,14 @@ mirror of Central.
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after. It starts a local stub
+- [x] A scripts test fails today and passes after. It starts a local stub
       Maven repository that answers `429` for more attempts than Maven's
       default retries allow, then serves a valid artifact, and runs
       `./mvnw` against it with the repository's `maven.config` and a short
       delay set on the command line; the build resolves the artifact.
       `node --test scripts/*.test.mjs`
-- [ ] After the PR's first `Verify` run has saved the caches, a rerun of it
+- [x] After the PR's first `Verify` run has saved the caches, a rerun of it
       restores the distribution from the cache in every job that runs
       `./mvnw`, and those jobs' logs show no download of
       `apache-maven-3.10.2-bin.zip`
-- [ ] `make verify` passes
+- [x] `make verify` passes
