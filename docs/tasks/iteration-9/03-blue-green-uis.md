@@ -1,6 +1,6 @@
 # Task 03: Blue-green for the UIs
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [9](../iteration-9.md)
 - **Covers:** DW-3
 

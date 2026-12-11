@@ -51,14 +51,15 @@ Deployments with `Recreate`.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-9/01-argo-rollouts.md) | Argo Rollouts in the cluster | needs-refinement |
-| [02](iteration-9/02-chart-strategy.md) | A strategy per app in the chart | needs-refinement |
-| [03](iteration-9/03-blue-green-uis.md) | Blue-green for the UIs | needs-refinement |
-| [04](iteration-9/04-analysed-canaries.md) | Analysed canaries for the services | needs-refinement |
-| [05](iteration-9/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | needs-refinement |
-| [06](iteration-9/06-node-memory.md) | Room on the node for a second version | needs-refinement |
+| [01](iteration-9/01-argo-rollouts.md) | Argo Rollouts in the cluster | refined |
+| [02](iteration-9/02-chart-strategy.md) | A strategy per app in the chart | refined |
+| [03](iteration-9/03-blue-green-uis.md) | Blue-green for the UIs | refined |
+| [04](iteration-9/04-analysed-canaries.md) | Analysed canaries for the services | refined |
+| [05](iteration-9/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | refined |
+| [06](iteration-9/06-node-memory.md) | Room on the node for a second version | refined |
 
-Refined on 2026-12-11. The PO's answers are `Constraints` in the task
+Refined on 2026-12-11, and moved to `refined` on the PO's words "Move
+all six to refined". The PO's answers are `Constraints` in the task
 files. 06 was added there: real memory use was 90% of what the node can
 allocate, too little for a second version and an e2e run together.
 

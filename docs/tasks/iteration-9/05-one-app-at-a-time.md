@@ -1,6 +1,6 @@
 # Task 05: One app at a time, and a budget that counts the surge
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [9](../iteration-9.md)
 - **Covers:** DW-5
 

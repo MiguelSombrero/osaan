@@ -1,6 +1,6 @@
 # Task 06: Room on the node for a second version
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [9](../iteration-9.md)
 - **Covers:** DW-5
 
