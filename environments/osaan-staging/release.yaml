@@ -1,0 +1,10 @@
+# Written by the release workflow (scripts/release.mjs); a promotion pull request changes it.
+version: v2026.12.1
+digests:
+  employee-service: sha256:dd976ce94c0b18c724785165ee4a3dd4b721b571d6ece89fddef1c6482c5158a
+  skill-catalog-service: sha256:c7b4316b8839f5b245d915df66eac113e13cc7c0f77005af68e83e19de27926b
+  competence-profile-service: sha256:c7b69ff5af6eca53e3ff79f0a2b01d2a03c27689510033920b85b3e1d11980ee
+  competence-matching-service: sha256:ef51d71a1501ac9a07a7d7d3d584db0e3d9da30b0eed6e4dcea40e0d5fb83938
+  osaan-ui: sha256:e323eef1297be7fbe52618b9e7af556ab2325adff5581e6466e22f7ac9ef7ff6
+  osaan-admin-ui: sha256:0558af4327ad4478fc2708a80d7984779f1f63db600d5eb6e0cd6ccfe2d7ca28
+  osaan-admin-backend: sha256:c050b377e3acb487ea6f2ce9ea252bfa7648c976d34ac56e9a5ad4d0860179aa
