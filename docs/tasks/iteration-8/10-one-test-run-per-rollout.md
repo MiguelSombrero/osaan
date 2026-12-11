@@ -25,8 +25,21 @@ changes an image in several apps repeats this.
 
 Every trigger in `environments/osaan-dev/testkube/` already sets
 `concurrencyPolicy: replace`, which should abort a running execution when a
-new event arrives. It did not: run 14 passed after run 15 had started. Why
-is not known, and neither is whether the overlap caused the failures.
+new event arrives. What the Testkube 2.16.0 API server logged on 2026-12-11
+(08:29 to 08:37):
+
+- It handles the events one after another: each trigger match waited out its
+  trigger's `delay` (30 seconds for the e2e workflows, 15 for the smoke
+  workflow) before the next event was looked at, which is why the runs began
+  15 to 75 seconds apart and not together.
+- On several events it logged `aborting trigger execution ... because it is
+  currently running tests`, the `replace` branch, and the earlier runs still
+  ran to the end: `osaan-ui-e2e` 14 passed after that line at 08:31:25.
+- In Testkube's source on `main` (the 2.16.0 files are not served) the
+  `replace` check comes before the `delay` sleep, so a run that starts
+  during a delay is not seen by it. Its `abortExecutions` was not read.
+
+Whether the overlap caused the two failures is not known.
 
 ## Scope
 
@@ -36,35 +49,47 @@ is not known, and neither is whether the overlap caused the failures.
 
 ## Constraints
 
-**None yet.** The way is chosen at refinement.
+- **Investigate `replace` first, for 15 minutes; then fall back.** Decided by
+  the PO at refinement on 2026-12-11 ("I want to investigate why the replace
+  does not work. If the answer is not found in some reasonable time, say 15
+  minutes, fall back to forbid + longer delay"). The time box starts when
+  the work on this question starts. It covers reading what `abortExecutions`
+  and the check for running executions do in Testkube 2.16.0, and one
+  experiment on the cluster. Nothing is built before the outcome is written
+  in this file. If `replace` can be made to work, the fix is the
+  trigger settings plus a `delay` longer than the slowest rollout.
+- **The fallback is `forbid` and a longer `delay`.** Same decision. Config
+  only: `concurrencyPolicy: forbid` on the triggers of the three workflows,
+  and a `delay` longer than the slowest rollout of `osaan-dev`, measured at
+  implementation and recorded here. The first event waits out the delay and
+  starts the one run, and the events behind it find it running and are
+  skipped. Accepted gap: an image update that arrives while a run is active
+  is not tested until the next change. Rejected, as the larger fix: a first
+  workflow step that waits for every rollout and claims the current set of
+  images in a ConfigMap, whose later runs mirror the winner's result; it
+  needs test-pod permissions and much more code.
+- **Proof is a rollout on the cluster.** Not decided at the agenda; the PO
+  confirms it by moving this task to `refined`. The behaviour is Testkube's,
+  so no test of this repository can show it. `make cluster-verify` pauses the
+  triggers and cannot show it either. The criteria below use a cluster turn
+  with ArgoCD pointed at the branch.
 
 ## Open questions
 
-- **Why does `replace` not abort?** The cause comes first: it may be a
-  Testkube 2.16 behaviour, or a setting the triggers lack. If `replace` can
-  be made to work, it is the smallest fix, with a `delay` long enough that
-  the survivor starts after the last rollout.
-- **If it cannot, what then?** Options found so far, none tried:
-  - a first workflow step that waits until every `osaan-dev` deployment has
-    rolled out, then exits if a run for the same set of images has already
-    started (needs a lock the test pod may write, and RBAC for it);
-  - one trigger per workflow on a single marker that changes after the
-    rollout settles;
-  - `forbid`: rejected for now, because the one run that starts may begin
-    while later deployments still roll out, and the final state is then
-    never tested.
-- **What counts as proof?** A burst of seven image updates cannot be
-  provoked cheaply on the shared cluster. The criteria may rest on a
-  `make cluster-verify`-style run that updates several deployments at once
-  and counts executions, or on a test of the skip logic itself.
-- **Does the overlap cause the failures?** If one run alone passes in the
-  same state, the answer is yes and the fix also removes a flake. If not,
-  the failures are a separate finding.
+**None.**
 
 ## Acceptance criteria
 
-To be written at refinement. Each must be checkable on the task's branch,
-and at least one automated test must name its command in backticks
-(`make verify`).
-
+- [ ] The outcome of the time-boxed investigation is written under
+      Constraints in this file: what `replace` does to a running execution
+      and why the earlier runs finished, or that 15 minutes did not settle
+      it, and which of the two ways was taken
+- [ ] On the cluster, with ArgoCD pointed at the branch, giving all seven
+      `osaan-dev` deployments a new image at once is followed by exactly one
+      new execution of `cluster-smoke`, one of `osaan-ui-e2e` and one of
+      `osaan-admin-ui-e2e`, counted from Testkube's executions list; the
+      same change before the task's commit gave 7, 7 and 2. All three
+      passed, and every deployment was ready when `osaan-ui-e2e` started
+- [ ] `make cluster-status` passes with ArgoCD back on `dev`, and the three
+      workflows' triggers are enabled
 - [ ] `make verify` passes
