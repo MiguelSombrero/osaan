@@ -91,11 +91,19 @@ test("staging's Valkey has the values of dev's, in its own namespace", () => {
   assert.equal(staging.spec.destination.namespace, NAMESPACE);
 });
 
-// employee-service's seed migration keeps these ids as keycloak_id.
-test("the realm's seed users are the ones dev's realm has, with their ids and roles", () => {
-  const key = (user) => [user.id, user.username, user.email, [...user.realmRoles].sort().join()];
+// A Keycloak user's id is unique across the realms of one Keycloak, so the ids that
+// employee-service's seed migration names (keycloak_id) belong to dev's realm. An
+// employee's email is unique too, so staging's users have emails of their own and
+// employee-service adds an employee for each at their first sign-in.
+test("the realm's seed users are dev's, without their ids or emails", () => {
+  const key = (user) => [user.username, user.firstName, user.lastName, [...user.realmRoles].sort().join()];
   const dev = readYamlDocuments(join(ROOT, 'environments/osaan-dev/keycloak-realm/osaan-realm.yaml'))[0].users;
   const staging = JSON.parse(readFileSync(join(ROOT, 'environments/osaan-staging/keycloak-realm/seed-users.json'), 'utf8'));
   assert.equal(staging.ifResourceExists, 'SKIP', 'users apply once and are kept');
   assert.deepEqual(staging.users.map(key), dev.map(key));
+  const seeded = readFileSync(join(ROOT, 'microservices/employee-service/src/main/resources/db/migration/V2__seed_employees.sql'), 'utf8');
+  for (const user of staging.users) {
+    assert.equal(user.id, undefined, `${user.username} has no id of dev's realm`);
+    assert.ok(!seeded.includes(user.email), `${user.email} is not an employee of the seed migration`);
+  }
 });

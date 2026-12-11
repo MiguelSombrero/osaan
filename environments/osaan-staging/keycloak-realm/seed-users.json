@@ -2,13 +2,12 @@
   "ifResourceExists": "SKIP",
   "users": [
     {
-      "id": "a1b2c3d4-0001-4000-a000-000000000001",
       "username": "anna",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Anna",
       "lastName": "Korhonen",
-      "email": "anna.korhonen@example.com",
+      "email": "anna.korhonen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -21,13 +20,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0002-4000-a000-000000000002",
       "username": "mikko",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Mikko",
       "lastName": "Virtanen",
-      "email": "mikko.virtanen@example.com",
+      "email": "mikko.virtanen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -41,13 +39,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0003-4000-a000-000000000003",
       "username": "liisa",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Liisa",
       "lastName": "Laine",
-      "email": "liisa.laine@example.com",
+      "email": "liisa.laine@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -60,13 +57,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0004-4000-a000-000000000004",
       "username": "jari",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Jari",
       "lastName": "Mäkinen",
-      "email": "jari.makinen@example.com",
+      "email": "jari.makinen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -79,13 +75,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0005-4000-a000-000000000005",
       "username": "sari",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Sari",
       "lastName": "Niemi",
-      "email": "sari.niemi@example.com",
+      "email": "sari.niemi@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -98,13 +93,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0006-4000-a000-000000000006",
       "username": "aleksi",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Aleksi",
       "lastName": "Järvinen",
-      "email": "aleksi.jarvinen@example.com",
+      "email": "aleksi.jarvinen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -117,13 +111,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0007-4000-a000-000000000007",
       "username": "kaisa",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Kaisa",
       "lastName": "Hautamäki",
-      "email": "kaisa.hautamaki@example.com",
+      "email": "kaisa.hautamaki@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -136,13 +129,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0008-4000-a000-000000000008",
       "username": "timo",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Timo",
       "lastName": "Heikkinen",
-      "email": "timo.heikkinen@example.com",
+      "email": "timo.heikkinen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -155,13 +147,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0009-4000-a000-000000000009",
       "username": "emilia",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Emilia",
       "lastName": "Salonen",
-      "email": "emilia.salonen@example.com",
+      "email": "emilia.salonen@staging.example.com",
       "credentials": [
         {
           "type": "password",
@@ -174,13 +165,12 @@
       ]
     },
     {
-      "id": "a1b2c3d4-0010-4000-a000-000000000010",
       "username": "petri",
       "enabled": true,
       "emailVerified": true,
       "firstName": "Petri",
       "lastName": "Leinonen",
-      "email": "petri.leinonen@example.com",
+      "email": "petri.leinonen@staging.example.com",
       "credentials": [
         {
           "type": "password",

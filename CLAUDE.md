@@ -72,7 +72,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
 | `e2e/` | Playwright e2e and smoke tests, run in-cluster by Testkube |
 | `apps.json` | The app registry: each Osaan app once. ApplicationSets, scripts and `build.yml` read it ([fields](scripts/apps.mjs)) |
 | `charts/` | `osaan-app`, the one Helm chart every Osaan app deploys from: defaults only |
-| `environments/osaan-dev/` | What only `osaan-dev` uses: Helm values per app and per kind of app, platform, gateway and Testkube manifests, bootstrap files, secrets |
+| `environments/` | One directory per environment. `osaan-dev/`: Helm values per app and per kind of app, platform, gateway and Testkube manifests, bootstrap files, secrets. `osaan-staging/`: `release.yaml`, its values overlays, platform, routes, realm and secrets |
 | `argocd/` | Every ArgoCD resource: the root application, `projects/` (AppProjects `platform` and `osaan`) and `apps/` |
 | `setup-cluster.sh` | Bootstraps: the k3d cluster, ArgoCD, the age key, the root application |
 | `scripts/` | Repository scripts (Node `.mjs`, tested with `node:test`) |
