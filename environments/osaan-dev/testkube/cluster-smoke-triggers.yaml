@@ -2,25 +2,6 @@
 apiVersion: tests.testkube.io/v1
 kind: TestTrigger
 metadata:
-  name: smoke-trigger-osaan-dev
-  namespace: testkube
-spec:
-  resource: deployment
-  resourceSelector:
-    namespaceRegex: "^osaan-dev$"
-    nameRegex: ".*"
-  event: deployment-image-update
-  action: run
-  execution: testworkflow
-  testSelector:
-    name: cluster-smoke
-    namespace: testkube
-  concurrencyPolicy: replace
-  delay: "15s"
----
-apiVersion: tests.testkube.io/v1
-kind: TestTrigger
-metadata:
   name: smoke-trigger-istio-system
   namespace: testkube
 spec:

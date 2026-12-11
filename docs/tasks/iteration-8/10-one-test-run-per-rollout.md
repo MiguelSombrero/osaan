@@ -80,6 +80,30 @@ Whether the overlap caused the two failures is not known.
     registered. Which status dropped it is not shown; the scraper counts
     `assigned`, `starting` and `scheduling` as finished, and the API reported
     `scheduling` for run 24 of 2026-12-11 11:36.
+  - *Taken: the fallback, with one change.* `forbid` skips an event while an
+    execution of the same trigger is queued or running. The sleeping handler
+    makes that fail with several triggers: tried on the cluster on 2026-12-11
+    (the three triggers `forbid`, `delay` 90s, all seven deployments changed
+    at once), the burst gave `osaan-ui-e2e` 2 runs, `cluster-smoke` 2 and
+    `osaan-admin-ui-e2e` 1 in the first seven minutes, with the handler
+    still working through the events (stopped there). The runs of 7 and 12
+    seconds were over before the next event was looked at, and the e2e run
+    was over before the second pass through its trigger. One trigger that runs
+    all three workflows (`testSelector.nameRegex`) sleeps once, then looks
+    at the other six events at once, and the e2e run, the longest, is active
+    for all of them. The admin e2e now runs after every `osaan-dev` image
+    update, not only after the two admin deployments': 12 seconds.
+  - *The delay.* The slowest rollout of the seven `osaan-dev` deployments,
+    changed at once to an image the node holds (the strategy is `Recreate`):
+    18 seconds from the change to the last ready pod (17 seconds in the
+    second rollout). A pull from Docker Hub took 1.5 to 1.6 seconds per
+    image on 2026-12-11. `delay: 90s`, five times the slowest, for a node
+    that is as loaded as it was on 2026-12-11.
+  - *Not repeated:* the baseline of 7, 7 and 2. The burst of 2026-12-11
+    stands for it; a second one with seven e2e pods and the node at 85%
+    memory (90.6% with one e2e run) risked the 92% limit for the shared
+    cluster. A four-service burst the same morning gave 4, 4 and 0 for
+    the old triggers.
 - **The fallback is `forbid` and a longer `delay`.** Same decision. Config
   only: `concurrencyPolicy: forbid` on the triggers of the three workflows,
   and a `delay` longer than the slowest rollout of `osaan-dev`, measured at

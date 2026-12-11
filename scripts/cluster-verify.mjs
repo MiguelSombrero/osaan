@@ -395,6 +395,9 @@ function e2eFiles() {
   return files;
 }
 
+const runsAWorkflow = ({ name, nameRegex } = {}) =>
+  WORKFLOWS.some((workflow) => (name ? workflow === name : nameRegex ? new RegExp(nameRegex).test(workflow) : false));
+
 // A disabled trigger drops events (checked before its delay), so nothing runs late.
 export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000 }) {
   const kubectlIn = (namespace, ...args) =>
@@ -416,7 +419,7 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
   return {
     async pauseTriggers() {
       const triggers = JSON.parse(kubectlIn('testkube', 'get', TRIGGERS, '-o', 'json')).items.filter(
-        (t) => t.spec.event === 'deployment-image-update' && WORKFLOWS.includes(t.spec.testSelector?.name),
+        (t) => t.spec.event === 'deployment-image-update' && runsAWorkflow(t.spec.testSelector),
       );
       const off = triggers.filter((t) => t.spec.disabled).map((t) => t.metadata.name);
       if (off.length > 0) {

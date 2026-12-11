@@ -1,3 +1,7 @@
+# One trigger runs all three workflows for a rollout of osaan-dev. Testkube 2.16
+# handles the events one at a time and each trigger waits out its delay inside
+# the handler, so several triggers cannot share a rollout: a 7-second smoke run
+# is over before the next event is looked at, and runs again.
 apiVersion: tests.testkube.io/v1
 kind: TestTrigger
 metadata:
@@ -5,6 +9,7 @@ metadata:
   namespace: testkube
 spec:
   resource: deployment
+  # With nameRegex, Testkube 2.16 reads only namespaceRegex.
   resourceSelector:
     namespaceRegex: "^osaan-dev$"
     nameRegex: ".*"
@@ -12,7 +17,10 @@ spec:
   action: run
   execution: testworkflow
   testSelector:
-    name: osaan-ui-e2e
+    # The anchors leave out cluster-verify's copies, named <workflow>-local.
+    nameRegex: "^(cluster-smoke|osaan-ui-e2e|osaan-admin-ui-e2e)$"
     namespace: testkube
-  concurrencyPolicy: replace
-  delay: "30s"
+  # The first event waits out the delay, so every deployment of a rollout has
+  # rolled out when the run starts; the events behind it find it running and are skipped.
+  concurrencyPolicy: forbid
+  delay: "90s"

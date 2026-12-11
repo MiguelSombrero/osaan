@@ -667,16 +667,16 @@ test('a TestTrigger that cannot be resumed fails the run', async () => {
 
 // kubectl for the TestTriggers and deployments of a cluster in memory.
 function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
-  const trigger = (name, event, workflow) => ({
+  const trigger = (name, event, testSelector) => ({
     metadata: { name },
-    spec: { event, testSelector: { name: workflow }, ...(disabled.includes(name) ? { disabled: true } : {}) },
+    spec: { event, testSelector, ...(disabled.includes(name) ? { disabled: true } : {}) },
   });
   const triggers = [
-    trigger('smoke-trigger-osaan-dev', 'deployment-image-update', 'cluster-smoke'),
-    trigger('osaan-dev-deployment-trigger', 'deployment-image-update', 'osaan-ui-e2e'),
-    trigger('osaan-admin-deployment-trigger', 'deployment-image-update', 'osaan-admin-ui-e2e'),
-    trigger('other-event', 'deployment-scale-update', 'cluster-smoke'),
-    trigger('other-workflow', 'deployment-image-update', 'something-else'),
+    trigger('smoke-trigger-keycloak', 'deployment-image-update', { name: 'cluster-smoke' }),
+    trigger('osaan-dev-deployment-trigger', 'deployment-image-update', { nameRegex: '^(cluster-smoke|osaan-ui-e2e|osaan-admin-ui-e2e)$' }),
+    trigger('other-event', 'deployment-scale-update', { name: 'cluster-smoke' }),
+    trigger('other-workflow', 'deployment-image-update', { name: 'something-else' }),
+    trigger('other-regex', 'deployment-image-update', { nameRegex: '^something-else$' }),
   ];
   const patches = [];
   const command = (cmd, args) => {
@@ -703,7 +703,7 @@ const noSettle = async () => {};
 test('pausing disables the deployment-image-update triggers of every workflow, and resuming enables them', async () => {
   const { command, patches } = fakeKubectl();
   const resume = await triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers();
-  const names = ['smoke-trigger-osaan-dev', 'osaan-dev-deployment-trigger', 'osaan-admin-deployment-trigger'];
+  const names = ['smoke-trigger-keycloak', 'osaan-dev-deployment-trigger'];
   assert.deepEqual(patches, names.map((name) => [name, true]));
   patches.length = 0;
   await resume();
@@ -722,7 +722,7 @@ test('pausing refuses triggers another run or a killed one left disabled', async
 test('a pause that fails halfway enables the triggers it had disabled', async () => {
   const { command, patches } = fakeKubectl({ failPatch: 'osaan-dev-deployment-trigger' });
   await assert.rejects(triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers(), /cannot patch/);
-  assert.deepEqual(patches, [['smoke-trigger-osaan-dev', true], ['smoke-trigger-osaan-dev', null]]);
+  assert.deepEqual(patches, [['smoke-trigger-keycloak', true], ['smoke-trigger-keycloak', null]]);
 });
 
 test('cluster-reset puts every declared TestTrigger back to what dev declares', async () => {
