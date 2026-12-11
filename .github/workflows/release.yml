@@ -174,9 +174,15 @@ jobs:
         run: |
           if gh release view "$VERSION" > /dev/null 2>&1; then
             echo "$VERSION already has a release"
-          else
-            gh release create "$VERSION" plan/release.yaml --target "$COMMIT" --title "$VERSION" --notes-file plan/notes.md
+            exit 0
           fi
+          # The tag is its own call, so a refusal shows GitHub's reply in full.
+          if tagged=$(gh api "repos/$GH_REPO/git/ref/tags/$VERSION" --jq .object.sha 2> /dev/null); then
+            [ "$tagged" = "$COMMIT" ] || { echo "$VERSION is already a tag on $tagged, not $COMMIT"; exit 1; }
+          else
+            gh api --include -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$VERSION" -f sha="$COMMIT"
+          fi
+          gh release create "$VERSION" plan/release.yaml --verify-tag --title "$VERSION" --notes-file plan/notes.md
 
   # Its own job so that a failure here is rerun without publishing again.
   promote:
