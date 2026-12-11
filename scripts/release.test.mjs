@@ -172,6 +172,15 @@ test('a commit that already carries a version is refused', async () => {
   await assert.rejects(plan(remote), /already released as v2026\.12\.0/);
 });
 
+test('a dry run plans a commit that is released already, saying so', async () => {
+  const { remote, commits } = origin();
+  record(remote, { 'osaan-ui': commits[1] });
+  tag(remote, 'v2026.12.0', commits[1]);
+  const release = await plan(remote, { dryRun: true });
+  assert.equal(release.version, 'v2026.12.1');
+  assert.match(release.warnings.join('\n'), /already released as v2026\.12\.0/);
+});
+
 test('an image without provenance and an SBOM is refused, and only a dry run lets it through, saying so', async () => {
   const { remote, commits } = origin();
   record(remote, { 'osaan-ui': commits[1] });
