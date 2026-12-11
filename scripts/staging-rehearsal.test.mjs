@@ -249,10 +249,12 @@ test('a rollout is done when every app runs the release and is ready', () => {
 
 test('a pod that cannot run the release ends the wait', () => {
   const all = APP_NAMES.map((app) => deployment(app, { ready: 0 }));
-  const crashing = [pod(APP_NAMES[2], { restartCount: 3, state: { waiting: { reason: 'CrashLoopBackOff' } } })];
+  const crashing = [pod(APP_NAMES[2], { ready: false, restartCount: 3, state: { waiting: { reason: 'CrashLoopBackOff' } } })];
   assert.throws(() => rolloutPending({ deployments: all, pods: crashing }, { version, digests }), new RegExp(`${APP_NAMES[2]} cannot run ${version}`));
-  const slow = [pod(APP_NAMES[2], { restartCount: 0, state: { running: {} } })];
+  const slow = [pod(APP_NAMES[2], { ready: false, restartCount: 0, state: { running: {} } })];
   assert.ok(rolloutPending({ deployments: all, pods: slow }, { version, digests }));
+  const healed = [pod(APP_NAMES[2], { ready: true, restartCount: 5, state: { running: {} } })];
+  assert.ok(rolloutPending({ deployments: all, pods: healed }, { version, digests }), 'not ready yet, but not failing');
 });
 
 test('a failed migration or a lost history entry is a problem', () => {

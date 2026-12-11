@@ -177,7 +177,8 @@ export function rolloutPending({ deployments, pods }, { version, digests }) {
     for (const pod of pods.filter((p) => p.metadata.labels?.app === app && p.spec.containers[0].image.endsWith(wanted))) {
       for (const status of pod.status.containerStatuses ?? []) {
         const reason = status.state?.waiting?.reason;
-        if (FAILING.includes(reason) || status.restartCount >= 3) {
+        // A pod that restarted long ago and is ready now is fine.
+        if (!status.ready && (FAILING.includes(reason) || status.restartCount >= 3)) {
           throw new Error(`${app} cannot run ${version}: ${reason ?? `${status.restartCount} restarts`}`);
         }
       }

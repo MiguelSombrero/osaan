@@ -1,6 +1,6 @@
 # Task 04: Upgrade and rollback tested on staging
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [8](../iteration-8.md)
 - **Covers:** DW-4
 
@@ -68,10 +68,29 @@ disposable: tasks may wipe the database. Checked on 2026-12-09:
 
 ## Acceptance criteria
 
-- [ ] A scripts test fails today and passes after: the rehearsal restores
+- [x] A scripts test fails today and passes after: the rehearsal restores
       staging's auto-sync and version however a step fails.
       `node --test scripts/*.test.mjs`
-- [ ] The rehearsal fails on a version whose migration breaks the
-      previous release, shown with a locally built image on a throwaway
-      branch and linked in the PR. It passes on a real promotion.
-- [ ] `make verify` passes
+      Seen: `scripts/staging-rehearsal.test.mjs` failed with a missing module
+      before the script existed; 577 scripts tests pass now. It makes each
+      step throw in turn, each check report a problem, the way back fail to
+      roll out and each restore fail, and asserts that auto-sync, the
+      ApplicationSet's read, the previous release and the TestTriggers are
+      back, and the database too when a migration ran.
+- [x] The rehearsal fails on a version whose migration breaks the previous
+      release, shown with a locally built image on a throwaway branch and
+      linked in the PR. It passes on a real promotion.
+      Seen on 2026-12-11, staging on v2026.12.2. A real promotion:
+      v2026.12.1 to v2026.12.2 passed (no migration in it; event, data and
+      session checks, the way back and `staging-smoke` passed). Three
+      breaking versions, each the v2026.12.2 competence-profile-service
+      image rebuilt `FROM` the one on the k3d node with one more migration,
+      failed and left staging as it was, database and all: one that renames
+      `competences.rating` (the update's data check answered 502), one that
+      deletes V1 from Flyway's history (the history check), and one that
+      changes V2's checksum, which passed the whole update and failed on the
+      way back, where the previous release crash-looped on the new schema.
+      The runs' output is in the PR.
+- [x] `make verify` passes
+      Seen: `make verify COMPONENTS=scripts,release` locally (the services
+      and UIs are untouched and run in CI on the pull request).
