@@ -221,7 +221,7 @@ jobs:
           git add environments/osaan-staging/release.yaml
           git commit --quiet -m "Release $VERSION" -m "Promotes dev commit $COMMIT to osaan-staging."
           git push --quiet origin "release/$VERSION"
-          gh pr create --base dev --head "release/$VERSION" --title "Release $VERSION" --body "Promotes $VERSION (dev commit \`$COMMIT\`) to \`osaan-staging\`. Merging deploys it; reverting the merge rolls staging back."
+          gh pr create --base dev --head "release/$VERSION" --title "Release $VERSION" --body "Promotes $VERSION (dev commit \`$COMMIT\`) to \`osaan-staging\`. Merging deploys it; reverting the merge rolls staging back. Before merging, run \`make staging-rehearsal BRANCH=release/$VERSION\` and report its result here."
 
       # A pull request opened with GITHUB_TOKEN starts no workflow, but a
       # dispatch does, and its check is attached to the branch's commit.
