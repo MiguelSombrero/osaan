@@ -11,7 +11,7 @@ dotenv.config({ path: envPath });
 export default defineConfig({
   testDir: "./tests",
   /* playwright.smoke.config.ts and playwright.admin.config.ts run these. */
-  testIgnore: ["smoke/**", "admin/**"],
+  testIgnore: ["smoke/**", "smoke-staging/**", "admin/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

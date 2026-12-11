@@ -11,6 +11,7 @@ them after a killed run.
 | TestWorkflow | Coverage | Deployment update triggers |
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
+| `staging-smoke` | HTTP reachability of staging's hosts (`osaan.staging.test`, `admin.staging.test`, `mail.staging.test`) and its realm at Keycloak | `osaan-staging`, once per promotion or rollback |
 | `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
 | `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | `osaan-dev` |
 

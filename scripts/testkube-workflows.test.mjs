@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { workflowCopy } from './cluster-verify.mjs';
 import { readYaml } from './test-support/read-yaml.mjs';
 
-const WORKFLOWS = ['osaan-ui-e2e', 'cluster-smoke', 'osaan-admin-ui-e2e'];
+const WORKFLOWS = ['osaan-ui-e2e', 'cluster-smoke', 'osaan-admin-ui-e2e', 'staging-smoke'];
 const MANIFESTS = fileURLToPath(new URL('../environments/osaan-dev/testkube', import.meta.url));
 const readManifest = (name) => readYaml(join(MANIFESTS, `${name}.yaml`));
 

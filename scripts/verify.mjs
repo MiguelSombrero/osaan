@@ -5,6 +5,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
+import { RELEASE_FILE } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
@@ -43,6 +44,13 @@ export const COMPONENTS = [
       // Renders every Application, downloading remote charts on a cold cache.
       run('node', 'scripts/memory-budget.mjs'),
     ],
+  },
+  // Needs the network (git and the registry), so only a change to the file it checks selects it.
+  {
+    name: 'release',
+    dir: '.',
+    paths: [RELEASE_FILE],
+    steps: [run('node', 'scripts/check-release.mjs')],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
@@ -98,6 +106,7 @@ export const COMPONENTS = [
       run('npm', 'run', 'type-check'),
       run('npx', '--no-install', 'playwright', 'test', '--list'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke.config.ts'),
+      run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke-staging.config.ts'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.admin.config.ts'),
     ],
   },

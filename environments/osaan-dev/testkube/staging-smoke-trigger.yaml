@@ -1,0 +1,24 @@
+# Staging's smoke run after a promotion or a rollback, which changes the image of
+# every osaan-staging Deployment (release.yaml). Same shape as osaan-dev-test-trigger.yaml:
+# Testkube 2.16 handles the events one at a time and sleeps each trigger's delay in
+# the handler, so one trigger with `forbid` and a delay longer than the rollout runs
+# the workflow once, after the last Deployment has rolled out.
+apiVersion: tests.testkube.io/v1
+kind: TestTrigger
+metadata:
+  name: osaan-staging-deployment-trigger
+  namespace: testkube
+spec:
+  resource: deployment
+  # With nameRegex, Testkube 2.16 reads only namespaceRegex.
+  resourceSelector:
+    namespaceRegex: "^osaan-staging$"
+    nameRegex: ".*"
+  event: deployment-image-update
+  action: run
+  execution: testworkflow
+  testSelector:
+    name: staging-smoke
+    namespace: testkube
+  concurrencyPolicy: forbid
+  delay: "90s"
