@@ -2,8 +2,8 @@
 
 Goal: every osaan-ui page has a layout the PO chose from built
 alternatives, the app meets WCAG 2.2 AA and a test fails when it stops
-meeting it, a signed-in user has a profile page, and the code review's
-MUST findings on security, staging and account repair are resolved.
+meeting it, a signed-in user has a profile page, and the project
+review's MUST findings are fixed or dropped with a reason.
 
 Today osaan-ui's pages have no designed layout: home, My skills, Find
 talent and Subscriptions each appeared with the feature they serve. Nothing
@@ -80,17 +80,15 @@ The PO decided on 2026-12-11, after the agent's analysis:
   to a direction the PO chose, and work at both widths.
 - **DW-5:** A signed-in user reaches their profile from the user menu and
   sees the name, email and roles Osaan holds for them.
-- **DW-6:** User UI HTTP responses keep Keycloak credentials on the server,
-  and competence notifications go only to currently eligible recipients at
-  their current addresses.
-- **DW-7:** Staging's app set stays pinned to its release. The promotion and
-  rollback check verifies that the version, app inventory, chart, values and
-  digests agree with the published release.
-- **DW-8:** A failed or interrupted staging rehearsal preserves staging
-  writes and restores temporary deployment settings. Recovery data is
-  available when automatic recovery fails.
-- **DW-9:** The account repair procedure preserves legitimate accounts when
-  an operator removes stale seed-user mappings.
+- **DW-6:** No HTTP response of osaan-ui carries a Keycloak token: the
+  auth route serves only the endpoints osaan-ui uses.
+- **DW-7:** Staging runs the apps its release names, whatever `dev`'s
+  `apps.json` says. The promotion and rollback check rejects a digest of
+  another release, an inventory that differs from the tag's and a tag
+  without staging's values.
+- **DW-8:** An interrupted or failed staging rehearsal puts back the
+  triggers, auto-sync and revision it changed, or says what it could not,
+  and keeps the database dump when restoring it fails.
 
 ## Tasks
 
@@ -107,16 +105,18 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
 | [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | needs-refinement |
-| [12](iteration-11/12-notification-recipient-authorization.md) | Check notification recipient eligibility at delivery | needs-refinement |
-| [13](iteration-11/13-staging-release-inventory.md) | Pin the staging app inventory to the release | needs-refinement |
-| [14](iteration-11/14-promotion-release-integrity.md) | Verify promotion and rollback against the published release | needs-refinement |
-| [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | needs-refinement |
-| [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal interruption | needs-refinement |
-| [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | needs-refinement |
+| [12](iteration-11/12-notification-recipient-authorization.md) | Check notification recipient eligibility at delivery | dropped |
+| [13](iteration-11/13-staging-release-inventory.md) | Pin staging and its promotion check to the release | needs-refinement |
+| [14](iteration-11/14-promotion-release-integrity.md) | Verify promotion and rollback against the published release | dropped |
+| [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
+| [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | needs-refinement |
+| [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
 
-The design tasks run in order from 01 to 10. The review tasks can be
-refined alongside them. Task 14 uses task 13's release inventory. Tasks
-found during design go in the PR that found them.
+The design tasks run in order from 01 to 10. Tasks 11, 13 and 16, from
+the project review, touch none of the design tasks' files and can run
+alongside them. Of the review's findings, task 14 is merged into 13 and
+15's recovery data into 16; 12, 15 and 17 are dropped, each file says
+why. Tasks found during design go in the PR that found them.
 
 Not taken up:
 

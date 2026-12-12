@@ -1,6 +1,6 @@
 # Task 14: Verify promotion and rollback against the published release
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-7
 
@@ -20,6 +20,12 @@ that predates the staging chart inputs.
 
 ## Constraints
 
+- **Dropped: merged into [task 13](13-staging-release-inventory.md)**,
+  which changes the same check and the release's inventory with it. The
+  digest is checked against the image's version tag, so no published
+  manifest is needed.
+  The PO approved the review's verdicts on 2026-12-12: "All the
+  verdicts approved".
 - Use the release inventory from [task 13](13-staging-release-inventory.md).
 - Keep the network check on the promotion and rollback path of
   `make verify`.
