@@ -2,7 +2,7 @@
 
 - **Status:** needs-refinement
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-9
+- **Covers:** DW-8
 
 ## Why
 
@@ -21,6 +21,7 @@ verification image.
 
 ## Constraints
 
+- Kept as written. The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Try the remaining safe recovery actions after one fails.
 - This task covers dev verification. Staging rehearsal recovery is
   [iteration 11 task 16](../iteration-11/16-staging-rehearsal-interruption.md).

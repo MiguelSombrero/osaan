@@ -1,8 +1,8 @@
 # Task 14: Batch subscription catalog lookups and reconcile deleted skills
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-7
+- **Covers:** none
 
 ## Why
 
@@ -19,6 +19,11 @@ skill.
 
 ## Constraints
 
+- **Dropped.** A manager watches a handful of skills, and each lookup is one
+  call inside the cluster. The race needs a skill deleted between the
+  catalog check and the insert, and leaves one invisible row that
+  notifies nobody, as the deleted skill's competences are gone too.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - A timeout or incomplete result must not remove subscriptions.
 - Keep subscription ownership, recipient fields and list response shape.
 

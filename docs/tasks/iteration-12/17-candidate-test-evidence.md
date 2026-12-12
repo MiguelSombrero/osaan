@@ -1,8 +1,8 @@
 # Task 17: Verify completed tests for the release candidate
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-9
+- **Covers:** none
 
 ## Why
 
@@ -20,15 +20,19 @@ Release instructions use this output when approving a candidate.
 
 ## Constraints
 
+- **Dropped.** `make cluster-status` prints each workflow's latest run, its
+  status and name, and the release instructions ask the approver to
+  check that the candidate's runs passed. The gap is in reading that
+  output, by the one approver, not in code; matching runs to image sets
+  in Testkube would be a large change for it.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep the general health command useful during a rollout.
 - Consistent with [iteration 8](../iteration-8/01-release-workflow.md),
   Testkube evidence stays on k3d and approval stays with the operator.
 
 ## Open questions
 
-- Should approval support older candidates by retaining test evidence
-  by image set, or require those candidates to be tested again? Retained
-  evidence is easier to use and needs a retention policy.
+**None.**
 
 ## Acceptance criteria
 

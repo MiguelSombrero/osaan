@@ -1,8 +1,8 @@
 # Task 10: Keep secret values out of Kubernetes apply metadata
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-8
+- **Covers:** none
 
 ## Why
 
@@ -19,6 +19,11 @@ that copy can persist.
 
 ## Constraints
 
+- **Dropped.** The last-applied annotation is part of the same Secret object.
+  Whoever can read it can read the data beside it, and both are stored
+  and encrypted together, so it is no second copy anyone else can reach.
+  A rotation through the same apply replaces both.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep SOPS and age for checked-in secrets. Use dummy secrets in test
   fixtures and keep values out of verification output.
 

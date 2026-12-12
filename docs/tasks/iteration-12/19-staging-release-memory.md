@@ -1,8 +1,8 @@
 # Task 19: Count the selected staging release in the memory budget
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-10
+- **Covers:** none
 
 ## Why
 
@@ -20,6 +20,11 @@ request from the value the gate reports.
 
 ## Constraints
 
+- **Dropped.** Memory requests rarely change between releases, the budget
+  keeps a margin under 75%, and a difference lasts only until the next
+  release. The comment in `memory-budget.mjs` records that a release
+  changes no request.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Use the release inventory from
   [iteration 11 task 13](../iteration-11/13-staging-release-inventory.md).
 - Preserve the shared node budget and the staging pre-promotion check.

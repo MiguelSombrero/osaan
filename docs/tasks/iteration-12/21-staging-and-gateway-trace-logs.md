@@ -2,7 +2,7 @@
 
 - **Status:** needs-refinement
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-10
+- **Covers:** DW-9
 
 ## Why
 
@@ -17,8 +17,13 @@ receiver does not currently collect.
 
 ## Constraints
 
+- Kept as written. The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep unrelated platform logs out of Loki and stay within the
   Collector's memory allowance.
+- The test that earns its place checks that the namespaces and
+  deployments `scripts/trace.mjs` asks Loki for are among the collected
+  paths: two places that must agree, where a mismatch shows only in the
+  cluster.
 
 ## Open questions
 
@@ -26,9 +31,10 @@ receiver does not currently collect.
 
 ## Acceptance criteria
 
-- [ ] A fixture check compares the rendered log collection rules with
-      the deployed staging and gateway pod paths and checks that
-      unrelated platform logs stay out. Run `make verify COMPONENTS=scripts`.
-- [ ] With Argo CD pointed at the task branch, a request to staging
+- [ ] A test fails when `scripts/trace.mjs` queries a namespace or
+      deployment whose logs the Collector does not collect. It fails on
+      today's configuration. Run `make verify COMPONENTS=scripts`.
+- [ ] With ArgoCD pointed at the task branch, a request to staging
       yields its spans and matching app and gateway logs in
       `make trace ID=<trace-id> NS=osaan-staging`.
+- [ ] `make verify` is green.

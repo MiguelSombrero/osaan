@@ -1,8 +1,8 @@
 # Task 16: Make release promotion retries safe
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-9
+- **Covers:** none
 
 ## Why
 
@@ -18,6 +18,11 @@ branch behind. Retrying from the start can fail at the push.
 
 ## Constraints
 
+- **Dropped.** Releases are rare, and a failure after the push is recovered by
+  deleting the release branch and rerunning the job. Proving a resumable
+  step would need a throwaway remote and a stubbed GitHub, more than the
+  failure costs.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Preserve unrelated commits and leave conflicting release branches
   for operator review. Promotion still requires a pull request.
 

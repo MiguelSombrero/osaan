@@ -41,14 +41,20 @@ text inside the shell:
   loop.
 - Keycloak's own sign-in page is not in scope, as in
   [iteration 11](../iteration-11.md#tasks).
+- **A non-admin's 404 page offers sign-out only**, beside the message:
+  nothing that reveals the admin UI and no new configuration. PO,
+  2026-12-12: "Sign-out only".
+- A page's error is caught inside the shell, so the header and sign-out
+  stay, and the outer boundary stays for an error in the shell itself.
+  Settled at refinement, 2026-12-12.
+- The widths, the criteria axe cannot see, the look at the built page on
+  [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
+  follow [task 04's constraints](04-accessibility-gate.md#constraints)
+  and [iteration 11 task 01's](../iteration-11/01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- Does the error boundary move inside the shell, so a broken page keeps
-  the header and sign-out, or stay around it, so a broken shell still
-  shows a message?
-- What does a non-admin's 404 page offer: sign-out, a link to osaan-ui,
-  or nothing?
+**None.**
 
 ## Acceptance criteria
 

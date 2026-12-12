@@ -49,16 +49,22 @@ AA without anyone noticing.
   keyboard run do too.
 - From this task on, every page task keeps the gate green and adds its
   new pages and states to the scan.
+- **The widths are 375 and 1280 px**, for the mockups, the built pages and
+  this gate, and every page reflows at 320 px, as in iteration 11. This
+  binds tasks 03 and 05 to 07. PO, 2026-12-12: "375 + 1280, reflow 320".
+- **The reflow fix lands here, as the smallest change that passes**: the
+  drawer collapses below a breakpoint, MUI's responsive drawer, and
+  [task 05](05-app-shell.md) redesigns it. PO, 2026-12-12: "Smallest fix
+  in 04".
+- **The keyboard run stays in Chromium**, with the rest of the admin
+  suite. PO, 2026-12-12: "Chromium only".
+- The criteria axe cannot see are checked in the design tasks, as
+  [iteration 11 task 01](../iteration-11/01-design-task-skill.md#constraints)
+  decided.
 
 ## Open questions
 
-- The widths: iteration 11's 375 and 1280 px, or does an admin tool need
-  only the desktop width and reflow at 320 px? This binds tasks 05 to 07.
-- The reflow fix needs the navigation to collapse, which is the shell's
-  design (task 05). Does this task make the smallest change that passes
-  and task 05 redesign it, or does the reflow check land with task 05?
-- Does the keyboard run stay in Chromium, or move the admin suite to
-  Firefox and WebKit too, as osaan-ui's runs?
+**None.**
 
 ## Acceptance criteria
 

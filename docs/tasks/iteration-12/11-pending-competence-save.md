@@ -1,4 +1,4 @@
-# Task 11: Preserve unsaved competence selections during a save
+# Task 11: Keep the save dialog open while it saves
 
 - **Status:** needs-refinement
 - **Iteration:** [12](../iteration-12.md)
@@ -6,29 +6,39 @@
 
 ## Why
 
-Project review S4. The competence save dialog can be dismissed while its
-request is pending. The success handler clears the current selection,
-including edits made after the request started.
+Project review S4. On My skills, the save dialog's Cancel button is
+disabled while the save runs, but Escape, a click on the backdrop and the
+close button still close it (`Modal` calls `onClose` for each). The user
+can then change the selection, and when the save succeeds,
+`handleConfirmSave` clears the whole selection, edits made after the
+request started included.
 
 ## Scope
 
-- Preserve changes to the draft made while an earlier save is pending.
-- Keep the saved confirmation and failed-save recovery usable at both
-  layout widths.
+- The save dialog cannot be closed while its save runs: Escape, the
+  backdrop and the close button do nothing until the request ends, as
+  Cancel already does.
+- A failed save leaves the dialog open with its error and the selection
+  intact, as today.
 
 ## Constraints
 
-- Keep the scope to the pending-save behavior in My skills.
+- **Narrowed to keeping the dialog open while it saves**, the simpler of
+  the two ways the review named: edits after submission are then
+  impossible rather than preserved. The PO approved the review's verdicts on 2026-12-12: "Approve all".
+- Only the pending-save behaviour of My skills. If [iteration 11 task
+  06](../iteration-11/06-my-skills.md) has redesigned the dialog first,
+  the fix goes into its new form.
 
 ## Open questions
 
-- Should the user be able to dismiss the confirmation and continue
-  editing while a save runs? Keeping it open is simpler. Allowing
-  dismissal requires preserving the edits made after submission.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A component test delays the save response and exercises close,
-      Escape and background dismissal as applicable. A successful
-      response cannot erase an unsubmitted edit, and a failed response
-      leaves the draft recoverable. Run `make verify COMPONENTS=osaan-ui`.
+- [ ] A component test delays the save response and proves that Escape,
+      the backdrop and the close button leave the dialog open and the
+      selection unchanged until the save ends, and that a failed save keeps
+      the selection. It fails on today's code. It runs with `npm test` in
+      `ui/osaan-ui`.
+- [ ] `make verify` is green.

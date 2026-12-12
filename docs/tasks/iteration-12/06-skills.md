@@ -44,15 +44,20 @@ profile. It grew from MUI defaults:
   skills list query, a delete is confirmed first, and a page past the end
   moves to the last page.
 - The name rules stay: required, trimmed, at most 50 characters.
+- If add and search become separate, the search keeps its `?query=` in
+  the URL, as every list state does.
+- The delete confirmation keeps naming its effect on profiles and gives
+  no count: the API serves none. A direction that needs one writes it as
+  a new task, as the iteration decided. Settled at refinement,
+  2026-12-12.
+- The widths, the criteria axe cannot see, the look at the built page on
+  [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
+  follow [task 04's constraints](04-accessibility-gate.md#constraints)
+  and [iteration 11 task 01's](../iteration-11/01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- If add and search become separate, does the search keep its `?query=`
-  in the URL, and does a created skill clear it, as today?
-- Does a delete's confirmation keep naming the effect on profiles ("poistetaan
-  kaikilta profiileilta"), and should it say how many profiles hold the
-  skill? The API does not serve that count today, so it would be a new
-  task.
+**None.**
 
 ## Acceptance criteria
 

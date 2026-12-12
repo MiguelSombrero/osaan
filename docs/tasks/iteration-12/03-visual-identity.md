@@ -27,12 +27,16 @@ page tasks after this one build on the identity.
 
 ## Scope
 
-- **Three identities**, shown on today's Skills page so that only the
-  identity varies: feel, typefaces, colour and spacing. The PO chooses one
-  through the `design-task` skill.
-- **The MUI theme named by meaning**: the palette's roles (primary, text,
-  divider, focus) and any custom ones, with what each means, and the
-  typography and spacing the chosen identity sets.
+- **osaan-ui's chosen identity applied to the admin UI**: round one
+  shows three ways of carrying [iteration 11 task 02](../iteration-11/02-visual-identity.md)'s
+  identity into an admin tool, on today's Skills page, such as how dense
+  the table is, how strong the colour and how the type scales. The PO
+  chooses one through the `design-task` skill.
+- **The MUI theme takes osaan-ui's tokens by meaning**: `--action`,
+  `--text-muted`, `--focus-ring`, `--surface` and the rest map onto the
+  palette's roles (primary, text, divider, focus) and any custom ones,
+  with the same values. Typefaces and spacing follow osaan-ui's, and the
+  fonts the admin UI bundles change with them.
 - **Every component uses the theme.** No hex, `rgb()` or `rgba()` colour,
   and no MUI colour import such as `@mui/material/colors`, outside
   `src/theme.ts`.
@@ -43,8 +47,8 @@ page tasks after this one build on the identity.
 - **Motion that stops**: under `prefers-reduced-motion: reduce` no MUI
   transition or ripple moves, and nothing animates for more than five
   seconds (WCAG 2.2.2). The loading spinner is the case to decide.
-- `docs/design.md` gains the admin UI's identity and what each theme role
-  means.
+- `docs/design.md` gains how the admin UI applies the identity and what
+  each theme role means.
 
 ## Constraints
 
@@ -56,17 +60,20 @@ page tasks after this one build on the identity.
 - No dark theme, as in [iteration 11](../iteration-11.md#tasks).
 - The test computes contrast with the WCAG 2.x relative-luminance formula,
   in its own code, as osaan-ui's does.
+- **The admin UI takes osaan-ui's chosen identity, mapped into the MUI
+  theme**, so both UIs look like one product. PO, 2026-12-12: "osaan-ui's,
+  mapped". So this task runs after iteration 11 task 02 is merged.
+- A pair is declared beside the palette in `src/theme.ts`, as data the
+  test reads: foreground role, background role and the ratio it needs,
+  as osaan-ui declares its pairs next to its tokens.
+- The widths, the criteria axe cannot see, the look at the built page on
+  [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
+  follow [task 04's constraints](04-accessibility-gate.md#constraints)
+  and [iteration 11 task 01's](../iteration-11/01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- Does the admin UI take osaan-ui's chosen identity, mapped into the MUI
-  theme, so both UIs look like one product, or get an identity of its own
-  as an admin tool? With the first, round one varies the mapping rather
-  than three identities.
-- Do the Merriweather and Roboto fonts stay, or follow the chosen
-  identity? Bundled fonts change the bundle size.
-- Where are the declared pairs kept: beside the palette in `theme.ts`,
-  read by the test, or in the test?
+**None.**
 
 ## Acceptance criteria
 

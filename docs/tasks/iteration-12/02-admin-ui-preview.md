@@ -40,14 +40,14 @@ iteration needs the preview, so it comes before them.
 - Only one preview runs on the machine at a time, and it is stopped once
   the PO has looked, as iteration 11 task 01 decided.
 - `CLAUDE.md` stays under 150 lines.
+- **The admin preview runs alone**, as only one preview runs at a time,
+  and **on Vite's dev server**, as osaan-ui's preview runs `next dev`: a
+  change the PO asks for shows while the preview runs. Settled at
+  refinement, 2026-12-12, from iteration 11 task 01's decisions.
 
 ## Open questions
 
-- Does the admin preview run alone, or both UIs at once (the admin
-  backend then on a port other than 3000)?
-- Does the preview build Vite's production bundle (`vite preview`) to
-  match what the cluster serves, or run the dev server, which reloads on
-  each change while the PO looks?
+**None.**
 
 ## Acceptance criteria
 

@@ -1,8 +1,8 @@
 # Task 13: Publish ratings from committed transitions
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-7
+- **Covers:** none
 
 ## Why
 
@@ -18,6 +18,11 @@ threshold crossing twice from the same stale previous rating.
 
 ## Constraints
 
+- **Dropped.** Only the signed-in user writes their own competences. A
+  duplicate threshold crossing needs that user to save the same skill at
+  the same moment in two tabs, and its worst outcome is one duplicate
+  email, which best-effort publication already allows.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep best-effort publication after commit, as recorded in
   [architecture](../../architecture.md#key-decisions).
 - Broker redelivery and end-to-end notification deduplication are

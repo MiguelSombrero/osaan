@@ -2,7 +2,7 @@
 
 - **Status:** needs-refinement
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-8
+- **Covers:** DW-7
 
 ## Why
 
@@ -18,8 +18,13 @@ node even when the operator supplied credentials.
 
 ## Constraints
 
-- Reuse the apply path from [task 10](10-secret-apply-metadata.md).
-  Keep credentials out of Git and command output.
+- Kept as written. The PO approved the review's verdicts on 2026-12-12: "Approve all". Docker Hub limits anonymous pulls to 10 an
+  hour per address, and staging's release can pin digests dev no longer
+  runs, so a cold node pulls them.
+- `osaan-staging` does not exist at bootstrap today (ArgoCD creates it),
+  so bootstrap creates it, or the secret reaches it another way that
+  works on a fresh cluster.
+- Keep credentials out of Git and command output.
 - Keep local operation without supplied Docker Hub credentials possible.
 
 ## Open questions
