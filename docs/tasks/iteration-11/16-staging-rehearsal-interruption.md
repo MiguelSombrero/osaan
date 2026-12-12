@@ -1,6 +1,6 @@
 # Task 16: Restore staging after a rehearsal is interrupted or fails
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-8
 
@@ -46,7 +46,7 @@ message points to `make cluster-reset`, which restores no data.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/staging-rehearsal.test.mjs` passes. Its tests
+- [x] `node --test scripts/staging-rehearsal.test.mjs` passes. Its tests
       interrupt each state-changing step just after its change and prove
       that the triggers, auto-sync and revision are put back or the
       failure reported, and that a failed restore keeps the dump and

@@ -109,7 +109,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [13](iteration-11/13-staging-release-inventory.md) | Pin staging and its promotion check to the release | refined |
 | [14](iteration-11/14-promotion-release-integrity.md) | Verify promotion and rollback against the published release | dropped |
 | [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
-| [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | refined |
+| [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | in-progress |
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
 
 The design tasks run in order from 01 to 10. Tasks 11, 13 and 16, from

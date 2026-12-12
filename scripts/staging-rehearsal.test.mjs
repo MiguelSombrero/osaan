@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOT_APP } from './cluster-verify.mjs';
 import { APP_NAMES } from './apps.mjs';
-import { migrationProblems, rolloutPending, runRehearsal } from './staging-rehearsal.mjs';
+import { migrationProblems, problemLines, rolloutPending, runRehearsal } from './staging-rehearsal.mjs';
 
 const release = {
   branch: 'release/v2026.12.3',
@@ -14,7 +14,7 @@ const quiet = { log: () => {} };
 // Staging as the rehearsal finds it: the previous release, its schema at 1 and
 // everything on. Each op changes this the way the cluster would, and `fail`
 // names the one that throws.
-function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevious = false, failRestore = null } = {}) {
+function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevious = false, failRestore = null, interruptAfter = null } = {}) {
   const state = {
     running: 'previous',
     pointedAt: 'dev',
@@ -24,12 +24,16 @@ function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevio
     markers: false,
     sessions: false,
     waited: [],
+    interrupted: false,
   };
   const calls = [];
+  // `interruptAfter` is the first call of an op: the signal arrives just after its change.
   const op = (name, fn = () => {}) => async (...args) => {
     calls.push(name);
     if (fail === name) throw new Error(`${name} failed`);
-    return fn(...args);
+    const value = await fn(...args);
+    if (interruptAfter === name && calls.filter((c) => c === name).length === 1) state.interrupted = true;
+    return value;
   };
   const undo = (name, fn) => async () => {
     calls.push(`undo ${name}`);
@@ -51,6 +55,8 @@ function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevio
     }),
     snapshotDatabase: op('snapshotDatabase', () => ({
       versions: { employee: state.schema },
+      file: '/tmp/rehearsal/database.dump',
+      restoreCommand: 'pg_restore < /tmp/rehearsal/database.dump',
       restore: undo('database', () => (state.schema = 1)),
     })),
     migrationVersions: op('migrationVersions', () => ({ employee: state.schema })),
@@ -222,6 +228,74 @@ test('an interruption between steps restores staging', async () => {
   assert.equal(result.ok, false);
   assert.equal(result.interrupted, true);
   assertRestored(state);
+});
+
+// A Ctrl-C that lands while a change is being made must not lose its undo.
+for (const step of ['pauseTriggers', 'disableAutoSync', 'snapshotDatabase', 'writeMarkers', 'pointStagingAt', 'sendEventDuringUpdate', 'waitForRelease']) {
+  test(`an interrupt just after ${step} changes staging puts it back`, async () => {
+    const { ops, state } = fakeStaging({ interruptAfter: step });
+    const result = await runRehearsal(release, ops, { ...quiet, interrupted: () => state.interrupted });
+    assert.equal(result.ok, false);
+    assert.equal(result.interrupted, true);
+    assert.deepEqual(result.restoreErrors, []);
+    assertRestored(state);
+  });
+}
+
+test('an interrupt just after staging is pointed at the base puts it back to dev', async () => {
+  const { ops, state } = fakeStaging({ interruptAfter: 'pointStagingAt' });
+  const based = { ...release, base: 'throwaway/base', original: { version: 'v2026.12.2' } };
+  const result = await runRehearsal(based, ops, { ...quiet, interrupted: () => state.interrupted });
+  assert.equal(result.interrupted, true);
+  assertRestored(state);
+});
+
+test('a restore that failed keeps the dump and names it with the command that restores it', async () => {
+  const { ops } = fakeStaging({ fail: 'checkData', failRestore: 'database' });
+  const result = await runRehearsal(release, ops, quiet);
+  assert.deepEqual(result.keptDump, { file: '/tmp/rehearsal/database.dump', command: 'pg_restore < /tmp/rehearsal/database.dump' });
+  const text = problemLines(result).join('\n');
+  assert.match(text, /the database/);
+  assert.match(text, /\/tmp\/rehearsal\/database\.dump/);
+  assert.match(text, /pg_restore < /);
+});
+
+test('the dump is not kept when the run restored it, did not need it or passed', async () => {
+  for (const options of [{ fail: 'checkData' }, { fail: 'checkData', migrates: false }, {}]) {
+    const { ops } = fakeStaging(options);
+    const result = await runRehearsal(release, ops, quiet);
+    assert.equal(result.keptDump, null, JSON.stringify(options));
+  }
+});
+
+test('the summary says what a failed restore left changed and how to put it back', async () => {
+  for (const [failRestore, what] of [['autosync', /auto-sync/], ['revision', /revision/]]) {
+    const { ops } = fakeStaging({ fail: 'checkData', failRestore });
+    const text = problemLines(await runRehearsal(release, ops, quiet)).join('\n');
+    assert.match(text, what, failRestore);
+    assert.match(text, /make cluster-reset/, failRestore);
+  }
+  const triggers = fakeStaging({ fail: 'checkData' });
+  const resume = triggers.ops.pauseTriggers;
+  triggers.ops.pauseTriggers = async () => {
+    const back = await resume();
+    return async () => {
+      await back();
+      throw new Error('enable failed');
+    };
+  };
+  const text = problemLines(await runRehearsal(release, triggers.ops, quiet)).join('\n');
+  assert.match(text, /TestTriggers/);
+});
+
+test('an interrupted run says what its stop left behind, and a clean failure says nothing more', async () => {
+  const interrupted = fakeStaging({ interruptAfter: 'sendEventDuringUpdate' });
+  const text = problemLines(await runRehearsal(release, interrupted.ops, { ...quiet, interrupted: () => interrupted.state.interrupted })).join('\n');
+  assert.match(text, /marker data/);
+  assert.match(text, /make cluster-status/);
+  const failed = fakeStaging({ fail: 'checkData' });
+  const lines = problemLines(await runRehearsal(release, failed.ops, quiet));
+  assert.deepEqual(lines, ['FAIL: checkData failed']);
 });
 
 // What the waits for a rollout decide on, and what separates a slow rollout from one that cannot finish.

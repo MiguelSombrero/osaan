@@ -51,16 +51,23 @@ const sameVersions = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // release) and on dev (`original`, what staging runs when the run starts and
 // ends). `ops` does everything that touches the
 // cluster, so a test can make any one of them fail. Undos run in reverse
-// whatever happens; a failing one does not stop the rest.
+// whatever happens; a failing one does not stop the rest. What a failed undo
+// or an interrupt leaves changed is in `stillChanged`, and a dump that could
+// not be restored in `keptDump`.
 export async function runRehearsal(release, ops, { log = console.log, interrupted = () => false } = {}) {
   const undo = [];
-  const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [] };
+  const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [], stillChanged: [], keptDump: null };
+  // An interrupt is acted on before a step, never between its change and the
+  // registering of its undo.
   const step = async (label, fn) => {
     if (interrupted()) throw new Interrupted();
     log(label);
-    const value = await fn();
-    if (interrupted()) throw new Interrupted();
-    return value;
+    return fn();
+  };
+  const register = (what, restore, fix = 'run make cluster-reset') => undo.push({ what, restore, fix });
+  const failedRestore = (what, fix, err) => {
+    result.restoreErrors.push(new Error(`${what}: ${err.message}`, { cause: err }));
+    result.stillChanged.push({ what, fix });
   };
   const problemsOf = async (label, check) => {
     const problems = await step(label, check);
@@ -73,28 +80,36 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
   try {
     resumeTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
     // Until it is back on, Argo CD would put the branch's pointer back to dev.
-    undo.push(await step(`pause auto-sync of ${ROOT_APP}`, () => ops.disableAutoSync(ROOT_APP)));
+    register(`auto-sync of ${ROOT_APP}, which is off`, await step(`pause auto-sync of ${ROOT_APP}`, () => ops.disableAutoSync(ROOT_APP)));
     // Before the marker data, so that putting it back also removes that.
     const snapshot = await step('dump the database', () => ops.snapshotDatabase());
-    undo.push(async () => {
-      // A passing run keeps what the release migrated: the previous release ran on it.
-      if (result.ok) return;
-      // A history that cannot be read counts as moved: the dump is of a healthy database.
-      let moved = true;
-      try {
-        moved = !sameVersions(await ops.migrationVersions(), snapshot.versions);
-      } catch {}
-      if (moved) await snapshot.restore();
+    undo.push({
+      what: 'the database, which holds what the release migrated',
+      fix: 'restore the dump, which is kept',
+      keep: { file: snapshot.file, command: snapshot.restoreCommand },
+      async restore() {
+        // A passing run keeps what the release migrated: the previous release ran on it.
+        if (result.ok) return;
+        // A history that cannot be read counts as moved: the dump is of a healthy database.
+        let moved = true;
+        try {
+          moved = !sameVersions(await ops.migrationVersions(), snapshot.versions);
+        } catch {}
+        if (moved) await snapshot.restore();
+      },
     });
     if (release.base) {
-      undo.push(await step(`point staging at ${release.base}, standing in for dev`, () => ops.pointStagingAt(release.base)));
+      register(
+        `staging's revision, which is ${release.base}`,
+        await step(`point staging at ${release.base}, standing in for dev`, () => ops.pointStagingAt(release.base)),
+      );
       await step(`wait for staging to run ${previous.version}`, () => ops.waitForRelease(previous));
     }
     markers = await step(`write marker data and sign in, with ${previous.version} running`, () => ops.writeMarkers());
 
     // Puts staging back at what it read before this call: dev, or the base.
     const restoreRevision = await step(`point staging at ${release.branch}`, () => ops.pointStagingAt(release.branch));
-    undo.push(restoreRevision);
+    register(`staging's revision, which is ${release.branch}`, restoreRevision);
     const sent = await step('send a skill-deleted event once its consumer is down', () => ops.sendEventDuringUpdate(markers, release));
     log(`the consumer was ${sent.consumerDown ? 'seen down' : 'not seen down (its image did not change)'} when the event was sent`);
     await step(`wait for staging to run ${target.version}`, () => ops.waitForRelease(target));
@@ -117,11 +132,12 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     result.interrupted = err instanceof Interrupted || interrupted();
   }
   if (undo.length > 0) log('restore staging');
-  for (const fn of undo.reverse()) {
+  for (const { what, restore, fix, keep } of undo.reverse()) {
     try {
-      await fn();
+      await restore();
     } catch (err) {
-      result.restoreErrors.push(err);
+      failedRestore(what, fix, err);
+      if (keep) result.keptDump = keep;
     }
   }
   const restored = result.restoreErrors.length === 0;
@@ -130,8 +146,20 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     try {
       await ops.waitForStaging(original);
     } catch (err) {
-      result.restoreErrors.push(err);
+      failedRestore(`staging's rollout back to ${original.version}`, 'make cluster-status shows what is not yet Synced and Healthy', err);
     }
+  }
+  if (result.interrupted && restored && undo.length > 0) {
+    result.stillChanged.push({
+      what: `staging, which may still be rolling out ${original.version}`,
+      fix: 'make cluster-status shows when it is Synced and Healthy',
+    });
+  }
+  if (markers && (result.interrupted || !restored)) {
+    result.stillChanged.push({
+      what: 'the marker data this run wrote, which was not removed',
+      fix: `delete the skills named rehearsal-${String(markers.runId).toLowerCase().replace(/[^a-z0-9-]/g, '')}-* in the admin UI, which removes the competences too`,
+    });
   }
   if (markers && result.restoreErrors.length === 0 && !result.interrupted) {
     log('remove the marker data');
@@ -147,11 +175,25 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     try {
       await resumeTriggers();
     } catch (err) {
-      result.restoreErrors.push(err);
+      failedRestore('the staging smoke TestTriggers, which are disabled', 'run make cluster-reset', err);
     }
   }
   result.ok = result.ok && result.restoreErrors.length === 0 && result.cleanupErrors.length === 0;
   return result;
+}
+
+// What the run left for its user to do, one line each.
+export function problemLines(result) {
+  const lines = [];
+  if (result.error) lines.push(`FAIL: ${result.error.message}`);
+  for (const err of result.restoreErrors) lines.push(`RESTORE FAILED: ${err.message}`);
+  for (const err of result.cleanupErrors) lines.push(`CLEANUP FAILED: ${err.message}`);
+  if (result.stillChanged.length > 0) {
+    lines.push('Still changed:');
+    for (const { what, fix } of result.stillChanged) lines.push(`  - ${what}: ${fix}`);
+  }
+  if (result.keptDump) lines.push(`The database dump is kept at ${result.keptDump.file}; restore it with:\n  ${result.keptDump.command}`);
+  return lines;
 }
 
 const inStaging = (args, options) => kubectl(['-n', NAMESPACE, ...args], { capture: true, ...options });
@@ -262,18 +304,20 @@ function snapshotDatabase(dir) {
   } finally {
     closeSync(fd);
   }
+  const exec = ['--context', CONTEXT, '-n', NAMESPACE, 'exec', '-i', pod, '-c', 'postgres', '--'];
+  const pgRestore = ['pg_restore', '-U', 'postgres', '--clean', '--if-exists', '--single-transaction', '-d', DATABASE];
   return {
     versions: migrationVersions(),
+    file,
+    restoreCommand: `kubectl ${[...exec, ...pgRestore].join(' ')} < '${file}'`,
     // Whole database back, in one transaction. Owners and grants come from the dump.
     async restore() {
       const input = openSync(file, 'r');
       try {
-        const restored = spawnSync(
-          'kubectl',
-          ['--context', CONTEXT, '-n', NAMESPACE, 'exec', '-i', pod, '-c', 'postgres', '--', 'env', 'PGOPTIONS=-c lock_timeout=60000',
-            'pg_restore', '-U', 'postgres', '--clean', '--if-exists', '--single-transaction', '-d', DATABASE],
-          { stdio: [input, 'pipe', 'pipe'], encoding: 'utf8' },
-        );
+        const restored = spawnSync('kubectl', [...exec, 'env', 'PGOPTIONS=-c lock_timeout=60000', ...pgRestore], {
+          stdio: [input, 'pipe', 'pipe'],
+          encoding: 'utf8',
+        });
         if (restored.status !== 0) throw new Error(`pg_restore exited with ${restored.status}: ${restored.stderr.trim()}`);
       } finally {
         closeSync(input);
@@ -431,15 +475,13 @@ async function main(argv) {
     result = await runRehearsal(release, ops, { log, interrupted: () => interrupted });
   } finally {
     ops.dispose();
-    rmSync(dir, { recursive: true, force: true });
+    // The dump is the only copy of the data a failed restore did not bring back.
+    if (result && !result.keptDump) rmSync(dir, { recursive: true, force: true });
   }
 
   console.log('\n=== staging-rehearsal summary');
   if (result.ok) console.log(`ok: ${release.target.version} upgraded, ${release.previous.version} rolled back on its schema, smoke passed, staging back on ${release.original.version}`);
-  if (result.error) console.error(`FAIL: ${result.error.message}`);
-  for (const err of result.restoreErrors) console.error(`RESTORE FAILED: ${err.message}`);
-  for (const err of result.cleanupErrors) console.error(`CLEANUP FAILED: ${err.message}`);
-  if (result.restoreErrors.length > 0) console.error('Auto-sync may still be off, staging pointed at the branch or the TestTriggers disabled: run make cluster-reset');
+  for (const line of problemLines(result)) console.error(line);
   if (result.interrupted) return 130;
   return result.ok ? 0 : 1;
 }
