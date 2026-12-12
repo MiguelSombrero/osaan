@@ -1,0 +1,79 @@
+# One certificate per HTTPS listener, never a shared one: a browser reuses a connection for
+# every host its certificate names, and the Gateway answers 404 to the other host's request.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak-dev-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - keycloak.dev.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: keycloak-dev-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: osaan-dev-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - osaan.dev.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: osaan-dev-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: admin-dev-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - admin.dev.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: admin-dev-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-dev-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - argocd.dev.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: argocd-dev-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: osaan-staging-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - osaan.staging.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: osaan-staging-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: admin-staging-tls
+  namespace: istio-system
+spec:
+  dnsNames:
+    - admin.staging.test
+  issuerRef:
+    name: ca-issuer
+    kind: ClusterIssuer
+  secretName: admin-staging-tls

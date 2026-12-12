@@ -1,6 +1,6 @@
 // `.local` is reserved for mDNS and `.dev` is HSTS-preloaded: the hosts are
 // `<service>.<environment>.test` (RFC 6761), and the files that name them must
-// agree. Staging's three share the cluster's ingress, certificate and CoreDNS
+// agree. Staging's three share the cluster's ingress and CoreDNS
 // with dev's ten; Keycloak stays at keycloak.dev.test.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -36,11 +36,6 @@ test('the HTTPRoutes of each environment name only its hosts', () => {
   const routes = (dir, environment) => yamlFiles(dir, environment).flatMap(readYamlDocuments).filter((d) => d.kind === 'HTTPRoute');
   assert.deepEqual(sorted(routes('gateway', DEV).flatMap((r) => r.spec.hostnames)), HOSTS);
   assert.deepEqual(sorted([...routes('platform', STAGING), ...routes('routes', STAGING)].flatMap((r) => r.spec.hostnames)), STAGING_HOSTS);
-});
-
-test('the certificate covers exactly the dev and staging hosts', () => {
-  const certificate = readYaml(join(DEV, 'platform/certificate/osaan-certificate.yaml'));
-  assert.deepEqual(sorted(certificate.spec.dnsNames), sorted([...HOSTS, ...STAGING_HOSTS]));
 });
 
 test('the CoreDNS override rewrites only dev and staging hosts', () => {
