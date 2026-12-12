@@ -1,7 +1,7 @@
 # Task 05: One app at a time, and a budget that counts the surge
 
 - **Status:** refined
-- **Iteration:** [9](../iteration-9.md)
+- **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-5
 
 ## Why
@@ -55,7 +55,7 @@ each would start a second version at the same moment. Checked on
 ## Constraints
 
 - **Apps roll one at a time, or the UIs together** (PO, 2026-12-06,
-  [iteration 9](../iteration-9.md#decided-before-refinement)).
+  [iteration 13](../iteration-13.md#decided-before-refinement)).
 - **The memory budget stays at 75%** (PO, 2026-12-11). If more room is
   needed, the lever is the node's memory (`--servers-memory` in
   `setup-cluster.sh` and Docker's VM, with the cluster recreated), not

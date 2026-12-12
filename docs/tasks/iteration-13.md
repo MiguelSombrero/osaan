@@ -1,4 +1,4 @@
-# Iteration 9 — Progressive delivery on staging
+# Iteration 13 — Progressive delivery on staging
 
 Goal: a release reaches `osaan-staging` without downtime, the UIs through
 blue-green and the services through analysed canaries. A bad version is
@@ -21,6 +21,13 @@ budget is left. A second version of one service requests 288 Mi, and of
 all three UIs 232 Mi. Rolling every app at once (+1.35 GiB) would go just
 over the budget. So apps roll one at a time, or the UIs together. Dev keeps
 Deployments with `Recreate`.
+
+The PO moved this iteration from 9 to 13 on 2026-12-12 ("I want to move
+iteration 9 to iteration 13"), so that iterations 11 and 12, which add no
+pods, come first: the node already uses 84% to 90% of its memory with dev and
+staging running. The memory figures below were measured on 2026-12-06 and
+2026-12-11, before staging ran; measure them again before relying on them.
+The quotation above keeps the number it had.
 
 ## Done when
 
@@ -51,12 +58,12 @@ Deployments with `Recreate`.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-9/01-argo-rollouts.md) | Argo Rollouts in the cluster | refined |
-| [02](iteration-9/02-chart-strategy.md) | A strategy per app in the chart | refined |
-| [03](iteration-9/03-blue-green-uis.md) | Blue-green for the UIs | refined |
-| [04](iteration-9/04-analysed-canaries.md) | Analysed canaries for the services | refined |
-| [05](iteration-9/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | refined |
-| [06](iteration-9/06-node-memory.md) | Room on the node for a second version | refined |
+| [01](iteration-13/01-argo-rollouts.md) | Argo Rollouts in the cluster | refined |
+| [02](iteration-13/02-chart-strategy.md) | A strategy per app in the chart | refined |
+| [03](iteration-13/03-blue-green-uis.md) | Blue-green for the UIs | refined |
+| [04](iteration-13/04-analysed-canaries.md) | Analysed canaries for the services | refined |
+| [05](iteration-13/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | refined |
+| [06](iteration-13/06-node-memory.md) | Room on the node for a second version | refined |
 
 Refined on 2026-12-11, and moved to `refined` on the PO's words "Move
 all six to refined". The PO's answers are `Constraints` in the task

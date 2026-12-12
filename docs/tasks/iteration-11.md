@@ -56,7 +56,9 @@ The PO decided on 2026-12-11, after the agent's analysis:
 - **A task found in design is written in the design task's PR**, as a
   task file with status `needs-refinement` and a line in this file.
   The PO refines it before it is implemented.
-- **Iteration 11 runs after iteration 9** ("After 9").
+- **Iteration 11 runs before iteration 13** ("After 9" on 2026-12-11, then the
+  PO moved progressive delivery to 13 on 2026-12-12, so that it comes after
+  the UI iterations: it adds the most pressure on the cluster's memory).
 
 ## Tasks
 

@@ -1,7 +1,7 @@
 # Task 01: Argo Rollouts in the cluster
 
 - **Status:** refined
-- **Iteration:** [9](../iteration-9.md)
+- **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1
 
 ## Why
