@@ -35,21 +35,36 @@ one, so it comes first.
      the chosen direction. The agent records the PO's words in the task
      file (see Constraints).
   5. **Build the chosen direction** through the rest of `implement-task`,
-     and check it in the running app at both widths, keyboard included.
-  6. **Update `docs/design.md`** with any standing intent the choice adds,
+     and check it in the running app at both widths, keyboard included,
+     with the criteria axe cannot see (see Constraints).
+  6. **The PO looks at the built page** on `make preview` before the PR
+     opens. Changes the PO asks for are made while it runs, and
+     `make preview-stop` ends it.
+  7. **Update `docs/design.md`** with any standing intent the choice adds,
      never with the directions not chosen.
-  7. **New functionality the design turns up** that is too much for this
+  8. **New functionality the design turns up** that is too much for this
      PR becomes a task file with status `needs-refinement` and a line in
      the iteration file, in this PR.
 - **A `Kind: design` line** in a task file's header, added to
   [the template](../TASK_TEMPLATE.md). `scripts/check-tasks.mjs` refuses a
-  design task at `done` that does not record the PO's choice.
+  design task without the criterion "The PO chose a direction, quoted
+  here", and one at `done` whose criterion is unticked or quotes nothing.
+- **`make preview` and `make preview-stop`**, through a script in
+  `scripts/`: Compose's infrastructure from `docker-compose.yaml`, the four
+  services packaged from the worktree and run with the `local` profile and
+  sign-in on, and osaan-ui's dev server from the worktree on
+  `localhost:3000`, signed in through the Compose Keycloak. It refuses to
+  start while a port it needs is taken, naming the port, and
+  `make preview-stop` stops what it started and removes the Compose
+  project's volumes.
 - **`docs/design.md`**, created with what holds before any identity is
-  chosen: WCAG 2.2 AA as the minimum, the two widths, and the layout rules
-  later tasks are held against. It is added to the kept docs in
+  chosen: WCAG 2.2 AA as the minimum, the two widths and reflow at 320 px,
+  the criteria axe cannot see, and the layout rules later tasks are held
+  against. It is added to the kept docs in
   [README.md](../README.md#documentation).
 - `implement-task` points to the skill for a design task. `CLAUDE.md`,
-  `AGENTS.md` and the README's workflow tooling table list it.
+  `AGENTS.md` and the README's workflow tooling table list it, and
+  `CLAUDE.md`'s commands list `make preview`.
 
 ## Constraints
 
@@ -59,19 +74,45 @@ one, so it comes first.
   `docs/design.md` records no rejected directions; a task found in design
   is written in the design task's PR.
 - `CLAUDE.md` stays under 150 lines.
+- **The widths are 375 and 1280 px**, for the mockups, the built page and
+  the accessibility gate. The gate also checks reflow at 320 px (WCAG
+  1.4.10). This binds every task of the iteration. PO, 2026-12-12:
+  "375 + 1280, reflow at 320".
+- **Every design task checks the criteria axe cannot see** on its own page
+  as it is built, at both widths: focus not hidden under the sticky header
+  (2.4.11), target size (2.5.8), status messages announced (4.1.3), and
+  headings and landmarks. `docs/design.md` and the skill list them, and the
+  PR says how each was checked. [Task 03](03-accessibility-gate.md) fixes
+  only what its scan and keyboard run find. PO, 2026-12-12: "In every
+  design task".
+- **The PO sees the built page on a local stack** started from the
+  worktree, in the PO's own browser, before the PR opens. PO, 2026-12-12:
+  "Is it possible to run Docker stack from agents worktree to show the
+  design in real browser? If so, I select it", then "make preview in task
+  01". Only one preview runs on the machine at a time, as its ports are
+  fixed. It is stopped once the PO has looked, as the cluster shares the
+  machine's memory.
+- **A design task records the PO's choice as a ticked criterion with the
+  PO's quoted words**, and `check-tasks` enforces it. PO, 2026-12-12: "A
+  ticked choice with your quote".
 
 ## Open questions
 
-- The two widths (agenda item 1).
-- What `check-tasks` requires of a design task at `done` (agenda item 4).
-- How the PO sees the built page before the PR merges (agenda item 3).
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `node --test scripts/check-tasks.test.mjs` passes. Its fixtures prove
-      that a `Kind: design` task at `done` without the PO's recorded
-      choice fails, that one with it passes, and that a task with no
-      `Kind` line is checked as before.
+      that a `Kind: design` task without the choice criterion fails, that
+      one at `done` with the criterion unticked or without a quote fails,
+      that one with a ticked, quoted choice passes, and that a task with
+      no `Kind` line is checked as before.
+- [ ] `node --test scripts/preview.test.mjs` (the script's name may
+      differ) passes: it proves the start refuses a taken port and names
+      it, and that the stop removes only what the start began.
+- [ ] `make preview` from this task's worktree serves `localhost:3000`,
+      where `mikko` signs in and sees his seeded skills, and
+      `make preview-stop` leaves no container, process or volume behind.
 - [ ] `docs/design.md` exists, is listed in the kept docs, and
       `node scripts/check-markdown-links.mjs` passes.
 - [ ] `make verify` is green.

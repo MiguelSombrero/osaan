@@ -57,14 +57,17 @@ task after this one builds on the identity, so it comes before them.
 - The test computes contrast with the WCAG 2.x relative-luminance formula,
   in its own code: no new dependency.
 - No dark theme ([not taken up](../iteration-11.md#tasks)).
+- The widths, the criteria axe cannot see, the look at the built page on
+  `make preview` and the recorded choice follow
+  [task 01's constraints](01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- The two widths the identities are shown at (agenda item 1).
+**None.**
 
 ## Acceptance criteria
 
-- [ ] The PO chose an identity, quoted here.
+- [ ] The PO chose a direction, quoted here.
 - [ ] A Vitest test computes the contrast of every declared token pair and
       fails when one falls below its required ratio. It fails on today's
       `globals.css` (white on `saffron-600` is 3.41:1). It runs with

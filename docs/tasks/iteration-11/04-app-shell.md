@@ -32,10 +32,13 @@ page with a footer. There is no skip link past the navigation (WCAG
 - [Task 01](01-design-task-skill.md)'s skill runs this task, on
   [task 02](02-visual-identity.md)'s identity, and
   [task 03](03-accessibility-gate.md)'s gate holds it.
+- The widths, the criteria axe cannot see, the look at the built page on
+  `make preview` and the recorded choice follow
+  [task 01's constraints](01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- The two widths (agenda item 1).
+**None.**
 
 ## Acceptance criteria
 
@@ -47,4 +50,6 @@ page with a footer. There is no skip link past the navigation (WCAG
 - [ ] A component test proves the manager links stay hidden for a plain
       user. It runs with `npm test` in `ui/osaan-ui`.
 - [ ] The accessibility gate passes for every page in the new shell.
+- [ ] The criteria axe cannot see were checked on the built page at both
+      widths, and the PR says how.
 - [ ] `make verify` is green.

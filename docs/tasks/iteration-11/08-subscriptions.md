@@ -27,10 +27,13 @@ mail was sent.
 - [Task 01](01-design-task-skill.md)'s skill runs this task, in
   [task 04](04-app-shell.md)'s shell.
 - The page stays for MANAGER and ADMIN only.
+- The widths, the criteria axe cannot see, the look at the built page on
+  `make preview` and the recorded choice follow
+  [task 01's constraints](01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- The two widths (agenda item 1).
+**None.**
 
 ## Acceptance criteria
 
@@ -42,4 +45,6 @@ mail was sent.
       layout, with `npm test` in `ui/osaan-ui`.
 - [ ] The accessibility gate passes for Subscriptions in every state it
       scans.
+- [ ] The criteria axe cannot see were checked on the built page at both
+      widths, and the PR says how.
 - [ ] `make verify` is green.

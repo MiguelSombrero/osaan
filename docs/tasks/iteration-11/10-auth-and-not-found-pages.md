@@ -33,10 +33,13 @@ Next's default 404 page, in English only and without the app's look.
 - [Task 01](01-design-task-skill.md)'s skill runs this task.
 - A manager page still answers 404 to a plain user.
 - Keycloak's own sign-in page is not in scope ([not taken up](../iteration-11.md#tasks)).
+- The widths, the criteria axe cannot see, the look at the built page on
+  `make preview` and the recorded choice follow
+  [task 01's constraints](01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- The two widths (agenda item 1).
+**None.**
 
 ## Acceptance criteria
 
@@ -46,4 +49,6 @@ Next's default 404 page, in English only and without the app's look.
       `make cluster-verify`.
 - [ ] The accessibility gate scans `auth/error`, `auth/unavailable` and
       the not-found page, and passes.
+- [ ] The criteria axe cannot see were checked on the built page at both
+      widths, and the PR says how.
 - [ ] `make verify` is green.

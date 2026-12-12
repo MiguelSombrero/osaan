@@ -25,10 +25,13 @@ from it but one link.
 
 - [Task 01](01-design-task-skill.md)'s skill runs this task, in
   [task 04](04-app-shell.md)'s shell.
+- The widths, the criteria axe cannot see, the look at the built page on
+  `make preview` and the recorded choice follow
+  [task 01's constraints](01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- The two widths (agenda item 1).
+**None.**
 
 ## Acceptance criteria
 
@@ -38,4 +41,6 @@ from it but one link.
       content rather than the sign-in offer. Both pass in
       `make cluster-verify`.
 - [ ] The accessibility gate passes for home, signed out and signed in.
+- [ ] The criteria axe cannot see were checked on the built page at both
+      widths, and the PR says how.
 - [ ] `make verify` is green.
