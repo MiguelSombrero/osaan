@@ -1,7 +1,7 @@
 # Task 02: A strategy per app in the chart
 
 - **Status:** refined
-- **Iteration:** [9](../iteration-9.md)
+- **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-2
 
 ## Why
@@ -51,7 +51,7 @@ starts. Checked on 2026-12-11:
 ## Constraints
 
 - **Dev keeps Deployments with `Recreate`** (PO, 2026-12-06,
-  [iteration 9](../iteration-9.md#decided-before-refinement)).
+  [iteration 13](../iteration-13.md#decided-before-refinement)).
 - **Dev's values at the tag, plus a staging overlay**
   ([iteration 8 task 02](../iteration-8/02-staging-environment.md)): the
   strategy goes in `environments/osaan-staging/values/`, and it applies

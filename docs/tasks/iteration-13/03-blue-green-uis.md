@@ -1,7 +1,7 @@
 # Task 03: Blue-green for the UIs
 
 - **Status:** refined
-- **Iteration:** [9](../iteration-9.md)
+- **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-3
 
 ## Why
@@ -44,7 +44,7 @@ sees the new version before users do. Checked on 2026-12-11:
 ## Constraints
 
 - **No weighted canary for the UIs** (PO, 2026-12-06,
-  [iteration 9](../iteration-9.md#decided-before-refinement)): a page
+  [iteration 13](../iteration-13.md#decided-before-refinement)): a page
   from the new version can ask the old one for asset chunks it doesn't
   have.
 - **The preview is a header on the same hosts.** Decided by the PO at
