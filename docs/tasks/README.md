@@ -24,7 +24,7 @@ upgraded in the same task, so nothing is changed twice.
 | 5 | [Toolchain](iteration-5.md) | Node 26, TypeScript 6 and pinned CI everywhere, with automation that keeps it current | ✅ Done |
 | 6 | [Code review fixes](iteration-6.md) | The MUST and SHOULD findings of the 2026-12-05 code review fixed: roles enforced, data and notifications right, a delivery path that cannot deploy the wrong thing | ✅ Done |
 | 7 | [Code review polish](iteration-7.md) | The review's COULD findings fixed or dropped with a reason | ✅ Done |
-| 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ⬜ Todo |
+| 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ✅ Done |
 | 9 | [Progressive delivery on staging](iteration-9.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 | 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
 | 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, and WCAG 2.2 AA held by tests | ⬜ Todo |

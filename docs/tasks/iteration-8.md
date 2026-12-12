@@ -109,3 +109,58 @@ moved to `refined` on the PO's words "Move both to refined".
 the images of one `Build` ran each cluster test seven times. It is
 independent. Refined together with 09 and moved to `refined` on the same
 words.
+
+## Closing notes
+
+The `Done when` criteria were checked on `dev` (`77169f13`) on 2026-12-12,
+against the running cluster. `make cluster-status` passed. Every task PR of
+the iteration passed `verify-passed` before it merged; `make verify` was not
+run again at this commit.
+
+- **Seen running:**
+  - DW-1: `v2026.12.2` is a git tag and a published GitHub Release with
+    notes. Staging's `osaan-ui` image runs at that version tag and its
+    digest, `cosign verify` accepts its signature, and it carries
+    provenance and an SBOM.
+  - DW-2: 48 Applications Synced and Healthy, staging's seven apps on
+    `v2026.12.2`, memory requests 8760 Mi, 64% of the node against the 75%
+    budget.
+  - DW-3: `make cluster-status` lists staging's Applications and
+    `staging-smoke`, which passed.
+  - DW-6: `origin` has no `main` branch; the three tags and Releases name
+    what was released.
+  - DW-7: no `.local` host is left outside `*.cluster.local`.
+  - DW-8: `make trace APP=osaan-ui`, then `make trace ID=<id>`, printed a
+    15-span request as a tree of 417 bytes.
+- **Shown by a task's PR only:** a `release.yaml` with a missing tag or
+  digest failing `make verify`, and a rollback to `v2026.12.1` with a
+  passing smoke run (DW-3, task 03); the upgrade from `v2026.12.1` to
+  `v2026.12.2` with its data, events and sessions, and three breaking
+  migrations failing the rehearsal (DW-4, task 04); `cluster-verify`
+  saying no cluster is needed (DW-5, task 05); one run of each cluster
+  workflow after a rollout of all seven deployments (DW-10, task 10). Task
+  10 did not re-run its baseline of 7, 7 and 2: the node was at 85%.
+- **DW-9:** since task 09 merged, one of ten `Verify` runs lost a job to a
+  Maven Central 429: `vulnerabilities` on #202, after nine retries over
+  about five minutes. A rerun passed.
+- **Memory:** requests are 64%, but the node uses 84% to 90% of its
+  memory when dev and staging both run. Another environment does not fit.
+
+On 2026-12-12 the PO closed the iteration ("Let's just close the iteration
+8"). The findings the tasks left were decided so:
+
+- The Maven 429 on `vulnerabilities` (task 09). Dropped by the PO: one loss
+  in ten runs, cleared by a rerun. If it recurs, the job reuses the warm
+  Maven cache that `verify` fills.
+- Sigstore's Rekor answered 500 several times while the first releases were
+  signed, and Docker Hub listed a signature minutes late. The Publish job
+  now retries signing, skips an image that already verifies and reads
+  nothing back (tasks 01 and its follow-ups). Dropped: the cause lies
+  outside the repository. A key pair is the fallback if it stays unreliable.
+- `v2026.12.0` predates staging's files and stays unused; its promotion PR
+  was closed. Staging started at `v2026.12.1`.
+- The `.trivyignore` entries from task 01 expire on 2026-12-24 and fail
+  the scan then. Kept: the expiry is the reminder.
+- The Release workflow can run only on `dev`, and `GITHUB_TOKEN` seems
+  unable to tag a commit that changes `.github/workflows`: the PO tagged
+  `v2026.12.0` by hand. Dropped: the later releases did not need it.
