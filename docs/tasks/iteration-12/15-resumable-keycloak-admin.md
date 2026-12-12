@@ -1,6 +1,6 @@
 # Task 15: Make Keycloak admin bootstrap resumable
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 
@@ -39,3 +39,4 @@ treats a successful login as proof of admin permissions.
       and after password assignment, and reruns on a healthy instance
       without changing its account. Run
       `node --test scripts/keycloak-realm.test.mjs`.
+- [ ] `make verify` is green.

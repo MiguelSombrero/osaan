@@ -1,6 +1,6 @@
 # Task 07: Sign-in failure, error and not-found pages
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5

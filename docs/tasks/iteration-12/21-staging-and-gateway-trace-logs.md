@@ -1,6 +1,6 @@
 # Task 21: Include staging and gateway logs in traces
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-9
 

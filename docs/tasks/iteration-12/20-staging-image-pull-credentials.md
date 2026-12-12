@@ -1,6 +1,6 @@
 # Task 20: Provision staging image pull credentials
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 
@@ -39,3 +39,4 @@ node even when the operator supplied credentials.
       `node --test scripts/setup-cluster.test.mjs`.
 - [ ] On a disposable cluster, a staging workload uses the configured
       pull secret after a fresh bootstrap or credential update.
+- [ ] `make verify` is green.

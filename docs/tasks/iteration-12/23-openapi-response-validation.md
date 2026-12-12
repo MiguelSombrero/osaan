@@ -1,6 +1,6 @@
 # Task 23: Verify OpenAPI response constraints in service tests
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-10
 
@@ -43,3 +43,4 @@ and `maximum` on ratings and page numbers.
       reject a non-nullable null, an out-of-range rating and an invalid
       declared format. The existing controller contract tests pass.
       Run `make verify COMPONENTS=osaan-core,competence-profile-service,competence-matching-service,employee-service,skill-catalog-service`.
+- [ ] `make verify` is green.

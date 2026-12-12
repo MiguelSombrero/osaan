@@ -1,6 +1,6 @@
 # Task 03: Visual identity and an accessible theme
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-3, DW-5

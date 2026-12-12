@@ -1,6 +1,6 @@
 # Task 01: Remove the employees page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-1
 

@@ -81,30 +81,30 @@ task for removing "employees" page that is not used for anything."
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-12/01-remove-employees-page.md) | Remove the employees page | needs-refinement |
-| [02](iteration-12/02-admin-ui-preview.md) | The admin UI on `make preview` | needs-refinement |
-| [03](iteration-12/03-visual-identity.md) | Visual identity and an accessible theme | needs-refinement |
-| [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | needs-refinement |
-| [05](iteration-12/05-app-shell.md) | App shell | needs-refinement |
-| [06](iteration-12/06-skills.md) | Skills | needs-refinement |
-| [07](iteration-12/07-sign-in-error-and-not-found-pages.md) | Sign-in failure, error and not-found pages | needs-refinement |
+| [01](iteration-12/01-remove-employees-page.md) | Remove the employees page | refined |
+| [02](iteration-12/02-admin-ui-preview.md) | The admin UI on `make preview` | refined |
+| [03](iteration-12/03-visual-identity.md) | Visual identity and an accessible theme | refined |
+| [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | refined |
+| [05](iteration-12/05-app-shell.md) | App shell | refined |
+| [06](iteration-12/06-skills.md) | Skills | refined |
+| [07](iteration-12/07-sign-in-error-and-not-found-pages.md) | Sign-in failure, error and not-found pages | refined |
 | [08](iteration-12/08-private-ui-state.md) | Reset private UI state when the session changes | dropped |
 | [09](iteration-12/09-session-scoped-keycloak-logout.md) | Keep Keycloak logout scoped to the browser session | dropped |
 | [10](iteration-12/10-secret-apply-metadata.md) | Keep secret values out of Kubernetes apply metadata | dropped |
-| [11](iteration-12/11-pending-competence-save.md) | Keep the save dialog open while it saves | needs-refinement |
+| [11](iteration-12/11-pending-competence-save.md) | Keep the save dialog open while it saves | refined |
 | [12](iteration-12/12-bounded-manager-search.md) | Bound manager employee searches | dropped |
 | [13](iteration-12/13-atomic-rating-transitions.md) | Publish ratings from committed transitions | dropped |
 | [14](iteration-12/14-subscription-catalog-lookups.md) | Batch subscription catalog lookups and reconcile deleted skills | dropped |
-| [15](iteration-12/15-resumable-keycloak-admin.md) | Make Keycloak admin bootstrap resumable | needs-refinement |
+| [15](iteration-12/15-resumable-keycloak-admin.md) | Make Keycloak admin bootstrap resumable | refined |
 | [16](iteration-12/16-retryable-release-promotion.md) | Make release promotion retries safe | dropped |
 | [17](iteration-12/17-candidate-test-evidence.md) | Verify completed tests for the release candidate | dropped |
-| [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | needs-refinement |
+| [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | refined |
 | [19](iteration-12/19-staging-release-memory.md) | Count the selected staging release in the memory budget | dropped |
-| [20](iteration-12/20-staging-image-pull-credentials.md) | Provision staging image pull credentials | needs-refinement |
-| [21](iteration-12/21-staging-and-gateway-trace-logs.md) | Include staging and gateway logs in traces | needs-refinement |
+| [20](iteration-12/20-staging-image-pull-credentials.md) | Provision staging image pull credentials | refined |
+| [21](iteration-12/21-staging-and-gateway-trace-logs.md) | Include staging and gateway logs in traces | refined |
 | [22](iteration-12/22-staging-image-rescans.md) | Rescan pinned staging images | dropped |
-| [23](iteration-12/23-openapi-response-validation.md) | Verify OpenAPI response constraints in service tests | needs-refinement |
-| [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | needs-refinement |
+| [23](iteration-12/23-openapi-response-validation.md) | Verify OpenAPI response constraints in service tests | refined |
+| [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | refined |
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the
 shell is designed for the one page the admin UI has. Tasks 01 and 02 touch

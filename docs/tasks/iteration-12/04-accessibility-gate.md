@@ -1,6 +1,6 @@
 # Task 04: An accessibility gate
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-4
 
