@@ -26,7 +26,7 @@ upgraded in the same task, so nothing is changed twice.
 | 7 | [Code review polish](iteration-7.md) | The review's COULD findings fixed or dropped with a reason | ✅ Done |
 | 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ✅ Done |
 | 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
-| 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the project review's MUST findings fixed or dropped | ⬜ Todo |
+| 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the project review's MUST findings fixed or dropped | 🔄 In progress |
 | 12 | [Admin UI design and accessibility](iteration-12.md) | The admin UI's shell and pages redesigned from alternatives the PO chose, WCAG 2.2 AA held by tests, the unused employees page removed, and the project review's SHOULD findings addressed | ⬜ Todo |
 | 13 | [Progressive delivery on staging](iteration-13.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 
@@ -98,6 +98,7 @@ Only these are kept up to date, and only with what really matters:
 |---|---|
 | `CLAUDE.md` | Rules and commands an agent needs every session; under 150 lines. A component's own `CLAUDE.md` holds its test conventions, which load when an agent touches its files |
 | [`AGENTS.md`](../../AGENTS.md) | Entry point to the shared instructions and skills for other agent harnesses |
+| [`docs/design.md`](../design.md) | The standing design intent of the UIs: the accessibility standard, widths, layout rules and the chosen identity. No rejected directions |
 | `docs/architecture.md` | The system's shape, and a **Key decisions** table — one row per main decision, with the alternative rejected. No ADRs. `scripts/check-architecture-doc.mjs` holds it to a word budget; when it is full, merge or drop a decision |
 | `docs/common-failures.md` | Unexpected failures that can happen again: symptom, cause, fix. One row each, added when it happens; the file says what to leave out |
 | `README.md` files | How to run each part and its tests; they link to the test conventions, never repeat them |
@@ -115,6 +116,8 @@ deliberately small:
 | `refine-iteration` skill | Refine an iteration, or a single task, in one conversation |
 | `implement-task` skill | Take one `refined` task to a PR, worktree setup and teardown included |
 | `upgrade-component` skill | Upgrade one component, one major version at a time |
+| `design-task` skill | Design a page from alternatives the PO chooses among |
+| `make preview` + `make preview-stop` | The worktree's stack on localhost, for the PO to look at |
 | `scripts/check-tasks.mjs` | Check task files against [the template](TASK_TEMPLATE.md), with its own tests |
 | `make verify` + `pre-push` hook | The local gate, the same checks CI runs |
 | `.claude/session-checkpoint.md` | Gitignored progress note, read first when resuming interrupted work |

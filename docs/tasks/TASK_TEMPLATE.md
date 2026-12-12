@@ -37,6 +37,7 @@ are written when the iteration is refined.
 # Task NN: Title
 
 - **Status:** needs-refinement | refined | in-progress | done | dropped
+- **Kind:** design (this line only on a design task)
 - **Iteration:** [N](../iteration-N.md)
 - **Covers:** DW-1
 - **PR:** link, added when the PR opens
@@ -70,6 +71,10 @@ Questions for the product owner. `**None.**` only once they are answered.
 - **Status.** A new task is `needs-refinement`. Only the product owner moves
   it to `refined`; the agent records that move in its own commit, quoting the
   product owner's words. Nothing is implemented before `refined`.
+- **Design tasks.** A task whose result the PO chooses by looking says
+  `Kind: design` and has the criterion "The PO chose a direction, quoted
+  here", ticked with the PO's quoted words before it is `done`. The
+  [design-task skill](../../.claude/skills/design-task/SKILL.md) runs it.
 - **Refinement before implementation, in separate PRs.** An iteration's
   task files, the refinement answers and the `refined` commit go in one
   refinement PR, which is merged before any of its tasks is implemented.

@@ -94,7 +94,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-11/01-design-task-skill.md) | A design-task skill | refined |
+| [01](iteration-11/01-design-task-skill.md) | A design-task skill | done |
 | [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | refined |
 | [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | refined |
 | [04](iteration-11/04-app-shell.md) | App shell | refined |

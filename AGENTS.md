@@ -9,6 +9,8 @@ or [user UI](ui/osaan-ui/CLAUDE.md).
 Never implement without [implement-task](.claude/skills/implement-task/SKILL.md),
 refine without [refine-iteration](.claude/skills/refine-iteration/SKILL.md) or change
 a version without [upgrade-component](.claude/skills/upgrade-component/SKILL.md).
+A task marked `Kind: design` also follows
+[design-task](.claude/skills/design-task/SKILL.md).
 If your harness does not discover a skill automatically, read its linked procedure.
 
 Claude Code and Codex run the edit-time check (`scripts/hooks/post-edit-check.mjs`)

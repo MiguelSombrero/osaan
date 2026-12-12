@@ -38,6 +38,25 @@ tables an earlier checkout made with `schema.sql`: run `make clean` once there t
 | RabbitMQ | [localhost:15672](http://localhost:15672) | `guest` / `guest` |
 | Keycloak | [localhost:8080](http://localhost:8080) | `admin` / `admin` |
 
+### Preview
+
+To look at a branch's user UI as it is built, run this from its checkout or
+worktree (Java 25, Node 26, Docker):
+
+```bash
+make preview
+```
+
+It starts the infrastructure above in a Compose project of its own, the four
+services built from that checkout and the user UI's dev server, all with
+sign-in on, and returns once [localhost:3000](http://localhost:3000) is up.
+Sign in with a [seeded account](#test-data). `make preview-stop` stops it and
+removes its data, from any checkout; `make up`'s data is not touched.
+
+One preview runs at a time, as the ports are fixed: it refuses to start while
+one is taken, or while `make up`'s containers exist (`make down`). Logs are in
+`~/.osaan/preview/`.
+
 ## Kubernetes
 
 The full stack runs in k3d. Install Docker, k3d, kubectl and Helm (the setup

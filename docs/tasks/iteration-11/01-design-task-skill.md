@@ -1,6 +1,6 @@
 # Task 01: A design-task skill
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-1
 
@@ -102,17 +102,17 @@ one, so it comes first.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/check-tasks.test.mjs` passes. Its fixtures prove
+- [x] `node --test scripts/check-tasks.test.mjs` passes. Its fixtures prove
       that a `Kind: design` task without the choice criterion fails, that
       one at `done` with the criterion unticked or without a quote fails,
       that one with a ticked, quoted choice passes, and that a task with
       no `Kind` line is checked as before.
-- [ ] `node --test scripts/preview.test.mjs` (the script's name may
+- [x] `node --test scripts/preview.test.mjs` (the script's name may
       differ) passes: it proves the start refuses a taken port and names
       it, and that the stop removes only what the start began.
-- [ ] `make preview` from this task's worktree serves `localhost:3000`,
+- [x] `make preview` from this task's worktree serves `localhost:3000`,
       where `mikko` signs in and sees his seeded skills, and
       `make preview-stop` leaves no container, process or volume behind.
-- [ ] `docs/design.md` exists, is listed in the kept docs, and
+- [x] `docs/design.md` exists, is listed in the kept docs, and
       `node scripts/check-markdown-links.mjs` passes.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

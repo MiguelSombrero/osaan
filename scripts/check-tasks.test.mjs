@@ -9,6 +9,7 @@ function taskFile({
   id = '01',
   title = 'Do the thing',
   status = 'refined',
+  kind,
   covers = 'DW-1',
   sections,
   openQuestions = '**None.**',
@@ -23,6 +24,7 @@ function taskFile({
   ];
   const meta = [
     `- **Status:** ${status}`,
+    kind === undefined ? null : `- **Kind:** ${kind}`,
     '- **Iteration:** [0](../iteration-0.md)',
     covers === null ? null : `- **Covers:** ${covers}`,
   ].filter(Boolean);
@@ -253,6 +255,58 @@ test('a missing Covers line is an error when the iteration has Done when ids', (
     tasks: { '01-thing.md': taskFile({ covers: null }) },
   });
   assert.match(errors.join('\n'), /missing "Covers"/);
+});
+
+const TEST_CRITERION = '- [ ] `npm test` covers the thing';
+const TICKED_TEST_CRITERION = '- [x] `npm test` covers the thing';
+
+function designTask({ status = 'refined', choice }) {
+  const test = status === 'done' ? TICKED_TEST_CRITERION : TEST_CRITERION;
+  return run({
+    iteration: iterationFile([['01', 'thing', 'Do the thing', status]]),
+    tasks: {
+      '01-thing.md': taskFile({ status, kind: 'design', criteria: [choice, test].filter(Boolean).join('\n') }),
+    },
+  }).join('\n');
+}
+
+test('a design task without the choice criterion is an error', () => {
+  assert.match(designTask({ choice: null }), /design task without the criterion "The PO chose a direction, quoted here"/);
+});
+
+test('a refined design task may have the choice unticked', () => {
+  assert.equal(designTask({ choice: '- [ ] The PO chose a direction, quoted here.' }), '');
+});
+
+test('a done design task with the choice unticked is an error', () => {
+  assert.match(
+    designTask({ status: 'done', choice: '- [ ] The PO chose a direction, quoted here: "B"' }),
+    /done, but the PO's choice is not ticked and quoted/,
+  );
+});
+
+test('a done design task with a ticked choice and no quote is an error', () => {
+  for (const choice of ['- [x] The PO chose a direction, quoted here.', '- [x] The PO chose a direction, quoted here: ""']) {
+    assert.match(designTask({ status: 'done', choice }), /done, but the PO's choice is not ticked and quoted/);
+  }
+});
+
+test('a done design task with a ticked, quoted choice passes, wrapped lines included', () => {
+  const choice = '- [x] The PO chose a direction,\n      quoted here. PO, 2026-12-12: "B, with the\n      tabs on the side".';
+  assert.equal(designTask({ status: 'done', choice }), '');
+});
+
+test('a quote in another criterion does not count as the choice', () => {
+  const choice = '- [x] The PO chose a direction, quoted here.\n- [x] The heading reads "Home".';
+  assert.match(designTask({ status: 'done', choice }), /the PO's choice is not ticked and quoted/);
+});
+
+test('an unknown Kind is an error, so a misspelt one cannot skip the choice', () => {
+  const errors = run({
+    iteration: iterationFile([validRow]),
+    tasks: { '01-thing.md': taskFile({ kind: 'desing' }) },
+  });
+  assert.match(errors.join('\n'), /invalid kind "desing"/);
 });
 
 function leftInProgress(statuses) {
