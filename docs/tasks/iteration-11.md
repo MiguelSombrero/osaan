@@ -60,58 +60,42 @@ The PO decided on 2026-12-11, after the agent's analysis:
   PO moved progressive delivery to 13 on 2026-12-12, so that it comes after
   the UI iterations: it adds the most pressure on the cluster's memory).
 
+## Done when
+
+- **DW-1:** A design task cannot be marked `done` without the PO's named
+  choice among built alternatives: `scripts/check-tasks.mjs` rejects one
+  that lacks it, the `design-task` skill orders the work, and
+  `docs/design.md` holds the standing design intent.
+- **DW-2:** Every colour pair osaan-ui declares meets WCAG 2.2 AA
+  contrast, a test fails when one stops meeting it, and no component uses
+  a colour outside the tokens. Motion stops for a user who asks for less.
+- **DW-3:** An axe scan of every osaan-ui page, signed out and as
+  `mikko`, at both widths, and a keyboard-only run through the main flows
+  pass in the `osaan-ui-e2e` Testkube workflow.
+- **DW-4:** The app shell, home, My skills, Find talent, Subscriptions,
+  the profile, and the sign-in, error and not-found pages are each built
+  to a direction the PO chose, and work at both widths.
+- **DW-5:** A signed-in user reaches their profile from the user menu and
+  sees the name, email and roles Osaan holds for them.
+
 ## Tasks
 
-Not yet refined. One line each, in the order they would run:
+| ID | Task | Status |
+|---|---|---|
+| [01](iteration-11/01-design-task-skill.md) | A design-task skill | needs-refinement |
+| [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | needs-refinement |
+| [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | needs-refinement |
+| [04](iteration-11/04-app-shell.md) | App shell | needs-refinement |
+| [05](iteration-11/05-home.md) | Home | needs-refinement |
+| [06](iteration-11/06-my-skills.md) | My skills | needs-refinement |
+| [07](iteration-11/07-find-talent.md) | Find talent | needs-refinement |
+| [08](iteration-11/08-subscriptions.md) | Subscriptions | needs-refinement |
+| [09](iteration-11/09-profile.md) | Profile | needs-refinement |
+| [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | needs-refinement |
 
-- **A design-task skill**: a `design-task` skill and a `Kind: design`
-  marker that `scripts/check-tasks.mjs` checks, so a design task cannot
-  be done without built alternatives. Round one shows three directions
-  that differ in structure, not colour, as self-contained HTML mockups
-  with the seed data and Finnish text, at a phone and a desktop width,
-  showing the contrast of every colour pair they use. They are published
-  as private Artifacts (the browser pane as a fallback) and never
-  committed. The PO names the choice; the chosen direction is then built
-  through `implement-task` and checked in the running app at both widths.
-  The task creates `docs/design.md` and adds it to the kept docs. Open for
-  refinement: the two widths.
-- **Visual identity and an accessible palette** (design): colour, type
-  and spacing tokens named by meaning, every text and control pair at AA,
-  rating levels told apart by more than colour, and motion that stops
-  (`prefers-reduced-motion`, no endless pulse). Shown on today's pages,
-  so only the identity varies. A test computes the contrast of every
-  declared token pair, which catches a hover or disabled state no page
-  scan renders.
-- **An accessibility gate**: an `@axe-core/playwright` scan of every
-  osaan-ui page, signed out and as `mikko`, at both widths, in the e2e
-  suite Testkube runs, and a keyboard-only run through the main flows.
-  The criteria axe cannot see are checked by hand once and fixed: focus
-  hidden under the sticky header (2.4.11), target size (2.5.8), status
-  messages announced (4.1.3), headings and landmarks. Runs after the
-  palette task, so the gate is green when it lands. `@axe-core/playwright`
-  is a new dependency, which the PO approves first.
-- **App shell** (design): the navigation, with a layout for phone widths
-  (today the links sit in one row at every width), the signed-in user's
-  menu, where the profile is reached, the page header and the footer.
-  Every page uses it, so it comes before the pages.
-- **Home** (design): what a signed-in user sees first. Today it shows the
-  same marketing hero whether or not the user is signed in.
-- **My skills** (design): browsing the catalogue, rating a skill and
-  reviewing one's own profile.
-- **Find talent** (design): the skill filter, the results and the team
-  panel, for managers.
-- **Subscriptions** (design): creating a watch, the list of watches and
-  their feedback.
-- **Profile** (design): a page with the user's name, email and roles, and
-  the route handler that reads the signed-in user's employee record from
-  `employee-service` (`GET /v1/employees/{keycloakId}`, not yet mapped in
-  `orval/mapping.ts`). Read-only: Keycloak owns the user's data.
-- **Sign-in, error and not-found pages** (design): `auth/signin`,
-  `auth/error` and `auth/unavailable` restyled to the new identity, and a
-  `not-found` page, which osaan-ui does not have.
-
-Tasks the design tasks turn up are added after these, in the PR that
-found them.
+They run in this order: 01, then 02, then 03, so the gate is green when
+it lands, then 04, which every page uses, then 05 to 10. Tasks the design
+tasks turn up are added after these, in the PR that found them.
 
 Not taken up:
 
