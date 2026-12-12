@@ -2,7 +2,8 @@
 
 Goal: every osaan-ui page has a layout the PO chose from built
 alternatives, the app meets WCAG 2.2 AA and a test fails when it stops
-meeting it, and a signed-in user has a profile page.
+meeting it, a signed-in user has a profile page, and the code review's
+MUST findings on security, staging and account repair are resolved.
 
 Today osaan-ui's pages have no designed layout: home, My skills, Find
 talent and Subscriptions each appeared with the feature they serve. Nothing
@@ -59,6 +60,8 @@ The PO decided on 2026-12-11, after the agent's analysis:
 - **Iteration 11 runs before iteration 13** ("After 9" on 2026-12-11, then the
   PO moved progressive delivery to 13 on 2026-12-12, so that it comes after
   the UI iterations: it adds the most pressure on the cluster's memory).
+- **The seven MUST findings from the project review belong in iteration
+  11.** The PO added them on 2026-12-12 after the original refinement.
 
 ## Done when
 
@@ -77,6 +80,17 @@ The PO decided on 2026-12-11, after the agent's analysis:
   to a direction the PO chose, and work at both widths.
 - **DW-5:** A signed-in user reaches their profile from the user menu and
   sees the name, email and roles Osaan holds for them.
+- **DW-6:** User UI HTTP responses keep Keycloak credentials on the server,
+  and competence notifications go only to currently eligible recipients at
+  their current addresses.
+- **DW-7:** Staging's app set stays pinned to its release. The promotion and
+  rollback check verifies that the version, app inventory, chart, values and
+  digests agree with the published release.
+- **DW-8:** A failed or interrupted staging rehearsal preserves staging
+  writes and restores temporary deployment settings. Recovery data is
+  available when automatic recovery fails.
+- **DW-9:** The account repair procedure preserves legitimate accounts when
+  an operator removes stale seed-user mappings.
 
 ## Tasks
 
@@ -92,10 +106,17 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
+| [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | needs-refinement |
+| [12](iteration-11/12-notification-recipient-authorization.md) | Check notification recipient eligibility at delivery | needs-refinement |
+| [13](iteration-11/13-staging-release-inventory.md) | Pin the staging app inventory to the release | needs-refinement |
+| [14](iteration-11/14-promotion-release-integrity.md) | Verify promotion and rollback against the published release | needs-refinement |
+| [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | needs-refinement |
+| [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal interruption | needs-refinement |
+| [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | needs-refinement |
 
-They run in this order: 01, then 02, then 03, so the gate is green when
-it lands, then 04, which every page uses, then 05 to 10. Tasks the design
-tasks turn up are added after these, in the PR that found them.
+The design tasks run in order from 01 to 10. The review tasks can be
+refined alongside them. Task 14 uses task 13's release inventory. Tasks
+found during design go in the PR that found them.
 
 Not taken up:
 
