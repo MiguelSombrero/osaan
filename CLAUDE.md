@@ -98,7 +98,7 @@ make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only
 make cluster-reset                # every ArgoCD app back to what dev declares
 make trace ID=<traceId>           # one request's spans + log lines (Jaeger keeps only minutes); APP=<name> lists recent traces; NS=<ns>
 make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<merge commit> for a window
-
+make mutation                   # surviving mutants in the code this branch changed, report-only (PIT, Stryker); BASE=<ref>, TESTS=<PIT test glob>
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
 make setup-cluster | delete-cluster   # k3d cluster osaan-dev + ArgoCD (which installs the rest) | its removal

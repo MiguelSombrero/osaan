@@ -15,7 +15,7 @@ import { changedFiles } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLUSTER = 'osaan-dev';
-const CONTEXT = `k3d-${CLUSTER}`;
+export const CONTEXT = `k3d-${CLUSTER}`;
 const MIN_DOCKER_FREE_PERCENT = 20;
 const NAMESPACE = 'osaan-dev';
 // Where Testkube mounts a workflow's git content.
@@ -246,7 +246,7 @@ export function buildCommands(app, image) {
   return commands;
 }
 
-function sh(cmd, args, { input, capture = false, env, cwd = '.' } = {}) {
+export function sh(cmd, args, { input, capture = false, env, cwd = '.' } = {}) {
   if (!capture) console.log(`$ ${cwd === '.' ? '' : `cd ${cwd} && `}${[cmd, ...args].join(' ')}`);
   const result = spawnSync(cmd, args, {
     cwd: join(ROOT, cwd),
@@ -346,10 +346,10 @@ export function imageStorageOps({ runId, command = sh }) {
   };
 }
 
-const kubectl = (args, options) => sh('kubectl', ['--context', CONTEXT, ...args], options);
-const getJson = (kind, name, namespace = 'argocd') =>
+export const kubectl = (args, options) => sh('kubectl', ['--context', CONTEXT, ...args], options);
+export const getJson = (kind, name, namespace = 'argocd') =>
   JSON.parse(kubectl(['-n', namespace, 'get', kind, name, '-o', 'json'], { capture: true }));
-const patch = (kind, name, body, namespace = 'argocd') =>
+export const patch = (kind, name, body, namespace = 'argocd') =>
   kubectl(['-n', namespace, 'patch', kind, name, '--type', 'merge', '-p', JSON.stringify(body)], { capture: true });
 
 // kubectl prints one JSON object per document, concatenated.
@@ -377,7 +377,7 @@ function toObjects(yaml, namespace) {
   return parseJsonStream(kubectl([...(namespace ? ['-n', namespace] : []), 'create', '--dry-run=client', '-o', 'json', '-f', '-'], { input: yaml, capture: true }));
 }
 
-const isAutoSyncOn = (app) => Boolean(app.spec.syncPolicy?.automated) && app.spec.syncPolicy.automated.enabled !== false;
+export const isAutoSyncOn = (app) => Boolean(app.spec.syncPolicy?.automated) && app.spec.syncPolicy.automated.enabled !== false;
 
 function e2eFiles() {
   const listed = [
@@ -395,11 +395,11 @@ function e2eFiles() {
   return files;
 }
 
-const runsAWorkflow = ({ name, nameRegex } = {}) =>
-  WORKFLOWS.some((workflow) => (name ? workflow === name : nameRegex ? new RegExp(nameRegex).test(workflow) : false));
+const runsAWorkflow = (workflows, { name, nameRegex } = {}) =>
+  workflows.some((workflow) => (name ? workflow === name : nameRegex ? new RegExp(nameRegex).test(workflow) : false));
 
 // A disabled trigger drops events (checked before its delay), so nothing runs late.
-export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000 }) {
+export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000, workflows = WORKFLOWS }) {
   const kubectlIn = (namespace, ...args) =>
     command('kubectl', ['--context', CONTEXT, '-n', namespace, ...args], { capture: true });
   const setDisabled = (name, disabled) =>
@@ -419,7 +419,7 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
   return {
     async pauseTriggers() {
       const triggers = JSON.parse(kubectlIn('testkube', 'get', TRIGGERS, '-o', 'json')).items.filter(
-        (t) => t.spec.event === 'deployment-image-update' && runsAWorkflow(t.spec.testSelector),
+        (t) => t.spec.event === 'deployment-image-update' && runsAWorkflow(workflows, t.spec.testSelector),
       );
       const off = triggers.filter((t) => t.spec.disabled).map((t) => t.metadata.name);
       if (off.length > 0) {
@@ -461,18 +461,48 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
   };
 }
 
+// Pins Testkube's CLI to the cluster without changing the user's context.
+export function pinnedKubeconfig() {
+  let dir = null;
+  return {
+    path() {
+      if (!dir) {
+        dir = mkdtempSync(join(tmpdir(), 'cluster-verify-'));
+        writeFileSync(join(dir, 'config'), kubectl(['config', 'view', '--minify', '--flatten'], { capture: true }), { mode: 0o600 });
+      }
+      return join(dir, 'config');
+    },
+    dispose() {
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+// Returns what puts it back. An ApplicationSet that still owned the field would
+// turn it on again, which is checked for.
+export async function disableAutoSync(name) {
+  const app = getJson('application', name);
+  if (!isAutoSyncOn(app)) {
+    throw new Error(
+      `auto-sync is already off for ${name}. Another cluster-verify may be running; if not, run make cluster-reset`,
+    );
+  }
+  const { automated } = app.spec.syncPolicy;
+  patch('application', name, { spec: { syncPolicy: { automated: null } } });
+  const restore = async () => patch('application', name, { spec: { syncPolicy: { automated } } });
+  try {
+    await sleep(3000);
+    if (isAutoSyncOn(getJson('application', name))) throw new Error(`auto-sync of ${name} was turned back on`);
+  } catch (err) {
+    await restore().catch(() => {});
+    throw err;
+  }
+  return restore;
+}
+
 function clusterOps({ runId }) {
   const deployments = new Map();
-  let kubeconfigDir = null;
-  // Pins Testkube's CLI to the cluster without changing the user's context.
-  const kubeconfig = () => {
-    if (!kubeconfigDir) {
-      kubeconfigDir = mkdtempSync(join(tmpdir(), 'cluster-verify-'));
-      const config = kubectl(['config', 'view', '--minify', '--flatten'], { capture: true });
-      writeFileSync(join(kubeconfigDir, 'config'), config, { mode: 0o600 });
-    }
-    return join(kubeconfigDir, 'config');
-  };
+  const pinned = pinnedKubeconfig();
 
   return {
     ...imageStorageOps({ runId }),
@@ -487,26 +517,7 @@ function clusterOps({ runId }) {
       sh('k3d', ['image', 'import', '--cluster', CLUSTER, ...images]);
     },
 
-    async disableAutoSync(name) {
-      const app = getJson('application', name);
-      if (!isAutoSyncOn(app)) {
-        throw new Error(
-          `auto-sync is already off for ${name}. Another cluster-verify may be running; if not, run make cluster-reset`,
-        );
-      }
-      const { automated } = app.spec.syncPolicy;
-      patch('application', name, { spec: { syncPolicy: { automated: null } } });
-      const restore = async () => patch('application', name, { spec: { syncPolicy: { automated } } });
-      // An ApplicationSet that still owned the field would put it straight back.
-      try {
-        await sleep(3000);
-        if (isAutoSyncOn(getJson('application', name))) throw new Error(`auto-sync of ${name} was turned back on`);
-      } catch (err) {
-        await restore().catch(() => {});
-        throw err;
-      }
-      return restore;
-    },
+    disableAutoSync,
 
     async ignoreSyncPolicy(name) {
       const owner = getJson('application', name).metadata.ownerReferences?.find((r) => r.kind === 'ApplicationSet');
@@ -566,7 +577,7 @@ function clusterOps({ runId }) {
     },
 
     async runWorkflow(name) {
-      const env = { KUBECONFIG: kubeconfig() };
+      const env = { KUBECONFIG: pinned.path() };
       try {
         sh('testkube', ['run', 'testworkflow', name, '--watch'], { env });
         return true;
@@ -591,12 +602,12 @@ function clusterOps({ runId }) {
     },
 
     dispose() {
-      if (kubeconfigDir) rmSync(kubeconfigDir, { recursive: true, force: true });
+      pinned.dispose();
     },
   };
 }
 
-async function waitFor(seconds, check, interval = 5000) {
+export async function waitFor(seconds, check, interval = 5000) {
   const deadline = Date.now() + seconds * 1000;
   for (;;) {
     const pending = check();

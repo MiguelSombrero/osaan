@@ -179,7 +179,8 @@ function fetchRef(git, cwd, remote, ref, missing) {
 }
 
 // Throws when a release must not be made. A dry run reports a missing
-// attestation instead, because the images built before they were added have none.
+// attestation instead, because the images built before they were added have none,
+// and plans a commit that is released already.
 export async function planRelease({ cwd = '.', remote = 'origin', commit, user, now = new Date(), registry, builds, dryRun = false, git = defaultGit }) {
   const imagesTip = fetchRef(git, cwd, remote, `refs/heads/${IMAGES_BRANCH}`, `${IMAGES_BRANCH} does not exist on ${remote}, so no image is recorded`);
   const devTip = fetchRef(git, cwd, remote, 'refs/heads/dev', `dev does not exist on ${remote}`);
@@ -207,7 +208,9 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   if (!ancestorOf(git, cwd, candidate, devTip)) throw new Error(`${candidate} is not on dev`);
 
   const released = git(cwd, ['tag', '--points-at', candidate]).split('\n').filter((name) => VERSION.test(name));
-  if (released.length > 0) throw new Error(`${candidate} is already released as ${released.join(', ')}`);
+  const alreadyReleased = `${candidate} is already released as ${released.join(', ')}`;
+  // A pull request that changes the workflow runs a dry run, and the newest commit may be released already.
+  if (released.length > 0 && !dryRun) throw new Error(alreadyReleased);
 
   // An app that did not change keeps an older tag; the images are those that ran at the candidate.
   const tags = {};
@@ -242,7 +245,7 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
     );
   }
 
-  const warnings = [];
+  const warnings = released.length > 0 ? [`${alreadyReleased}, so this dry run plans it again`] : [];
   for (const image of images) {
     const { provenance, sbom } = await registry.attestations(image.repository, image.digest);
     if (!provenance || !sbom) {

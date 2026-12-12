@@ -278,6 +278,22 @@ It removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
+### Mutation testing
+
+`make mutation` changes the production code this branch changed against
+`origin/dev` and reports the mutants that no test notices: file, line, the
+mutation, and the tests that ran against it. [PIT](https://pitest.org) runs
+the changed classes of each Maven module with that module's unit and slice
+tests (never `*IT`), and [Stryker](https://stryker-mutator.io) the changed
+files of `osaan-ui` and `osaan-admin-ui/frontend` with the Vitest files that
+import them. Run `npm ci` in both UI projects first. It is report-only and in no
+gate or CI job: [implement-task](.claude/skills/implement-task/SKILL.md) has
+each survivor killed by a better test or justified in the PR. `BASE=<ref>`
+compares with another base, and `TESTS='*ManageSkillsServiceTest'` limits PIT to
+the matching test classes. The Node `scripts` and `osaan-admin-ui/backend`
+are out of scope. What it selects is in `scripts/mutation-scope.mjs`; reports
+go to `target/pit-reports/` and `reports/mutation/`.
+
 ### Release
 
 A release names the images dev ran as one version, `vYYYY.MM.N` (N counts the
@@ -309,6 +325,31 @@ and is refused: run the Build workflow on `dev` once, which rebuilds every
 image, and release the commit it records.
 
 ### Promotion and rollback
+
+Before merging the release's pull request, rehearse it on staging and report the
+result in the pull request: check out its branch, or name it, and run
+
+```bash
+make staging-rehearsal BRANCH=release/<version>
+```
+
+It needs the branch pushed and staging on dev's release, and takes a few
+minutes. It pauses `osaan-apps` and the staging smoke trigger, dumps staging's
+database, writes marker data (two skills, a competence of `petri`) and signs
+in to both UIs with the previous release running, then points staging at the
+branch, which updates it the way the merge will. While the skill consumer is
+down it sends a skill-deleted event straight to the broker. It checks that
+the Flyway histories show no failed migration, that the marker data is
+readable, that the event was processed once the consumer was back, and that
+both sessions survived. It then points staging back at dev, checks the data
+and sessions again on the previous release, now on the new schema, and runs
+`staging-smoke`. Whatever fails, staging is put back, the database from the
+dump when a migration ran, and the marker data removed; seeded data is never
+touched. A passing run leaves the release's migrations applied, which the
+merge would apply anyway. If it is interrupted hard, `make cluster-reset`
+restores `osaan-apps` and so the ApplicationSet. With no newer release to
+promote, `BASE_BRANCH=<a pushed branch whose release.yaml names an earlier
+release>` makes staging follow that branch first, standing in for dev.
 
 Merging the release's pull request promotes staging. A rollback is a pull
 request that sets `environments/osaan-staging/release.yaml` to an earlier
