@@ -33,8 +33,7 @@ task for removing "employees" page that is not used for anything."
 - **[Iteration 11](iteration-11.md#decided-before-refinement)'s decisions
   bind this one**: WCAG 2.2 AA as the minimum, proven by tests; every page
   a design task run by its `design-task` skill; `docs/design.md` as the
-  standing design intent; a task found in design written in the PR that
-  found it; no shared component library.
+  standing design intent; no shared component library.
 - **No profile page.** The shell's user menu shows the admin's name. PO,
   2026-12-12: "No page, name in menu".
 - **Previewing the admin UI is a task of its own here**, and iteration
@@ -108,8 +107,7 @@ task for removing "employees" page that is not used for anything."
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the
 shell is designed for the one page the admin UI has. Tasks 01 and 02 touch
-no file of each other and can run alongside. Tasks found during design go
-in the PR that found them.
+no file of each other and can run alongside.
 
 The review tasks 11, 15, 18, 20, 21, 23 and 24 touch none of the design
 tasks' files and can run alongside them; task 11 goes into iteration 11

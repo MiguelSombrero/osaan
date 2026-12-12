@@ -21,30 +21,30 @@ one, so it comes first.
 - **`.claude/skills/design-task/SKILL.md`**, a numbered procedure that
   runs inside `implement-task`, before any of the task's code:
   1. Read `docs/design.md`, the task file and the page as it runs today.
-  2. **Round one: three directions that differ in structure**, such as
+  2. **Ask the PO for their preferences** before any mockup: any specific
+     preferences for the design, or ideas which direction to take. The
+     agent does not pick the directions on its own.
+  3. **Round one: three directions that differ in structure**, such as
      layout, navigation and the order and weight of information, not only
-     in colour. Each is a self-contained HTML mockup that makes no
-     external request. It uses the seed data (the users and skills of the
+     in colour, built on the PO's answer. Each is a self-contained HTML
+     mockup that makes no external request. It uses the seed data (the users and skills of the
      [root README](../../../README.md#test-data)) and Finnish text, is shown
      at the phone and the desktop width, and lists the contrast ratio of
      every colour pair it uses.
-  3. **Publish them as private Artifacts.** Where the harness has none,
+  4. **Publish them as private Artifacts.** Where the harness has none,
      write them to a gitignored directory that the PO opens in a browser.
      They are never committed.
-  4. **The PO names the choice** or asks for another round, which varies
+  5. **The PO names the choice** or asks for another round, which varies
      the chosen direction. The agent records the PO's words in the task
      file (see Constraints).
-  5. **Build the chosen direction** through the rest of `implement-task`,
+  6. **Build the chosen direction** through the rest of `implement-task`,
      and check it in the running app at both widths, keyboard included,
      with the criteria axe cannot see (see Constraints).
-  6. **The PO looks at the built page** on `make preview` before the PR
+  7. **The PO looks at the built page** on `make preview` before the PR
      opens. Changes the PO asks for are made while it runs, and
      `make preview-stop` ends it.
-  7. **Update `docs/design.md`** with any standing intent the choice adds,
+  8. **Update `docs/design.md`** with any standing intent the choice adds,
      never with the directions not chosen.
-  8. **New functionality the design turns up** that is too much for this
-     PR becomes a task file with status `needs-refinement` and a line in
-     the iteration file, in this PR.
 - **A `Kind: design` line** in a task file's header, added to
   [the template](../TASK_TEMPLATE.md). `scripts/check-tasks.mjs` refuses a
   design task without the criterion "The PO chose a direction, quoted
@@ -71,8 +71,7 @@ one, so it comes first.
 - Decided before refinement ([iteration 11](../iteration-11.md#decided-before-refinement)):
   three directions that differ in structure; self-contained HTML with the
   seed data and Finnish text; private Artifacts, never committed;
-  `docs/design.md` records no rejected directions; a task found in design
-  is written in the design task's PR.
+  `docs/design.md` records no rejected directions.
 - `CLAUDE.md` stays under 150 lines.
 - **The widths are 375 and 1280 px**, for the mockups, the built page and
   the accessibility gate. The gate also checks reflow at 320 px (WCAG
@@ -92,6 +91,14 @@ one, so it comes first.
   01". Only one preview runs on the machine at a time, as its ports are
   fixed. It is stopped once the PO has looked, as the cluster shares the
   machine's memory.
+- **The agent asks for the PO's preferences before building any mockup**,
+  so the three directions are not its own random picks. PO, 2026-12-12:
+  "before creating three mockups, agent ask for my preferences".
+- **A design task builds the functionality its design needs**, in the same
+  task: a new page means new functionality, and the session that has
+  built it has shown it. The PO may ask for a task of its own in the
+  middle of a design task, which needs no documenting. PO, 2026-12-12: "I
+  don't want artificially split the design and the implementation".
 - **A design task records the PO's choice as a ticked criterion with the
   PO's quoted words**, and `check-tasks` enforces it. PO, 2026-12-12: "A
   ticked choice with your quote".
