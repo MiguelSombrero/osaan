@@ -1,8 +1,8 @@
 # Task 15: Make Keycloak admin bootstrap resumable
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-8
+- **Covers:** DW-7
 
 ## Why
 
@@ -20,8 +20,13 @@ treats a successful login as proof of admin permissions.
 
 ## Constraints
 
+- Kept as written. The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Existing healthy installations must still run bootstrap safely.
 - Keep credentials out of logs.
+- Each step of `ensure-admin.sh` checks its own state: the user is
+  created only if missing, and the password and the `admin` role are set
+  whenever the script signed in as a bootstrap admin. Only dev's realm
+  sync runs it: staging's realm lives in the same Keycloak.
 
 ## Open questions
 
@@ -34,3 +39,4 @@ treats a successful login as proof of admin permissions.
       and after password assignment, and reruns on a healthy instance
       without changing its account. Run
       `node --test scripts/keycloak-realm.test.mjs`.
+- [ ] `make verify` is green.

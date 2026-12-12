@@ -1,8 +1,8 @@
 # Task 09: Keep Keycloak logout scoped to the browser session
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-6
+- **Covers:** none
 
 ## Why
 
@@ -20,13 +20,18 @@ account's ID token before sending the browser to Keycloak.
 
 ## Constraints
 
+- **Dropped.** The fallback needs one account signed in on two browsers, a
+  session kept in use past its first 24 hours, and Keycloak's own cookie
+  gone. Its worst outcome is that the other browser signs in again.
+  Writing this session's ID token into the account before sign-out is the
+  design that keeps the right session ended in the common case.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Preserve the local sign-out and Keycloak return flow. Respect
   [iteration 11's token boundary](../iteration-11/11-user-ui-token-boundary.md).
 
 ## Open questions
 
-- When an existing session has lost its hint, should local sign-out
-  finish alone or also show that Keycloak may still be signed in?
+**None.**
 
 ## Acceptance criteria
 

@@ -1,8 +1,8 @@
 # Task 08: Reset private UI state when the session changes
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-6
+- **Covers:** none
 
 ## Why
 
@@ -18,6 +18,12 @@ private selections after another tab signs out or changes account.
 
 ## Constraints
 
+- **Dropped.** Only another tab's sign-out or account change leaves this tab's
+  cache in memory, and it shows only what the screen showed before.
+  Every request the tab then makes is authorized as the current session,
+  so no data crosses accounts on the server. The next request or a
+  reload replaces the view.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep the existing server-side authorization checks and auth error contract.
 - Include the profile route from [iteration 11](../iteration-11/09-profile.md)
   when it lands before this task.

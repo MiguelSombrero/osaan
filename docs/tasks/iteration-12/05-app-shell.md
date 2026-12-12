@@ -1,6 +1,6 @@
 # Task 05: App shell
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5
@@ -41,14 +41,18 @@ rather than a language.
   no profile page, and the user menu shows the admin's name.
 - The top bar offers neither sign-in nor sign-out until `/api/user` has
   answered, nor while it answers 503, as `TopBar.test.tsx` proves today.
+- Whether a navigation stays with one page, whether the user menu shows
+  the email beside the name, and whether there is a footer are for the
+  directions to show and the PO to choose; at least one direction has no
+  side navigation. Settled at refinement, 2026-12-12.
+- The widths, the criteria axe cannot see, the look at the built page on
+  [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
+  follow [task 04's constraints](04-accessibility-gate.md#constraints)
+  and [iteration 11 task 01's](../iteration-11/01-design-task-skill.md#constraints).
 
 ## Open questions
 
-- With one page, does the shell keep a navigation at all, or only a
-  header with the brand and the user menu until a second page exists?
-- Does the user menu show the email beside the name, as `/api/user`
-  returns both?
-- Does the admin UI show a footer, which osaan-ui's shell has?
+**None.**
 
 ## Acceptance criteria
 

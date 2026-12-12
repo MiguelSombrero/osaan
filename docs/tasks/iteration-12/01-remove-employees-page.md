@@ -1,6 +1,6 @@
 # Task 01: Remove the employees page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-1
 
@@ -36,11 +36,13 @@ one page the admin UI has.
 - The backend's test that `/api/v1/employees` answers 404 stays: it
   proves an unlisted path reaches no service, and the path is only its
   example.
+- The navigation keeps its one Skills link until [task 05](05-app-shell.md)
+  redesigns the shell, which decides whether a navigation stays. Settled
+  at refinement, 2026-12-12, as the shell is task 05's.
 
 ## Open questions
 
-- Does the navigation keep a one-item list until the shell is redesigned
-  (task 05), or is that left to task 05 entirely?
+**None.**
 
 ## Acceptance criteria
 

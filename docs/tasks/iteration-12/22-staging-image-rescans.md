@@ -1,8 +1,8 @@
 # Task 22: Rescan pinned staging images
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-10
+- **Covers:** none
 
 ## Why
 
@@ -18,6 +18,11 @@ later vulnerability disclosures in the scheduled scan.
 
 ## Constraints
 
+- **Dropped.** Staging is a local rehearsal namespace with no users. A fix to
+  a vulnerable image ships through `dev` and a new release, which the
+  release workflow scans before it tags anything, and dev's scheduled
+  scan covers the same code until dev advances.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Use [iteration 11 task 13](../iteration-11/13-staging-release-inventory.md)'s
   release inventory. Keep the existing report-only behavior.
 

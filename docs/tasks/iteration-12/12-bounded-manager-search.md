@@ -1,8 +1,8 @@
 # Task 12: Bound manager employee searches
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [12](../iteration-12.md)
-- **Covers:** DW-7
+- **Covers:** none
 
 ## Why
 
@@ -18,14 +18,16 @@ competence rows repeatedly to find each employee's rating.
 
 ## Constraints
 
+- **Dropped.** The request line reaches Tomcat's 8 KB limit at about 160
+  employees who hold one skill; Osaan has 10. The repeated scan of the
+  competence rows is trivial at that size. Revisit when real data
+  arrives.
+  The PO approved the review's verdicts on 2026-12-12: "Approve all".
 - Keep authorization and the service timeout and error contract.
 
 ## Open questions
 
-- Should the search keep returning all matches with bounded internal
-  lookups or introduce pagination in the product? Internal batching
-  preserves the UI contract. Pagination also bounds the response and
-  is a larger API and UI change.
+**None.**
 
 ## Acceptance criteria
 
