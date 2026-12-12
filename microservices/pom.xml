@@ -31,6 +31,8 @@
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
         <swagger-parser.version>2.1.49</swagger-parser.version>
+        <pitest.version>1.30.2</pitest.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
     </properties>
 
     <dependencies>
@@ -109,6 +111,31 @@
                                 <version>${org.mapstruct.version}</version>
                             </path>
                         </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+                <!-- Run by `make mutation` (scripts/mutation.mjs), never bound to the build. -->
+                <plugin>
+                    <groupId>org.pitest</groupId>
+                    <artifactId>pitest-maven</artifactId>
+                    <version>${pitest.version}</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.pitest</groupId>
+                            <artifactId>pitest-junit5-plugin</artifactId>
+                            <version>${pitest-junit5-plugin.version}</version>
+                        </dependency>
+                    </dependencies>
+                    <configuration>
+                        <outputFormats>
+                            <outputFormat>XML</outputFormat>
+                        </outputFormats>
+                        <timestampedReports>false</timestampedReports>
+                        <!-- Every test that covers a mutant runs against it, so a survivor lists the tests that missed it. -->
+                        <fullMutationMatrix>true</fullMutationMatrix>
+                        <failWhenNoMutations>false</failWhenNoMutations>
+                        <excludedTestClasses>
+                            <param>*IT</param>
+                        </excludedTestClasses>
                     </configuration>
                 </plugin>
                 <plugin>

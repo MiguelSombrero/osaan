@@ -1,6 +1,6 @@
 # Task 05: Mutation testing on changed code, report-only
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-4
 
@@ -56,11 +56,11 @@ notices points to a test that proves nothing.
 
 ## Acceptance criteria
 
-- [ ] A test proves that the diff scoping is right: given a list of
+- [x] A test proves that the diff scoping is right: given a list of
       changed files, it selects exactly the changed production classes and
       files, and never tests or generated code. It runs with
       `node --test scripts/mutation-scope.test.mjs`.
-- [ ] On the branch, a deliberately weakened assertion in one service test
+- [x] On the branch, a deliberately weakened assertion in one service test
       and one UI test makes `make mutation` report a surviving mutant in
       each. The PR shows the output. Restoring the assertions kills both.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

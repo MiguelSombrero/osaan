@@ -38,6 +38,11 @@ this orders them.
    write it to a file in the scratchpad and read that. Until iteration 0 tasks 03 and 04
    have added `make verify` and `make cluster-verify`, run each suite and
    check directly, and say so in the PR.
+   When the change touches Java or `osaan-ui` / `osaan-admin-ui` frontend
+   code, run `make mutation` too. It is report-only, so it never turns
+   green: each surviving mutant in the changed code is killed by a better
+   test, or justified in the PR body (an equivalent mutant, logging only).
+   Check each one against the code, not the count.
 7. **Watch it work.** Always run `make cluster-verify` and let it decide:
    a change that lies in one app's source (its lockfile or `pom.xml`
    included, its Dockerfile not) prints that no cluster is needed and touches
@@ -78,7 +83,8 @@ this orders them.
     "Iteration N task NN: <task title>", the title starting in lower case
     unless its first word is a name ("Iteration 7 task 13: skill cache and
     delete races"), with: what changed, each acceptance criterion and what
-    its check showed, and anything skipped with the reason. Never merge.
+    its check showed, each surviving mutant of `make mutation` that was
+    justified instead of killed, and anything skipped with the reason. Never merge.
     Never write the body without
     [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.

@@ -71,3 +71,7 @@ secrets-template.yaml
 
 # Agent session checkpoint
 .claude/session-checkpoint.md
+
+# Mutation testing reports and Stryker's sandbox
+**/reports/mutation/
+.stryker-tmp/

@@ -107,7 +107,7 @@ Nothing enforces a window, so check it by hand:
 | [02](iteration-10/02-edit-time-checks.md) | Checkers run on every edit and report to the agent | done |
 | [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | done |
 | [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | done |
-| [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | refined |
+| [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | done |
 | [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
@@ -137,4 +137,14 @@ before and after, and the PO's decision.
   `done`. The hook's wait was not measured. **Kept** (PO, 2026-12-08:
   "Keep them").
 - **Task 04** (`make process-metrics BETTERMENT=d4361660`, #160): window
-  open. Task 05's PR records its result here.
+  #162 #163 #167 #171 #172 #173 #170 #174 #176 #177, all merged after task
+  04. Failed `Verify` runs per PR 0.15 → 0.00, commits after the PR opened
+  0.87 → 0.00, task PRs with criteria edited after `refined` 11% → 0%, task
+  re-refined 4% → 60% (probably iteration 7's tasks rather than the rules;
+  not checked), median PR size 371.5 → 105.5 changed lines. **Kept** (PO,
+  2026-12-11: "Keep it").
+- **Task 05** (mutation testing, report-only): window open, the next 10 task
+  PRs that change Java or TypeScript, merged after this PR. Metric:
+  surviving mutants per PR, and how many of them led to a better test.
+  **Keep if** survivors lead to a better test in at least 1 of 5 PRs. Task 06
+  records its result here.

@@ -1,10 +1,14 @@
-.PHONY: verify verify-changed install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart
+.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
 
 verify-changed:
 	@node scripts/verify.mjs --changed $(or $(BASE),origin/dev)
+
+# Report-only: reports the surviving mutants in the code this branch changed, and fails no gate.
+mutation:
+	@node scripts/mutation.mjs --base $(or $(BASE),origin/dev) $(if $(TESTS),--tests $(TESTS),)
 
 install-hooks:
 	git config core.hooksPath scripts/hooks
