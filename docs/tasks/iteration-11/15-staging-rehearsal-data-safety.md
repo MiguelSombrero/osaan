@@ -1,6 +1,6 @@
 # Task 15: Protect staging data during rehearsal
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-8
 
@@ -20,15 +20,20 @@ made after the dump. Cleanup deletes the dump even if restore fails.
 
 ## Constraints
 
+- **Dropped.** Staging runs on the PO's machine, the rehearsal pauses the
+  smoke triggers itself, and nothing else writes there, so no legitimate
+  write is lost when a failed rehearsal restores its dump: that is its
+  rollback. Keeping the dump when the restore fails moves to
+  [task 16](16-staging-rehearsal-interruption.md).
+  The PO approved the review's verdicts on 2026-12-12: "All the
+  verdicts approved".
 - The promotion rehearsal still runs before merge.
 - Verify failure and recovery with disposable data and a disposable
   database or cluster.
 
 ## Open questions
 
-- Should the rehearsal use an isolated copy or a maintenance window
-  with staging writers quiesced? Prefer isolation if it fits the node's
-  memory budget and can still exercise migration, events and sessions.
+**None.**
 
 ## Acceptance criteria
 

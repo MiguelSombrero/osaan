@@ -1,8 +1,8 @@
 # Task 17: Document safe repair of stale seed accounts
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [11](../iteration-11.md)
-- **Covers:** DW-9
+- **Covers:** none
 
 ## Why
 
@@ -19,6 +19,12 @@ delete valid account mappings.
 
 ## Constraints
 
+- **Dropped.** The command repairs once a cluster that ran before the
+  seeded ids were fixed on 2026-12-05. osaan-dev's realm holds only the
+  seeded users, so nothing else matches, and what it deletes is a Better
+  Auth account row on dev, whose data is disposable.
+  The PO approved the review's verdicts on 2026-12-12: "All the
+  verdicts approved".
 - Preserve unrelated providers, non-seeded users, and current seed
   mappings. An unidentifiable mapping stays in place.
 - Exercise the procedure against disposable test data.

@@ -1,8 +1,8 @@
 # Task 12: Check notification recipient eligibility at delivery
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [11](../iteration-11.md)
-- **Covers:** DW-6
+- **Covers:** none
 
 ## Why
 
@@ -21,13 +21,21 @@ when the owner returns to the subscription API.
 
 ## Constraints
 
+- **Dropped.** The gap is real, but closing it needs a Keycloak service
+  account that may read users, which no client in the realm has, its
+  secret in both environments, an admin API client in the service and a
+  retry policy, and a change to `CompetenceRatedEvent`, which carries no
+  Keycloak id. What leaks is a colleague's name, email and one rating, to
+  a manager since demoted or disabled. Osaan has only seeded users and no
+  deprovisioning.
+  The PO approved the review's verdicts on 2026-12-12: "All the
+  verdicts approved".
 - Subscription ownership comes from the authenticated Keycloak subject.
 - Delivery must withhold employee data whenever eligibility is unconfirmed.
 
 ## Open questions
 
-- Should a temporary identity lookup failure retry delivery or drop the
-  notification? Retrying preserves eligible mail but needs a bounded policy.
+**None.**
 
 ## Acceptance criteria
 

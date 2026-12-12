@@ -26,7 +26,7 @@ upgraded in the same task, so nothing is changed twice.
 | 7 | [Code review polish](iteration-7.md) | The review's COULD findings fixed or dropped with a reason | ✅ Done |
 | 8 | [Releases and staging](iteration-8.md) | A version released from `dev` and promoted by pull request to an `osaan-staging` namespace, running exactly the images and charts it names | ✅ Done |
 | 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
-| 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the seven MUST findings from the project review fixed | ⬜ Todo |
+| 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the project review's MUST findings fixed or dropped | ⬜ Todo |
 | 13 | [Progressive delivery on staging](iteration-13.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 
 Every iteration has task files, written when it was refined, because
