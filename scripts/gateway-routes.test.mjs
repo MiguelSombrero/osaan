@@ -39,16 +39,19 @@ test('every host the cluster serves has a listener', () => {
   assert.equal(new Set(listenerHosts).size, listenerHosts.length, 'one listener per host');
 });
 
-const [certificate] = readYamlDocuments(join(ROOT, 'environments/osaan-dev/platform/certificate/osaan-certificate.yaml'));
+const certificates = documents('environments/osaan-dev/platform/certificate').filter((d) => d.kind === 'Certificate' && d.metadata.namespace === gateways[0].metadata.namespace);
 
-test('every HTTPS listener terminates TLS with a certificate that is issued for its host', () => {
+// A browser sends one host's request down another's open HTTP/2 connection when that
+// connection's certificate covers both, and the Gateway answers 404.
+test('each HTTPS listener terminates TLS with a certificate for its host and no other', () => {
   const https = gateways[0].spec.listeners.filter((l) => l.protocol === 'HTTPS');
   assert.ok(https.length >= 4);
   for (const l of https) {
-    assert.deepEqual(l.tls.certificateRefs.map((r) => r.name), [certificate.spec.secretName], l.hostname);
-    assert.ok(certificate.spec.dnsNames.includes(l.hostname), `${l.hostname} is a name of the certificate`);
+    assert.equal(l.tls.certificateRefs.length, 1, l.hostname);
+    const certificate = certificates.find((c) => c.spec.secretName === l.tls.certificateRefs[0].name);
+    assert.ok(certificate, `${l.hostname}: the secret is issued beside the Gateway, so no ReferenceGrant`);
+    assert.deepEqual(certificate.spec.dnsNames, [l.hostname]);
   }
-  assert.equal(gateways[0].metadata.namespace, certificate.metadata.namespace, 'the secret is beside the Gateway, so no ReferenceGrant');
 });
 
 test('every listener has an HTTPRoute for its host that attaches to the Gateway and names a backend', () => {
