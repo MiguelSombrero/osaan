@@ -1,6 +1,6 @@
 # Task 01: A design-task skill
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-1
 

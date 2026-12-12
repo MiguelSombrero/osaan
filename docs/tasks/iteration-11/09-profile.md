@@ -1,6 +1,6 @@
 # Task 09: Profile
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4, DW-5

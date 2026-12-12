@@ -1,6 +1,6 @@
 # Task 02: Visual identity and an accessible palette
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-2, DW-4

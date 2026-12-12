@@ -82,16 +82,16 @@ The PO decided on 2026-12-11, after the agent's analysis:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-11/01-design-task-skill.md) | A design-task skill | needs-refinement |
-| [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | needs-refinement |
-| [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | needs-refinement |
-| [04](iteration-11/04-app-shell.md) | App shell | needs-refinement |
-| [05](iteration-11/05-home.md) | Home | needs-refinement |
-| [06](iteration-11/06-my-skills.md) | My skills | needs-refinement |
-| [07](iteration-11/07-find-talent.md) | Find talent | needs-refinement |
-| [08](iteration-11/08-subscriptions.md) | Subscriptions | needs-refinement |
-| [09](iteration-11/09-profile.md) | Profile | needs-refinement |
-| [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | needs-refinement |
+| [01](iteration-11/01-design-task-skill.md) | A design-task skill | refined |
+| [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | refined |
+| [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | refined |
+| [04](iteration-11/04-app-shell.md) | App shell | refined |
+| [05](iteration-11/05-home.md) | Home | refined |
+| [06](iteration-11/06-my-skills.md) | My skills | refined |
+| [07](iteration-11/07-find-talent.md) | Find talent | refined |
+| [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
+| [09](iteration-11/09-profile.md) | Profile | refined |
+| [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
 
 They run in this order: 01, then 02, then 03, so the gate is green when
 it lands, then 04, which every page uses, then 05 to 10. Tasks the design
