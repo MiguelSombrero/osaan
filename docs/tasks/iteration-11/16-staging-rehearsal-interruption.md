@@ -1,6 +1,6 @@
 # Task 16: Restore staging after a rehearsal is interrupted or fails
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-8
 

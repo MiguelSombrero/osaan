@@ -1,6 +1,6 @@
 # Task 13: Pin staging and its promotion check to the release
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-7
 
