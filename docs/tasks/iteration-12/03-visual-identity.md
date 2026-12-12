@@ -1,0 +1,85 @@
+# Task 03: Visual identity and an accessible theme
+
+- **Status:** needs-refinement
+- **Kind:** design
+- **Iteration:** [12](../iteration-12.md)
+- **Covers:** DW-3, DW-5
+
+## Why
+
+The admin UI's look is `src/theme.ts`: an indigo primary, an amber
+secondary, Merriweather headings and Roboto text, set before any design
+intent existed. Measured on 2026-12-12, most text passes AA, but not every
+pair that carries meaning:
+
+- The navigation's focus ring (`secondary.main`, `#f9a825`) is 1.97:1
+  against the white drawer. A focus indicator needs 3:1.
+- The outlined text field's border (MUI's default `rgba(0, 0, 0, 0.23)`)
+  is 1.74:1 against white, and nothing else marks the field.
+- `text.secondary` on the page background is 4.51:1, AA by 0.01.
+
+No component sets a colour outside the theme today, but nothing keeps it
+so, and a contrast test on the theme alone would miss one that did.
+Iteration 11 names osaan-ui's tokens by meaning (`--action`,
+`--text-muted`) so that this iteration can decide whether the admin UI
+takes them. Nothing in the admin UI tests contrast, and the shell and
+page tasks after this one build on the identity.
+
+## Scope
+
+- **Three identities**, shown on today's Skills page so that only the
+  identity varies: feel, typefaces, colour and spacing. The PO chooses one
+  through the `design-task` skill.
+- **The MUI theme named by meaning**: the palette's roles (primary, text,
+  divider, focus) and any custom ones, with what each means, and the
+  typography and spacing the chosen identity sets.
+- **Every component uses the theme.** No hex, `rgb()` or `rgba()` colour,
+  and no MUI colour import such as `@mui/material/colors`, outside
+  `src/theme.ts`.
+- **AA for every declared pair**: text at 4.5:1 (3:1 for large text), and
+  controls, input borders, focus indicators and meaningful graphics at 3:1
+  against what they sit on, hover, selected, disabled and error states
+  included.
+- **Motion that stops**: under `prefers-reduced-motion: reduce` no MUI
+  transition or ripple moves, and nothing animates for more than five
+  seconds (WCAG 2.2.2). The loading spinner is the case to decide.
+- `docs/design.md` gains the admin UI's identity and what each theme role
+  means.
+
+## Constraints
+
+- Iteration 11's [task 01](../iteration-11/01-design-task-skill.md)'s
+  skill runs this task, and the PO looks at it on [task 02](02-admin-ui-preview.md)'s
+  preview.
+- Decided before refinement ([iteration 11](../iteration-11.md#decided-before-refinement)):
+  no shared component library, so the admin UI keeps MUI and its theme.
+- No dark theme, as in [iteration 11](../iteration-11.md#tasks).
+- The test computes contrast with the WCAG 2.x relative-luminance formula,
+  in its own code, as osaan-ui's does.
+
+## Open questions
+
+- Does the admin UI take osaan-ui's chosen identity, mapped into the MUI
+  theme, so both UIs look like one product, or get an identity of its own
+  as an admin tool? With the first, round one varies the mapping rather
+  than three identities.
+- Do the Merriweather and Roboto fonts stay, or follow the chosen
+  identity? Bundled fonts change the bundle size.
+- Where are the declared pairs kept: beside the palette in `theme.ts`,
+  read by the test, or in the test?
+
+## Acceptance criteria
+
+- [ ] The PO chose a direction, quoted here.
+- [ ] A Vitest test computes the contrast of every declared pair in the
+      theme and fails when one falls below its required ratio. It fails on
+      today's theme (the focus ring at 1.97:1). It runs with `npm test` in
+      `ui/osaan-admin-ui/frontend`.
+- [ ] A test fails on a hex, `rgb()` or `rgba()` colour, or a MUI colour
+      import, in `src/` outside `src/theme.ts` and the generated client,
+      shown failing on a planted colour before it is removed. It runs with
+      `npm test` in `ui/osaan-admin-ui/frontend`.
+- [ ] An e2e test with `prefers-reduced-motion: reduce` emulated finds no
+      running animation or transition on Skills while a skill is deleted.
+      It passes in `make cluster-verify`.
+- [ ] `make verify` is green.
