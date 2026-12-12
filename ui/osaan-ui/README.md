@@ -6,6 +6,9 @@ See the [architecture](../../docs/architecture.md) for the system layout.
 
 ## Run locally
 
+[`make preview`](../../README.md#preview), from the repository root, starts
+everything with sign-in on. To run the parts yourself:
+
 Use Node.js 26. Start the [shared infrastructure](../../README.md#local-infrastructure)
 and start the [microservices](../../microservices/README.md#run-locally)
 with the `local` profile. From `ui/osaan-ui`:

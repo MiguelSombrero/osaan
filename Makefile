@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart
+.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart preview preview-stop
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
@@ -60,3 +60,10 @@ clean:
 	docker compose down -v --remove-orphans
 
 restart: down up
+
+# This checkout's whole stack on localhost:3000, signed in; one per machine.
+preview:
+	@node scripts/preview.mjs start
+
+preview-stop:
+	@node scripts/preview.mjs stop

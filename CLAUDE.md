@@ -22,8 +22,8 @@ roadmap, the workflow and the iterations are in
 The product owner (PO) decides; agents write all code and docs and advise.
 
 - **Skills are the entry points:** never answer a task's open questions
-  without `refine-iteration`, write a task's code without `implement-task`,
-  or change a version number without `upgrade-component`.
+  without `refine-iteration`, write its code without `implement-task` (a
+  design task's: `design-task` too), or change a version without `upgrade-component`.
 - **Never start a task that is not `refined`**, and only the PO moves a task
   there. Record the move in its own commit, quoting the PO. Maintenance the
   PO asks for directly needs no task file (step 11 of the workflow).
@@ -101,6 +101,7 @@ make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<mer
 make mutation                   # surviving mutants in the code this branch changed, report-only (PIT, Stryker); BASE=<ref>, TESTS=<PIT test glob>
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
+make preview | preview-stop       # this worktree's whole stack on localhost:3000, sign-in on; one per machine
 make setup-cluster | delete-cluster   # k3d cluster osaan-dev + ArgoCD (which installs the rest) | its removal
 ```
 
@@ -108,8 +109,7 @@ Run one component's suite from the root in a subshell, for example
 `(cd microservices && ./mvnw -pl employee-service -am test)`. Component commands
 are in the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md),
 [user UI](ui/osaan-ui/README.md) and [e2e](e2e/README.md) (Testkube, Playwright) READMEs.
-Something failing unexpectedly? Never debug it before checking
-`docs/common-failures.md`.
+Never debug an unexpected failure before checking `docs/common-failures.md`.
 
 ## Architecture in brief
 

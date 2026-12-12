@@ -31,9 +31,12 @@ The PO set the scope on 2026-12-11:
   Subscriptions and the new profile page. A design task builds
   alternatives as prototypes, the PO tests and chooses, and the chosen one
   is built in the same task. A process for that comes first, as a skill.
-- **Design is refinement too.** New functionality that a design task
-  turns up becomes a new task in this iteration rather than being built in
-  the same PR, when it is too much for that PR.
+- **A design task builds the functionality its design needs.** A new page
+  brings new functionality with it, so the design and its implementation
+  are not split into two tasks. The PO may still ask for a task of its own
+  in the middle of a design task; that needs no documenting. PO,
+  2026-12-12: "I don't want artificially split the design and the
+  implementation".
 - **The profile page is minimal**: the user's basic information, easy to
   find.
 - **Iteration 12 does the same for the admin UI.**
@@ -54,9 +57,6 @@ The PO decided on 2026-12-11, after the agent's analysis:
   no rejected directions: design is a matter of taste, the PO's opinion
   may change often, and a history of choices would bloat the file. It is
   added to the kept docs in [README.md](README.md#documentation).
-- **A task found in design is written in the design task's PR**, as a
-  task file with status `needs-refinement` and a line in this file.
-  The PO refines it before it is implemented.
 - **Iteration 11 runs before iteration 13** ("After 9" on 2026-12-11, then the
   PO moved progressive delivery to 13 on 2026-12-12, so that it comes after
   the UI iterations: it adds the most pressure on the cluster's memory).
@@ -94,7 +94,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-11/01-design-task-skill.md) | A design-task skill | refined |
+| [01](iteration-11/01-design-task-skill.md) | A design-task skill | done |
 | [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | refined |
 | [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | refined |
 | [04](iteration-11/04-app-shell.md) | App shell | refined |
@@ -116,7 +116,7 @@ The design tasks run in order from 01 to 10. Tasks 11, 13 and 16, from
 the project review, touch none of the design tasks' files and can run
 alongside them. Of the review's findings, task 14 is merged into 13 and
 15's recovery data into 16; 12, 15 and 17 are dropped, each file says
-why. Tasks found during design go in the PR that found them.
+why.
 
 Not taken up:
 

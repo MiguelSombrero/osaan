@@ -10,6 +10,8 @@ const SECTIONS = ['Why', 'Scope', 'Constraints', 'Open questions', 'Acceptance c
 const PAST_REFINEMENT = ['refined', 'in-progress', 'done'];
 // A criterion counts as automated when it names the command in backticks.
 const AUTOMATED_TEST = /`[^`]*(test|make verify|mvn|playwright|vitest)[^`]*`/i;
+const DESIGN_CHOICE = 'The PO chose a direction, quoted here';
+const QUOTE = /"[^"]*[^"\s][^"]*"|“[^“”]*[^“”\s][^“”]*”/;
 
 export function sectionsOf(text) {
   const sections = [];
@@ -26,6 +28,33 @@ export function sectionsOf(text) {
     }
   }
   return sections.map(({ name, body }) => ({ name, body: body.join('\n').trim() }));
+}
+
+// A criterion with the indented lines it wraps onto, as one line.
+function criteriaOf(body) {
+  const criteria = [];
+  let wrapping = false;
+  for (const line of body.split('\n')) {
+    if (/^- \[[ x]\]/.test(line)) {
+      criteria.push(line);
+      wrapping = true;
+    } else if (wrapping && /^\s+\S/.test(line)) {
+      criteria[criteria.length - 1] += ` ${line.trim()}`;
+    } else {
+      wrapping = false;
+    }
+  }
+  return criteria;
+}
+
+function checkDesignChoice(criteria, status) {
+  const choice = criteria.find((c) => c.includes(DESIGN_CHOICE));
+  if (!choice) return [`design task without the criterion "${DESIGN_CHOICE}"`];
+  const quoted = QUOTE.test(choice.slice(choice.indexOf(DESIGN_CHOICE)));
+  if (status === 'done' && !(choice.startsWith('- [x]') && quoted)) {
+    return ["done, but the PO's choice is not ticked and quoted"];
+  }
+  return [];
 }
 
 export function metaValue(text, key) {
@@ -61,9 +90,11 @@ function parseTask(file, text) {
   if (known.join('|') !== expected.join('|')) errors.push('sections out of order');
 
   const body = (name) => sections.find((s) => s.name === name)?.body ?? '';
-  const criteria = body('Acceptance criteria')
-    .split('\n')
-    .filter((line) => /^- \[[ x]\]/.test(line));
+  const criteria = criteriaOf(body('Acceptance criteria'));
+
+  const kind = metaValue(text, 'Kind');
+  if (kind && kind !== 'design') errors.push(`invalid kind "${kind}"`);
+  if (kind === 'design' && status !== 'dropped') errors.push(...checkDesignChoice(criteria, status));
 
   if (PAST_REFINEMENT.includes(status)) {
     if (body('Open questions') !== '**None.**') {

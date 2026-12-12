@@ -26,7 +26,9 @@ this orders them.
    Update it as steps finish. On "resume where you left off", read it before
    anything else.
 4. **Status `in-progress`.** Set it in the task file and the iteration table
-   in the first implementation commit.
+   in the first implementation commit. A task whose header says
+   `Kind: design` runs the [design-task](../design-task/SKILL.md) skill from
+   here: no code before the PO has chosen a direction.
 5. **Test first.** Write or strengthen the test that proves the change: one
    that fails now, or, for an upgrade, one that passes before and after it.
    It must earn its place (docs/tasks/README.md, How we work): not a copy of
