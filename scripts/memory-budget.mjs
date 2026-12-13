@@ -267,12 +267,15 @@ function kustomizeWithoutKsops(dir, cache) {
   }
 }
 
-// Staging has no release.yaml until the first promotion. Its apps count as if
-// they ran, so the budget never forgets them; a release changes no request.
+// Staging has no release.yaml until the first promotion, and dev can have an app
+// no release has yet. Those count as if they ran, so the budget never forgets
+// them; a release changes no request.
 export function plannedRelease(root = ROOT) {
+  const placeholders = Object.fromEntries(APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`]));
   const file = join(root, RELEASE_FILE);
-  if (existsSync(file)) return parseRelease(readFileSync(file, 'utf8'));
-  return { version: 'v0.0.0', digests: Object.fromEntries(APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`])) };
+  if (!existsSync(file)) return { version: 'v0.0.0', digests: placeholders };
+  const { version, digests } = parseRelease(readFileSync(file, 'utf8'));
+  return { version, digests: { ...placeholders, ...digests } };
 }
 
 // An image tag changes no request, so what no generator gives renders as a placeholder.
@@ -291,35 +294,41 @@ export function expandTemplate(value, params) {
   return value;
 }
 
+// The chart of a release's tag renders from the working tree, so its files are read there too.
+function readWorkingTree(revision, path) {
+  return path === RELEASE_FILE ? plannedRelease() : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
+}
+
 // The image tags' branch is not in the working tree and changes no request.
-function generate(generator) {
+function generate(generator, read) {
   const { selector, ...kinds } = generator;
-  const params = parameters(kinds);
+  const params = parameters(kinds, read);
   if (!selector) return params;
   if (!selector.matchLabels || selector.matchExpressions) throw new Error('an ApplicationSet selector is supported with matchLabels only');
   return params.filter((p) => Object.entries(selector.matchLabels).every(([key, value]) => p[key] === value));
 }
 
-function parameters(generator) {
+function parameters(generator, read) {
   if (generator.list) return generator.list.elements;
   if (generator.git) {
-    if (generator.git.revision === IMAGES_BRANCH) return [{}];
-    return generator.git.files.flatMap(({ path }) => {
-      return path === RELEASE_FILE ? [plannedRelease()] : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-    });
+    const { revision, files } = generator.git;
+    if (revision === IMAGES_BRANCH) return [{}];
+    return files.flatMap(({ path }) => [read(revision, path)].flat());
   }
   if (generator.matrix) {
-    return generator.matrix.generators.map(generate).reduce((all, next) => all.flatMap((a) => next.map((b) => ({ ...a, ...b }))), [{}]);
+    // As Argo CD does: the second generator is rendered with each of the first's parameters.
+    const [first, second] = generator.matrix.generators;
+    return generate(first, read).flatMap((a) => generate(expandTemplate(second, a), read).map((b) => ({ ...a, ...b })));
   }
   throw new Error(`ApplicationSet generator ${Object.keys(generator).join(', ')} is not supported by the memory budget`);
 }
 
-export function applicationsIn(documents) {
+export function applicationsIn(documents, { read = readWorkingTree } = {}) {
   const apps = [];
   for (const doc of documents) {
     if (doc.kind === 'Application') apps.push(doc);
     if (doc.kind === 'ApplicationSet') {
-      const params = doc.spec.generators.flatMap(generate);
+      const params = doc.spec.generators.flatMap((generator) => generate(generator, read));
       for (const p of params) apps.push(expandTemplate(doc.spec.template, p));
     }
   }

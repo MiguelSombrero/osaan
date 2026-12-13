@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES, SERVICE_APPS } from './apps.mjs';
+import { SERVICE_APPS } from './apps.mjs';
 import {
   CONTEXT,
   ROOT_APP,
@@ -208,7 +208,7 @@ const stagingJson = (...args) => JSON.parse(inStaging([...args, '-o', 'json']));
 // is not waited for.
 export function rolloutPending({ deployments, pods }, { version, digests }) {
   const pending = [];
-  for (const app of APP_NAMES) {
+  for (const app of Object.keys(digests)) {
     const wanted = `:${version}@${digests[app]}`;
     const deployment = deployments.find((d) => d.metadata.name === `${app}-dep`);
     if (!deployment) {
