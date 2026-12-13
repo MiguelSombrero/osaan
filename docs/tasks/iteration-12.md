@@ -100,7 +100,7 @@ task for removing "employees" page that is not used for anything."
 | [15](iteration-12/15-resumable-keycloak-admin.md) | Make Keycloak admin bootstrap resumable | done |
 | [16](iteration-12/16-retryable-release-promotion.md) | Make release promotion retries safe | dropped |
 | [17](iteration-12/17-candidate-test-evidence.md) | Verify completed tests for the release candidate | dropped |
-| [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | refined |
+| [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | done |
 | [19](iteration-12/19-staging-release-memory.md) | Count the selected staging release in the memory budget | dropped |
 | [20](iteration-12/20-staging-image-pull-credentials.md) | Provision staging image pull credentials | refined |
 | [21](iteration-12/21-staging-and-gateway-trace-logs.md) | Include staging and gateway logs in traces | refined |
