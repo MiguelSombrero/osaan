@@ -8,41 +8,67 @@ export HOME=/tmp
 kcadm=${KCADM:-/opt/keycloak/bin/kcadm.sh}
 wait_seconds=${WAIT_SECONDS:-300}
 retry_seconds=${RETRY_SECONDS:-10}
-last_error=/tmp/kcadm-error
+
+fail() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
 
 login() {
-  "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$1" --password "$2" > /dev/null 2> "$last_error"
+  "$kcadm" config credentials --server "$KEYCLOAK_URL" --realm master --user "$1" --password "$2" > /dev/null 2>&1
+}
+
+permanent_admin_id() {
+  "$kcadm" get users -r master -q "username=$ADMIN_USERNAME" -q exact=true --fields id --format csv --noquotes 2> /dev/null
+}
+
+verify_permanent_admin() {
+  login "$ADMIN_USERNAME" "$ADMIN_PASSWORD" &&
+    verified_admin_id=$(permanent_admin_id) &&
+    [ -n "$verified_admin_id" ] &&
+    roles=$("$kcadm" get "users/$verified_admin_id/role-mappings/realm/composite" -r master --fields name --format csv --noquotes 2> /dev/null) &&
+    printf '%s\n' "$roles" | grep -Fxq admin
+}
+
+admin_command() {
+  failure=$1
+  shift
+  "$kcadm" "$@" > /dev/null 2>&1 || fail "$failure"
+}
+
+reconcile_permanent_admin() {
+  existing_id=$(permanent_admin_id) || fail "Could not look up the permanent admin."
+  if [ -z "$existing_id" ]; then
+    admin_command "Could not create the permanent admin." \
+      create users -r master -s "username=$ADMIN_USERNAME" -s enabled=true
+  fi
+  admin_command "Could not set the permanent admin password." \
+    set-password -r master --username "$ADMIN_USERNAME" --new-password "$ADMIN_PASSWORD"
+  admin_command "Could not grant the permanent account the master realm admin role." \
+    add-roles -r master --uusername "$ADMIN_USERNAME" --rolename admin
 }
 
 waited=0
-as=
-while [ -z "$as" ]; do
-  if login "$ADMIN_USERNAME" "$ADMIN_PASSWORD"; then
-    as=$ADMIN_USERNAME
-  elif [ -n "${BOOTSTRAP_USERNAME:-}" ] && login "$BOOTSTRAP_USERNAME" "$BOOTSTRAP_PASSWORD"; then
-    as=$BOOTSTRAP_USERNAME
-  elif [ "$waited" -ge "$wait_seconds" ]; then
-    echo "Neither the admin $ADMIN_USERNAME nor a bootstrap admin can sign in to $KEYCLOAK_URL:" >&2
-    cat "$last_error" >&2
-    echo "If Keycloak is up, the keycloak-admin Secret differs from the live password: reset it in the console or with kcadm.sh set-password." >&2
-    exit 1
-  else
-    sleep "$retry_seconds"
-    waited=$((waited + retry_seconds))
+while ! verify_permanent_admin; do
+  if [ -n "${BOOTSTRAP_USERNAME:-}" ] && [ -n "${BOOTSTRAP_PASSWORD:-}" ] &&
+    login "$BOOTSTRAP_USERNAME" "$BOOTSTRAP_PASSWORD"; then
+    reconcile_permanent_admin
+    verify_permanent_admin || fail "Could not verify the permanent account as a master realm admin after bootstrap."
+    break
   fi
+  if [ "$waited" -ge "$wait_seconds" ]; then
+    fail "Could not verify the permanent account as a master realm admin or sign in as a bootstrap admin. Check the keycloak-admin Secret and the live account's master realm admin role."
+  fi
+  sleep "$retry_seconds"
+  waited=$((waited + retry_seconds))
 done
 
-if [ "$as" != "$ADMIN_USERNAME" ]; then
-  echo "Creating the permanent admin $ADMIN_USERNAME"
-  "$kcadm" create users -r master -s "username=$ADMIN_USERNAME" -s enabled=true
-  "$kcadm" set-password -r master --username "$ADMIN_USERNAME" --new-password "$ADMIN_PASSWORD"
-  "$kcadm" add-roles -r master --uusername "$ADMIN_USERNAME" --rolename admin
-  login "$ADMIN_USERNAME" "$ADMIN_PASSWORD"
+temporary=$("$kcadm" get users -r master -q q=is_temporary_admin:true --fields id --format csv --noquotes 2> /dev/null) ||
+  fail "Could not list temporary admins."
+if printf '%s\n' "$temporary" | grep -Fxq "$verified_admin_id"; then
+  fail "The permanent admin is marked temporary. Check the username in the keycloak-admin Secret."
 fi
-
-# The operator's, and any a failed run left.
-temporary=$("$kcadm" get users -r master -q q=is_temporary_admin:true --fields id --format csv --noquotes)
 for id in $temporary; do
   echo "Deleting the temporary admin $id"
-  "$kcadm" delete "users/$id" -r master
+  admin_command "Could not delete the temporary admin $id." delete "users/$id" -r master
 done
