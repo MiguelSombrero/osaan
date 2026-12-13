@@ -1,6 +1,6 @@
 # Task 18: Fail cluster verification when restoration is incomplete
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-8
 
@@ -32,8 +32,8 @@ verification image.
 
 ## Acceptance criteria
 
-- [ ] A fixture that times out waiting for dev images returns failure
+- [x] A fixture that times out waiting for dev images returns failure
       and retains images still referenced by workloads. Test the normal
       cleanup and an Argo CD health timeout as well. Run
       `node --test scripts/cluster-verify.test.mjs`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

@@ -296,6 +296,11 @@ A change that lies in one app's source (its lockfile or `pom.xml` included,
 its Dockerfile not) needs no cluster: it says so and touches nothing.
 It removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
+If dev restoration fails, the command exits nonzero and names the remaining
+actions. Restore any reported auto-sync changes and check that the affected
+Deployments use their dev images before restoring paused TestTriggers with
+`make cluster-reset`. Once the listed workloads release a retained image,
+remove it with `docker exec k3d-osaan-dev-server-0 crictl rmi docker.io/<image>`.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
 ### Mutation testing

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deploys the working tree to k3d with local images and runs the Testkube
-// workflows; auto-sync and the TestTriggers are restored however the run ends.
+// workflows. Recovery keeps TestTriggers paused until dev images return.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -89,6 +89,7 @@ class Interrupted extends Error {
 // Undos run in reverse whatever happens; a failing one does not stop the rest.
 export async function runClusterVerify({ apps, tests }, ops, { log = console.log, interrupted = () => false } = {}) {
   const undo = [];
+  const register = (action, restore) => undo.push({ action, restore });
   const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [] };
   const step = async (label, fn) => {
     if (interrupted()) throw new Interrupted();
@@ -98,8 +99,8 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     return value;
   };
   const checkDisk = (stage) => step(`check Docker disk ${stage}`, () => ops.checkDisk(stage));
-  let paused = false;
-  let resumeTriggers = null;
+  let pausedTriggers = null;
+  let deployAttempted = false;
   // Set before the import starts: a failing import may have left some behind.
   let imported = [];
   try {
@@ -117,18 +118,24 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     }
     // Also for a tests-only run: dev's workflows would run beside its copies.
     await step('disable the TestTriggers that run on image updates', async () => {
-      resumeTriggers = await ops.pauseTriggers();
+      pausedTriggers = await ops.pauseTriggers();
     });
     if (apps.length > 0) {
-      await step(`pause auto-sync of ${ROOT_APP}`, async () => undo.push(await ops.disableAutoSync(ROOT_APP)));
-      paused = true;
+      await step(`pause auto-sync of ${ROOT_APP}`, async () => {
+        register(`restore auto-sync of ${ROOT_APP}`, await ops.disableAutoSync(ROOT_APP));
+      });
       for (const app of apps) {
         await step(`pause auto-sync of ${app}`, async () => {
-          undo.push(await ops.ignoreSyncPolicy(app));
-          undo.push(await ops.disableAutoSync(app));
+          register(`restore ApplicationSet sync policy ownership of ${app}`, await ops.ignoreSyncPolicy(app));
+          register(`restore auto-sync of ${app}`, await ops.disableAutoSync(app));
         });
       }
-      for (const app of apps) await step(`deploy ${app} with ${images[app]}`, () => ops.deploy(app, images[app]));
+      for (const app of apps) {
+        await step(`deploy ${app} with ${images[app]}`, () => {
+          deployAttempted = true;
+          return ops.deploy(app, images[app]);
+        });
+      }
       for (const app of apps) await step(`wait for ${app} to roll out`, () => ops.waitForRollout(app));
     }
     if (tests) {
@@ -136,7 +143,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       for (const workflow of WORKFLOWS) {
         const copy = await step(`create ${workflow} with the working tree's e2e/`, async () => {
           const created = await ops.createWorkflowCopy(workflow);
-          undo.push(created.remove);
+          register(`delete TestWorkflow ${created.name}`, created.remove);
           return created;
         });
         const passed = await step(`run ${copy.name}`, () => ops.runWorkflow(copy.name));
@@ -144,7 +151,7 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       }
     }
     // A passing test says nothing about the branch if ArgoCD synced meanwhile.
-    if (paused) await step('check that auto-sync stayed off', () => ops.checkStillPaused([ROOT_APP, ...apps]));
+    if (apps.length > 0) await step('check that auto-sync stayed off', () => ops.checkStillPaused([ROOT_APP, ...apps]));
     result.ok = true;
   } catch (err) {
     result.error = err;
@@ -152,53 +159,68 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
     result.interrupted = err instanceof Interrupted || interrupted();
   }
   if (undo.length > 0) log('restore auto-sync and remove the workflow copies');
-  for (const fn of undo.reverse()) {
+  for (const { action, restore } of undo.reverse()) {
     try {
-      await fn();
+      await restore();
     } catch (err) {
-      result.restoreErrors.push(err);
+      result.restoreErrors.push(new Error(`${action}: ${err.message}`));
     }
   }
-  // After Ctrl-C the user wants out: auto-sync is back, ArgoCD finishes alone.
-  if (paused && result.restoreErrors.length === 0 && !result.interrupted) {
+  result.interrupted ||= interrupted();
+  // After Ctrl-C, skip the full health wait but still check the images.
+  let synced = false;
+  if (deployAttempted && !result.interrupted) {
     log(`wait for ArgoCD to return ${apps.join(', ')} to dev`);
     try {
       await ops.waitForSync(apps);
-    } catch (err) {
-      log(`warning: ${err.message}`);
-    }
-  }
-  // Restoring dev's images is an image update too: the triggers stay off until
-  // it is done, even after Ctrl-C.
-  const restored = result.restoreErrors.length === 0;
-  if (paused && restored) {
-    log("wait for dev's images");
-    try {
-      await ops.waitForDevImages();
-    } catch (err) {
-      log(`warning: ${err.message}`);
-    }
-  }
-  if (imported.length > 0) {
-    // With auto-sync still off a pod may still run them.
-    if (restored) {
-      log('remove the imported images from the k3d node');
-      try {
-        await ops.removeNodeImages(imported);
-      } catch (err) {
-        result.cleanupErrors.push(err);
-      }
-    } else log(`warning: auto-sync was not restored, so ${imported.join(', ')} stay in the k3d node`);
-  }
-  if (resumeTriggers) {
-    log('enable the TestTriggers');
-    try {
-      await resumeTriggers();
+      synced = true;
     } catch (err) {
       result.restoreErrors.push(err);
     }
   }
-  result.ok = result.ok && result.restoreErrors.length === 0 && result.cleanupErrors.length === 0;
+  let imagesRestored = !deployAttempted;
+  if (deployAttempted) {
+    log("wait for dev's images");
+    try {
+      await ops.waitForDevImages(synced);
+      imagesRestored = true;
+    } catch (err) {
+      result.restoreErrors.push(err);
+    }
+  }
+  if (imported.length > 0) {
+    log('remove unused imported images from the k3d node');
+    try {
+      const references = deployAttempted
+        ? await ops.imageReferences(imported).catch((err) => {
+          throw new Error(`kept ${imported.join(', ')} because workload image references could not be checked: ${err.message}`);
+        })
+        : new Map();
+      const unused = [];
+      for (const image of imported) {
+        const users = references.get(image);
+        if (users) result.cleanupErrors.push(new Error(`kept ${image}, referenced by ${users.join(', ')}`));
+        else unused.push(image);
+      }
+      if (unused.length > 0) await ops.removeNodeImages(unused);
+    } catch (err) {
+      result.cleanupErrors.push(err);
+    }
+  }
+  if (pausedTriggers?.names.length > 0) {
+    if (!imagesRestored) {
+      result.restoreErrors.push(new Error(`TestTriggers still disabled until dev images are restored: ${pausedTriggers.names.join(', ')}`));
+    } else {
+      log('enable the TestTriggers');
+      try {
+        await pausedTriggers.resume();
+      } catch (err) {
+        result.restoreErrors.push(err);
+      }
+    }
+  }
+  result.interrupted ||= interrupted();
+  result.ok = result.ok && !result.interrupted && result.restoreErrors.length === 0 && result.cleanupErrors.length === 0;
   return result;
 }
 
@@ -399,7 +421,7 @@ const runsAWorkflow = (workflows, { name, nameRegex } = {}) =>
   workflows.some((workflow) => (name ? workflow === name : nameRegex ? new RegExp(nameRegex).test(workflow) : false));
 
 // A disabled trigger drops events (checked before its delay), so nothing runs late.
-export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), interval = 5000, workflows = WORKFLOWS }) {
+export function triggerOps({ command = sh, settle = () => sleep(10_000), workflows = WORKFLOWS } = {}) {
   const kubectlIn = (namespace, ...args) =>
     command('kubectl', ['--context', CONTEXT, '-n', namespace, ...args], { capture: true });
   const setDisabled = (name, disabled) =>
@@ -410,10 +432,10 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
       try {
         setDisabled(name, null);
       } catch (err) {
-        errors.push(err.message);
+        errors.push(`${name}: ${err.message}`);
       }
     }
-    if (errors.length > 0) throw new Error(errors.join('; '));
+    if (errors.length > 0) throw new Error(`could not enable TestTriggers: ${errors.join('; ')}`);
   };
 
   return {
@@ -436,27 +458,85 @@ export function triggerOps({ runId, command = sh, settle = () => sleep(10_000), 
         // Testkube hears of the change through a watch of its own.
         await settle();
       } catch (err) {
-        enable(disabled);
+        try {
+          enable(disabled);
+        } catch (restoreError) {
+          throw new Error(`${err.message}; ${restoreError.message}; run make cluster-reset`);
+        }
         throw err;
       }
-      return async () => {
-        // Let Testkube see the last image update while the triggers are still off.
-        await settle();
-        enable(disabled);
+      return {
+        names: disabled,
+        async resume() {
+          // Let Testkube see the last image update while the triggers are still off.
+          await settle();
+          enable(disabled);
+        },
       };
     },
 
     restoreDeclaredTriggers(objects) {
       for (const t of objects.filter((o) => o.kind === 'TestTrigger')) setDisabled(t.metadata.name, t.spec.disabled ?? null);
     },
+  };
+}
 
-    async waitForDevImages() {
-      await waitFor(5 * 60, () => {
-        const local = JSON.parse(kubectlIn(NAMESPACE, 'get', 'deployments', '-o', 'json'))
-          .items.filter((d) => d.spec.template.spec.containers.some((c) => c.image.endsWith(`:${runId}`)))
-          .map((d) => d.metadata.name);
-        return local.length === 0 ? null : `${local.join(', ')} still run the local images`;
+const workloadName = ({ metadata }) => `${metadata.namespace ?? NAMESPACE}/${metadata.name}`;
+const imageName = (image) => image.replace(/^docker\.io\//, '');
+
+function containerImages(spec) {
+  return ['containers', 'initContainers', 'ephemeralContainers']
+    .flatMap((kind) => (spec[kind] ?? []).map(({ name, image }) => [kind, name, imageName(image)]));
+}
+
+const deploymentImages = (deployment) => JSON.stringify(containerImages(deployment.spec.template.spec).sort());
+
+export function deploymentImageOps({ command = sh, timeout = 5 * 60, interval = 5000 } = {}) {
+  const expected = new Map();
+  const get = (...args) => JSON.parse(command('kubectl', ['--context', CONTEXT, 'get', ...args, '-o', 'json'], { capture: true })).items;
+  const currentDeployments = () => new Map(get('deployments', '--all-namespaces').map((d) => [workloadName(d), d]));
+  return {
+    rememberDeployments(deployments) {
+      if (deployments.length === 0) return;
+      const current = currentDeployments();
+      for (const deployment of deployments) {
+        const name = workloadName(deployment);
+        const before = current.get(name);
+        expected.set(name, before ? deploymentImages(before) : null);
+      }
+    },
+
+    async waitForDevImages(synced) {
+      if (expected.size === 0) return;
+      await waitFor(timeout, () => {
+        const current = currentDeployments();
+        const pending = [];
+        for (const [name, before] of expected) {
+          const deployment = current.get(name);
+          const images = deployment ? deploymentImages(deployment) : null;
+          const local = deployment && containerImages(deployment.spec.template.spec).some(([, , image]) => image.startsWith('osaan-local/'));
+          // A successful sync may have picked up a newer dev image during the run.
+          if (local || (!synced && images !== before)) pending.push(name);
+        }
+        return pending.length === 0 ? null : `${pending.join(', ')} have not returned to their dev images`;
       }, interval);
+    },
+
+    async imageReferences(images) {
+      const wanted = new Set(images);
+      const references = new Map();
+      for (const workload of get('deployments,replicasets,pods', '--all-namespaces')) {
+        if (workload.kind === 'ReplicaSet' && workload.spec.replicas === 0) continue;
+        if (workload.kind === 'Pod' && ['Succeeded', 'Failed'].includes(workload.status?.phase)) continue;
+        const spec = workload.kind === 'Pod' ? workload.spec : workload.spec.template.spec;
+        const used = new Set(containerImages(spec).map(([, , image]) => image));
+        for (const image of used) {
+          if (!wanted.has(image)) continue;
+          if (!references.has(image)) references.set(image, []);
+          references.get(image).push(`${workload.kind} ${workloadName(workload)}`);
+        }
+      }
+      return references;
     },
   };
 }
@@ -503,10 +583,12 @@ export async function disableAutoSync(name) {
 function clusterOps({ runId }) {
   const deployments = new Map();
   const pinned = pinnedKubeconfig();
+  const images = deploymentImageOps();
 
   return {
     ...imageStorageOps({ runId }),
-    ...triggerOps({ runId }),
+    ...triggerOps(),
+    ...images,
     async build(name) {
       const image = `osaan-local/${name}:${runId}`;
       for (const [cmd, args, options] of buildCommands(appNamed(name), image)) sh(cmd, args, options);
@@ -552,10 +634,12 @@ function clusterOps({ runId }) {
         { capture: true },
       );
       const objects = withTracking(name, toObjects(yaml, NAMESPACE));
+      const appDeployments = objects.filter((o) => o.kind === 'Deployment');
+      images.rememberDeployments(appDeployments);
       kubectl(['apply', '-f', '-'], { input: JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objects }) });
       deployments.set(
         name,
-        objects.filter((o) => o.kind === 'Deployment').map((o) => ({ namespace: o.metadata.namespace ?? NAMESPACE, name: o.metadata.name })),
+        appDeployments.map((o) => ({ namespace: o.metadata.namespace ?? NAMESPACE, name: o.metadata.name })),
       );
     },
 
@@ -653,7 +737,7 @@ async function reset() {
     const manifests = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', `${ENVIRONMENT}/testkube/`], { capture: true })
       .split('\n')
       .filter((f) => /\.ya?ml$/.test(f));
-    triggerOps({}).restoreDeclaredTriggers(toObjects(manifests.map(fromDev).join('\n---\n')));
+    triggerOps().restoreDeclaredTriggers(toObjects(manifests.map(fromDev).join('\n---\n')));
   };
 
   log('hard-refresh every app and wait until all are Synced and Healthy');
@@ -731,9 +815,7 @@ async function main(argv) {
   if (result.error) console.error(`FAIL: ${result.error.message}`);
   for (const err of result.restoreErrors) console.error(`RESTORE FAILED: ${err.message}`);
   for (const err of result.cleanupErrors) console.error(`CLEANUP FAILED: ${err.message}`);
-  if (result.restoreErrors.length > 0) {
-    console.error('Auto-sync may still be off or TestTriggers disabled: run make cluster-reset');
-  }
+  if (result.restoreErrors.length > 0) console.error('Check the reported restore failures. Once the affected Deployments use dev images, run make cluster-reset to restore any paused TestTriggers.');
   if (result.interrupted) return 130;
   return result.ok ? 0 : 1;
 }
