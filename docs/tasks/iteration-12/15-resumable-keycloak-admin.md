@@ -1,6 +1,6 @@
 # Task 15: Make Keycloak admin bootstrap resumable
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 

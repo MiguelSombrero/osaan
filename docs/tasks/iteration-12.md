@@ -97,7 +97,7 @@ task for removing "employees" page that is not used for anything."
 | [12](iteration-12/12-bounded-manager-search.md) | Bound manager employee searches | dropped |
 | [13](iteration-12/13-atomic-rating-transitions.md) | Publish ratings from committed transitions | dropped |
 | [14](iteration-12/14-subscription-catalog-lookups.md) | Batch subscription catalog lookups and reconcile deleted skills | dropped |
-| [15](iteration-12/15-resumable-keycloak-admin.md) | Make Keycloak admin bootstrap resumable | refined |
+| [15](iteration-12/15-resumable-keycloak-admin.md) | Make Keycloak admin bootstrap resumable | in-progress |
 | [16](iteration-12/16-retryable-release-promotion.md) | Make release promotion retries safe | dropped |
 | [17](iteration-12/17-candidate-test-evidence.md) | Verify completed tests for the release candidate | dropped |
 | [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | refined |
