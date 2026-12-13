@@ -1,6 +1,6 @@
 # Task 05: Home
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -53,11 +53,11 @@ adds nothing itself.
 
 - [x] The PO chose a direction, quoted here. PO, 2026-12-13: "This is the
       one and with button placement 3."
-- [ ] The e2e test `home page offers sign-in with Keycloak` still passes,
+- [x] The e2e test `home page offers sign-in with Keycloak` still passes,
       and a new one proves that `mikko`, signed in, sees the chosen
       content rather than the sign-in offer. Both pass in
       `make cluster-verify`.
-- [ ] The accessibility gate passes for home, signed out and signed in.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The accessibility gate passes for home, signed out and signed in.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
