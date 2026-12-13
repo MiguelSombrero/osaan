@@ -140,81 +140,182 @@ test('every client in both realms puts the audience the services require in its 
   }
 });
 
-// ensure-admin.sh against a stand-in for kcadm.sh that keeps Keycloak's admins
-// in a directory, so the branches that only run in the cluster run here.
-function ensureAdmin({ users, env = {} }) {
+function ensureAdmin(users, check, env = BOOTSTRAP) {
   const dir = mkdtempSync(join(tmpdir(), 'ensure-admin-'));
   try {
-    const kcadm = join(dir, 'kcadm.sh');
-    writeFileSync(
-      kcadm,
-      `#!/bin/sh
-d=${dir}
-case "$1" in
-  config) # config credentials --server S --realm R --user U --password P
-    while [ $# -gt 0 ]; do case "$1" in --user) u=$2;; --password) p=$2;; esac; shift; done
-    grep -qx "$u:$p" "$d/users" || { echo "invalid_grant" >&2; exit 1; } ;;
-  create) for a in "$@"; do case "$a" in username=*) echo "\${a#username=}:" >> "$d/users";; esac; done; echo "created" >> "$d/calls" ;;
-  set-password) while [ $# -gt 0 ]; do case "$1" in --username) u=$2;; --new-password) p=$2;; esac; shift; done
-    sed -i.bak "s/^$u:.*/$u:$p/" "$d/users"; echo "set-password" >> "$d/calls" ;;
-  add-roles) echo "add-roles" >> "$d/calls" ;;
-  get) for t in $(cat "$d/temporary" 2>/dev/null); do echo "$t"; done ;;
-  delete) echo "delete $2" >> "$d/calls"; : > "$d/temporary"; sed -i.bak "/^\${2#users/}:/d" "$d/users" ;;
-esac
-`,
-    );
+    const kcadm = join(dir, 'kcadm.mjs');
+    const stateFile = join(dir, 'state.json');
+    writeFileSync(stateFile, JSON.stringify({ users, calls: [] }));
+    writeFileSync(kcadm, String.raw`#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs';
+const stateFile = ${JSON.stringify(stateFile)};
+const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+const [verb, ...args] = process.argv.slice(2);
+const [resource] = args;
+const values = (flag) => args.filter((_, i) => args[i - 1] === flag);
+const option = (flag) => values(flag)[0];
+const setting = (key, flag) => values(flag).find((arg) => arg.startsWith(key + '='))?.slice(key.length + 1);
+const userNamed = (username) => state.users.find((user) => user.username === username);
+const fail = (message) => { console.error(message); process.exit(1); };
+
+if (verb === 'config' && resource === 'credentials' && option('--realm') === 'master') {
+  const user = userNamed(option('--user'));
+  if (!user?.password || user.password !== option('--password')) {
+    fail('invalid_grant for password ' + option('--password'));
+  }
+  state.canAdminister = user.admin && !user.adminApiUnavailable;
+  state.canReadAdminApi = state.canAdminister || user.queryOnly;
+} else {
+  const permitted = verb === 'get' ? state.canReadAdminApi : state.canAdminister;
+  if (option('-r') !== 'master' || !permitted) fail('403 Forbidden');
+  if (verb === 'get' && resource === 'users') {
+    const username = setting('username', '-q');
+    const matches = username === undefined
+      ? state.users.filter((user) => user.temporary && setting('q', '-q') === 'is_temporary_admin:true')
+      : state.users.filter((user) => setting('exact', '-q') === 'true'
+        ? user.username === username
+        : user.username.includes(username));
+    for (const user of matches) console.log(user.id);
+  } else if (verb === 'get' && resource.endsWith('/role-mappings/realm/composite')) {
+    const user = state.users.find((entry) => entry.id === resource.split('/')[1]);
+    if (!user) fail('404 Not Found');
+    if (user.admin) console.log('admin');
+  } else if (verb === 'create' && resource === 'users') {
+    const username = setting('username', '-s');
+    if (userNamed(username)) fail('409 Conflict');
+    state.users.push({ id: 'new-id', username, admin: false });
+    state.calls.push('create user');
+  } else if (verb === 'set-password') {
+    const user = userNamed(option('--username'));
+    if (!user) fail('404 Not Found for password ' + option('--new-password'));
+    user.password = option('--new-password');
+    state.calls.push('set password');
+  } else if (verb === 'add-roles' && option('--rolename') === 'admin') {
+    const user = userNamed(option('--uusername'));
+    if (!user) fail('404 Not Found');
+    user.admin = true;
+    state.calls.push('grant admin');
+  } else if (verb === 'delete' && resource.startsWith('users/')) {
+    state.users = state.users.filter((user) => user.id !== resource.split('/')[1]);
+    state.calls.push('delete ' + resource);
+  } else fail('unexpected kcadm command');
+}
+writeFileSync(stateFile, JSON.stringify(state));
+`);
     chmodSync(kcadm, 0o755);
-    writeFileSync(join(dir, 'calls'), '');
-    writeFileSync(join(dir, 'users'), users.map(([u, p]) => `${u}:${p}`).join('\n') + '\n');
-    writeFileSync(join(dir, 'temporary'), users.filter(([, , temporary]) => temporary).map(([u]) => u).join('\n'));
-    let status = 0;
-    let stderr = '';
-    try {
-      execFileSync('sh', [join(REALM_DIR, 'ensure-admin.sh')], {
-        env: { PATH: process.env.PATH, KCADM: kcadm, KEYCLOAK_URL: 'http://keycloak', ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'permanent', WAIT_SECONDS: '0', RETRY_SECONDS: '0', ...env },
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-    } catch (error) {
-      status = error.status;
-      stderr = String(error.stderr);
-    }
-    const read = (f) => readFileSync(join(dir, f), 'utf8').split('\n').filter(Boolean);
-    return { status, stderr, calls: read('calls'), users: read('users') };
+    const run = () => {
+      let status = 0;
+      let stdout = '';
+      let stderr = '';
+      try {
+        stdout = execFileSync('sh', [join(REALM_DIR, 'ensure-admin.sh')], {
+          env: {
+            PATH: process.env.PATH,
+            KCADM: kcadm,
+            KEYCLOAK_URL: 'http://keycloak',
+            ADMIN_USERNAME: 'admin',
+            ADMIN_PASSWORD: PERMANENT_PASSWORD,
+            WAIT_SECONDS: '0',
+            RETRY_SECONDS: '0',
+            ...env,
+          },
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      } catch (error) {
+        ({ status, stdout, stderr } = error);
+      }
+      const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+      return { status, stdout, stderr, users: state.users, calls: state.calls };
+    };
+    check(run);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-const BOOTSTRAP = { BOOTSTRAP_USERNAME: 'temp-admin', BOOTSTRAP_PASSWORD: 'generated' };
+const PERMANENT_PASSWORD = 'permanent-test-password';
+const BOOTSTRAP = { BOOTSTRAP_USERNAME: 'temp-admin', BOOTSTRAP_PASSWORD: 'generated-test-password' };
+const TEMP_ADMIN = { id: 'temp-id', username: BOOTSTRAP.BOOTSTRAP_USERNAME, password: BOOTSTRAP.BOOTSTRAP_PASSWORD, temporary: true, admin: true };
+const PERMANENT_ADMIN = { id: 'permanent-id', username: 'admin', password: PERMANENT_PASSWORD, admin: true };
 
 test('a fresh Keycloak gets the permanent admin from the bootstrap admin, which is then deleted', () => {
-  const result = ensureAdmin({ users: [['temp-admin', 'generated', true]], env: BOOTSTRAP });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.calls, ['created', 'set-password', 'add-roles', 'delete users/temp-admin']);
-  assert.deepEqual(result.users, ['admin:permanent']);
+  const similar = { id: 'other-id', username: 'other-admin', admin: true };
+  ensureAdmin([TEMP_ADMIN, similar], (run) => {
+    const result = run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.calls, ['create user', 'set password', 'grant admin', 'delete users/temp-id']);
+    assert.deepEqual(result.users, [similar, { ...PERMANENT_ADMIN, id: 'new-id' }]);
+  });
 });
 
-test('a second run changes nothing, with or without the operator\'s Secret still there', () => {
-  for (const env of [BOOTSTRAP, {}]) {
-    const result = ensureAdmin({ users: [['admin', 'permanent']], env });
+for (const [phase, partial] of [
+  ['user creation', { id: PERMANENT_ADMIN.id, username: PERMANENT_ADMIN.username, admin: false }],
+  ['password assignment', { ...PERMANENT_ADMIN, admin: false, queryOnly: true }],
+]) {
+  test(`bootstrap resumes after ${phase} and a second run leaves the account intact`, () => {
+    ensureAdmin([TEMP_ADMIN, partial], (run) => {
+      const first = run();
+      assert.equal(first.status, 0, first.stderr);
+      assert.deepEqual(first.calls, ['set password', 'grant admin', 'delete users/temp-id']);
+      assert.deepEqual(first.users, [{ ...partial, password: PERMANENT_PASSWORD, admin: true }]);
+
+      const second = run();
+      assert.equal(second.status, 0, second.stderr);
+      assert.deepEqual(second.calls, first.calls);
+      assert.deepEqual(second.users, first.users);
+    });
+  });
+}
+
+test('a healthy admin can rerun bootstrap after the operator Secret is gone', () => {
+  ensureAdmin([PERMANENT_ADMIN], (run) => {
+    const result = run();
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.calls, []);
-    assert.deepEqual(result.users, ['admin:permanent']);
-  }
+    assert.deepEqual(result.users, [PERMANENT_ADMIN]);
+  }, {});
 });
 
-test('a temporary admin that an interrupted run left is deleted, and the permanent admin is kept', () => {
-  const result = ensureAdmin({ users: [['admin', 'permanent'], ['temp-admin', 'generated', true]] });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.calls, ['delete users/temp-admin']);
-  assert.deepEqual(result.users, ['admin:permanent']);
+test('a temporary admin that an interrupted run left is deleted using the verified permanent admin', () => {
+  ensureAdmin([PERMANENT_ADMIN, TEMP_ADMIN], (run) => {
+    const result = run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.calls, ['delete users/temp-id']);
+    assert.deepEqual(result.users, [PERMANENT_ADMIN]);
+  }, {});
 });
 
-test('no admin can sign in: the Job fails and says which secret to check', () => {
-  const result = ensureAdmin({ users: [['admin', 'something-else']], env: BOOTSTRAP });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /keycloak-admin Secret differs from the live password/);
-  assert.deepEqual(result.calls, []);
+test('bootstrap keeps temporary admins when the permanent admin still cannot use the Admin API after reconciliation', () => {
+  const partial = { ...PERMANENT_ADMIN, admin: false, adminApiUnavailable: true };
+  ensureAdmin([TEMP_ADMIN, partial], (run) => {
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Could not verify .*master realm admin/);
+    assert.deepEqual(result.calls, ['set password', 'grant admin']);
+    assert.deepEqual(result.users, [TEMP_ADMIN, { ...partial, admin: true }]);
+  });
+});
+
+test('bootstrap refuses to delete its only admin when the permanent Secret names a temporary account', () => {
+  const misconfigured = { ...PERMANENT_ADMIN, temporary: true };
+  ensureAdmin([misconfigured], (run) => {
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /permanent admin is marked temporary/);
+    assert.deepEqual(result.calls, []);
+    assert.deepEqual(result.users, [misconfigured]);
+  }, {});
+});
+
+test('no account can sign in: the Job fails and identifies the secret without logging credentials', () => {
+  ensureAdmin([{ ...PERMANENT_ADMIN, password: 'something-else' }], (run) => {
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /keycloak-admin Secret/);
+    assert.doesNotMatch(result.stdout + result.stderr, /(?:permanent|generated)-test-password/);
+    assert.deepEqual(result.calls, []);
+  });
 });
 
 // The ids the services' seed data names.

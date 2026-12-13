@@ -1,6 +1,6 @@
 # Task 15: Make Keycloak admin bootstrap resumable
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 
@@ -34,9 +34,9 @@ treats a successful login as proof of admin permissions.
 
 ## Acceptance criteria
 
-- [ ] A Keycloak fixture models duplicate creation, credentials and
+- [x] A Keycloak fixture models duplicate creation, credentials and
       admin permission checks. Bootstrap recovers after user creation
       and after password assignment, and reruns on a healthy instance
       without changing its account. Run
       `node --test scripts/keycloak-realm.test.mjs`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
