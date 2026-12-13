@@ -2,6 +2,7 @@ import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 import type {
   CompetenceDetail,
   EmployeeSearchResult as GeneratedEmployeeSearchResult,
+  RecentRating as GeneratedRecentRating,
   MatchedSkill as GeneratedMatchedSkill,
 } from '@/api/generated/competences/competences.schemas';
 import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
@@ -14,6 +15,10 @@ type Complete<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 
 export type Skill = Complete<SkillDto, 'id'>;
 export type Competence = Complete<CompetenceDetail, 'id' | 'skillName' | 'rating'>;
+export type RecentRating = Complete<
+  GeneratedRecentRating,
+  'employeeId' | 'firstName' | 'lastName' | 'skillId' | 'skillName' | 'rating' | 'ratedAt'
+>;
 export type Subscription = Complete<SubscriptionDto, 'id' | 'skillId' | 'skillName' | 'rating' | 'createdAt'>;
 type MatchedSkill = Complete<GeneratedMatchedSkill, 'skillId' | 'skillName' | 'rating'>;
 export type EmployeeSearchResult = Omit<
@@ -28,6 +33,9 @@ export const isSkill = (skill: SkillDto): skill is Skill => has(skill, 'id');
 
 export const isCompetence = (competence: CompetenceDetail): competence is Competence =>
   has(competence, 'id', 'skillName', 'rating');
+
+export const isRecentRating = (rating: GeneratedRecentRating): rating is RecentRating =>
+  has(rating, 'employeeId', 'firstName', 'lastName', 'skillId', 'skillName', 'rating', 'ratedAt');
 
 export const isSubscription = (subscription: SubscriptionDto): subscription is Subscription =>
   has(subscription, 'id', 'skillId', 'skillName', 'rating', 'createdAt');

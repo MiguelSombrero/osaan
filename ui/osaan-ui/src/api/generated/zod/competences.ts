@@ -65,6 +65,26 @@ export const CreateCompetencesResponse = zod.array(CreateCompetencesResponseItem
 
 
 /**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export const getRecentRatingsResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getRecentRatingsResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetRecentRatingsResponseItem = zod.object({
+  "employeeId": zod.string().regex(getRecentRatingsResponseEmployeeIdRegExp).optional(),
+  "firstName": zod.string().optional(),
+  "lastName": zod.string().optional(),
+  "ratedAt": zod.iso.datetime({"offset":true}).optional(),
+  "rating": zod.int().optional(),
+  "skillId": zod.string().regex(getRecentRatingsResponseSkillIdRegExp).optional(),
+  "skillName": zod.string().optional()
+})
+export const GetRecentRatingsResponse = zod.array(GetRecentRatingsResponseItem)
+
+
+/**
  * Searches for employees with the exact skill and an optional minimum rating
  * @summary Search Competences
  */

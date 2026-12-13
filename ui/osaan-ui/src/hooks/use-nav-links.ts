@@ -20,11 +20,9 @@ async function readManagerAccess({ signal }: { signal: AbortSignal }): Promise<b
   return permissions.isManager === true;
 }
 
-/** The signed-in user's pages: `links` for a navigation bar, `pages` for one that lists home too */
-export function useNavLinks(): { links: NavLink[]; pages: NavLink[] } {
-  const { t } = useTranslation();
+/** Whether the signed-in user is a manager; false until that is known */
+export function useIsManager(): boolean {
   const { isAuthenticated, userId } = useAppSession();
-  const pathname = usePathname();
   const { data: isManager } = useQuery({
     queryKey: ['manager-access', userId],
     queryFn: readManagerAccess,
@@ -34,6 +32,14 @@ export function useNavLinks(): { links: NavLink[]; pages: NavLink[] } {
     refetchOnWindowFocus: true,
     retry: false,
   });
+  return isManager === true;
+}
+
+/** The signed-in user's pages: `links` for a navigation bar, `pages` for one that lists home too */
+export function useNavLinks(): { links: NavLink[]; pages: NavLink[] } {
+  const { t } = useTranslation();
+  const pathname = usePathname();
+  const isManager = useIsManager();
 
   const link = (href: string, label: string, icon: IconName): NavLink => ({ href, label, icon, current: pathname === href });
   const links = [

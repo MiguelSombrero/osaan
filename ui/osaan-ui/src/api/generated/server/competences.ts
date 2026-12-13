@@ -62,6 +62,16 @@ export interface ProblemDetail {
   type?: string;
 }
 
+export interface RecentRating {
+  employeeId?: string;
+  firstName?: string;
+  lastName?: string;
+  ratedAt?: string;
+  rating?: number;
+  skillId?: string;
+  skillName?: string;
+}
+
 export interface UpdateRatingRequest {
   /**
      * @minimum 1
@@ -142,6 +152,31 @@ export const createCompetences = async (competence: Competence[], options?: Para
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(competence)
+  }
+);}
+
+
+
+export const getGetRecentRatingsUrl = () => {
+
+
+
+
+  return `/v1/competences/recent`
+}
+
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export const getRecentRatings = async ( options?: Parameters<typeof competenceProfileFetch>[1]): Promise<RecentRating[]> => {
+
+  return competenceProfileFetch<RecentRating[]>(getGetRecentRatingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 
