@@ -12,18 +12,24 @@ them after a killed run.
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
 | `staging-smoke` | HTTP reachability of staging's hosts (`osaan.staging.test`, `admin.staging.test`, `mail.staging.test`) and its realm at Keycloak | `osaan-staging`, once per promotion or rollback |
-| `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, and a manager's employee search | `osaan-dev` |
+| `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, a manager's employee search, and the accessibility gate below | `osaan-dev` |
 | `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | `osaan-dev` |
 
 The user UI limits sign-in requests per client address (Better Auth's 3 per
 10 seconds), and the runner is one address. The suite signs in `mikko` and
-`petri` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and each test
-reuses that session with `test.use({ storageState: authFile(user) })`. Only the
-sign-out test signs in itself, as `liisa`. Every sign-in waits for a slot
+`petri` and `anna` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and
+each test reuses that session with `test.use({ storageState: authFile(user) })`.
+Only the sign-out tests sign in themselves, as `liisa` and `anna`. Every sign-in waits for a slot
 (`tests/support/sign-in.ts`), which holds only within one worker: run with
 `--workers=1`, as Testkube does. `make cluster-verify` also runs
 `scripts/check-client-address.mjs`, which checks through the gateway that the
 limit counts per forwarded address.
+
+`tests/osaan-ui-a11y.spec.ts` is the accessibility gate: an axe scan (WCAG 2.2
+AA, 375 and 1280 px) and a reflow check at 320 px of every page and its main
+states, in Chromium, and the main flows by keyboard alone in all three browsers.
+A new page or state goes in its `scenes`; turning a rule off or excluding an
+element needs the product owner's approval. The keyboard flows write as `anna`.
 
 Both UI suites write to the shared dev database, and each run removes what an
 earlier, interrupted run of it left behind:
