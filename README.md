@@ -366,9 +366,11 @@ and sessions again on the previous release, now on the new schema, and runs
 dump when a migration ran, and the marker data removed; seeded data is never
 touched. A passing run leaves the release's migrations applied, which the
 merge would apply anyway. If it is interrupted hard, `make cluster-reset`
-restores `osaan-apps` and so the ApplicationSet. With no newer release to
-promote, `BASE_BRANCH=<a pushed branch whose release.yaml names an earlier
-release>` makes staging follow that branch first, standing in for dev.
+restores `osaan-apps` and so the ApplicationSet. After a failed restore or an
+interrupt the summary lists what is still changed; a database dump that could
+not be restored is kept, with its path and restore command. With no newer
+release to promote, `BASE_BRANCH=<a pushed branch whose release.yaml names an
+earlier release>` makes staging follow that branch first, standing in for dev.
 
 Merging the release's pull request promotes staging. A rollback is a pull
 request that sets `environments/osaan-staging/release.yaml` to an earlier
