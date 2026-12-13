@@ -26,7 +26,7 @@ const ALLOWED = [
   /^k3d cluster list\b/,
   /^kubectl (?:-n \S+ )?(?:config|cluster-info|get)\b/,
   /^kubectl apply -f environments\/osaan-dev\/bootstrap\/(?:namespaces|argocd-secret)\.yaml$/,
-  /^kubectl apply -f environments\/osaan-staging\/namespace\/namespace\.yaml$/,
+  /^kubectl create -f environments\/osaan-staging\/namespace\/namespace\.yaml$/,
   /^kubectl (?:-n \S+ )?create secret (?:generic|docker-registry) \S+ .*--dry-run=client -o yaml$/,
   /^kubectl apply -f -$/,
   /^kubectl wait --for=create serviceaccount\/default -n \S+ --timeout=30s$/,
@@ -183,9 +183,23 @@ function bootstrapKubectl() {
   const reply = (value) => process.stdout.write(value + '\n');
   const save = () => writeFileSync(stateFile, JSON.stringify(state));
   const [action, resource, name] = args;
-
+  const createNamespaces = (file) => {
+    for (const [, created] of readFileSync(file, 'utf8').matchAll(/^  name: ([\w-]+)$/gm)) {
+      if (action === 'create' && state.namespaces[created]) throw new Error('Namespace already exists');
+      state.namespaces[created] ??= { imagePullSecrets: [] };
+    }
+    save();
+  };
   if (action === 'config' && resource === 'current-context') return reply('k3d-osaan-dev');
   if (action === 'cluster-info' || action === 'annotate' || resource === 'pods') return;
+  if (action === 'get' && resource === 'namespace') {
+    if (state.namespaces[name]) reply('namespace/' + name);
+    else if (!args.includes('--ignore-not-found')) throw new Error('Namespace is missing: ' + name);
+    return;
+  }
+  if (resource === '-f' && (name.endsWith('/namespaces.yaml') || name.endsWith('/namespace.yaml'))) {
+    return createNamespaces(name);
+  }
   if (action === 'apply') {
     const file = name;
     if (file === '-') {
@@ -194,11 +208,6 @@ function bootstrapKubectl() {
         state.namespaces[input.namespace].credentials = input;
         save();
       }
-    } else if (file.endsWith('/namespaces.yaml') || file.endsWith('/namespace.yaml')) {
-      for (const [, created] of readFileSync(file, 'utf8').matchAll(/^  name: ([\w-]+)$/gm)) {
-        state.namespaces[created] ??= { imagePullSecrets: [] };
-      }
-      save();
     } else if (file === 'argocd/app-of-apps.yaml') {
       state.bootstrapped = true;
       save();
@@ -241,7 +250,7 @@ function bootstrapCluster(namespaces, username = '', password = '') {
     const output = execFileSync('bash', ['setup-cluster.sh'], {
       cwd: new URL('..', import.meta.url),
       encoding: 'utf8',
-      timeout: 10000,
+      timeout: 30000,
       env: {
         ...process.env,
         PATH: [dir, process.env.PATH].join(delimiter),

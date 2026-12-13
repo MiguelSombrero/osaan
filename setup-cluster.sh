@@ -93,7 +93,11 @@ kubectl -n argocd create secret generic sops-age \
 if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
   echo "⚠️  DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set — the node will pull images from Docker Hub anonymously (rate-limited)."
 else
-  kubectl apply -f environments/osaan-staging/namespace/namespace.yaml
+  staging_namespace=$(kubectl get namespace osaan-staging --ignore-not-found -o name)
+  if [[ -z "${staging_namespace}" ]]; then
+    kubectl create -f environments/osaan-staging/namespace/namespace.yaml ||
+      kubectl get namespace osaan-staging >/dev/null
+  fi
   for namespace in osaan-dev testkube osaan-staging; do
     if ! kubectl create secret docker-registry dockerhub-credentials \
       --docker-server=https://index.docker.io/v1/ \
