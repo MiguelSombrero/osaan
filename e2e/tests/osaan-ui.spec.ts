@@ -181,6 +181,9 @@ test.describe("signed in as mikko", () => {
     await expect(main.getByRole("listitem").filter({ hasText: /( updated |päivitti osaamisen)/i }).first()).toBeVisible();
     await expect(main.getByRole("heading", { name: /^(your subscriptions|tilauksesi)$/i })).toBeVisible();
     await expect(main.getByRole("button", { name: signInButton })).toHaveCount(0);
+    // Nor in what the server sends, before the session is read: no offer flashes past
+    const served = await (await page.request.get("/")).text();
+    expect(served.replace(/<script[\s\S]*?<\/script>/g, "")).not.toMatch(/>(sign in|kirjaudu sisään)</i);
   });
 
   test("the session cookie carries no Keycloak token", async ({ page, context }) => {
