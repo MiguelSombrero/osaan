@@ -125,12 +125,18 @@ export function isProductTaskPr(pr) {
   return implementedTasks(pr).length > 0;
 }
 
-export function splitWindow(prs, cutoff) {
+const changesJavaOrTypeScript = (pr) => pr.files.some((f) => isWritten(f.path) && /\.(java|tsx?)$/.test(f.path));
+// By full merge commit: a betterment whose window docs/tasks/iteration-10.md narrows.
+// 77169f13 is task 05, mutation testing, which has nothing to measure in other PRs.
+const WINDOW_TAKES = { '77169f13221bb5e2d0175e1d603f35bed606ef4e': changesJavaOrTypeScript };
+
+export function splitWindow(prs, cutoff, betterment) {
+  const takes = WINDOW_TAKES[betterment] ?? (() => true);
   const tasks = prs.filter(isProductTaskPr).sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt));
   const at = Date.parse(cutoff);
   return {
     baseline: tasks.filter((p) => Date.parse(p.mergedAt) < at),
-    window: tasks.filter((p) => Date.parse(p.mergedAt) > at).slice(0, WINDOW_SIZE),
+    window: tasks.filter((p) => Date.parse(p.mergedAt) > at && takes(p)).slice(0, WINDOW_SIZE),
   };
 }
 
@@ -279,7 +285,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (betterment) {
     const sha = git('rev-parse', `${betterment}^{commit}`).trim();
     const cutoff = prs.find((p) => p.mergeCommit === sha)?.mergedAt ?? git('show', '-s', '--format=%cI', sha).trim();
-    const { baseline, window } = splitWindow(prs, cutoff);
+    const { baseline, window } = splitWindow(prs, cutoff, sha);
     console.log(formatTable(`Product task PRs around ${sha.slice(0, 8)}, merged ${cutoff}`, [
       column('Baseline', baseline),
       column(`Window ${window.length}/${WINDOW_SIZE}`, window),
