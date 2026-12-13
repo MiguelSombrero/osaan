@@ -1,6 +1,6 @@
 # Task 03: An accessibility gate
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-3
 
@@ -69,13 +69,16 @@ code today:
 
 ## Acceptance criteria
 
-- [ ] The axe spec fails on `dev` before this task's fixes, naming at
+- [x] The axe spec fails on `dev` before this task's fixes, naming at
       least the rating dots' target size, and passes after them: run with
       `npx playwright test osaan-ui-a11y` in `e2e/` against the cluster,
-      and in `make cluster-verify`.
-- [ ] The keyboard spec completes every flow above without a mouse, and
+      and in `make cluster-verify`. Task 02 had removed the dots, so the
+      scan named them on the UI from before it, and on `dev` failed on
+      three other faults. The PO, 2026-12-13, on whether that run counts:
+      "Yes, it counts".
+- [x] The keyboard spec completes every flow above without a mouse, and
       fails when a focused element is covered by the header. It passes in
       `make cluster-verify`.
-- [ ] The reflow check fails when a page is made wider than 320 px, and
+- [x] The reflow check fails when a page is made wider than 320 px, and
       passes for every page in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
