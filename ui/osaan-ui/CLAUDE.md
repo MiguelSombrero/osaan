@@ -114,6 +114,7 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
 - `vi.mock` only at a boundary the test cannot run for real: the upstream call (`@/lib/server-api`), the browser's navigation (`next/navigation`, `@/lib/auth/redirect`), the auth client, Next's request (`next/headers`), a database driver (`pg`). A test of server-side code starts with `// @vitest-environment node`
 - Interact through `@testing-library/user-event`, never `fireEvent`: the test's first line is `const user = userEvent.setup()` (`setup({ delay })` to type slowly), then `await user.click(...)`
 - A test file is named after its source file
+- Read a file outside this project with `readRepoFile` (`src/test/repo-file.ts`), never by a `../` chain: `make mutation` runs the tests from a copy, where the chain misses
 - One `describe` per unit, named after it (a file that tests several exports has one each), with its tests directly inside. Group tests in another `describe` only when they share a `beforeEach`/`beforeAll`, fixture or helper
 - Mock HTTP with the generated MSW handlers: `src/test/mocks/server.ts` answers
   every route with random valid data; a test that asserts on data or a failure

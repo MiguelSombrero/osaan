@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { server } from './mocks/server';
+import { readRepoFile } from './repo-file';
 
 // Compose's image, the same PostgreSQL minor as k3d's, so the tests follow its upgrades
-const compose = readFileSync(
-  new URL('../../../../docker-compose.yaml', import.meta.url),
-  'utf8'
-);
+const compose = readRepoFile('docker-compose.yaml');
 export const POSTGRES_IMAGE = compose.match(/image:\s*(postgres:\S+)/)![1];
 
 const POSTGRES_PASSWORD = 'osaan_test';
