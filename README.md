@@ -68,9 +68,10 @@ leaves about 3 GiB for image builds and Testcontainers.
 Put the age private key for the dev secrets in `~/.config/sops/age/keys.txt`.
 If you use a separate key file, point `SOPS_AGE_KEY_FILE` at it.
 
-Set Docker Hub credentials for authenticated registry access; without them
-the cluster pulls and polls anonymously, within Docker Hub's rate limits.
-Replace the placeholders, then run this from the repository root.
+Set Docker Hub credentials to authenticate image pulls in dev, staging
+and Testkube. Without them the cluster pulls and polls anonymously,
+within Docker Hub's rate limits. Replace the placeholders, then run this
+from the repository root.
 
 ```bash
 export DOCKERHUB_USERNAME=...
@@ -79,6 +80,10 @@ export DOCKERHUB_TOKEN=...
 make setup-cluster
 make cluster-status
 ```
+
+Rerun `make setup-cluster` with updated credentials to refresh the pull
+secrets. New Pods using the default ServiceAccount inherit its pull
+secret reference.
 
 The cluster runs the images CI publishes from `dev`, each at the commit tag
 that `images.yaml` on the `osaan-dev-images` branch records for it. ArgoCD
@@ -93,7 +98,7 @@ every other component from [argocd/apps](argocd/apps/), one Application each,
 at the version declared there. They converge in the order of their sync waves
 in a few minutes; `make cluster-status` shows every Application Synced and
 Healthy when they have, and names any workload whose Istio certificate has
-expired. The script keeps an existing cluster as it is: run
+expired. The script reuses an existing cluster. Run
 `make delete-cluster` first to replace it. That also deletes the cluster's
 volumes in `~/.osaan/k3d-storage`, the database included. The cluster
 publishes ports 9080 and 443, its API port 6550, and Compose its ports on

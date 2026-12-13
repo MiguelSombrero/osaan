@@ -102,7 +102,7 @@ task for removing "employees" page that is not used for anything."
 | [17](iteration-12/17-candidate-test-evidence.md) | Verify completed tests for the release candidate | dropped |
 | [18](iteration-12/18-cluster-verification-restore.md) | Fail cluster verification when restoration is incomplete | done |
 | [19](iteration-12/19-staging-release-memory.md) | Count the selected staging release in the memory budget | dropped |
-| [20](iteration-12/20-staging-image-pull-credentials.md) | Provision staging image pull credentials | refined |
+| [20](iteration-12/20-staging-image-pull-credentials.md) | Provision staging image pull credentials | done |
 | [21](iteration-12/21-staging-and-gateway-trace-logs.md) | Include staging and gateway logs in traces | done |
 | [22](iteration-12/22-staging-image-rescans.md) | Rescan pinned staging images | dropped |
 | [23](iteration-12/23-openapi-response-validation.md) | Verify OpenAPI response constraints in service tests | refined |

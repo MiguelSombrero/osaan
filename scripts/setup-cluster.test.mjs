@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 
 const SCRIPT = readFileSync(new URL('../setup-cluster.sh', import.meta.url), 'utf8');
@@ -23,8 +26,10 @@ const ALLOWED = [
   /^k3d cluster list\b/,
   /^kubectl (?:-n \S+ )?(?:config|cluster-info|get)\b/,
   /^kubectl apply -f environments\/osaan-dev\/bootstrap\/(?:namespaces|argocd-secret)\.yaml$/,
+  /^kubectl create -f environments\/osaan-staging\/namespace\/namespace\.yaml$/,
   /^kubectl (?:-n \S+ )?create secret (?:generic|docker-registry) \S+ .*--dry-run=client -o yaml$/,
   /^kubectl apply -f -$/,
+  /^kubectl wait --for=create serviceaccount\/default -n \S+ --timeout=30s$/,
   /^kubectl patch serviceaccount default -n \S+ -p /,
   /^helm upgrade --install argocd argo-cd --repo https:\/\/argoproj\.github\.io\/argo-helm /,
   /^kubectl annotate --local -f \S+ \S+ -o jsonpath=/,
@@ -164,4 +169,131 @@ test('setup-cluster.sh publishes the load balancer and the API on 127.0.0.1 only
   assert.match(create, /\s-p\s/, 'the script publishes no port at all');
   assert.match(create, /\s--api-port\s/, 'the script leaves the API port to k3d\'s default');
   assert.deepEqual(unboundPorts(SCRIPT), []);
+});
+
+function bootstrapKubectl() {
+  const { readFileSync, writeFileSync } = require('node:fs');
+  const stateFile = process.env.BOOTSTRAP_FIXTURE;
+  const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+  const args = process.argv.slice(2);
+  const namespaceIndex = args.indexOf('-n');
+  const namespace = namespaceIndex === -1 ? null : args.splice(namespaceIndex, 2)[1];
+  const account = state.namespaces[namespace];
+  const flag = (name) => args.find((arg) => arg.startsWith(name + '='))?.slice(name.length + 1);
+  const reply = (value) => process.stdout.write(value + '\n');
+  const save = () => writeFileSync(stateFile, JSON.stringify(state));
+  const [action, resource, name] = args;
+  const createNamespaces = (file) => {
+    for (const [, created] of readFileSync(file, 'utf8').matchAll(/^  name: ([\w-]+)$/gm)) {
+      if (action === 'create' && state.namespaces[created]) throw new Error('Namespace already exists');
+      state.namespaces[created] ??= { imagePullSecrets: [] };
+    }
+    save();
+  };
+  if (action === 'config' && resource === 'current-context') return reply('k3d-osaan-dev');
+  if (action === 'cluster-info' || action === 'annotate' || resource === 'pods') return;
+  if (action === 'get' && resource === 'namespace') {
+    if (state.namespaces[name]) reply('namespace/' + name);
+    else if (!args.includes('--ignore-not-found')) throw new Error('Namespace is missing: ' + name);
+    return;
+  }
+  if (resource === '-f' && (name.endsWith('/namespaces.yaml') || name.endsWith('/namespace.yaml'))) {
+    return createNamespaces(name);
+  }
+  if (action === 'apply') {
+    const file = name;
+    if (file === '-') {
+      const input = JSON.parse(readFileSync(0, 'utf8'));
+      if (input.username) {
+        state.namespaces[input.namespace].credentials = input;
+        save();
+      }
+    } else if (file === 'argocd/app-of-apps.yaml') {
+      state.bootstrapped = true;
+      save();
+    }
+    return;
+  }
+  if (action === 'create' && resource === 'secret' && name === 'generic') return reply('{}');
+  if (!account) throw new Error('Namespace is missing: ' + namespace);
+  if (action === 'create' && resource === 'secret' && name === 'docker-registry') {
+    return reply(JSON.stringify({
+      namespace,
+      name: args[3],
+      username: flag('--docker-username'),
+      password: flag('--docker-password'),
+    }));
+  }
+  if (action === 'wait' && args.includes('serviceaccount/default')) return;
+  if (action === 'get' && resource === 'serviceaccount' && name === 'default') {
+    return reply(['1', ...account.imagePullSecrets].join(' '));
+  }
+  if (action === 'patch' && resource === 'serviceaccount' && name === 'default') {
+    const patch = JSON.parse(args[args.indexOf('-p') + 1]);
+    account.imagePullSecrets = patch.imagePullSecrets.map((ref) => ref.name);
+    return save();
+  }
+  throw new Error('Unexpected kubectl operation: ' + action + ' ' + resource);
+}
+
+function bootstrapCluster(namespaces, username = '', password = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'setup-cluster-'));
+  const stateFile = join(dir, 'state.json');
+  const ageKeyFile = join(dir, 'age-key.txt');
+  try {
+    writeFileSync(stateFile, JSON.stringify({ namespaces, bootstrapped: false }));
+    writeFileSync(ageKeyFile, 'unused fixture key');
+    writeFileSync(join(dir, 'kubectl'), '#!/usr/bin/env node\n(' + bootstrapKubectl + ')();\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'k3d'), '#!/bin/sh\necho osaan-dev\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'helm'), '#!/bin/sh\ncat >/dev/null\n', { mode: 0o755 });
+    writeFileSync(join(dir, 'docker'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const output = execFileSync('bash', ['setup-cluster.sh'], {
+      cwd: new URL('..', import.meta.url),
+      encoding: 'utf8',
+      timeout: 30000,
+      env: {
+        ...process.env,
+        PATH: [dir, process.env.PATH].join(delimiter),
+        BOOTSTRAP_FIXTURE: stateFile,
+        SOPS_AGE_KEY_FILE: ageKeyFile,
+        DOCKERHUB_USERNAME: username,
+        DOCKERHUB_TOKEN: password,
+      },
+    });
+    if (password) assert.equal(output.includes(password), false, 'bootstrap keeps the registry token out of stdout');
+    return JSON.parse(readFileSync(stateFile, 'utf8'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('bootstrap provisions pull credentials for a new staging namespace and rotates existing credentials', () => {
+  const username = 'fixture-user';
+  const created = bootstrapCluster({}, username, 'fixture-initial-token');
+  assert.equal(created.bootstrapped, true);
+  const staging = created.namespaces['osaan-staging'];
+  assert.ok(staging, 'bootstrap has to create the staging namespace before the secret');
+  assert.deepEqual(staging.credentials, {
+    namespace: 'osaan-staging',
+    name: 'dockerhub-credentials',
+    username,
+    password: 'fixture-initial-token',
+  });
+  assert.deepEqual(staging.imagePullSecrets, ['dockerhub-credentials']);
+
+  staging.imagePullSecrets = ['other-registry'];
+  const rotated = bootstrapCluster(created.namespaces, username, 'fixture-rotated-token');
+  const refreshed = rotated.namespaces['osaan-staging'];
+  assert.equal(rotated.bootstrapped, true);
+  assert.equal(refreshed.credentials.password, 'fixture-rotated-token');
+  assert.deepEqual(refreshed.imagePullSecrets.sort(), ['dockerhub-credentials', 'other-registry']);
+});
+
+test('bootstrap proceeds without configuring Docker Hub credentials when none were supplied', () => {
+  const state = bootstrapCluster({});
+  assert.equal(state.bootstrapped, true);
+  for (const account of Object.values(state.namespaces)) {
+    assert.equal(account.credentials, undefined);
+    assert.deepEqual(account.imagePullSecrets, []);
+  }
 });

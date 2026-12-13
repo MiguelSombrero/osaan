@@ -1,6 +1,6 @@
 # Task 20: Provision staging image pull credentials
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 
@@ -33,10 +33,10 @@ node even when the operator supplied credentials.
 
 ## Acceptance criteria
 
-- [ ] With dummy credentials, a bootstrap test proves they are
+- [x] With dummy credentials, a bootstrap test proves they are
       configured in staging, including when its namespace is new.
       Without credentials, bootstrap still proceeds. Run
       `node --test scripts/setup-cluster.test.mjs`.
-- [ ] On a disposable cluster, a staging workload uses the configured
+- [x] On a disposable cluster, a staging workload uses the configured
       pull secret after a fresh bootstrap or credential update.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
