@@ -77,6 +77,8 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
   const original = release.original ?? previous;
   let resumeTriggers = null;
   let markers = null;
+  // Restoring the dump removes the marker data too.
+  let dumpRestored = false;
   try {
     resumeTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
     // Until it is back on, Argo CD would put the branch's pointer back to dev.
@@ -95,7 +97,9 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
         try {
           moved = !sameVersions(await ops.migrationVersions(), snapshot.versions);
         } catch {}
-        if (moved) await snapshot.restore();
+        if (!moved) return;
+        await snapshot.restore();
+        dumpRestored = true;
       },
     });
     if (release.base) {
@@ -155,7 +159,7 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
       fix: 'make cluster-status shows when it is Synced and Healthy',
     });
   }
-  if (markers && (result.interrupted || !restored)) {
+  if (markers && !dumpRestored && (result.interrupted || result.restoreErrors.length > 0)) {
     result.stillChanged.push({
       what: 'the marker data this run wrote, which was not removed',
       fix: `delete the skills named rehearsal-${String(markers.runId).toLowerCase().replace(/[^a-z0-9-]/g, '')}-* in the admin UI, which removes the competences too`,

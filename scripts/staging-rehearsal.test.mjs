@@ -289,7 +289,7 @@ test('the summary says what a failed restore left changed and how to put it back
 });
 
 test('an interrupted run says what its stop left behind, and a clean failure says nothing more', async () => {
-  const interrupted = fakeStaging({ interruptAfter: 'sendEventDuringUpdate' });
+  const interrupted = fakeStaging({ interruptAfter: 'writeMarkers' });
   const text = problemLines(await runRehearsal(release, interrupted.ops, { ...quiet, interrupted: () => interrupted.state.interrupted })).join('\n');
   assert.match(text, /marker data/);
   assert.match(text, /make cluster-status/);
@@ -298,7 +298,22 @@ test('an interrupted run says what its stop left behind, and a clean failure say
   assert.deepEqual(lines, ['FAIL: checkData failed']);
 });
 
-// What the waits for a rollout decide on, and what separates a slow rollout from one that cannot finish.
+test('marker data is listed as left behind only while it is', async () => {
+  // Interrupted after the migrations: restoring the dump removes the marker data.
+  const migrated = fakeStaging({ interruptAfter: 'sendEventDuringUpdate' });
+  const restoredDump = await runRehearsal(release, migrated.ops, { ...quiet, interrupted: () => migrated.state.interrupted });
+  assert.doesNotMatch(problemLines(restoredDump).join('\n'), /marker data/);
+
+  // A passing run that cannot roll back to dev keeps the marker data.
+  const stuck = fakeStaging();
+  stuck.ops.waitForStaging = async () => {
+    throw new Error('not Synced');
+  };
+  const text = problemLines(await runRehearsal(release, stuck.ops, quiet)).join('\n');
+  assert.match(text, /marker data/);
+});
+
+// What the waits for a rollout decide on,and what separates a slow rollout from one that cannot finish.
 const digests = Object.fromEntries(APP_NAMES.map((app) => [app, `sha256:${app.length.toString(16).padStart(64, '0')}`]));
 const version = 'v2026.12.3';
 const deployment = (app, { image = `x/${app}:${version}@${digests[app]}`, ready = 1 } = {}) => ({
