@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import childProcess from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { matchesGlob } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { APP_NAMES } from './apps.mjs';
-import { inNamespace, logLines, spansOf, summarize, treeRows } from './trace.mjs';
+import { inNamespace, logLines, spansOf, summarize, traceWithLogs, treeRows } from './trace.mjs';
+import { parseYaml, readYaml } from './test-support/read-yaml.mjs';
 
 // Recorded from osaan-dev on 2026-12-11 and trimmed to the fields the script reads:
 // Jaeger's /api/v3 search response holds two traces, both with the mesh's spans,
@@ -87,4 +92,45 @@ test('the log lines of a trace are the lines with its ID, from every app, in tim
   assert.ok(lines.every((l) => l.message.includes(DELETE_TRACE)));
   assert.deepEqual(lines.map((l) => l.time), [...lines.map((l) => l.time)].sort());
   assert.equal(logLines(loki, 'f'.repeat(32)).length, 0);
+});
+
+test('the Collector tails the Kubernetes logs queried for a staging trace', (t) => {
+  const app = readYaml(fileURLToPath(new URL('../argocd/apps/otel-collector-app.yaml', import.meta.url)));
+  const { config } = parseYaml(app.spec.source.helm.values);
+  const { include } = config.receivers.file_log;
+  const staging = structuredClone(jaeger);
+  for (const { resource } of staging.result.resourceSpans) {
+    const namespace = resource.attributes.find(({ key }) => key === 'k8s.namespace.name');
+    if (namespace?.value.stringValue === 'osaan-dev') namespace.value.stringValue = 'osaan-staging';
+  }
+
+  const queries = [];
+  const kubectl = t.mock.method(childProcess, 'execFileSync', (_command, args) => {
+    const url = new URL(args.at(-1), 'http://localhost');
+    if (url.pathname.includes('/jaeger:')) return JSON.stringify(staging);
+    queries.push(url.searchParams.get('query'));
+    return '{}';
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    kubectl.mock.restore();
+    syncBuiltinESMExports();
+  });
+  traceWithLogs('test-context', UI_TRACE, 'osaan-staging');
+
+  const scopes = queries.map((query) => ({
+    namespace: query.match(/k8s_namespace_name="([^"]+)"/)?.[1],
+    deployment: query.match(/k8s_deployment_name="([^"]+)"/)?.[1],
+  }));
+  assert.ok(scopes.some(({ namespace, deployment }) => namespace === 'osaan-staging' && !deployment));
+  assert.ok(scopes.some(({ namespace, deployment }) => namespace === 'istio-system' && deployment));
+  const paths = scopes.flatMap(({ namespace, deployment }) => deployment
+    ? [`/var/log/pods/${namespace}_${deployment}-6d8b7b85c-6tkpn_uid/istio-proxy/0.log`]
+    : APP_NAMES.map((app) => `/var/log/pods/${namespace}_${app}-dep-6d8b7b85c-6tkpn_uid/${app}/0.log`));
+  assert.deepEqual(paths.filter((path) => !include.some((glob) => matchesGlob(path, glob))), [], 'queried logs missing from the Collector');
+  const platformLogs = [
+    '/var/log/pods/osaan-staging_mailpit-dep-6d8b7b85c-6tkpn_uid/mailpit/0.log',
+    '/var/log/pods/istio-system_loki-0_uid/loki/0.log',
+  ];
+  assert.deepEqual(platformLogs.filter((path) => include.some((glob) => matchesGlob(path, glob))), [], 'unrelated platform logs reached the Collector');
 });

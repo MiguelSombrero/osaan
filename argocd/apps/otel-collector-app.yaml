@@ -59,10 +59,13 @@ spec:
             memory: 256Mi
         config:
           receivers:
-            # Platform namespaces stay out of Loki.
+            # Only the ingress proxy is collected from istio-system.
             file_log:
               include:
                 - /var/log/pods/osaan-dev_*/*/*.log
+                - /var/log/pods/osaan-staging_*-service-dep-*/*/*.log
+                - /var/log/pods/osaan-staging_osaan-*-dep-*/*/*.log
+                - /var/log/pods/istio-system_istio-ingressgateway-*/istio-proxy/*.log
                 - /var/log/pods/keycloak_*/*/*.log
             jaeger: null
             prometheus: null

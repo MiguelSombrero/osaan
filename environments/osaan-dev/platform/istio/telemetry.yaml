@@ -8,3 +8,17 @@ spec:
     - providers:
         - name: otel-collector
       randomSamplingPercentage: 100
+---
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: ingress-access-log
+  namespace: istio-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: ingress
+  accessLogging:
+    - providers:
+        - name: ingress-access-log
