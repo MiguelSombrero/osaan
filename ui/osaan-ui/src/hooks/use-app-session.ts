@@ -27,7 +27,7 @@ export function useAppSession(): AppSession {
     userId: data?.user.id ?? null,
     userName: data?.user.name ?? null,
     userEmail: data?.user.email ?? null,
-    signIn: (callbackUrl = '/competences') => {
+    signIn: (callbackUrl = '/') => {
       void authClient.signIn.social({ provider: PROVIDER_ID, callbackURL: callbackUrl });
     },
     // Ends the app session, then Keycloak's, and Keycloak returns the browser to the app

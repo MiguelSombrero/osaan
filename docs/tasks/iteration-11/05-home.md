@@ -17,6 +17,10 @@ from it but one link.
 Home is a cover page: it links to the pages where things are done, and
 adds nothing itself.
 
+- **Sign-in lands on home:** signing in from home or the top bar stays
+  here; a deep link to a protected page still returns there. PO,
+  2026-12-13: "when user logs in UI redirects him to the My skills page. I
+  want user to stay in the Home page."
 - **Signed out:** as before, except that the sign-in button no longer
   names Keycloak. PO, 2026-12-13: "remove "keycloak" from the sign in
   button: user does not care what the technology behind is".

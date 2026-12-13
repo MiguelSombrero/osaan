@@ -7,6 +7,7 @@ import {
 } from '@/api/generated/competences/competences.msw';
 import { getGetSubscriptionsMockHandler } from '@/api/generated/subscriptions/subscriptions.msw';
 import { Home } from '@/components/home/home';
+import { authClient } from '@/lib/auth/client';
 import { server } from '@/test/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
@@ -199,6 +200,16 @@ describe('Home', () => {
   });
 
   // The server sends this, so a signed-out visitor sees what Osaan is at once
+  it('signs a visitor in and back to home', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    renderHome(false);
+
+    await user.click(main().getByRole('button', { name: 'Kirjaudu sisään' }));
+
+    expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/' });
+  });
+
   it('shows a visitor without a session cookie the sign-in offer while loading', () => {
     session.current = { data: null, isPending: true };
     renderHome(false);

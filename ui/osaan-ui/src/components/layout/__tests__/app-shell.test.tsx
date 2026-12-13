@@ -184,7 +184,7 @@ describe('AppShell', () => {
     expect(screen.queryByRole('button', { name: 'Valikko' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
-    expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/competences' });
+    expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/' });
   });
 
   it('offers no sign-in while the session is still loading, so none flashes at a signed-in user', () => {

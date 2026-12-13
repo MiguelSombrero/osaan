@@ -16,7 +16,7 @@ function AutoSignIn() {
   const requested = searchParams.get('callbackUrl');
   // Only a path in this app: never a way to send the user somewhere else after sign-in
   const callbackUrl =
-    requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : '/competences';
+    requested && requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
 
   useEffect(() => {
     // On success the browser leaves for Keycloak. When sign-in cannot even start

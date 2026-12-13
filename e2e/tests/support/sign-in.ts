@@ -44,6 +44,7 @@ export async function signIn(page: Page, user: string) {
   await page.locator("input#password").fill(user);
   await page.locator("#kc-login").click();
 
-  await expect(page).toHaveURL(/\/competences/, { timeout: 30_000 });
+  // By path: Keycloak's own pages are under /realms
+  await expect(page).toHaveURL((url) => url.pathname === "/", { timeout: 30_000 });
   await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
 }
