@@ -9,6 +9,7 @@ import { APP_NAMES, APPS, SERVICE_APPS, WORKFLOWS } from './apps.mjs';
 import {
   buildCommands,
   clusterVerdict,
+  deploymentImageOps,
   imageStorageOps,
   ROOT_APP,
   parseArgs,
@@ -189,7 +190,10 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {}, image
     pauseTriggers: async () => {
       call('pause-triggers');
       triggers.paused = true;
-      return async () => (calls.push('resume-triggers'), (triggers.paused = false));
+      return {
+        names: ['osaan-dev-deployment-trigger'],
+        resume: async () => (calls.push('resume-triggers'), (triggers.paused = false)),
+      };
     },
     waitForDevImages: async () => call('wait-for-dev-images'),
     imageReferences: async () => imageReferences,
@@ -433,7 +437,7 @@ test('a failing admin e2e workflow fails the run and restores auto-sync', async 
   assert.equal(triggers.paused, false);
 });
 
-test('a tests-only run touches no app and pauses nothing', async () => {
+test('a tests-only run pauses triggers without touching apps', async () => {
   const { ops, calls } = fakeOps();
   const result = await runClusterVerify({ apps: [], tests: true }, ops, quiet);
   assert.equal(result.ok, true);
@@ -682,15 +686,15 @@ test('an ArgoCD health timeout fails the run but still cleans up and resumes tri
 
 test('a TestTrigger that cannot be resumed fails the run', async () => {
   const { ops, autoSync } = fakeOps();
-  ops.pauseTriggers = async () => async () => { throw new Error('patch failed'); };
+  ops.pauseTriggers = async () => ({ names: ['osaan-dev-deployment-trigger'], resume: async () => { throw new Error('patch failed'); } });
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.deepEqual(result.restoreErrors.map((e) => e.message), ['patch failed']);
   assert.ok([...autoSync.values()].every(Boolean));
 });
 
-// kubectl for the TestTriggers and deployments of a cluster in memory.
-function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
+// kubectl for the TestTriggers of a cluster in memory.
+function fakeKubectl({ disabled = [], failPatch = null } = {}) {
   const trigger = (name, event, testSelector) => ({
     metadata: { name },
     spec: { event, testSelector, ...(disabled.includes(name) ? { disabled: true } : {}) },
@@ -706,13 +710,8 @@ function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
   const command = (cmd, args) => {
     assert.equal(cmd, 'kubectl');
     assert.deepEqual(args.slice(0, 2), ['--context', 'k3d-osaan-dev']);
-    const [, namespace, verb, kind, name] = args.slice(2);
+    const [, , verb, kind, name] = args.slice(2);
     if (verb === 'get' && kind === 'testtriggers.tests.testkube.io') return JSON.stringify({ items: triggers });
-    if (verb === 'get' && kind === 'deployments') {
-      assert.equal(namespace, 'osaan-dev');
-      const current = images.length > 1 ? images.shift() : images[0];
-      return JSON.stringify({ items: [{ metadata: { name: 'osaan-ui-dep' }, spec: { template: { spec: { containers: [{ image: current }] } } } }] });
-    }
     assert.equal(verb, 'patch');
     if (name === failPatch) throw new Error(`cannot patch ${name}`);
     patches.push([name, JSON.parse(args.at(-1)).spec.disabled]);
@@ -721,13 +720,12 @@ function fakeKubectl({ disabled = [], failPatch = null, images = [] } = {}) {
   return { command, patches };
 }
 
-const RUN_ID = 'cluster-verify-20261129000000000-1-deadbeef';
 const noSettle = async () => {};
 
 test('pausing disables the deployment-image-update triggers of every workflow, and resuming enables them', async () => {
   const { command, patches } = fakeKubectl();
-  const resume = await triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers();
-  const names = ['smoke-trigger-keycloak', 'osaan-dev-deployment-trigger'];
+  const { names, resume } = await triggerOps({ command, settle: noSettle }).pauseTriggers();
+  assert.deepEqual(names, ['smoke-trigger-keycloak', 'osaan-dev-deployment-trigger']);
   assert.deepEqual(patches, names.map((name) => [name, true]));
   patches.length = 0;
   await resume();
@@ -737,7 +735,7 @@ test('pausing disables the deployment-image-update triggers of every workflow, a
 test('pausing refuses triggers another run or a killed one left disabled', async () => {
   const { command, patches } = fakeKubectl({ disabled: ['osaan-dev-deployment-trigger'] });
   await assert.rejects(
-    triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers(),
+    triggerOps({ command, settle: noSettle }).pauseTriggers(),
     /osaan-dev-deployment-trigger.*make cluster-reset/,
   );
   assert.deepEqual(patches, []);
@@ -745,13 +743,13 @@ test('pausing refuses triggers another run or a killed one left disabled', async
 
 test('a pause that fails halfway enables the triggers it had disabled', async () => {
   const { command, patches } = fakeKubectl({ failPatch: 'osaan-dev-deployment-trigger' });
-  await assert.rejects(triggerOps({ runId: RUN_ID, command, settle: noSettle }).pauseTriggers(), /cannot patch/);
+  await assert.rejects(triggerOps({ command, settle: noSettle }).pauseTriggers(), /cannot patch/);
   assert.deepEqual(patches, [['smoke-trigger-keycloak', true], ['smoke-trigger-keycloak', null]]);
 });
 
 test('cluster-reset puts every declared TestTrigger back to what dev declares', async () => {
   const { command, patches } = fakeKubectl();
-  triggerOps({ runId: RUN_ID, command, settle: noSettle }).restoreDeclaredTriggers([
+  triggerOps({ command, settle: noSettle }).restoreDeclaredTriggers([
     { kind: 'TestTrigger', metadata: { name: 'a' }, spec: {} },
     { kind: 'TestTrigger', metadata: { name: 'b' }, spec: { disabled: true } },
     { kind: 'TestWorkflow', metadata: { name: 'c' }, spec: {} },
@@ -759,13 +757,49 @@ test('cluster-reset puts every declared TestTrigger back to what dev declares', 
   assert.deepEqual(patches, [['a', null], ['b', true]]);
 });
 
-test("waiting for dev's images lasts until no deployment runs this run's tag", async () => {
-  const local = `osaan-local/osaan-ui:${RUN_ID}`;
-  const { command } = fakeKubectl({ images: [local, local, 'docker.io/somerot/osaan-ui:latest'] });
-  let checks = 0;
-  const counting = (...args) => (checks++, command(...args));
-  await triggerOps({ runId: RUN_ID, command: counting, settle: noSettle, interval: 1 }).waitForDevImages();
-  assert.equal(checks, 3);
+const deployment = (image) => ({
+  kind: 'Deployment',
+  metadata: { name: 'osaan-ui-dep', namespace: 'osaan-dev' },
+  spec: { template: { spec: { containers: [{ name: 'osaan-ui', image }] } } },
+});
+
+test("the deployment must give up its local image and, without ArgoCD's confirmation, match its original image", async () => {
+  let live = deployment('docker.io/somerot/osaan-ui:dev');
+  const command = (cmd, args) => {
+    assert.equal(cmd, 'kubectl');
+    assert.deepEqual(args, ['--context', 'k3d-osaan-dev', 'get', 'deployments', '--all-namespaces', '-o', 'json']);
+    return JSON.stringify({ items: [live] });
+  };
+  const images = deploymentImageOps({ command, timeout: 0, interval: 1 });
+  images.rememberDeployments([live]);
+  live = deployment('osaan-local/osaan-ui:verify');
+  await assert.rejects(images.waitForDevImages(true), /osaan-dev\/osaan-ui-dep.*not returned/);
+  live = deployment('somerot/osaan-ui:new-dev');
+  await assert.rejects(images.waitForDevImages(false), /osaan-dev\/osaan-ui-dep.*not returned/);
+  await images.waitForDevImages(true);
+  live = deployment('somerot/osaan-ui:dev');
+  await images.waitForDevImages(false);
+});
+
+test('live deployments, active ReplicaSets and pods protect their images even with a registry prefix', async () => {
+  const image = 'osaan-local/osaan-ui:verify';
+  const local = deployment(image);
+  const replicaSet = (name, replicas) => ({
+    kind: 'ReplicaSet', metadata: { name, namespace: 'osaan-dev' }, spec: { ...local.spec, replicas },
+  });
+  const pod = (name, phase) => ({
+    kind: 'Pod',
+    metadata: { name, namespace: 'osaan-dev' },
+    spec: { containers: [], initContainers: [{ name: 'init', image: `docker.io/${image}` }] },
+    status: { phase },
+  });
+  const command = (cmd, args) => {
+    assert.equal(cmd, 'kubectl');
+    assert.deepEqual(args, ['--context', 'k3d-osaan-dev', 'get', 'deployments,replicasets,pods', '--all-namespaces', '-o', 'json']);
+    return JSON.stringify({ items: [local, replicaSet('active', 1), replicaSet('old', 0), pod('pending', 'Pending'), pod('done', 'Succeeded')] });
+  };
+  const references = await deploymentImageOps({ command }).imageReferences([image]);
+  assert.deepEqual(references.get(image), ['Deployment osaan-dev/osaan-ui-dep', 'ReplicaSet osaan-dev/active', 'Pod osaan-dev/pending']);
 });
 
 test('one failing restore step does not stop the others, and fails the run', async () => {
@@ -782,7 +816,7 @@ test('one failing restore step does not stop the others, and fails the run', asy
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.equal(result.error, null, 'the verification itself passed');
-  assert.deepEqual(result.restoreErrors.map((e) => e.message), ['patch refused']);
+  assert.deepEqual(result.restoreErrors.map((e) => e.message), ['restore auto-sync of employee-service: patch refused']);
   assert.equal(autoSync.get(ROOT_APP), true, 'the root app was still restored');
 });
 
