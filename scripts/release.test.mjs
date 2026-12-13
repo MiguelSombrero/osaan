@@ -41,6 +41,8 @@ function origin(count = 4) {
   git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
   const work = clone(remote);
   const commits = [];
+  writeFileSync(join(work, 'apps.json'), JSON.stringify(APPS));
+  git(work, 'add', 'apps.json');
   for (let i = 0; i < count; i++) {
     git(work, 'commit', '--quiet', '--allow-empty', '-m', `change ${i}`);
     commits.push(git(work, 'rev-parse', 'HEAD'));
@@ -198,6 +200,23 @@ test('a dry run still refuses what a release refuses', async () => {
   await assert.rejects(plan(remote, { dryRun: true, registry: registryFor(remote, { missing: ['osaan-ui'] }) }), /osaan-ui/);
 });
 
+// The promotion check holds release.yaml to the tag's apps.json, so the plan must write those apps.
+test("a release lists the apps of the candidate's apps.json, not the checkout's", async () => {
+  const { remote, commits } = origin();
+  const work = clone(remote);
+  writeFileSync(join(work, 'apps.json'), JSON.stringify(APPS.slice(1)));
+  git(work, 'commit', '--quiet', '-am', 'Remove an app');
+  git(work, 'push', '--quiet', 'origin', 'dev');
+  const release = await plan(remote, { commit: commits[0] });
+  assert.deepEqual(Object.keys(parseRelease(release.releaseYaml).digests), APP_NAMES);
+
+  const without = git(work, 'rev-parse', 'HEAD');
+  record(remote, { 'osaan-ui': without });
+  const later = await plan(remote, { commit: without });
+  assert.deepEqual(Object.keys(parseRelease(later.releaseYaml).digests), APP_NAMES.slice(1));
+  assert.deepEqual(later.images.map((image) => image.app), APP_NAMES.slice(1));
+});
+
 test('there is nothing to release while osaan-dev-images does not exist', async () => {
   const remote = join(scratch, `origin-${++counter}`);
   git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
@@ -207,7 +226,7 @@ test('there is nothing to release while osaan-dev-images does not exist', async 
   await assert.rejects(planRelease({ cwd: clone(remote), user: USER, now: NOW, registry: {}, builds: succeeded }), /osaan-dev-images/);
 });
 
-test('release.yaml is one version and one digest per app, in the registry order, and nothing else is accepted', () => {
+test('release.yaml is one version and one digest per app, in the registry order, in one shape only', () => {
   const digests = Object.fromEntries(APP_NAMES.map((app) => [app, digestOf(app)]));
   const text = renderRelease({ version: 'v2026.12.0', digests });
   assert.match(text, /^# .*\nversion: v2026\.12\.0\ndigests:\n {2}employee-service: sha256:[0-9a-f]{64}\n/);
@@ -215,7 +234,6 @@ test('release.yaml is one version and one digest per app, in the registry order,
   const bad = (change) => assert.throws(() => parseRelease(change(text)));
   bad((t) => t.replace('v2026.12.0', 'latest'));
   bad((t) => t.replace(/sha256:[0-9a-f]{64}/, 'sha256:abc'));
-  bad((t) => t.replace(/ {2}osaan-ui: .*\n/, ''));
   bad((t) => `${t}  osaan-ui: ${digestOf('x')}\n`);
   bad((t) => t.replace('digests:', 'images:'));
   assert.throws(() => renderRelease({ version: 'v2026.12.0', digests: { ...digests, nope: digestOf('x') } }), /unknown app/);

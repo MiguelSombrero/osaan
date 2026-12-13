@@ -47,6 +47,23 @@ for (const app of APPS) {
   });
 }
 
+// A branch of the repository stands in for dev, a release's tag for the version.
+test("staging's apps and their defaults come from apps.json at the release's tag, not dev's", () => {
+  const [first, second] = APPS;
+  const released = [first, { ...second, defaults: 'as-released' }];
+  const released1 = { version: 'v2026.12.2', digests: Object.fromEntries(released.map((a) => [a.name, `sha256:${'1'.repeat(64)}`])) };
+  const onDev = [{ ...second, defaults: 'as-on-dev' }, { ...first, name: 'added-on-dev' }];
+  const read = (revision, path) => {
+    if (path === 'apps.json') return revision === released1.version ? released : onDev;
+    assert.deepEqual([revision, path], ['dev', 'environments/osaan-staging/release.yaml']);
+    return released1;
+  };
+  const appsets = argocd.filter((d) => d.kind === 'ApplicationSet' && d.metadata.name === 'osaan-staging-apps');
+  const rendered = applicationsIn(appsets, { read });
+  assert.deepEqual(rendered.map((a) => a.metadata.name), released.map((a) => `staging-${a.name}`));
+  assert.equal(rendered[1].spec.source.helm.valueFiles[0], '/environments/osaan-dev/app-defaults/as-released.yaml');
+});
+
 test('no staging Application renders for an app that is not in the registry', () => {
   assert.deepEqual(applications.map((a) => a.metadata.name).sort(), APPS.map((a) => `staging-${a.name}`).sort());
 });
