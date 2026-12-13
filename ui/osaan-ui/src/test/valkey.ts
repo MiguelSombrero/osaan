@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { server } from './mocks/server';
+import { readRepoFile } from './repo-file';
 
 // The image Docker Compose and k3d run, so the tests follow its upgrades
-const compose = readFileSync(
-  new URL('../../../../docker-compose.yaml', import.meta.url),
-  'utf8'
-);
+const compose = readRepoFile('docker-compose.yaml');
 export const VALKEY_IMAGE = compose.match(/image:\s*(valkey\/valkey:\S+)/)![1];
 
 /** A free host port, so a restarted container keeps the address the client uses */

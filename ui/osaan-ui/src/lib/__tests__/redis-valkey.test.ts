@@ -1,9 +1,9 @@
 // @vitest-environment node
 // Better Auth's session store in a real Valkey, on the image Compose and k3d
 // run. Needs Docker.
-import { readFileSync } from 'node:fs';
 import { createClient } from 'redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { readRepoFile } from '@/test/repo-file';
 import { loadWithRedis, startValkey, VALKEY_IMAGE } from '@/test/valkey';
 
 let valkey: Awaited<ReturnType<typeof startValkey>>;
@@ -13,10 +13,7 @@ let storage: Awaited<ReturnType<typeof loadWithRedis>>['storage'];
 
 // The users as k3d declares them: default is off, and the app's own user is held
 // to its keys and commands. The inspector is the test's own look at them.
-const acl = readFileSync(
-  new URL('../../../../../argocd/apps/valkey-app.yaml', import.meta.url),
-  'utf8'
-);
+const acl = readRepoFile('argocd/apps/valkey-app.yaml');
 const rulesOf = (user: string) =>
   acl.match(new RegExp(`^ +${user}:\\n(?: +#.*\\n)* +permissions: "(.+)"`, 'm'))![1].split(' ');
 const APP = { username: 'osaan-ui', password: 'app-test' };
