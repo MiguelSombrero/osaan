@@ -23,5 +23,6 @@ export default defineConfig([
       }],
     },
   },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'src/api/generated/**']),
+  // .stryker-tmp: a failed or interrupted mutation run leaves a copy of the code there
+  globalIgnores(['.stryker-tmp/**', '.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'src/api/generated/**']),
 ]);

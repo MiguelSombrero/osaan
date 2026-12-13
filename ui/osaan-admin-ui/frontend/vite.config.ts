@@ -1,5 +1,5 @@
 // defineConfig from 'vitest/config' is Vite's, typed with the `test` key.
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
@@ -49,5 +49,7 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: './src/setupTests.ts',
+    // A failed or interrupted mutation run leaves a copy of the tests behind
+    exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
   },
 });
