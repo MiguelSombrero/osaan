@@ -122,12 +122,21 @@
   --rating-text: #ffffff;
 
   --page-x: clamp(1rem, 4vw, 3rem);
+
+  /* The height the phone's bottom bar takes from the page */
+  --bottom-nav: 0px;
+}
+
+@media (width < 48rem) {
+  :root:has([data-bottom-nav]) {
+    --bottom-nav: 4.125rem;
+  }
 }
 
 @layer base {
   html {
-    /* Keyboard focus must not land under the sticky top bar or the save bar (WCAG 2.4.11) */
-    scroll-padding-block: 7rem 9rem;
+    /* Keyboard focus must not land under the save bar or the bottom bar (WCAG 2.4.11) */
+    scroll-padding-block: 1rem calc(9rem + var(--bottom-nav));
     background-color: var(--background);
     color: var(--text);
     font-family: var(--font-dm-sans, system-ui, sans-serif);
@@ -213,6 +222,15 @@
   animation: teamCardIn 0.22s ease both;
 }
 
+/* The query devtools button, which only `next dev` has, must not cover the bottom bar */
+.tsqd-open-btn-container {
+  margin-bottom: var(--bottom-nav);
+}
+
+@utility sheet-in {
+  animation: sheetIn 0.18s ease-out both;
+}
+
 @utility watch-slip {
   animation: watchSlipIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -225,6 +243,11 @@
 @keyframes teamCardIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sheetIn {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
 }
 
 @keyframes watchSlipIn {

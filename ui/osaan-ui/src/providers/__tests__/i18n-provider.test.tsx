@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import LanguageSelector from '@/components/language-selector';
+import { LanguageToggle } from '@/components/language-selector';
 import { LANGUAGE_COOKIE, toLanguage } from '@/lib/language';
 import { I18nProvider } from '../i18n-provider';
 
@@ -14,21 +14,20 @@ describe('I18nProvider', () => {
     const user = userEvent.setup();
     const first = render(
       <I18nProvider language={languageOfNextRequest()}>
-        <LanguageSelector />
+        <LanguageToggle />
       </I18nProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'FI, Vaihda kieli' }));
-    await user.click(screen.getByRole('button', { name: 'English' }));
+    await user.click(screen.getByRole('button', { name: 'EN, Vaihda kieli' }));
 
     expect(document.documentElement.lang).toBe('en');
     first.unmount();
 
     render(
       <I18nProvider language={languageOfNextRequest()}>
-        <LanguageSelector />
+        <LanguageToggle />
       </I18nProvider>
     );
-    expect(screen.getByRole('button', { name: 'EN, Change language' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'FI, Change language' })).toBeInTheDocument();
   });
 });

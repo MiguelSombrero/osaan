@@ -1,6 +1,6 @@
 # Task 04: App shell
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -42,14 +42,16 @@ page with a footer. There is no skip link past the navigation (WCAG
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] An e2e test at the phone width opens the navigation, follows each
+- [x] The PO chose a direction, quoted here. PO, 2026-12-13: "Let's go with the C"
+      (C: a plum top bar with the page title and action in a plum band under
+      it; on a phone the links in a bottom bar, with a menu sheet).
+- [x] An e2e test at the phone width opens the navigation, follows each
       link and signs out with the keyboard only, and at the desktop width
       finds the user's name in the user menu. It passes in
       `make cluster-verify`.
-- [ ] A component test proves the manager links stay hidden for a plain
+- [x] A component test proves the manager links stay hidden for a plain
       user. It runs with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate passes for every page in the new shell.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The accessibility gate passes for every page in the new shell.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

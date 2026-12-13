@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { AppShell } from '@/components/layout/app-shell';
+import { PageHeader } from '@/components/layout/page-header';
 import {
   SubscriptionComposer,
   SubscriptionsLedger,
@@ -56,52 +57,7 @@ export default function SubscriptionsPage() {
   };
 
   return (
-    <AppShell>
-      <header className="relative mb-12 sm:mb-16">
-        <div className="flex items-center gap-3 mb-6">
-          <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-action">
-            {t('subscriptionsKicker', { defaultValue: 'Standing Watch' })}
-          </span>
-          <span className="flex-1 h-px bg-line max-w-[200px]" />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-12 gap-y-6 items-end">
-          <div>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.02] sm:leading-none tracking-tight text-balance">
-              {t('subscriptionsTitle', { defaultValue: 'Watch the wires.' })}
-              <span className="block font-display italic text-muted font-normal mt-1.5 sm:mt-2">
-                {t('subscriptionsTitleItalic', {
-                  defaultValue: "We'll write when talent arrives.",
-                })}
-              </span>
-            </h1>
-            <p className="mt-6 sm:mt-7 text-base text-muted font-sans leading-relaxed max-w-xl">
-              {t('subscriptionsSubtitle', {
-                defaultValue:
-                  'Open a watch on any skill and proficiency. The moment a matching competence profile is published, a dispatch lands in the inbox you choose.',
-              })}
-            </p>
-          </div>
-
-          <div className="relative bg-surface border border-line rounded-card shadow-card px-6 py-5 min-w-[180px]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted mb-2">
-              {t('subscriptionsActive', { defaultValue: 'Active watches' })}
-            </p>
-            <p className="font-display text-5xl font-semibold text-foreground tabular-nums leading-none">
-              {hydrated ? String(count).padStart(2, '0') : '—'}
-            </p>
-            <div className="mt-4 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-success" />
-              <span className="text-[11px] text-muted font-sans italic">
-                {count === 0
-                  ? t('subscriptionsListening', { defaultValue: 'listening for orders' })
-                  : t('subscriptionsLive', { defaultValue: 'wire is live' })}
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <AppShell header={<PageHeader title={t('subscriptions')} subtitle={t('subscriptionsSubtitle')} />}>
       {toast && (
         <div
           className={cn(

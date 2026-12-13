@@ -6,6 +6,11 @@ import * as path from "path";
 // so every text match accepts both.
 export const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
 export const signOut = /^(sign out|kirjaudu ulos)$/i;
+// Signed in, the top bar has the user menu and a phone has the menu button of its bottom bar;
+// sign-out is inside either. The menu's name is "<initials>, User menu, <name>".
+export const userMenu = /, (user menu|käyttäjävalikko), /i;
+export const phoneMenu = /^(menu|valikko)$/i;
+export const accountMenu = new RegExp(`${userMenu.source}|${phoneMenu.source}`, "i");
 
 // Better Auth allows 3 sign-ins per 10 seconds from one address, and the runner is one address:
 // the setup signs each user in once, and every other sign-in waits out this gap.
@@ -40,5 +45,5 @@ export async function signIn(page: Page, user: string) {
   await page.locator("#kc-login").click();
 
   await expect(page).toHaveURL(/\/competences/, { timeout: 30_000 });
-  await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+  await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
 }

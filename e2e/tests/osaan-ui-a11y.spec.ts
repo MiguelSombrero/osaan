@@ -1,6 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
-import { authFile, signIn, signInWithKeycloak, signOut } from "./support/sign-in";
+import {
+  accountMenu,
+  authFile,
+  phoneMenu,
+  signIn,
+  signInWithKeycloak,
+  signOut,
+  userMenu,
+} from "./support/sign-in";
 
 // The accessibility gate: WCAG 2.2 AA on every page of osaan-ui. A new page or state is added to
 // `scenes`. No axe rule is turned off and no element excluded without the PO's approval.
@@ -14,8 +22,11 @@ const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
 const addToList = /^(add to list|lisää listaan)$/i;
 const openWatch = /^(open the watch|avaa vahti)$/i;
 const closeWatch = /^(close watch|sulje vahti)$/i;
-const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
+const subscriptions = /^(subscriptions|tilaukset)$/i;
+const home = /^(home|etusivu)$/i;
+const skipToContent = /^(skip to content|siirry sisältöön)$/i;
+const mySkills = /^(my skills|osaamiseni)$/i;
 const deleteSkill = /^(remove skill|poista osaaminen)$/i;
 const confirmDelete = /^(remove|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
@@ -49,10 +60,10 @@ const aWatch = {
   createdAt: "2026-01-01T00:00:00Z",
 };
 
-// The sign-out button shows once the page is interactive, so what is typed or clicked is not lost
+// The account menu shows once the page is interactive, so what is typed or clicked is not lost
 async function visit(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+  await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
 }
 
 const loadFailed = (page: Page) => page.getByRole("main").getByText(/(failed|could not|epäonnistui)/i).first();
@@ -104,16 +115,17 @@ const scenes: Scene[] = [
     open: async (page) => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+      await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
     },
   },
   { name: "my skills", user: "mikko", open: openCompetences },
   {
-    name: "my skills, language menu open",
+    // The top bar's user menu at 1280 px, the bottom bar's sheet on a phone
+    name: "my skills, account menu open",
     user: "mikko",
     open: async (page) => {
       await openCompetences(page);
-      await page.getByRole("button", { name: changeLanguage }).click();
+      await page.getByRole("button", { name: accountMenu }).click();
       await expect(page.getByRole("button", { name: "English" })).toBeVisible();
     },
   },
@@ -291,7 +303,7 @@ for (const user of [null, "mikko"] as User[]) {
   });
 }
 
-// The focused element must be in sight: not entirely under the sticky header or another layer.
+// The focused element must be in sight: not entirely under the save bar or another layer.
 // Polled, as a browser may still be scrolling to it.
 async function expectFocusInSight(page: Page) {
   const hidden = () =>
@@ -350,6 +362,16 @@ test.describe("keyboard only, as anna", () => {
     await removeKeyboardData(page);
   });
 
+  test("skip past the navigation to the content", async ({ page }) => {
+    await visit(page, "/competences");
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: skipToContent })).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("main")).toBeFocused();
+  });
+
   test("rate, save, re-rate and delete a skill", async ({ page }) => {
     const skill = own(keyboardCompetence);
     await openCompetences(page);
@@ -357,7 +379,7 @@ test.describe("keyboard only, as anna", () => {
     // one is held before the save and the notice must land in it. The save bar is the other one.
     const announced = (await page.getByRole("main").getByRole("status").first().elementHandle())!;
 
-    // Down the whole list and back: going up is where a control ends under the sticky header
+    // Down the whole list and back: both directions scroll controls in from an edge
     await tabTo(page, page.getByRole("checkbox").last());
     await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
 
@@ -400,7 +422,7 @@ test.describe("keyboard only, as anna", () => {
 
   test("find an employee by skill and add them to the team", async ({ page }) => {
     await openCompetences(page);
-    await tabTo(page, page.getByRole("link", { name: findTalent }));
+    await tabTo(page, page.getByRole("banner").getByRole("link", { name: findTalent }));
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/manager$/);
 
@@ -439,12 +461,17 @@ test.describe("keyboard only, as anna", () => {
 });
 
 test.describe("keyboard only, signing out", () => {
-  // A session of its own: signing out ends it
-  test("change the language and sign out", async ({ page }) => {
+  // A session of its own in each test: signing out ends it
+  test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signIn(page, "anna");
+  });
 
-    await tabTo(page, page.getByRole("button", { name: changeLanguage }));
+  const signedOut = (page: Page) =>
+    expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({ timeout: 30_000 });
+
+  test("change the language and sign out from the user menu", async ({ page }) => {
+    await tabTo(page, page.getByRole("button", { name: userMenu }));
     await page.keyboard.press("Enter");
     await tabTo(page, page.getByRole("button", { name: "English" }));
     await page.keyboard.press("Enter");
@@ -452,6 +479,47 @@ test.describe("keyboard only, signing out", () => {
     await tabTo(page, page.getByRole("button", { name: signOut }));
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({ timeout: 30_000 });
+    await signedOut(page);
+  });
+
+  test("follow every link of the phone navigation and sign out", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 375, height: 800 });
+    const menu = page.getByRole("button", { name: phoneMenu });
+    const sheet = page.getByRole("dialog");
+    // What loads above the focused control would push it out of view
+    const reload = () => page.reload({ waitUntil: "networkidle" });
+
+    await reload();
+    await tabTo(page, menu);
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(menu).toBeFocused();
+
+    for (const [name, url] of [
+      [findTalent, /\/manager$/],
+      [subscriptions, /\/subscriptions$/],
+      [home, /\/$/],
+      [mySkills, /\/competences$/],
+    ] as const) {
+      // Each link from a freshly loaded page, so that Tab starts at its top
+      await reload();
+      await tabTo(page, menu);
+      await page.keyboard.press("Enter");
+      await tabTo(page, sheet.getByRole("link", { name }));
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(url);
+      await expect(sheet).toHaveCount(0);
+    }
+
+    await reload();
+    await tabTo(page, menu);
+    await page.keyboard.press("Enter");
+    await tabTo(page, sheet.getByRole("button", { name: signOut }));
+    await page.keyboard.press("Enter");
+
+    await signedOut(page);
   });
 });

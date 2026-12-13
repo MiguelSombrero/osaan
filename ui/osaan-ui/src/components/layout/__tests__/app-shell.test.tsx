@@ -1,0 +1,196 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShell } from '@/components/layout/app-shell';
+import { authClient } from '@/lib/auth/client';
+import { renderWithProviders } from '@/test/renderWithProviders';
+import { server } from '@/test/mocks/server';
+
+const session = vi.hoisted(() => ({
+  current: { data: null as unknown, isPending: false },
+}));
+
+vi.mock('@/lib/auth/client', () => ({
+  authClient: {
+    useSession: () => session.current,
+    signIn: { social: vi.fn() },
+    signOut: vi.fn(async () => ({ error: null })),
+  },
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/competences',
+}));
+
+// jsdom has no modal <dialog>
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.removeAttribute('open');
+};
+
+const liisa = {
+  data: { user: { id: 'liisa', name: 'Liisa Laine', email: 'liisa.laine@example.com' } },
+  isPending: false,
+};
+
+/** Answers the manager check, and resolves once the page has had the answer */
+function answerManagerAccess(isManager: boolean): () => Promise<void> {
+  const answered = vi.fn();
+  server.use(
+    http.get('*/api/auth/manager', () => {
+      answered();
+      return HttpResponse.json({ isManager });
+    })
+  );
+  return async () => {
+    await waitFor(() => expect(answered).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  };
+}
+
+const renderShell = () => renderWithProviders(<AppShell>content</AppShell>);
+
+describe('AppShell', () => {
+  beforeEach(() => {
+    session.current = liisa;
+  });
+
+  it('gives a plain user no manager link, in the bars, the menu or the footer', async () => {
+    const user = userEvent.setup();
+    const answered = answerManagerAccess(false);
+    renderShell();
+
+    await answered();
+    await user.click(screen.getByRole('button', { name: 'Valikko' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Osaamiseni' })).not.toHaveLength(0);
+    expect(screen.queryByRole('link', { name: 'Etsi osaajia' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Tilaukset' })).not.toBeInTheDocument();
+  });
+
+  it('gives a manager the manager links', async () => {
+    const user = userEvent.setup();
+    const answered = answerManagerAccess(true);
+    renderShell();
+
+    await answered();
+    await user.click(screen.getByRole('button', { name: 'Valikko' }));
+
+    for (const name of ['Etsi osaajia', 'Tilaukset']) {
+      // Top bar, bottom bar, menu sheet and footer
+      expect(screen.getAllByRole('link', { name })).toHaveLength(4);
+    }
+  });
+
+  it('marks the current page in every navigation, and no other link', async () => {
+    const user = userEvent.setup();
+    const answered = answerManagerAccess(true);
+    renderShell();
+
+    await answered();
+    await user.click(screen.getByRole('button', { name: 'Valikko' }));
+
+    // Top bar and bottom bar, the menu sheet, the footer
+    const navigations = [
+      ...screen.getAllByRole('navigation', { name: 'Päävalikko' }),
+      within(screen.getByRole('dialog')).getByRole('navigation', { name: 'Valikko' }),
+      screen.getByRole('navigation', { name: 'Alatunniste' }),
+    ];
+    expect(navigations).toHaveLength(4);
+    for (const navigation of navigations) {
+      expect(within(navigation).getByRole('link', { current: 'page' })).toHaveAccessibleName('Osaamiseni');
+    }
+  });
+
+  it('closes the phone menu from its close button and from the backdrop, not from inside it', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    renderShell();
+    const open = () => user.click(screen.getByRole('button', { name: 'Valikko' }));
+
+    await open();
+    await user.click(within(screen.getByRole('dialog', { name: 'Valikko' })).getByText('Liisa Laine'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // A click on the backdrop reaches the dialog element itself
+    await user.click(screen.getByRole('dialog'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Sulje valikko' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the signed-in user in the user menu, which Escape closes', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    renderShell();
+    const button = screen.getByRole('button', { name: 'LL, Käyttäjävalikko, Liisa Laine' });
+
+    await user.click(button);
+    const menu = screen.getByRole('group', { name: 'Käyttäjävalikko' });
+    expect(within(menu).getByText('Liisa Laine')).toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(within(menu).getByRole('button', { name: 'Suomi', pressed: true })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: 'English', pressed: false })).toBeInTheDocument();
+
+    await user.tab();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('group', { name: 'Käyttäjävalikko' })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  // Left open, it would cover what the focus moves to (WCAG 2.4.11)
+  it('closes the user menu when focus moves on, and leaves focus alone after that', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: /Käyttäjävalikko/ }));
+    const menu = screen.getByRole('group', { name: 'Käyttäjävalikko' });
+    const last = within(menu).getByRole('button', { name: 'Kirjaudu ulos' });
+    act(() => last.focus());
+    await user.tab();
+
+    expect(menu).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: /Käyttäjävalikko/ })).not.toHaveFocus();
+  });
+
+  // Safari does not focus a clicked button, so a blur would not be heard there
+  it('closes the user menu on a click outside it', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: /Käyttäjävalikko/ }));
+    await user.click(screen.getByText('Osaan — Osaamisen hallinta'));
+
+    expect(screen.queryByRole('group', { name: 'Käyttäjävalikko' })).not.toBeInTheDocument();
+  });
+
+  it('offers a signed-out visitor sign-in and no navigation', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    renderShell();
+
+    expect(screen.getByRole('button', { name: 'Kirjaudu sisään' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Valikko' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
+    expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/competences' });
+  });
+
+  it('offers no sign-in while the session is still loading, so none flashes at a signed-in user', () => {
+    session.current = { data: null, isPending: true };
+    renderShell();
+
+    expect(screen.queryByRole('button', { name: 'Kirjaudu sisään' })).not.toBeInTheDocument();
+  });
+});

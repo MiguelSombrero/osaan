@@ -4,6 +4,7 @@ import {
   signIn,
   signInWithKeycloak,
   signOut,
+  userMenu,
   waitForSignInSlot,
 } from "./support/sign-in";
 
@@ -23,6 +24,7 @@ const advancedOrHigher = /advanced or higher|edistynyt tai korkeampi/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
 const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
+const userMenuPanel = /^(user menu|käyttäjävalikko)$/i;
 
 // A rating dot in a form is named like "4 — Advanced".
 const rate = (level: number) => new RegExp(`^${level} — `);
@@ -45,7 +47,7 @@ const testSubscriptionSkills: Record<string, string> = {
 // The session of a user that osaan-ui.setup.ts signed in, opened on its start page
 async function openSignedIn(page: Page) {
   await page.goto("/competences");
-  await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+  await expect(page.getByRole("button", { name: userMenu })).toBeVisible();
 }
 
 function skillCard(page: Page, skill: string) {
@@ -123,7 +125,6 @@ test("the chosen language survives a reload", async ({ page }) => {
   // Enabled once the page is interactive, so the click is not lost
   await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeEnabled();
   await page.getByRole("button", { name: changeLanguage }).click();
-  await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   await page.reload();
@@ -138,6 +139,7 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   await signIn(page, "liisa");
   expect((await page.request.get("/api/competences/me")).status(), "signed in").toBe(200);
 
+  await page.getByRole("button", { name: userMenu }).click();
   await page.getByRole("button", { name: signOut }).click();
 
   // Keycloak sends the browser back to the home page, signed out
@@ -184,6 +186,13 @@ test.describe("signed in as mikko", () => {
     }
     const body = await (await page.request.get("/api/auth/get-session")).text();
     expect(body).not.toMatch(/eyJ[\w-]+\.[\w-]+\./);
+  });
+
+  test("the user menu shows the signed-in user's name", async ({ page }) => {
+    await openSignedIn(page);
+    await page.getByRole("button", { name: userMenu }).click();
+
+    await expect(page.getByRole("group", { name: userMenuPanel }).getByText("Mikko Virtanen")).toBeVisible();
   });
 
   test("a signed-in user can search the skill catalog", async ({ page }) => {
@@ -233,7 +242,7 @@ test.describe("signed in as mikko", () => {
 
   test("a manager finds employees by skill and minimum rating", async ({ page }) => {
     await openSignedIn(page);
-    await page.getByRole("link", { name: findTalent }).click();
+    await page.getByRole("banner").getByRole("link", { name: findTalent }).click();
     await expect(page).toHaveURL(/\/manager$/);
 
     await page.getByPlaceholder(searchSkills).fill("java");
