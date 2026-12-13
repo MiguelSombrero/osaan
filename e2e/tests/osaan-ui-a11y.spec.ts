@@ -354,6 +354,10 @@ test.describe("keyboard only, as anna", () => {
     // one is held before the save and the notice must land in it. The save bar is the other one.
     const announced = (await page.getByRole("main").getByRole("status").first().elementHandle())!;
 
+    // Down the whole list and back: going up is where a control ends under the sticky header
+    await tabTo(page, page.getByRole("checkbox").last());
+    await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
+
     await tabTo(page, page.getByPlaceholder(searchSkills));
     await page.keyboard.type(skill);
     const card = page.getByRole("group", { name: skill, exact: true });
@@ -384,9 +388,6 @@ test.describe("keyboard only, as anna", () => {
     await tabTo(page, page.getByRole("button", { name: confirmDelete }));
     await page.keyboard.press("Enter");
     await expect(row).toHaveCount(0);
-
-    // And back up past the sticky header
-    await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
   });
 
   test("find an employee by skill and add them to the team", async ({ page }) => {
@@ -405,8 +406,6 @@ test.describe("keyboard only, as anna", () => {
     await tabTo(page, page.getByRole("button", { name: addToList }).first());
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
-
-    await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
   });
 
   test("open and close a watch", async ({ page }) => {
