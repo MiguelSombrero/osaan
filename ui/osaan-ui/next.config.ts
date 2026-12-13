@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // `next dev` would otherwise write an AGENTS.md into the worktree; CLAUDE.md is ours.
   agentRules: false,
+  // `next dev`'s badge would cover the bottom bar's first link on a phone.
+  devIndicators: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

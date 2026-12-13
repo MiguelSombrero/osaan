@@ -1,20 +1,41 @@
-import { NavBar } from './nav-bar';
+'use client';
+
+import { useTranslation } from 'react-i18next';
+import { BottomNav } from './bottom-nav';
 import { Container } from './container';
 import { Footer } from './footer';
+import { NavBar } from './nav-bar';
 
 interface AppShellProps {
   children: React.ReactNode;
+  /** A full-width band above the content: the page's header, or home's hero */
+  header?: React.ReactNode;
+  /** False on the sign-in pages, which have no session to show */
+  account?: boolean;
   containerClassName?: string;
 }
 
-function AppShell({ children, containerClassName }: AppShellProps) {
+function AppShell({ children, header, account = true, containerClassName }: AppShellProps) {
+  const { t } = useTranslation();
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <NavBar />
-      <main className="flex-1 py-8">
-        <Container className={containerClassName}>{children}</Container>
+    <div className="flex min-h-screen flex-col bg-background">
+      <a
+        href="#main"
+        className="on-frame absolute -top-20 left-2 z-50 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-text focus:top-2"
+        suppressHydrationWarning
+      >
+        {t('skipToContent')}
+      </a>
+      <NavBar account={account} />
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {header}
+        <div className="flex-1 py-6">
+          <Container className={containerClassName}>{children}</Container>
+        </div>
       </main>
-      <Footer />
+      <Footer account={account} />
+      {account && <BottomNav />}
     </div>
   );
 }

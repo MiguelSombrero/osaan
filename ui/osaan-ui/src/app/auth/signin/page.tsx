@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Suspense } from 'react';
+import { AppShell } from '@/components/layout/app-shell';
 import { authClient } from '@/lib/auth/client';
 import { PROVIDER_ID } from '@/lib/auth/provider';
 
@@ -28,25 +29,25 @@ function AutoSignIn() {
   }, [callbackUrl, router]);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="flex flex-col items-center gap-3">
-        <span className="inline-block h-6 w-6 rounded-full border-2 border-line border-t-action animate-spin" />
-        <p className="text-sm text-muted font-sans" suppressHydrationWarning>{t('redirecting')}</p>
-      </div>
+    <div className="flex flex-col items-center gap-3 py-20">
+      <span className="inline-block h-6 w-6 rounded-full border-2 border-line border-t-action animate-spin" />
+      <p className="text-sm text-muted font-sans" suppressHydrationWarning>{t('redirecting')}</p>
     </div>
   );
 }
 
 export default function SignInPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <span className="inline-block h-6 w-6 rounded-full border-2 border-line border-t-action animate-spin" />
-        </div>
-      }
-    >
-      <AutoSignIn />
-    </Suspense>
+    <AppShell account={false}>
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-20">
+            <span className="inline-block h-6 w-6 rounded-full border-2 border-line border-t-action animate-spin" />
+          </div>
+        }
+      >
+        <AutoSignIn />
+      </Suspense>
+    </AppShell>
   );
 }

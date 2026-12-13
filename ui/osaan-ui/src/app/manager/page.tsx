@@ -31,12 +31,7 @@ export default function ManagerPage() {
   };
 
   return (
-    <AppShell>
-      <PageHeader
-        title={t('findBySkill')}
-        subtitle={t('searchEmployees')}
-      />
-
+    <AppShell header={<PageHeader title={t('findBySkill')} subtitle={t('searchEmployees')} />}>
       <div className="flex flex-col lg:flex-row gap-6">
         <aside className="w-full lg:w-72 shrink-0 space-y-6">
           <div className="bg-surface border border-line rounded-card shadow-card p-5">

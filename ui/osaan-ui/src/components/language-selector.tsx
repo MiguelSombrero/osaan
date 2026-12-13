@@ -1,74 +1,57 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/button';
+import { toLanguage, type Language } from '@/lib/language';
 
-export default function LanguageSelector() {
+const LANGUAGES: Language[] = ['fi', 'en'];
+
+/** One button to the other language, for the header of a signed-out visitor */
+export function LanguageToggle() {
   const { i18n, t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const currentLanguage = i18n.language || 'fi';
-  const currentFlag = currentLanguage.startsWith('en') ? '🇬🇧' : '🇫🇮';
-  const currentCode = currentLanguage.startsWith('en') ? 'EN' : 'FI';
-
-  const changeLanguage = (lang: string) => {
-    i18n.changeLanguage(lang);
-    setIsOpen(false);
-  };
+  const other: Language = toLanguage(i18n.language) === 'fi' ? 'en' : 'fi';
+  const code = other.toUpperCase();
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={cn(
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-sm font-medium font-sans',
-          'text-frame-text hover:bg-frame-hover',
-          'transition-colors duration-150 border border-transparent',
-          isOpen && 'bg-frame-hover'
-        )}
-        // The name has the visible code in it, so that saying what is shown finds the button
-        aria-label={`${currentCode}, ${t('changeLanguage')}`}
-        aria-haspopup="true"
-        aria-expanded={isOpen}
-      >
-        <span aria-hidden="true">{currentFlag}</span>
-        <span>{currentCode}</span>
-      </button>
+    <Button
+      variant="frame"
+      size="sm"
+      onClick={() => i18n.changeLanguage(other)}
+      // The name has the visible code in it, so that saying what is shown finds the button
+      aria-label={`${code}, ${t('changeLanguage')}`}
+      suppressHydrationWarning
+    >
+      {code}
+    </Button>
+  );
+}
 
-      {isOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="on-surface absolute right-0 mt-1.5 w-36 bg-surface rounded-field border border-line shadow-card z-20 overflow-hidden">
-            <button
-              onClick={() => changeLanguage('fi')}
-              className={cn(
-                'w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-sans',
-                'text-foreground hover:bg-tint transition-colors',
-                currentLanguage.startsWith('fi') && 'bg-brand-soft text-foreground font-medium'
-              )}
-            >
-              <span aria-hidden="true">🇫🇮</span>
-              <span>{t('fi')}</span>
-            </button>
-            <button
-              onClick={() => changeLanguage('en')}
-              className={cn(
-                'w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-sans',
-                'text-foreground hover:bg-tint transition-colors',
-                currentLanguage.startsWith('en') && 'bg-brand-soft text-foreground font-medium'
-              )}
-            >
-              <span aria-hidden="true">🇬🇧</span>
-              <span>{t('en')}</span>
-            </button>
-          </div>
-        </>
-      )}
+/** Both languages side by side, the one in use pressed: for the account menus */
+export function LanguageChoice() {
+  const { i18n, t } = useTranslation();
+  const current = toLanguage(i18n.language);
+
+  return (
+    <div role="group" aria-label={t('language')} className="px-3 py-2">
+      <p className="mb-1.5 text-xs text-muted" aria-hidden="true">{t('language')}</p>
+      <div className="flex gap-1.5">
+        {LANGUAGES.map((language) => (
+          <button
+            key={language}
+            type="button"
+            lang={language}
+            aria-pressed={current === language}
+            onClick={() => i18n.changeLanguage(language)}
+            className={cn(
+              'min-h-9 flex-1 rounded-full border text-sm font-medium transition-colors',
+              current === language ? 'border-brand bg-brand text-brand-text' : 'border-control hover:bg-tint'
+            )}
+          >
+            {t(language)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

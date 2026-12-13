@@ -1,22 +1,22 @@
-import { cn } from '@/lib/cn';
+import { Container } from './container';
 
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
+  /** The page's main action; an accent button stands out on the frame */
   action?: React.ReactNode;
-  className?: string;
 }
 
-function PageHeader({ title, subtitle, action, className }: PageHeaderProps) {
+function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 mb-8', className)}>
-      <div>
-        <h1 className="font-display text-3xl font-semibold">{title}</h1>
-        {subtitle && (
-          <p className="mt-1.5 text-sm text-muted font-sans">{subtitle}</p>
-        )}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
+    <div className="on-frame bg-frame text-frame-text">
+      <Container className="flex flex-wrap items-end justify-between gap-4 pt-5 pb-7">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-frame-text md:text-4xl">{title}</h1>
+          {subtitle && <p className="mt-1.5 max-w-2xl text-sm font-sans">{subtitle}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </Container>
     </div>
   );
 }

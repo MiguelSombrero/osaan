@@ -19,9 +19,9 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   everything else.
 - **Shape:** rounded cards with a soft shadow rather than a heavy border, pill
   buttons, generous spacing.
-- **Frame:** the top bar and footer are solid plum, so they never blend into
-  the page. What floats over the page, such as a save bar, is a white card
-  with a plum edge and a shadow.
+- **Frame:** the top bar, the page's title band and the footer are solid plum,
+  so they never blend into the page. What floats over the page, such as a save
+  bar or a phone's bottom bar, is white with a plum edge and a shadow.
 - **Ratings:** five segments or numbered buttons, filled up to the level in
   that level's colour (ochre, orange, rose, violet, indigo), with the level's
   name beside them. The number filled and the name tell the level; colour
@@ -40,7 +40,7 @@ user UI; components name a token by what it means, never by hue or value.
 | `text`, `text-muted` | Body text, secondary text |
 | `action` | The main action, in orange |
 | `brand` | The backing plum: headings, the current selection |
-| `frame` | The top bar, footer and home banner |
+| `frame` | The top bar, title band, footer and home banner |
 | `accent` | Orange on the frame, where `action` would not stand out |
 | `success`, `error` | Outcome of an action, each with a soft background |
 | `border-control`, `line` | The edge of a control, a decorative divider |
@@ -59,7 +59,14 @@ ratio, and a test computes it. A new token or pairing is added there.
 
 ## Layout
 
-- Every page has the same landmarks: header, navigation, main and footer.
+- Every page has the same landmarks: header, navigation, main and footer,
+  and a link that skips to main. Where there is nowhere to go, as for a
+  visitor who is not signed in, there is no navigation.
+- From the tablet width up, the links and the user menu are in the top bar,
+  and the title band under it holds the page's name and its main action.
+- On a phone the links are in a bar at the bottom of the screen; its menu
+  button opens a sheet with every link, the user, the language and sign-out.
+- Nothing sticks to the top of the screen. The footer repeats the links.
 - One `h1` names the page, and heading levels are not skipped.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
@@ -74,7 +81,7 @@ in the running app, at both widths:
 
 | Criterion | What to check |
 |---|---|
-| Focus not obscured (2.4.11) | Tabbing through the page, no focused element is entirely hidden under the sticky header |
+| Focus not obscured (2.4.11) | Tabbing through the page, no focused element is entirely hidden under the save bar or the bottom bar |
 | Target size (2.5.8) | Each pointer target is at least 24 × 24 CSS px, or has that much room of its own |
 | Status messages (4.1.3) | Saving, errors, loading and result counts are announced without moving focus: the live region is there before its text |
 | Headings and landmarks | As under Layout, read from the accessibility tree, with repeated landmarks named apart |

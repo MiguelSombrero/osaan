@@ -23,9 +23,9 @@ function SelectionSummaryBar({
   return (
     <div
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-30 pb-3',
-        'transition-transform duration-200 ease-out',
-        selectedCount > 0 ? 'translate-y-0' : 'translate-y-full'
+        'fixed bottom-[var(--bottom-nav)] left-0 right-0 z-30 pb-3',
+        'transition-[translate,opacity] duration-200 ease-out',
+        selectedCount > 0 ? 'translate-y-0' : 'pointer-events-none translate-y-full opacity-0'
       )}
       role="status"
       data-save-bar={selectedCount > 0 ? 'open' : 'closed'}

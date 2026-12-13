@@ -58,12 +58,7 @@ export default function CompetencesPage() {
   };
 
   return (
-    <AppShell>
-      <PageHeader
-        title={t('mySkills')}
-        subtitle={t('browseSkills')}
-      />
-
+    <AppShell header={<PageHeader title={t('mySkills')} subtitle={t('browseSkills')} />}>
       {/* Always there, so that a screen reader announces what appears in it */}
       <div role="status">
         {notice?.kind === 'saved' && (
