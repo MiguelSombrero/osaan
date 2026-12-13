@@ -30,11 +30,11 @@ function Pagination({
   return (
     <div
       className={cn(
-        'flex items-center justify-between px-5 py-3 border-t border-stone-200',
+        'flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-line',
         className
       )}
     >
-      <p className="text-sm text-stone-600 font-sans" suppressHydrationWarning>
+      <p className="text-sm text-muted font-sans" suppressHydrationWarning>
         {t('showingPage', { page: page + 1, totalPages, totalElements })}
       </p>
       <div className="flex gap-2">

@@ -65,7 +65,7 @@ export default function CompetencesPage() {
       />
 
       {notice?.kind === 'saved' && (
-        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-light text-success border border-green-200 rounded-md text-sm font-medium font-sans">
+        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
           </svg>
@@ -74,7 +74,7 @@ export default function CompetencesPage() {
       )}
 
       {notice?.kind === 'ratingUpdated' && (
-        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-light text-success border border-green-200 rounded-md text-sm font-medium font-sans">
+        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
           </svg>
@@ -97,10 +97,10 @@ export default function CompetencesPage() {
 
         <div className={selectedCount > 0 ? 'pb-20' : ''}>
           <div className="mb-3">
-            <h2 className="font-display text-lg font-semibold text-stone-950 leading-tight">
+            <h2 className="font-display text-lg font-semibold leading-tight">
               {t('browseAndAdd')}
             </h2>
-            <p className="text-sm text-stone-500 font-sans mt-0.5">{t('browseAndAddHint')}</p>
+            <p className="text-sm text-muted font-sans mt-0.5">{t('browseAndAddHint')}</p>
           </div>
           <SkillBrowser
             selectedSkills={selected}

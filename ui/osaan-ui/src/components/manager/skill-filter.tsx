@@ -37,7 +37,7 @@ function SkillFilter({ onSearch, isLoading }: SkillFilterProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
-        <label htmlFor={skillInputId} className="block text-sm font-medium text-stone-800 font-sans mb-1.5">
+        <label htmlFor={skillInputId} className="block text-sm font-medium text-foreground font-sans mb-1.5">
           {t('skills')}
         </label>
         <Controller
@@ -62,7 +62,7 @@ function SkillFilter({ onSearch, isLoading }: SkillFilterProps) {
         />
       </div>
       <div>
-        <label className="block text-sm font-medium text-stone-800 font-sans mb-1.5">
+        <label className="block text-sm font-medium text-foreground font-sans mb-1.5">
           {t('minimumRating')}
         </label>
         <Controller

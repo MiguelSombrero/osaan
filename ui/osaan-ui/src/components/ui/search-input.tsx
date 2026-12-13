@@ -47,7 +47,7 @@ function SearchInput({
 
   return (
     <div className={cn('relative flex items-center', className)}>
-      <span className="absolute left-3 text-stone-400 pointer-events-none">
+      <span className="absolute left-3 text-muted pointer-events-none">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -67,9 +67,9 @@ function SearchInput({
         }}
         placeholder={placeholder ?? t('searchPlaceholder')}
         className={cn(
-          'w-full h-10 pl-9 pr-9 rounded-md border border-stone-300 bg-white',
-          'text-sm font-sans text-stone-950 placeholder:text-stone-400',
-          'outline-hidden focus:border-saffron-600 focus:ring-1 focus:ring-saffron-600/50',
+          'w-full h-11 pl-9 pr-9 rounded-field border border-control bg-surface',
+          'text-sm font-sans text-foreground placeholder:text-muted',
+          'outline-hidden focus:border-focus focus:ring-2 focus:ring-focus',
           'transition-colors duration-150',
           '[&::-webkit-search-cancel-button]:hidden'
         )}
@@ -81,7 +81,7 @@ function SearchInput({
             setLocalValue('');
             onChange('');
           }}
-          className="absolute right-3 text-stone-400 hover:text-stone-700 transition-colors"
+          className="absolute right-2 flex size-6 items-center justify-center rounded-full text-muted hover:text-foreground transition-colors"
           aria-label={t('clearSearch')}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -3,8 +3,8 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui';
+import { RatingBar } from '@/components/ui/rating-bar';
 import type { EmployeeSearchResult } from '@/types/api';
-import type { Rating } from '@/types/rating';
 
 interface EmployeeResultCardProps {
   employee: EmployeeSearchResult;
@@ -18,18 +18,18 @@ function EmployeeResultCard({ employee, selected, onToggle }: EmployeeResultCard
   return (
     <div
       className={cn(
-        'bg-white rounded-md border p-4 transition-all duration-150',
+        'bg-surface rounded-card border shadow-card p-4 transition-all duration-150',
         selected
-          ? 'border-saffron-600 border-2 bg-saffron-50'
-          : 'border-stone-200 hover:border-stone-300'
+          ? 'border-brand border-2 bg-tint'
+          : 'border-line hover:border-control'
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-sans font-medium text-stone-950 truncate">
+          <p className="font-sans font-medium text-foreground truncate">
             {employee.firstName} {employee.lastName}
           </p>
-          <p className="text-xs text-stone-600 font-sans truncate mt-0.5">{employee.email}</p>
+          <p className="text-xs text-muted font-sans truncate mt-0.5">{employee.email}</p>
         </div>
         <Button
           variant={selected ? 'secondary' : 'primary'}
@@ -41,27 +41,15 @@ function EmployeeResultCard({ employee, selected, onToggle }: EmployeeResultCard
         </Button>
       </div>
       {(employee.matchedSkills?.length ?? 0) > 0 && (
-        <div className="mt-3 pt-3 border-t border-stone-100 space-y-2">
+        <div className="mt-3 pt-3 border-t border-line space-y-2">
           {employee.matchedSkills.map((ms) => (
             <div key={ms.skillId} className="flex items-center gap-2">
-              <span className="text-sm font-medium text-stone-700 font-sans flex-1 min-w-0 truncate">
+              <span className="text-sm font-medium text-foreground font-sans flex-1 min-w-0 truncate">
                 {ms.skillName}
               </span>
-              <div className="flex items-center gap-1 shrink-0">
-                {([1, 2, 3, 4, 5] as Rating[]).map((level) => (
-                  <span
-                    key={level}
-                    className="block rounded-full shrink-0"
-                    style={{
-                      width: 9,
-                      height: 9,
-                      backgroundColor:
-                        level <= ms.rating ? `var(--rating-${ms.rating})` : 'transparent',
-                      border: `1.5px solid ${level <= ms.rating ? `var(--rating-${ms.rating})` : 'var(--border)'}`,
-                    }}
-                  />
-                ))}
-                <span className="text-xs text-stone-500 font-sans ml-1.5">
+              <div className="flex items-center gap-2 shrink-0">
+                <RatingBar rating={ms.rating} />
+                <span className="text-xs text-muted font-sans">
                   {t(`rating${ms.rating}`, { defaultValue: String(ms.rating) })}
                 </span>
               </div>

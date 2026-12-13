@@ -52,7 +52,7 @@ export function SubscriptionComposer({
     <form
       onSubmit={handleSubmit(onSubmit)}
       className={cn(
-        'relative bg-white rounded-md border border-stone-200',
+        'relative bg-surface rounded-card border border-line shadow-card',
         'p-6 sm:p-10',
         'overflow-hidden'
       )}
@@ -62,16 +62,16 @@ export function SubscriptionComposer({
         className="absolute inset-0 pointer-events-none opacity-[0.55]"
         style={{
           background:
-            'radial-gradient(circle at 90% -10%, rgba(196,122,30,0.10), transparent 38%), radial-gradient(circle at -10% 110%, rgba(196,122,30,0.06), transparent 42%)',
+            'radial-gradient(circle at 90% -10%, color-mix(in srgb, var(--action) 8%, transparent), transparent 38%), radial-gradient(circle at -10% 110%, color-mix(in srgb, var(--brand) 6%, transparent), transparent 42%)',
         }}
       />
 
       <div className="relative flex items-center gap-3 mb-8">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-saffron-700">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-action">
           {t('composerSection', { defaultValue: 'Compose a watch' })}
         </span>
-        <span className="flex-1 h-px bg-stone-200" />
-        <span className="font-mono text-[10px] text-stone-400 tabular-nums">
+        <span className="flex-1 h-px bg-line" />
+        <span className="font-mono text-[10px] text-muted tabular-nums">
           {new Date().toISOString().slice(0, 10)}
         </span>
       </div>
@@ -123,7 +123,7 @@ export function SubscriptionComposer({
                 <div className="flex items-center gap-4">
                   <RatingInput value={field.value ?? null} onChange={field.onChange} size="md" />
                   {field.value != null && (
-                    <span className="font-display text-stone-500 text-sm italic">
+                    <span className="font-display text-muted text-sm italic">
                       {t('composerOrHigher', { defaultValue: 'or higher' })}
                     </span>
                   )}
@@ -139,11 +139,11 @@ export function SubscriptionComposer({
         </ComposerStep>
       </div>
 
-      <div className="relative mt-10 flex items-center gap-4 pt-6 border-t border-stone-200">
+      <div className="relative mt-10 flex items-center gap-4 pt-6 border-t border-line">
         <Button type="submit" variant="primary" size="lg" disabled={!isValid || submitting}>
           {t('composerSubmit', { defaultValue: 'Open the watch' })}
         </Button>
-        <p className="text-xs text-stone-500 font-sans italic max-w-xs leading-relaxed">
+        <p className="text-xs text-muted font-sans italic max-w-xs leading-relaxed">
           {recipientEmail
             ? t('composerHintToEmail', {
                 defaultValue:
@@ -175,13 +175,13 @@ function ComposerStep({
   const Lead = htmlFor ? 'label' : 'p';
   return (
     <div className="grid grid-cols-[auto_1fr] gap-x-5 sm:gap-x-7 items-start">
-      <span className="font-mono text-xs text-stone-400 tabular-nums pt-3 tracking-widest">
+      <span className="font-mono text-xs text-muted tabular-nums pt-3 tracking-widest">
         {number}
       </span>
       <div>
         <Lead
           htmlFor={htmlFor}
-          className="block font-display text-stone-600 italic text-sm sm:text-base leading-snug sm:leading-normal mb-1.5"
+          className="block font-display text-muted italic text-sm sm:text-base leading-snug sm:leading-normal mb-1.5"
         >
           {lead}
         </Lead>

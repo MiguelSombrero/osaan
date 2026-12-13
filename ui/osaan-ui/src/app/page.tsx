@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { NavBar } from '@/components/layout/nav-bar';
 import { Container } from '@/components/layout/container';
+import { Footer } from '@/components/layout/footer';
 import { Button } from '@/components/ui/button';
 import { useAppSession } from '@/hooks/use-app-session';
 
@@ -12,17 +13,18 @@ export default function Home() {
   const { isAuthenticated, isLoading, signIn } = useAppSession();
 
   return (
-    <div className="min-h-screen bg-[var(--background)] flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       <NavBar />
 
       <main className="flex-1">
-        <section className="py-20 sm:py-28">
+        <section className="on-frame bg-frame py-20 sm:py-28">
           <Container>
             <div className="max-w-2xl">
-              <h1 className="font-display text-5xl sm:text-6xl font-semibold text-stone-950 leading-[1.1] sm:leading-none tracking-tight" suppressHydrationWarning>
-                {t('heroTitleLine1')}<br />{t('heroTitleLine2')}
+              <h1 className="font-display text-5xl sm:text-6xl font-semibold text-frame-text leading-[1.1] sm:leading-none tracking-tight" suppressHydrationWarning>
+                {t('heroTitleLine1')}<br />
+                <span className="text-accent">{t('heroTitleLine2')}</span>
               </h1>
-              <p className="mt-6 text-lg text-stone-600 font-sans leading-relaxed max-w-xl" suppressHydrationWarning>
+              <p className="mt-6 text-lg text-frame-text font-sans leading-relaxed max-w-xl" suppressHydrationWarning>
                 {t('heroSubtitle')}
               </p>
 
@@ -30,7 +32,7 @@ export default function Home() {
                 {isAuthenticated ? (
                   <Link
                     href="/competences"
-                    className="inline-flex items-center gap-2 h-11 px-6 rounded-md bg-saffron-600 text-white font-medium font-sans text-sm hover:bg-saffron-700 transition-colors"
+                    className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-accent text-accent-text font-medium font-sans text-sm hover:bg-accent-hover transition-colors"
                     suppressHydrationWarning
                   >
                     {t('heroCta')}
@@ -41,7 +43,7 @@ export default function Home() {
                   </Link>
                 ) : (
                   <Button
-                    variant="primary"
+                    variant="accent"
                     size="lg"
                     loading={isLoading}
                     onClick={() => signIn('/competences')}
@@ -64,9 +66,9 @@ export default function Home() {
           </Container>
         </section>
 
-        <section className="border-t border-stone-200 py-16">
+        <section className="py-16">
           <Container>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-stone-200 rounded-md overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <FeatureCard
                 icon={
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -102,13 +104,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-stone-200 py-6">
-        <Container>
-          <p className="text-sm text-stone-400 font-sans" suppressHydrationWarning>
-            Osaan — {t('competenceManagement')}
-          </p>
-        </Container>
-      </footer>
+      <Footer />
     </div>
   );
 }
@@ -123,10 +119,10 @@ function FeatureCard({
   description: string;
 }) {
   return (
-    <div className="bg-white p-6 sm:p-8">
-      <div className="text-saffron-600 mb-4">{icon}</div>
-      <h3 className="font-display text-base font-semibold text-stone-950 mb-2" suppressHydrationWarning>{title}</h3>
-      <p className="text-sm text-stone-600 font-sans leading-relaxed" suppressHydrationWarning>{description}</p>
+    <div className="rounded-card border border-line bg-surface p-6 sm:p-8 shadow-card">
+      <div className="text-brand mb-4">{icon}</div>
+      <h3 className="font-display text-base font-semibold mb-2" suppressHydrationWarning>{title}</h3>
+      <p className="text-sm text-muted font-sans leading-relaxed" suppressHydrationWarning>{description}</p>
     </div>
   );
 }
