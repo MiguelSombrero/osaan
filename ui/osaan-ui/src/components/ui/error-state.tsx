@@ -33,11 +33,11 @@ function ErrorState({
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
       </div>
-      <p className="font-display text-lg font-medium text-stone-800" suppressHydrationWarning>
+      <p className="font-display text-lg font-medium text-foreground" suppressHydrationWarning>
         {title ?? t('somethingWentWrong')}
       </p>
       {message && (
-        <p className="mt-1.5 text-sm text-stone-600 max-w-xs" suppressHydrationWarning>{message}</p>
+        <p className="mt-1.5 text-sm text-muted max-w-xs" suppressHydrationWarning>{message}</p>
       )}
       {onRetry && (
         <div className="mt-5">

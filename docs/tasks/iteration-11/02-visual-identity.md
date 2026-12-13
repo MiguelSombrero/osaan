@@ -1,6 +1,6 @@
 # Task 02: Visual identity and an accessible palette
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-2, DW-4
@@ -67,15 +67,16 @@ task after this one builds on the identity, so it comes before them.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] A Vitest test computes the contrast of every declared token pair and
+- [x] The PO chose a direction, quoted here. PO, 2026-12-13: "C is the one
+      to take into next iteration", then, of round two, "K2 and T1"
+- [x] A Vitest test computes the contrast of every declared token pair and
       fails when one falls below its required ratio. It fails on today's
       `globals.css` (white on `saffron-600` is 3.41:1). It runs with
       `npm test` in `ui/osaan-ui`.
-- [ ] A test fails on a hue-named colour utility or a hex or `rgb()`
+- [x] A test fails on a hue-named colour utility or a hex or `rgb()`
       colour in `src/` outside `globals.css`. It finds about 30 files
       today. It runs with `npm test` in `ui/osaan-ui`.
-- [ ] `e2e/tests/osaan-ui-styles.spec.ts` checks the new tokens, and with
+- [x] `e2e/tests/osaan-ui-styles.spec.ts` checks the new tokens, and with
       `prefers-reduced-motion: reduce` emulated, it finds no running
       animation on Subscriptions. It passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

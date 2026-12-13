@@ -22,11 +22,11 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
   return (
     <div
       className={cn(
-        'relative bg-white rounded-md border transition-all duration-150 p-4',
+        'relative bg-surface rounded-card border shadow-card transition-all duration-150 p-4',
         'group',
         selected
-          ? 'border-saffron-600 border-2 bg-saffron-50 shadow-none'
-          : 'border-stone-200 hover:border-stone-300'
+          ? 'border-brand border-2 bg-tint'
+          : 'border-line hover:border-control'
       )}
       role="group"
       aria-labelledby={nameId}
@@ -39,8 +39,8 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         aria-checked={selected}
         onClick={() => onToggle(skill)}
         className={cn(
-          'block w-full text-left font-sans font-medium text-sm leading-snug',
-          selected ? 'text-stone-950 pr-5' : 'text-stone-800 after:absolute after:inset-0'
+          'block min-h-6 w-full text-left font-sans font-medium text-sm leading-6',
+          selected ? 'text-foreground pr-5' : 'text-foreground pr-7 after:absolute after:inset-0'
         )}
       >
         <span id={nameId}>{skill.name}</span>
@@ -50,7 +50,7 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         <button
           type="button"
           onClick={() => onToggle(skill)}
-          className="absolute top-3 right-3 text-stone-400 hover:text-stone-700 transition-colors"
+          className="absolute top-2.5 right-2 flex size-7 items-center justify-center rounded-full text-muted hover:text-foreground transition-colors"
           aria-label={t('removeNamed', { name: skill.name })}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,7 +61,11 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
       )}
 
       {!selected && (
-        <p className="mt-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
+        <span aria-hidden="true" className="absolute top-4 right-4 size-[18px] rounded border-[1.5px] border-control" />
+      )}
+
+      {!selected && (
+        <p className="mt-1 text-xs text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
           {t('clickToSelect')}
         </p>
       )}

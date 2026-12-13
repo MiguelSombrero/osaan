@@ -3,7 +3,7 @@
 import { forwardRef } from 'react';
 import { cn } from '@/lib/cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'frame';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,13 +15,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-saffron-600 text-white hover:bg-saffron-700 active:bg-saffron-700 disabled:bg-stone-200 disabled:text-stone-400',
+    'bg-action text-action-text hover:bg-action-hover active:bg-action-hover disabled:bg-disabled disabled:text-disabled-text',
   secondary:
-    'border border-stone-300 bg-white text-stone-950 hover:bg-stone-100 active:bg-stone-100 disabled:opacity-50',
+    'border border-control bg-surface text-foreground hover:bg-tint active:bg-tint disabled:border-transparent disabled:bg-disabled disabled:text-disabled-text',
   ghost:
-    'bg-transparent text-stone-800 hover:bg-stone-100 active:bg-stone-100 disabled:opacity-50',
+    'bg-transparent text-foreground hover:bg-tint active:bg-tint disabled:text-disabled-text',
   danger:
-    'bg-error text-white hover:opacity-90 active:opacity-90 disabled:opacity-50',
+    'bg-error text-error-text hover:opacity-90 active:opacity-90 disabled:bg-disabled disabled:text-disabled-text',
+  // The two below sit on the plum frame
+  accent:
+    'bg-accent text-accent-text hover:bg-accent-hover active:bg-accent-hover disabled:bg-disabled disabled:text-disabled-text',
+  frame:
+    'bg-transparent text-frame-text hover:bg-frame-hover active:bg-frame-hover',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -49,7 +54,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-sans font-medium rounded-md',
+          'inline-flex items-center justify-center font-sans font-medium rounded-full',
           'transition-colors duration-150 cursor-pointer select-none',
           'disabled:cursor-not-allowed',
           variantClasses[variant],

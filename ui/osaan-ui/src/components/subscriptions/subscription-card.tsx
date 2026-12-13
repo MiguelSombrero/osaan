@@ -2,8 +2,8 @@
 
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
+import { RatingBar } from '@/components/ui/rating-bar';
 import type { Subscription } from '@/types/api';
-import type { Rating } from '@/types/rating';
 
 interface SubscriptionCardProps {
   subscription: Subscription;
@@ -44,9 +44,9 @@ export function SubscriptionCard({
   return (
     <article
       className={cn(
-        'group relative bg-white rounded-md border border-stone-200',
+        'group relative bg-surface rounded-card border border-line shadow-card',
         'transition-all duration-200 ease-out',
-        'hover:border-saffron-200',
+        'hover:border-brand',
         'watch-slip'
       )}
       style={{
@@ -58,21 +58,18 @@ export function SubscriptionCard({
         className="absolute top-3 bottom-3 left-3 w-px"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(to bottom, var(--border) 0 4px, transparent 4px 8px)',
+            'repeating-linear-gradient(to bottom, var(--border-control) 0 4px, transparent 4px 8px)',
         }}
       />
 
-      <header className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-dashed border-stone-200">
+      <header className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-dashed border-line">
         <div className="flex items-center gap-2.5">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 pulse-dot" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-          </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-stone-500">
+          <span className="h-2 w-2 rounded-full bg-success" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
             {t('cardStanding', { defaultValue: 'Standing watch' })}
           </span>
-          <span className="font-mono text-[10px] text-stone-300">•</span>
-          <span className="font-mono text-[10px] text-stone-400 tabular-nums">
+          <span className="font-mono text-[10px] text-muted">•</span>
+          <span className="font-mono text-[10px] text-muted tabular-nums">
             #{shortId(subscription.id)}
           </span>
         </div>
@@ -81,7 +78,7 @@ export function SubscriptionCard({
           onClick={() => onRemove(subscription.id)}
           aria-label={t('cardDismiss', { defaultValue: 'Close watch' })}
           className={cn(
-            'text-stone-300 hover:text-error transition-colors duration-150',
+            'text-muted hover:text-error transition-colors duration-150',
             'opacity-60 group-hover:opacity-100 focus-visible:opacity-100'
           )}
         >
@@ -93,38 +90,16 @@ export function SubscriptionCard({
       </header>
 
       <div className="px-6 py-5">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-stone-400 font-sans mb-2">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted font-sans mb-2">
           {t('cardWatchingSkill', { defaultValue: 'Skill on watch' })}
         </p>
-        <h3 className="font-display text-2xl sm:text-[28px] font-semibold text-stone-950 leading-[1.1] tracking-tight text-balance">
+        <h3 className="font-display text-2xl sm:text-[28px] font-semibold leading-[1.1] tracking-tight text-balance">
           {subscription.skillName}
         </h3>
 
         <div className="mt-5 flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            {([1, 2, 3, 4, 5] as Rating[]).map((level) => {
-              const filled = level <= subscription.rating;
-              return (
-                <span
-                  key={level}
-                  className="block rounded-full"
-                  style={{
-                    width: 10,
-                    height: 10,
-                    backgroundColor: filled
-                      ? `var(--rating-${subscription.rating})`
-                      : 'transparent',
-                    border: `1.5px solid ${
-                      filled
-                        ? `var(--rating-${subscription.rating})`
-                        : 'var(--border-subtle)'
-                    }`,
-                  }}
-                />
-              );
-            })}
-          </span>
-          <span className="font-display italic text-sm text-stone-500">
+          <RatingBar rating={subscription.rating} />
+          <span className="font-display italic text-sm text-muted">
             {t('cardThreshold', {
               defaultValue: '{{label}} or higher',
               label: ratingLabel,
@@ -133,7 +108,7 @@ export function SubscriptionCard({
         </div>
       </div>
 
-      <footer className="mx-6 mt-1 mb-5 pt-4 border-t border-dashed border-stone-200">
+      <footer className="mx-6 mt-1 mb-5 pt-4 border-t border-dashed border-line">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             <svg
@@ -145,17 +120,17 @@ export function SubscriptionCard({
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-stone-400 shrink-0"
+              className="text-muted shrink-0"
               aria-hidden
             >
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
               <polyline points="22,6 12,13 2,6" />
             </svg>
-            <span className="font-mono text-xs text-stone-700 truncate">
+            <span className="font-mono text-xs text-foreground truncate">
               {subscription.email}
             </span>
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-stone-400 tabular-nums">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-muted tabular-nums">
             {t('cardOpened', { defaultValue: 'opened' })}{' '}
             {formatRelative(subscription.createdAt, i18n.language)}
           </span>

@@ -39,14 +39,14 @@ export default function ManagerPage() {
 
       <div className="flex flex-col lg:flex-row gap-6">
         <aside className="w-full lg:w-72 shrink-0 space-y-6">
-          <div className="bg-white border border-stone-200 rounded-md p-5">
+          <div className="bg-surface border border-line rounded-card shadow-card p-5">
             <SkillFilter
               onSearch={search}
               isLoading={isLoading}
             />
           </div>
 
-          <div className="bg-white border border-stone-200 rounded-md p-5">
+          <div className="bg-surface border border-line rounded-card shadow-card p-5">
             <SelectionList
               selected={selected}
               onRemove={removeEmployee}
@@ -55,7 +55,7 @@ export default function ManagerPage() {
         </aside>
 
         <div className="flex-1 min-w-0">
-          <div className="bg-white border border-stone-200 rounded-md overflow-hidden min-h-64">
+          <div className="bg-surface border border-line rounded-card shadow-card overflow-hidden min-h-64">
             {!hasSearched && !isLoading && (
               <EmptyState
                 title={t('noSearchYet')}
@@ -71,7 +71,7 @@ export default function ManagerPage() {
             {isLoading && (
               <div className="flex flex-col items-center justify-center py-16 gap-3">
                 <Spinner size="lg" />
-                <p className="text-sm text-stone-600 font-sans">{t('loading')}</p>
+                <p className="text-sm text-muted font-sans">{t('loading')}</p>
               </div>
             )}
 

@@ -22,10 +22,10 @@ export default function LanguageSelector() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium font-sans',
-          'text-stone-600 hover:text-stone-950 hover:bg-stone-100',
+          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-sm font-medium font-sans',
+          'text-frame-text hover:bg-frame-hover',
           'transition-colors duration-150 border border-transparent',
-          isOpen && 'bg-stone-100 text-stone-950'
+          isOpen && 'bg-frame-hover'
         )}
         aria-label={t('changeLanguage')}
         aria-haspopup="true"
@@ -42,13 +42,13 @@ export default function LanguageSelector() {
             onClick={() => setIsOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute right-0 mt-1.5 w-36 bg-white rounded-md border border-stone-200 shadow-[0_4px_16px_rgba(26,23,20,0.10)] z-20 overflow-hidden">
+          <div className="on-surface absolute right-0 mt-1.5 w-36 bg-surface rounded-field border border-line shadow-card z-20 overflow-hidden">
             <button
               onClick={() => changeLanguage('fi')}
               className={cn(
                 'w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-sans',
-                'text-stone-700 hover:bg-stone-50 transition-colors',
-                currentLanguage.startsWith('fi') && 'bg-saffron-50 text-stone-950 font-medium'
+                'text-foreground hover:bg-tint transition-colors',
+                currentLanguage.startsWith('fi') && 'bg-brand-soft text-foreground font-medium'
               )}
             >
               <span aria-hidden="true">🇫🇮</span>
@@ -58,8 +58,8 @@ export default function LanguageSelector() {
               onClick={() => changeLanguage('en')}
               className={cn(
                 'w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-sans',
-                'text-stone-700 hover:bg-stone-50 transition-colors',
-                currentLanguage.startsWith('en') && 'bg-saffron-50 text-stone-950 font-medium'
+                'text-foreground hover:bg-tint transition-colors',
+                currentLanguage.startsWith('en') && 'bg-brand-soft text-foreground font-medium'
               )}
             >
               <span aria-hidden="true">🇬🇧</span>

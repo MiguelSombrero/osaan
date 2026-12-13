@@ -13,14 +13,6 @@ interface RatingInputProps {
   className?: string;
 }
 
-const dotColors: Record<number, string> = {
-  1: 'var(--rating-1)',
-  2: 'var(--rating-2)',
-  3: 'var(--rating-3)',
-  4: 'var(--rating-4)',
-  5: 'var(--rating-5)',
-};
-
 function RatingInput({
   value,
   onChange,
@@ -31,9 +23,6 @@ function RatingInput({
   const { t } = useTranslation();
   const [hovered, setHovered] = useState<Rating | null>(null);
 
-  const dotSize = size === 'sm' ? 12 : 16;
-  const gap = size === 'sm' ? 4 : 6;
-
   const active = hovered ?? value;
 
   const ratingLabel = (r: Rating): string =>
@@ -42,40 +31,36 @@ function RatingInput({
   return (
     <div className={cn('flex flex-col gap-1', className)}>
       <div
-        className="flex items-center"
-        style={{ gap }}
+        className={cn('flex items-center', size === 'sm' ? 'gap-1' : 'gap-1.5')}
         onMouseLeave={() => setHovered(null)}
         role="group"
         aria-label={t('minimumRating', { defaultValue: 'Skill rating' })}
       >
         {([1, 2, 3, 4, 5] as Rating[]).map((level) => {
-          const isFilled = active !== null && level <= active;
+          const color = active !== null && level <= active ? `var(--rating-${active})` : undefined;
           return (
             <button
               key={level}
               type="button"
               disabled={disabled}
               aria-label={`${level} — ${ratingLabel(level)}`}
+              aria-pressed={value === level}
               onClick={() => onChange(level)}
               onMouseEnter={() => setHovered(level)}
-              style={{
-                width: dotSize,
-                height: dotSize,
-                borderRadius: '50%',
-                border: '2px solid',
-                borderColor: isFilled ? dotColors[level] : 'var(--border)',
-                backgroundColor: isFilled ? dotColors[level] : 'transparent',
-                transition: 'background-color 0.12s ease, border-color 0.12s ease',
-                cursor: disabled ? 'default' : 'pointer',
-                padding: 0,
-                flexShrink: 0,
-              }}
-            />
+              className={cn(
+                'size-8 shrink-0 rounded-[10px] border-[1.5px] text-sm font-medium font-sans',
+                'transition-colors duration-100',
+                color ? 'text-rating-text' : 'border-control bg-surface text-foreground'
+              )}
+              style={color ? { backgroundColor: color, borderColor: color } : undefined}
+            >
+              {level}
+            </button>
           );
         })}
       </div>
       <p
-        className="text-xs text-stone-600 font-sans h-4 transition-opacity duration-100"
+        className="text-xs text-muted font-sans h-4 transition-opacity duration-100"
         suppressHydrationWarning
       >
         {active ? ratingLabel(active) : ''}

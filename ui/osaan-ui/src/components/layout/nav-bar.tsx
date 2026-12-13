@@ -46,27 +46,27 @@ function NavBar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-stone-200">
+    <header className="on-frame sticky top-0 z-40 bg-frame text-frame-text border-b-[3px] border-accent">
       <div className="max-w-7xl mx-auto px-[var(--page-x)]">
-        <div className="flex h-14 items-center justify-between gap-6">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 py-2.5">
           <Link
             href="/"
-            className="font-display text-xl font-semibold text-stone-950 hover:text-saffron-600 transition-colors shrink-0"
+            className="font-display text-xl font-semibold text-frame-text hover:text-accent transition-colors shrink-0"
           >
-            Osaan
+            Osaan<span aria-hidden="true" className="text-accent">.</span>
           </Link>
 
           {isAuthenticated && (
-            <nav className="flex items-center gap-1" aria-label={t('mainNavigation')}>
+            <nav className="order-last flex w-full flex-wrap items-center gap-1 sm:order-none sm:w-auto" aria-label={t('mainNavigation')}>
               {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    'px-3 py-1.5 rounded-md text-sm font-medium font-sans transition-colors duration-150',
+                    'px-3 py-1.5 rounded-full text-sm font-medium font-sans transition-colors duration-150',
                     pathname === link.href
-                      ? 'bg-stone-100 text-stone-950'
-                      : 'text-stone-600 hover:text-stone-950 hover:bg-stone-50'
+                      ? 'bg-accent text-accent-text'
+                      : 'text-frame-text hover:bg-frame-hover'
                   )}
                 >
                   {link.label}
@@ -79,7 +79,7 @@ function NavBar() {
             <LanguageSelector />
             {!isLoading && (
               <Button
-                variant="ghost"
+                variant="frame"
                 size="sm"
                 onClick={() => (isAuthenticated ? signOut() : signIn())}
                 suppressHydrationWarning
