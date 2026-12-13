@@ -1,6 +1,6 @@
 # Task 11: Keep Keycloak tokens inside the user UI backend
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-6
 
@@ -42,12 +42,12 @@ account-list responses.
 
 ## Acceptance criteria
 
-- [ ] A test in `src/lib/__tests__/auth-flow.test.ts`, signed in through
+- [x] A test in `src/lib/__tests__/auth-flow.test.ts`, signed in through
       the harness, proves that `/api/auth/get-access-token`,
       `/api/auth/refresh-token`, `/api/auth/account-info` and
       `/api/auth/list-accounts` answer 404 and carry no token, while
       sign-in, the callback, the session and sign-out still work. It fails
       on `dev` today. It runs with `npm test` in `ui/osaan-ui`.
-- [ ] The e2e test `a user can sign out, is asked to sign in again, and
+- [x] The e2e test `a user can sign out, is asked to sign in again, and
       gets access back` passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
