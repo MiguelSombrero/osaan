@@ -47,12 +47,12 @@ function SaveCompetencesDialog({
           return (
             <div
               key={id}
-              className="flex items-center justify-between py-2 px-3 rounded-md bg-stone-50 border border-stone-100"
+              className="flex items-center justify-between py-2 px-3 rounded-field bg-tint border border-line"
             >
-              <span className="text-sm font-medium text-stone-800 font-sans">
+              <span className="text-sm font-medium text-foreground font-sans">
                 {skill.name}
               </span>
-              <span className="text-xs font-mono text-saffron-600 font-medium" suppressHydrationWarning>
+              <span className="text-xs font-mono text-action font-medium" suppressHydrationWarning>
                 {rating} — {t(`rating${rating}`)}
               </span>
             </div>

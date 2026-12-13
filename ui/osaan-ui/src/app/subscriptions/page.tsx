@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/cn';
 import { AppShell } from '@/components/layout/app-shell';
 import {
   SubscriptionComposer,
@@ -58,23 +59,23 @@ export default function SubscriptionsPage() {
     <AppShell>
       <header className="relative mb-12 sm:mb-16">
         <div className="flex items-center gap-3 mb-6">
-          <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-saffron-700">
+          <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-action">
             {t('subscriptionsKicker', { defaultValue: 'Standing Watch' })}
           </span>
-          <span className="flex-1 h-px bg-stone-200 max-w-[200px]" />
+          <span className="flex-1 h-px bg-line max-w-[200px]" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-12 gap-y-6 items-end">
           <div>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-stone-950 leading-[1.02] sm:leading-none tracking-tight text-balance">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.02] sm:leading-none tracking-tight text-balance">
               {t('subscriptionsTitle', { defaultValue: 'Watch the wires.' })}
-              <span className="block font-display italic text-stone-500 font-normal mt-1.5 sm:mt-2">
+              <span className="block font-display italic text-muted font-normal mt-1.5 sm:mt-2">
                 {t('subscriptionsTitleItalic', {
                   defaultValue: "We'll write when talent arrives.",
                 })}
               </span>
             </h1>
-            <p className="mt-6 sm:mt-7 text-base text-stone-600 font-sans leading-relaxed max-w-xl">
+            <p className="mt-6 sm:mt-7 text-base text-muted font-sans leading-relaxed max-w-xl">
               {t('subscriptionsSubtitle', {
                 defaultValue:
                   'Open a watch on any skill and proficiency. The moment a matching competence profile is published, a dispatch lands in the inbox you choose.',
@@ -82,19 +83,16 @@ export default function SubscriptionsPage() {
             </p>
           </div>
 
-          <div className="relative bg-white border border-stone-200 rounded-md px-6 py-5 min-w-[180px]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-stone-400 mb-2">
+          <div className="relative bg-surface border border-line rounded-card shadow-card px-6 py-5 min-w-[180px]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted mb-2">
               {t('subscriptionsActive', { defaultValue: 'Active watches' })}
             </p>
-            <p className="font-display text-5xl font-semibold text-stone-950 tabular-nums leading-none">
+            <p className="font-display text-5xl font-semibold text-foreground tabular-nums leading-none">
               {hydrated ? String(count).padStart(2, '0') : '—'}
             </p>
             <div className="mt-4 flex items-center gap-2">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 pulse-dot" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
-              </span>
-              <span className="text-[11px] text-stone-500 font-sans italic">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
+              <span className="text-[11px] text-muted font-sans italic">
                 {count === 0
                   ? t('subscriptionsListening', { defaultValue: 'listening for orders' })
                   : t('subscriptionsLive', { defaultValue: 'wire is live' })}
@@ -106,26 +104,12 @@ export default function SubscriptionsPage() {
 
       {toast && (
         <div
-          className="mb-6 flex items-center gap-3 px-4 py-3 rounded-md text-sm font-sans border"
-          style={
-            toast.kind === 'created'
-              ? {
-                  background: 'var(--accent-subtle)',
-                  borderColor: 'var(--accent-bg)',
-                  color: 'var(--accent)',
-                }
-              : toast.kind === 'error'
-              ? {
-                  background: 'var(--error-subtle, #fef2f2)',
-                  borderColor: 'var(--error, #dc2626)',
-                  color: 'var(--error, #dc2626)',
-                }
-              : {
-                  background: 'var(--background)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                }
-          }
+          className={cn(
+            'mb-6 flex items-center gap-3 px-4 py-3 rounded-card text-sm font-sans border',
+            toast.kind === 'created' && 'bg-success-soft border-success text-success',
+            toast.kind === 'error' && 'bg-error-soft border-error text-error',
+            toast.kind === 'removed' && 'bg-surface border-control text-foreground'
+          )}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             {toast.kind === 'error' ? (
@@ -172,21 +156,21 @@ export default function SubscriptionsPage() {
         <div className="flex items-baseline gap-3 mb-5 sm:mb-6">
           <h2
             id="ledger-heading"
-            className="font-display text-xl sm:text-2xl font-semibold text-stone-950 tracking-tight"
+            className="font-display text-xl sm:text-2xl font-semibold tracking-tight"
           >
             {t('ledgerHeading', { defaultValue: 'Open watches' })}
           </h2>
-          <span className="font-mono text-sm text-stone-400 tabular-nums">
+          <span className="font-mono text-sm text-muted tabular-nums">
             {hydrated ? String(count).padStart(2, '0') : '—'}
           </span>
-          <span className="flex-1 h-px bg-stone-200" />
+          <span className="flex-1 h-px bg-line" />
         </div>
 
         {subscriptionsQuery.isLoading ? (
           <div className="h-32" aria-hidden />
         ) : subscriptionsQuery.isError ? (
-          <div className="relative bg-white border border-stone-200 border-dashed rounded-md p-8 text-center">
-            <p className="text-sm text-stone-600 font-sans">
+          <div className="relative bg-surface border border-control border-dashed rounded-card p-8 text-center">
+            <p className="text-sm text-muted font-sans">
               {t('ledgerLoadError', {
                 defaultValue: 'Could not load your watches. Please retry.',
               })}

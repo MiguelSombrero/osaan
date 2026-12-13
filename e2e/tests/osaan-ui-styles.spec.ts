@@ -1,12 +1,14 @@
 import { test, expect } from "@playwright/test";
+import { authFile } from "./support/sign-in";
 
-// The values are the app's own theme (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults,
+// The values are the app's own tokens (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults,
 // so the test passes unchanged across a Tailwind upgrade.
 const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
 
-const saffron600 = "rgb(196, 122, 30)";
-const stone950 = "rgb(26, 23, 20)"; // #1a1714; Tailwind's own stone-950 is #0c0a09
-const background = "rgb(250, 249, 247)";
+const background = "rgb(251, 245, 242)"; // --background
+const frame = "rgb(71, 21, 64)"; // --frame
+const frameText = "rgb(255, 243, 248)"; // --frame-text
+const accent = "rgb(255, 174, 114)"; // --accent, also the focus ring on the frame
 
 test.describe("user UI styling", () => {
   test.beforeEach(async ({ page }) => {
@@ -16,16 +18,16 @@ test.describe("user UI styling", () => {
 
   test("custom theme colours and fonts are applied", async ({ page }) => {
     const heading = page.getByRole("heading", { level: 1 });
-    // A custom colour overriding a Tailwind default (text-stone-950).
-    await expect(heading).toHaveCSS("color", stone950);
+    await expect(heading).toHaveCSS("color", frameText);
     // The custom font-display utility, over the next/font variable.
     await expect(heading).toHaveCSS("font-family", /fraunces/i);
     await expect(page.locator("body")).toHaveCSS("background-color", background);
-    // A custom colour (bg-saffron-600). The button is disabled and grey
-    // while the session loads, so this waits for it.
+    await expect(page.getByRole("banner")).toHaveCSS("background-color", frame);
+    await expect(page.getByRole("contentinfo")).toHaveCSS("background-color", frame);
+    // The button is disabled and grey while the session loads, so this waits for it.
     await expect(
       page.getByRole("button", { name: signInWithKeycloak }).first(),
-    ).toHaveCSS("background-color", saffron600);
+    ).toHaveCSS("background-color", accent);
   });
 
   test("the hero heading follows the sm breakpoint", async ({ page }) => {
@@ -36,7 +38,7 @@ test.describe("user UI styling", () => {
     await expect(heading).toHaveCSS("font-size", "60px"); // sm:text-6xl
   });
 
-  test("keyboard focus shows the saffron outline", async ({ page }) => {
+  test("keyboard focus shows the outline of the frame it sits on", async ({ page }) => {
     const signIn = page.getByRole("button", { name: signInWithKeycloak }).first();
     await expect(signIn).toBeEnabled();
 
@@ -50,6 +52,31 @@ test.describe("user UI styling", () => {
     await expect(signIn).toHaveCSS("outline-style", "solid");
     await expect(signIn).toHaveCSS("outline-width", "2px");
     await expect(signIn).toHaveCSS("outline-offset", "2px");
-    await expect(signIn).toHaveCSS("outline-color", saffron600);
+    await expect(signIn).toHaveCSS("outline-color", accent);
+  });
+});
+
+test.describe("user UI with reduced motion", () => {
+  test.use({ storageState: authFile("mikko") });
+
+  test("nothing moves on Subscriptions", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/subscriptions");
+    await expect(page.getByRole("combobox")).toBeVisible();
+
+    // The computed styles, not only what runs now: a short animation may have ended already.
+    const moving = await page.evaluate(() =>
+      [...document.querySelectorAll("*")]
+        .filter((element) => {
+          const style = getComputedStyle(element);
+          return (
+            style.animationName !== "none" ||
+            style.transitionDuration.split(",").some((duration) => parseFloat(duration) > 0)
+          );
+        })
+        .map((element) => element.outerHTML.slice(0, 80)),
+    );
+    expect(moving).toEqual([]);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 });

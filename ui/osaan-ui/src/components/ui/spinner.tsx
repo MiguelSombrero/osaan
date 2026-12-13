@@ -23,7 +23,7 @@ function Spinner({ size = 'md', className }: SpinnerProps) {
       role="status"
       aria-label={t('loading')}
       className={cn(
-        'inline-block rounded-full border-stone-300 border-t-saffron-600 animate-spin',
+        'inline-block rounded-full border-line border-t-action animate-spin',
         sizeClasses[size],
         className
       )}

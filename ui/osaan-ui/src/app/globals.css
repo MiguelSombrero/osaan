@@ -1,27 +1,53 @@
 /* Scan src/ only; Tailwind 4 would otherwise scan the whole project. */
 @import "tailwindcss" source("../");
 
+/* The utilities are named after the tokens in :root. Tailwind's own palette is
+   removed, so a hue-named utility draws nothing. */
 @theme {
-  --color-stone-50: #faf9f7;
-  --color-stone-100: #f5f3f0;
-  --color-stone-200: #ebe8e4;
-  --color-stone-300: #ccc7c0;
-  --color-stone-400: #a89f97;
-  --color-stone-600: #6b6560;
-  --color-stone-800: #2e2926;
-  --color-stone-950: #1a1714;
+  --color-*: initial;
+}
 
-  --color-saffron-50: #fef9f1;
-  --color-saffron-100: #fdf3e3;
-  --color-saffron-200: #fae7c8;
-  --color-saffron-500: #d98e2a;
-  --color-saffron-600: #c47a1e;
-  --color-saffron-700: #a36318;
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-tint: var(--surface-tint);
+  --color-foreground: var(--text);
+  --color-muted: var(--text-muted);
+  --color-action: var(--action);
+  --color-action-text: var(--action-text);
+  --color-action-hover: var(--action-hover);
+  --color-disabled: var(--disabled-bg);
+  --color-disabled-text: var(--disabled-text);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-frame: var(--frame);
+  --color-frame-text: var(--frame-text);
+  --color-frame-hover: var(--frame-hover);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-line: var(--line);
+  --color-control: var(--border-control);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-error: var(--error);
+  --color-error-text: var(--error-text);
+  --color-error-soft: var(--error-soft);
+  --color-focus: var(--focus-ring);
+  --color-rating-empty: var(--rating-empty);
+  --color-rating-text: var(--rating-text);
+}
 
-  --color-success: #2d6a4f;
-  --color-success-light: #d1fae5;
-  --color-error: #9b2335;
-  --color-error-light: #fee2e2;
+@theme {
+  --radius-md: 0.625rem;
+  --radius-field: 1.125rem;
+  --radius-card: 1.125rem;
+  --shadow-card: 0 1px 2px rgb(71 21 64 / 0.08), 0 8px 24px rgb(71 21 64 / 0.08);
+  --shadow-lifted: 0 -2px 4px rgb(71 21 64 / 0.08), 0 14px 32px rgb(71 21 64 / 0.22);
+
+  /* Stops by itself: nothing moves for more than five seconds (WCAG 2.2.2) */
+  --animate-spin: spin 1s linear 5;
 }
 
 /* Tailwind 3's line heights were fixed lengths; 4's are ratios, which a child
@@ -45,34 +71,65 @@
 }
 
 :root {
-  --background: #faf9f7;
+  --background: #fbf5f2;
   --surface: #ffffff;
+  --surface-tint: #f8eaf2;
 
-  --text-primary: #1a1714;
-  --text-secondary: #2e2926;
-  --text-muted: #6b6560;
+  --text: #2a1526;
+  --text-muted: #685061;
 
-  --border: #ccc7c0;
-  --border-subtle: #ebe8e4;
+  /* The main action, in orange */
+  --action: #b0440a;
+  --action-text: #ffffff;
+  --action-hover: #933707;
+  --disabled-bg: #ede4e9;
+  --disabled-text: #655560;
 
-  --accent: #c47a1e;
-  --accent-hover: #d98e2a;
-  --accent-bg: #fdf3e3;
-  --accent-subtle: #fef9f1;
+  /* The backing colour, plum: headings, the current selection, focus */
+  --brand: #561c4b;
+  --brand-text: #ffffff;
+  --brand-soft: #f5e0ee;
 
-  --rating-1: #d1ccc6;
-  --rating-2: #e8c87a;
-  --rating-3: #d98e2a;
-  --rating-4: #b36b10;
-  --rating-5: #2d6a4f;
+  /* The page's frame: top bar, footer and the home banner */
+  --frame: #471540;
+  --frame-text: #fff3f8;
+  --frame-hover: #5e2455;
+
+  /* Orange on the frame, where --action would not stand out */
+  --accent: #ffae72;
+  --accent-text: #2a1526;
+  --accent-hover: #ffc299;
+
+  /* Decorative only; a control's edge is --border-control */
+  --line: #efdfe8;
+  --border-control: #8f7286;
+
+  --success: #1f6141;
+  --success-soft: #e3f2e8;
+  --error: #a1202e;
+  --error-text: #ffffff;
+  --error-soft: #fce6e7;
+
+  --focus-ring: #561c4b;
+  --focus-ring-frame: #ffae72;
+
+  --rating-1: #8a6500;
+  --rating-2: #c24e08;
+  --rating-3: #be1e55;
+  --rating-4: #7e2a93;
+  --rating-5: #2e338c;
+  --rating-empty: #8f7286;
+  --rating-text: #ffffff;
 
   --page-x: clamp(1rem, 4vw, 3rem);
 }
 
 @layer base {
   html {
+    /* Keyboard focus must not land under the sticky top bar or the save bar (WCAG 2.4.11) */
+    scroll-padding-block: 7rem 9rem;
     background-color: var(--background);
-    color: var(--text-primary);
+    color: var(--text);
     font-family: var(--font-dm-sans, system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -80,11 +137,12 @@
 
   body {
     background-color: var(--background);
-    color: var(--text-primary);
+    color: var(--text);
     min-height: 100vh;
   }
 
   h1, h2, h3 {
+    color: var(--brand);
     font-family: var(--font-fraunces, Georgia, serif);
     letter-spacing: -0.02em;
   }
@@ -106,14 +164,30 @@
   /* Set unconditionally: transition-colors in Tailwind 4 includes
      outline-color, which would fade the ring in from currentColor. */
   * {
-    outline-color: var(--accent);
+    outline-color: var(--focus-ring);
   }
 
   *:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
-    border-radius: 4px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The plum frame needs its own ring; a light panel inside it takes the usual one back. */
+@utility on-frame {
+  --focus-ring: var(--focus-ring-frame);
+}
+
+@utility on-surface {
+  --focus-ring: var(--brand);
 }
 
 @utility expandable {
@@ -139,10 +213,6 @@
   animation: teamCardIn 0.22s ease both;
 }
 
-@utility pulse-dot {
-  animation: pulseDot 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
 @utility watch-slip {
   animation: watchSlipIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -155,11 +225,6 @@
 @keyframes teamCardIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulseDot {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50%      { transform: scale(2.2); opacity: 0; }
 }
 
 @keyframes watchSlipIn {

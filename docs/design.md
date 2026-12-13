@@ -10,6 +10,47 @@ is designed.
 **WCAG 2.2 AA is the minimum.** Where a choice of taste conflicts with it,
 the standard wins.
 
+## Identity
+
+Fresh and warm, minimal and professional: orange acts, plum backs it, and
+both stand out clearly, so the parts of a screen are told apart at a glance.
+
+- **Type:** Fraunces for headings (600, tight letter spacing), DM Sans for
+  everything else.
+- **Shape:** rounded cards with a soft shadow rather than a heavy border, pill
+  buttons, generous spacing.
+- **Frame:** the top bar and footer are solid plum, so they never blend into
+  the page. What floats over the page, such as a save bar, is a white card
+  with a plum edge and a shadow.
+- **Ratings:** five segments or numbered buttons, filled up to the level in
+  that level's colour (ochre, orange, rose, violet, indigo), with the level's
+  name beside them. The number filled and the name tell the level; colour
+  only helps.
+- **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
+  for longer than five seconds.
+
+## Colour tokens
+
+[`globals.css`](../ui/osaan-ui/src/app/globals.css) holds every colour of the
+user UI; components name a token by what it means, never by hue or value.
+
+| Token | Meaning |
+|---|---|
+| `background`, `surface`, `surface-tint` | The page, a card on it, a hovered or selected area |
+| `text`, `text-muted` | Body text, secondary text |
+| `action` | The main action, in orange |
+| `brand` | The backing plum: headings, the current selection |
+| `frame` | The top bar, footer and home banner |
+| `accent` | Orange on the frame, where `action` would not stand out |
+| `success`, `error` | Outcome of an action, each with a soft background |
+| `border-control`, `line` | The edge of a control, a decorative divider |
+| `focus-ring`, `focus-ring-frame` | The keyboard focus outline, on the page and on the frame |
+| `rating-1` … `rating-5` | The five skill levels |
+
+Every pair of text or control colour and its background is listed in
+[`color-pairs.json`](../ui/osaan-ui/src/app/color-pairs.json) with its required
+ratio, and a test computes it. A new token or pairing is added there.
+
 ## Widths
 
 - Every page is designed, built and tested at **375 px** and **1280 px**.

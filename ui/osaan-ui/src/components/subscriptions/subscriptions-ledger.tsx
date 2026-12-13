@@ -17,13 +17,13 @@ export function SubscriptionsLedger({
 
   if (subscriptions.length === 0) {
     return (
-      <div className="relative bg-white border border-stone-200 border-dashed rounded-md p-12 text-center">
+      <div className="relative bg-surface border border-control border-dashed rounded-card p-12 text-center">
         <div
           aria-hidden
-          className="mx-auto mb-5 w-12 h-12 rounded-full flex items-center justify-center text-saffron-700"
+          className="mx-auto mb-5 w-12 h-12 rounded-full flex items-center justify-center text-action"
           style={{
             background:
-              'radial-gradient(circle, var(--accent-subtle), transparent 70%)',
+              'radial-gradient(circle, var(--brand-soft), transparent 70%)',
           }}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -31,12 +31,12 @@ export function SubscriptionsLedger({
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
         </div>
-        <p className="font-display text-xl text-stone-800 mb-1.5 text-balance">
+        <p className="font-display text-xl text-foreground mb-1.5 text-balance">
           {t('ledgerEmptyTitle', {
             defaultValue: 'The wire is quiet.',
           })}
         </p>
-        <p className="text-sm text-stone-500 max-w-sm mx-auto leading-relaxed font-sans italic">
+        <p className="text-sm text-muted max-w-sm mx-auto leading-relaxed font-sans italic">
           {t('ledgerEmptyDesc', {
             defaultValue:
               'Open your first watch above. We will write to you the moment a matching profile arrives.',
