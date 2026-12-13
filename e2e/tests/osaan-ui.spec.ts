@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import {
   authFile,
   signIn,
-  signInWithKeycloak,
+  signInButton,
   signOut,
   userMenu,
   waitForSignInSlot,
@@ -114,25 +114,23 @@ async function removeSubscriptions(page: Requester, skill: string) {
 test("home page offers sign-in with Keycloak", async ({ page }) => {
   await page.goto("/");
 
-  await expect(
-    page.getByRole("button", { name: signInWithKeycloak }).first()
-  ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button", { name: signInButton })).toBeVisible();
 });
 
 // The server reads the choice from a cookie, so it is in the very first HTML
 test("the chosen language survives a reload", async ({ page }) => {
   await page.goto("/");
   // Enabled once the page is interactive, so the click is not lost
-  await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeEnabled();
+  await expect(page.getByRole("button", { name: signInButton }).first()).toBeEnabled();
   await page.getByRole("button", { name: changeLanguage }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Sign in with Keycloak" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true }).first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const served = await (await page.request.get("/")).text();
   expect(served).toMatch(/<html[^>]* lang="en"/);
-  expect(served).toContain("Sign in with Keycloak");
+  expect(served).toContain("Sign in");
 });
 
 test("a user can sign out, is asked to sign in again, and gets access back", async ({ page }) => {
@@ -143,7 +141,7 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   await page.getByRole("button", { name: signOut }).click();
 
   // Keycloak sends the browser back to the home page, signed out
-  await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({
+  await expect(page.getByRole("button", { name: signInButton }).first()).toBeVisible({
     timeout: 30_000,
   });
   const afterSignOut = await page.request.get("/api/competences/me");
@@ -172,6 +170,18 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
 // The tests below reuse the sessions that osaan-ui.setup.ts signed in.
 test.describe("signed in as mikko", () => {
   test.use({ storageState: authFile("mikko") });
+
+  test("home shows what is new and the watches instead of the sign-in offer", async ({ page }) => {
+    await page.goto("/");
+    const main = page.getByRole("main");
+
+    await expect(main.getByRole("heading", { level: 1, name: /^(hi|hei), mikko!$/i })).toBeVisible();
+    await expect(main.getByRole("link", { name: /^(manage your skills|hallitse osaamisiasi)$/i })).toHaveAttribute("href", "/competences");
+    // Seeded ratings of colleagues, through the service and the BFF
+    await expect(main.getByRole("listitem").filter({ hasText: /( updated |päivitti osaamisen)/i }).first()).toBeVisible();
+    await expect(main.getByRole("heading", { name: /^(your subscriptions|tilauksesi)$/i })).toBeVisible();
+    await expect(main.getByRole("button", { name: signInButton })).toHaveCount(0);
+  });
 
   test("the session cookie carries no Keycloak token", async ({ page, context }) => {
     await openSignedIn(page);
