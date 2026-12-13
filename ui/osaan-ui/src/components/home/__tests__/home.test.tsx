@@ -127,7 +127,11 @@ describe('Home', () => {
     expect(java).toHaveAttribute('href', '/subscriptions');
     expect(kafka).toHaveAttribute('href', '/subscriptions');
     expect(searched.sort()).toEqual(['?skillName=java&minRating=4', '?skillName=kafka&minRating=3']);
-    expect(main().getByRole('heading', { name: 'Tilauksesi' })).toBeInTheDocument();
+    // On a wide screen the updates are read first, as they are on the left
+    expect(main().getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Kollegoiden viimeisimmät päivitykset',
+      'Tilauksesi',
+    ]);
     expect(main().getByRole('link', { name: 'Avaa tilaukset' })).toHaveAttribute('href', '/subscriptions');
     expect(main().getByRole('link', { name: 'Etsi osaajia' })).toHaveAttribute('href', '/manager');
     expect(main().queryByText('Sinulla ei ole vielä tilauksia.')).not.toBeInTheDocument();
