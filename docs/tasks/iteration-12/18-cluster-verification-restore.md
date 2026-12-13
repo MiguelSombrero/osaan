@@ -1,6 +1,6 @@
 # Task 18: Fail cluster verification when restoration is incomplete
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-8
 

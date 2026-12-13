@@ -171,7 +171,7 @@ test('parseArgs rejects an unknown app, an unknown flag and a missing value', ()
 });
 
 // A cluster in memory: every app starts with auto-sync on, and every call is logged.
-function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}) {
+function fakeOps({ failOn = null, workflowFails = null, onCall = () => {}, imageReferences = new Map() } = {}) {
   const calls = [];
   const autoSync = new Map([ROOT_APP, ...APPS.map((a) => a.name)].map((n) => [n, true]));
   const ignored = new Set();
@@ -192,6 +192,7 @@ function fakeOps({ failOn = null, workflowFails = null, onCall = () => {} } = {}
       return async () => (calls.push('resume-triggers'), (triggers.paused = false));
     },
     waitForDevImages: async () => call('wait-for-dev-images'),
+    imageReferences: async () => imageReferences,
     checkDisk: async () => call('check-disk'),
     build: async (app) => (call('build', app), `osaan-local/${app}:test`),
     importImages: async (images) => {
@@ -512,20 +513,42 @@ test('nothing is removed when nothing was imported: a failed build, a tests-only
   }
 });
 
-test('the images stay while auto-sync could not be restored, because a pod may still run them', async () => {
-  const { ops, calls, nodeImages } = fakeOps();
-  const restore = ops.disableAutoSync;
-  ops.disableAutoSync = async (name) => {
-    await restore(name);
-    return async () => {
-      throw new Error('patch failed');
-    };
-  };
+test('a dev image timeout retains referenced images, removes unused ones, and names the triggers still paused', async () => {
+  const image = 'osaan-local/employee-service:test';
+  const { ops, calls, nodeImages, triggers } = fakeOps({
+    imageReferences: new Map([[image, ['Deployment osaan-dev/employee-service-dep', 'Pod osaan-dev/employee-service-pod']]]),
+  });
+  ops.waitForDevImages = async () => { throw new Error('timed out: employee-service-dep still runs the local image'); };
+  const result = await runClusterVerify({ apps: ['employee-service', 'osaan-ui'], tests: false }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, null);
+  assert.match(result.restoreErrors[0].message, /timed out: employee-service-dep/);
+  assert.match(result.restoreErrors[1].message, /osaan-dev-deployment-trigger/);
+  assert.match(result.cleanupErrors[0].message, /employee-service:test.*Pod osaan-dev\/employee-service-pod/);
+  assert.deepEqual([...nodeImages], [image]);
+  assert.ok(calls.includes('remove-node-images osaan-local/osaan-ui:test'));
+  assert.equal(triggers.paused, true);
+});
+
+test('a live pod keeps its image after the deployment has returned to dev', async () => {
+  const image = 'osaan-local/employee-service:test';
+  const { ops, nodeImages, triggers } = fakeOps({
+    imageReferences: new Map([[image, ['Pod osaan-dev/employee-service-pod']]]),
+  });
   const result = await runClusterVerify({ apps: ['employee-service'], tests: false }, ops, quiet);
   assert.equal(result.ok, false);
-  assert.ok(result.restoreErrors.length > 0);
-  assert.ok(!calls.some((c) => c.startsWith('remove-node-images')));
-  assert.equal(nodeImages.size, 1);
+  assert.deepEqual([...nodeImages], [image]);
+  assert.equal(triggers.paused, false);
+});
+
+test('an unreadable workload inventory keeps imported images but still resumes safe triggers', async () => {
+  const { ops, nodeImages, triggers } = fakeOps();
+  ops.imageReferences = async () => { throw new Error('connection refused'); };
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: false }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.match(result.cleanupErrors[0].message, /osaan-local\/employee-service:test.*connection refused/);
+  assert.deepEqual([...nodeImages], ['osaan-local/employee-service:test']);
+  assert.equal(triggers.paused, false);
 });
 
 test('a removal that fails fails the run, with its own error, and the TestTriggers still run again', async () => {
@@ -645,20 +668,21 @@ test('a TestTrigger pause that fails stops the run before the cluster is deploye
   assert.deepEqual(calls.slice(-2), ['pause-triggers', 'remove-node-images osaan-local/employee-service:test']);
 });
 
-for (const failOn of ['wait-for-sync', 'wait-for-dev-images']) {
-  test(`the TestTriggers run again when "${failOn}" fails`, async () => {
-    const { ops, triggers } = fakeOps({ failOn });
-    const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
-    assert.equal(result.ok, true, 'ArgoCD being slow is only a warning');
-    assert.equal(triggers.paused, false);
-  });
-}
+test('an ArgoCD health timeout fails the run but still cleans up and resumes triggers when dev images are back', async () => {
+  const { ops, calls, triggers, nodeImages } = fakeOps();
+  ops.waitForSync = async () => { throw new Error('timed out: employee-service not yet Synced and Healthy'); };
+  const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, null);
+  assert.match(result.restoreErrors[0].message, /timed out: employee-service not yet Synced and Healthy/);
+  assert.ok(calls.includes('wait-for-dev-images'));
+  assert.equal(nodeImages.size, 0);
+  assert.equal(triggers.paused, false);
+});
 
 test('a TestTrigger that cannot be resumed fails the run', async () => {
   const { ops, autoSync } = fakeOps();
-  ops.pauseTriggers = async () => async () => {
-    throw new Error('patch failed');
-  };
+  ops.pauseTriggers = async () => async () => { throw new Error('patch failed'); };
   const result = await runClusterVerify({ apps: ['employee-service'], tests: true }, ops, quiet);
   assert.equal(result.ok, false);
   assert.deepEqual(result.restoreErrors.map((e) => e.message), ['patch failed']);
