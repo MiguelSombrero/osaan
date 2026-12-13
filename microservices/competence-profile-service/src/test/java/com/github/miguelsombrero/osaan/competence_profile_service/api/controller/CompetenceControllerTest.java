@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
+import java.time.Instant;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -236,6 +238,19 @@ class CompetenceControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
                 .andExpect(status().is(statusCode))
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
+    }
+
+    @Test
+    void getRecentRatings_returnsNamesSkillAndTime() throws Exception {
+        when(service.getRecentRatings(USER)).thenReturn(List.of(new RecentRating(
+                EMPLOYEE_ID, "Jane", "Roe", SKILL_ID, "Java", 4, Instant.parse("2026-12-13T10:00:00Z"))));
+
+        mockMvc.perform(get(COMPETENCES + "/recent"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/recent"))
+                .andExpect(jsonPath("$[0].firstName").value("Jane"))
+                .andExpect(jsonPath("$[0].skillName").value("Java"))
+                .andExpect(jsonPath("$[0].ratedAt").value("2026-12-13T10:00:00Z"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.repository;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
@@ -20,6 +21,13 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
     void deleteBySkillId(UUID skillId);
 
     List<CompetenceEntity> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating);
+
+    @Query("""
+            SELECT employee_id, skill_id, rating, rated_at FROM competences
+            WHERE rated_at IS NOT NULL AND employee_id IS DISTINCT FROM :excludedEmployeeId
+            ORDER BY rated_at DESC, id
+            LIMIT :limit""")
+    List<RatedCompetence> findLatestRated(@Param("excludedEmployeeId") UUID excludedEmployeeId, @Param("limit") int limit);
 
     /** Saves the employee's competence in a skill whether or not another request has saved it first. */
     @Modifying

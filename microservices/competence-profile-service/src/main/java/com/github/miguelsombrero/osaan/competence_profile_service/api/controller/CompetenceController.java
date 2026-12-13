@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
@@ -61,6 +62,14 @@ class CompetenceController {
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
     public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
         return service.getProfile(user);
+    }
+
+    @GetMapping("/recent")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
+    @Operation(summary = "Get Recent Ratings", description = "Returns the latest ratings of other employees, newest first")
+    public List<RecentRating> getRecentRatings(@Parameter(hidden = true) AuthenticatedUser user) {
+        return service.getRecentRatings(user);
     }
 
     @DeleteMapping("/{id}")

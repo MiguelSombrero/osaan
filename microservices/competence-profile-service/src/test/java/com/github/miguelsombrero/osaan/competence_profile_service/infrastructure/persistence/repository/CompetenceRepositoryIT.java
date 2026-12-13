@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @SpringBootTest(properties = {
         "app.auth.disabled=true",
@@ -135,4 +137,48 @@ class CompetenceRepositoryIT {
         assertThat(repository.findBySkillId(skillId)).isEmpty();
         assertThat(repository.findByEmployeeId(employeeId)).containsExactly(other);
     }
+
+    @Test
+    void findLatestRated_ratingChanged_listsThatCompetenceFirst() {
+        Competence first = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 2));
+        Competence second = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
+
+        first.setRating(4);
+        repository.save(first);
+
+        assertThat(repository.findLatestRated(null, 2))
+                .extracting(RatedCompetence::skillId, RatedCompetence::rating)
+                .containsExactly(tuple(first.getSkillId(), 4), tuple(second.getSkillId(), 3));
+    }
+
+    @Test
+    void findLatestRated_sameRatingSavedAgain_keepsItsPlace() {
+        Competence first = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 2));
+        Competence second = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
+
+        repository.saveAll(List.of(new Competence(null, first.getEmployeeId(), first.getSkillId(), 2)));
+
+        assertThat(repository.findLatestRated(null, 2))
+                .extracting(RatedCompetence::skillId)
+                .containsExactly(second.getSkillId(), first.getSkillId());
+    }
+
+    @Test
+    void findLatestRated_excludedEmployee_isLeftOut() {
+        Competence other = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 2));
+        Competence own = repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 3));
+
+        assertThat(repository.findLatestRated(own.getEmployeeId(), 1))
+                .extracting(RatedCompetence::skillId)
+                .containsExactly(other.getSkillId());
+    }
+
+    // Seeded rows from before the time was stored have none
+    @Test
+    void findLatestRated_competenceWithoutATime_isLeftOut() {
+        assertThat(repository.findLatestRated(null, 1000))
+                .extracting(RatedCompetence::ratedAt)
+                .doesNotContainNull();
+    }
+
 }

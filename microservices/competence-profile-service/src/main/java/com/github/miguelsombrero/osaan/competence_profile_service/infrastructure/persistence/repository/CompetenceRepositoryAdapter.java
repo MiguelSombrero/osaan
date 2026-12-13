@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.repository;
 
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.mapper.DomainEntityCompetenceMapper;
@@ -68,6 +69,11 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     @Override
     public List<Competence> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating) {
         return toDomain(repository.findBySkillIdAndRatingGreaterThanEqual(skillId, rating));
+    }
+
+    @Override
+    public List<RatedCompetence> findLatestRated(UUID excludedEmployeeId, int limit) {
+        return repository.findLatestRated(excludedEmployeeId, limit);
     }
 
     private List<Competence> toDomain(List<CompetenceEntity> entities) {

@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -420,6 +422,53 @@ class CompetenceServiceTest {
 
         assertThat(result).hasSize(1);
         verify(repository, never()).findBySkillIdAndRatingGreaterThanEqual(any(), anyInt());
+    }
+
+    @Test
+    void getRecentRatings_othersRatings_areNamedAndTheCallersLeftOut() {
+        UUID colleagueId = UUID.randomUUID();
+        Instant ratedAt = Instant.parse("2026-12-13T10:00:00Z");
+        when(repository.findLatestRated(EMPLOYEE_ID, 7))
+                .thenReturn(List.of(new RatedCompetence(colleagueId, SKILL_ID, 4, ratedAt)));
+        when(integration.getEmployees(List.of(colleagueId)))
+                .thenReturn(List.of(new Employee(colleagueId, "Jane", "Roe", "jane@example.com", "keycloak-456")));
+
+        List<RecentRating> result = service.getRecentRatings(user);
+
+        assertThat(result).containsExactly(
+                new RecentRating(colleagueId, "Jane", "Roe", SKILL_ID, "Python", 4, ratedAt));
+    }
+
+    @Test
+    void getRecentRatings_deletedSkillOrUnknownEmployee_isLeftOut() {
+        UUID known = UUID.randomUUID();
+        UUID unknown = UUID.randomUUID();
+        UUID deletedSkill = UUID.randomUUID();
+        when(repository.findLatestRated(EMPLOYEE_ID, 7)).thenReturn(List.of(
+                new RatedCompetence(known, deletedSkill, 4, Instant.EPOCH),
+                new RatedCompetence(unknown, SKILL_ID, 4, Instant.EPOCH)));
+        when(integration.findSkillsByIds(Set.of(deletedSkill, SKILL_ID))).thenReturn(List.of(skill));
+        when(integration.getEmployees(List.of(known, unknown)))
+                .thenReturn(List.of(new Employee(known, "Jane", "Roe", "jane@example.com", "keycloak-456")));
+
+        assertThat(service.getRecentRatings(user)).isEmpty();
+    }
+
+    @Test
+    void getRecentRatings_nothingRated_asksForNoNames() {
+        when(repository.findLatestRated(EMPLOYEE_ID, 7)).thenReturn(List.of());
+
+        assertThat(service.getRecentRatings(user)).isEmpty();
+        verify(integration, never()).getEmployees(any());
+    }
+
+    @Test
+    void getRecentRatings_callerWithoutAnEmployeeRecord_leavesNobodyOut() {
+        when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+
+        service.getRecentRatings(user);
+
+        verify(repository).findLatestRated(null, 7);
     }
 
     private CompetenceRatedEvent publishedEvent() {
