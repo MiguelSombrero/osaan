@@ -104,9 +104,9 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
-| [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | refined |
+| [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | done |
 | [12](iteration-11/12-notification-recipient-authorization.md) | Check notification recipient eligibility at delivery | dropped |
-| [13](iteration-11/13-staging-release-inventory.md) | Pin staging and its promotion check to the release | refined |
+| [13](iteration-11/13-staging-release-inventory.md) | Pin staging and its promotion check to the release | done |
 | [14](iteration-11/14-promotion-release-integrity.md) | Verify promotion and rollback against the published release | dropped |
 | [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
 | [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | done |

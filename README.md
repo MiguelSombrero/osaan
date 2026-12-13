@@ -126,7 +126,8 @@ reset and nothing is served. Add the gateway hosts to
 ### Staging
 
 `osaan-staging` is a second environment in the same cluster. It runs the
-release that `environments/osaan-staging/release.yaml` names: the chart and dev's values at the version's git tag, then
+release that `environments/osaan-staging/release.yaml` names: the apps of `apps.json`, the chart and dev's values at
+the version's git tag, then
 [staging's overlay](environments/osaan-staging/values/), and each image by the
 digest of the release. The file does not exist until the first promotion
 ([Release](#release)), and until then no app runs in staging, only its platform.
@@ -377,10 +378,11 @@ request that sets `environments/osaan-staging/release.yaml` to an earlier
 release's version and digests (copy them from that release's pull request, or
 `git revert` the promotion); the earlier release must be one that contains
 staging's files, v2026.12.1 or later. When the file changes, `make verify`
-fails the pull request if the version is not a tag of this repository or a
-digest is not in the registry (`scripts/check-release.mjs`: `git ls-remote`
-and an anonymous registry `HEAD`, which does not count against Docker Hub's
-pull limit).
+fails the pull request unless the file is its release's (`scripts/check-release.mjs`,
+which reads the tag from the remote): it names exactly the apps of the tag's
+`apps.json`, the tag holds the chart and every value file staging reads, and each
+digest is what the image's version tag resolves to (an anonymous registry `HEAD`,
+which does not count against Docker Hub's pull limit).
 
 Once ArgoCD has changed the images, one `staging-smoke` run checks the staging
 hosts, 90 seconds after the first image update so that every Deployment has

@@ -1,7 +1,7 @@
-# What staging runs is release.yaml: the chart and the values at the version's
-# git tag, and each image by the digest the release names. A promotion or a
-# rollback is a change to that file on dev. Without the file the generator
-# gives nothing, so no staging app exists.
+# What staging runs is release.yaml: the apps of apps.json, the chart and the
+# values at the version's git tag, and each image by the digest the release
+# names. A promotion or a rollback is a change to that file on dev. Without the
+# file the generator gives nothing, so no staging app exists.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -18,14 +18,15 @@ spec:
           - git:
               repoURL: https://github.com/MiguelSombrero/osaan.git
               revision: dev
+              files:
+                - path: environments/osaan-staging/release.yaml
+          # Second, as it takes its revision from the first one's version.
+          - git:
+              repoURL: https://github.com/MiguelSombrero/osaan.git
+              revision: '{{.version}}'
               pathParamPrefix: registry
               files:
                 - path: apps.json
-          - git:
-              repoURL: https://github.com/MiguelSombrero/osaan.git
-              revision: dev
-              files:
-                - path: environments/osaan-staging/release.yaml
   template:
     metadata:
       name: "staging-{{.name}}"

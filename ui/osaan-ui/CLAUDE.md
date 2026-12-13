@@ -29,6 +29,8 @@ npm run build
   a service call, renewed when it has run out), `errors.ts` and
   `api-errors.ts` (401 and retryable 503 for the route handlers),
   `client.ts` (browser side). `src/app/api/auth/[...all]/route.ts` serves it,
+  only the endpoints on its allow-list (sign-in, callback, session, sign-out;
+  the rest are 404, as some return tokens),
   `src/proxy.ts` is the route guard (Next 16's renamed `middleware`: it checks
   a page's session, but an API request only for a cookie, so a route handler
   reads the session itself, through `getAccessToken` or `fetchWithAuth`),

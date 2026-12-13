@@ -9,7 +9,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APPS, APP_NAMES } from './apps.mjs';
+import { APP_NAMES, REGISTRY_FILE } from './apps.mjs';
 import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
 export const RELEASE_FILE = 'environments/osaan-staging/release.yaml';
@@ -35,14 +35,15 @@ export function nextVersion(tags, now) {
 
 // The file environments/osaan-staging/release.yaml, which staging reads and a
 // promotion pull request changes: one version, which names the git tag, the
-// chart and values at it and the image tags; and one digest per app in apps.json.
+// chart and values at it and the image tags; and one digest per app in apps.json
+// at that tag (scripts/check-release.mjs holds it to that).
 //   version: v2026.12.0
 //   digests:
 //     employee-service: sha256:<64 hex digits>
-export function renderRelease({ version, digests }) {
+export function renderRelease({ version, digests }, appNames = APP_NAMES) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not a version like v2026.12.0`);
-  for (const app of Object.keys(digests)) if (!APP_NAMES.includes(app)) throw new Error(`unknown app "${app}"; known: ${APP_NAMES.join(', ')}`);
-  const lines = APP_NAMES.map((app) => {
+  for (const app of Object.keys(digests)) if (!appNames.includes(app)) throw new Error(`unknown app "${app}"; known: ${appNames.join(', ')}`);
+  const lines = appNames.map((app) => {
     if (!DIGEST.test(digests[app] ?? '')) throw new Error(`the digest of ${app} is not sha256:<64 hex digits>: ${digests[app]}`);
     return `  ${app}: ${digests[app]}`;
   });
@@ -50,7 +51,8 @@ export function renderRelease({ version, digests }) {
 }
 
 // Refuses any other shape, so a hand-edited rollback cannot say anything the
-// staging Applications would read differently.
+// staging Applications would read differently. Which apps it has to name depends
+// on the release, so that is not checked here.
 export function parseRelease(text) {
   const lines = text.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('#'));
   const version = lines[0]?.match(/^version: (\S+)$/)?.[1];
@@ -61,13 +63,10 @@ export function parseRelease(text) {
     const entry = line.match(/^ {2}([a-z][a-z0-9-]*): (\S+)$/);
     if (!entry) throw new Error(`${RELEASE_FILE}: expected '  <app>: sha256:<digest>', found "${line}"`);
     const [, app, digest] = entry;
-    if (!APP_NAMES.includes(app)) throw new Error(`${RELEASE_FILE}: unknown app "${app}"`);
     if (app in digests) throw new Error(`${RELEASE_FILE}: "${app}" is listed twice`);
     if (!DIGEST.test(digest)) throw new Error(`${RELEASE_FILE}: the digest of ${app} is not sha256:<64 hex digits>: ${digest}`);
     digests[app] = digest;
   }
-  const missing = APP_NAMES.filter((app) => !(app in digests));
-  if (missing.length > 0) throw new Error(`${RELEASE_FILE}: no digest for ${missing.join(', ')}`);
   return { version, digests };
 }
 
@@ -160,10 +159,10 @@ function ancestorOf(git, cwd, older, newer) {
 
 // Every commit an app was ever recorded at, newest record first.
 function recordedHistory(git, cwd, tip) {
-  const history = Object.fromEntries(APP_NAMES.map((app) => [app, []]));
+  const history = {};
   for (const line of git(cwd, ['log', '-p', '-U0', '--format=', tip, '--', 'images.yaml']).split('\n')) {
     const added = line.match(/^\+ {2}([a-z][a-z0-9-]*): "([0-9a-f]{40})"$/);
-    if (added && added[1] in history) history[added[1]].push(added[2]);
+    if (added) (history[added[1]] ??= []).push(added[2]);
   }
   return history;
 }
@@ -212,11 +211,15 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   // A pull request that changes the workflow runs a dry run, and the newest commit may be released already.
   if (released.length > 0 && !dryRun) throw new Error(alreadyReleased);
 
+  // Staging runs the apps of the tag's apps.json, so those are the ones released.
+  const apps = JSON.parse(git(cwd, ['show', `${candidate}:${REGISTRY_FILE}`]));
+  const appNames = apps.map((app) => app.name);
+
   // An app that did not change keeps an older tag; the images are those that ran at the candidate.
   const tags = {};
   const problems = [];
-  for (const app of APP_NAMES) {
-    tags[app] = history[app].find((sha) => (sha === candidate || (present(sha) && ancestorOf(git, cwd, sha, candidate))));
+  for (const app of appNames) {
+    tags[app] = history[app]?.find((sha) => (sha === candidate || (present(sha) && ancestorOf(git, cwd, sha, candidate))));
     if (tags[app] === undefined) problems.push(`no image of ${app} is recorded at or before ${candidate}`);
   }
   if (problems.length > 0) throw new Error(problems.join('\n'));
@@ -229,7 +232,7 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
 
   const { version, previous } = nextVersion(git(cwd, ['tag', '--list', 'v*']).split('\n'), now);
   const images = await Promise.all(
-    APPS.map(async (app) => {
+    apps.map(async (app) => {
       const repository = `${user}/${app.image}`;
       const tag = tags[app.name];
       const [digest, versioned] = await Promise.all([registry.digest(repository, tag), registry.digest(repository, version)]);
@@ -263,7 +266,7 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
     previous,
     commit: candidate,
     images: releaseImages,
-    releaseYaml: renderRelease({ version, digests: Object.fromEntries(releaseImages.map((image) => [image.app, image.digest])) }),
+    releaseYaml: renderRelease({ version, digests: Object.fromEntries(releaseImages.map((image) => [image.app, image.digest])) }, appNames),
     warnings,
   };
 }

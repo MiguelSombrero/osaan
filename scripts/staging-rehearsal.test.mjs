@@ -336,6 +336,12 @@ test('a rollout is done when every app runs the release and is ready', () => {
   assert.match(rolloutPending({ deployments: starting, pods: [] }, { version, digests }), new RegExp(`${APP_NAMES[1]} is not ready`));
 });
 
+test('a rollout waits only for the apps the release names, not every app of dev', () => {
+  const [left, ...named] = APP_NAMES;
+  const release = { version, digests: Object.fromEntries(named.map((app) => [app, digests[app]])) };
+  assert.equal(rolloutPending({ deployments: named.map((app) => deployment(app)), pods: [] }, release), null, `${left} is not in the release`);
+});
+
 test('a pod that cannot run the release ends the wait', () => {
   const all = APP_NAMES.map((app) => deployment(app, { ready: 0 }));
   const crashing = [pod(APP_NAMES[2], { ready: false, restartCount: 3, state: { waiting: { reason: 'CrashLoopBackOff' } } })];
