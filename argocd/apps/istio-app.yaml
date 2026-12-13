@@ -85,7 +85,8 @@ spec:
                     start_time: "%START_TIME%"
                     authority: "%REQ(:AUTHORITY)%"
                     method: "%REQ(:METHOD)%"
-                    path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                    # Callback URLs can carry authorization codes.
+                    path: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
                     response_code: "%RESPONSE_CODE%"
                     response_flags: "%RESPONSE_FLAGS%"
                     response_code_details: "%RESPONSE_CODE_DETAILS%"
