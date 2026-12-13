@@ -14,12 +14,24 @@ from it but one link.
 
 ## Scope
 
-- **Signed out:** what Osaan is and how to sign in.
-- **Signed in:** what the user sees first, built from data the BFF already
-  serves, such as the user's own profile and, for a manager, the watches.
-  The directions decide what that is.
+Home is a cover page: it links to the pages where things are done, and
+adds nothing itself.
+
+- **Signed out:** as before, except that the sign-in button no longer
+  names Keycloak. PO, 2026-12-13: "remove "keycloak" from the sign in
+  button: user does not care what the technology behind is".
+- **Signed in,** in the title band: a greeting by first name and, at the
+  right edge, an orange button to My skills with an arrow.
+- **Colleagues' recent updates,** for every signed-in user: who rated which
+  skill, at what level and when, newest first, without the viewer's own.
+  PO, 2026-12-13, on who sees them: "Everyone, with names".
+- **The manager's watches** ("Tilauksesi"), for a manager only: the skill,
+  its level as segments, the number of people who match it now, and a link
+  to Subscriptions. Who they are belongs to
+  [task 08](08-subscriptions.md).
 - Data the BFF does not serve yet is built in this task, service changes
-  included. PO, 2026-12-13: "Yes, build in task".
+  included. PO, 2026-12-13: "Yes, build in task". For this design that is
+  when a competence was last rated, and the list of recent ratings.
 
 ## Constraints
 
@@ -35,7 +47,8 @@ from it but one link.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-13: "This is the
+      one and with button placement 3."
 - [ ] The e2e test `home page offers sign-in with Keycloak` still passes,
       and a new one proves that `mikko`, signed in, sees the chosen
       content rather than the sign-in offer. Both pass in

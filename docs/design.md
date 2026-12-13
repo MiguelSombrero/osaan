@@ -25,7 +25,10 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
 - **Ratings:** five segments or numbered buttons, filled up to the level in
   that level's colour (ochre, orange, rose, violet, indigo), with the level's
   name beside them. The number filled and the name tell the level; colour
-  only helps.
+  only helps. A compact summary row may leave the name out: the five segments
+  still show the number filled, and a screen reader gets the level in words.
+- **Home:** a cover page. It greets, shows what is new and links to the pages
+  where things are done; nothing is added or changed on it.
 - **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
   for longer than five seconds.
 
