@@ -48,14 +48,14 @@ function Watches() {
       <ul className="divide-y divide-line">
         {watches.map((watch) => (
           <li key={watch.id} className="py-1">
-            <Link href="/subscriptions" className="-mx-2.5 flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-tint">
+            <Link href="/subscriptions" className="-mx-2.5 flex min-h-11 flex-wrap items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-tint">
               <span className="min-w-0 break-words font-medium">{watch.skillName}</span>
               <span aria-hidden="true" className="inline-flex shrink-0 gap-0.5">
                 {LEVELS.map((level) => (
                   <RatingSegment key={level} level={level} rating={watch.rating} />
                 ))}
               </span>
-              <span className="sr-only">, {t('atLeastLevel', { level: watch.rating })}</span>
+              <span className="sr-only">{t('atLeastLevel', { level: watch.rating })},</span>
               <MatchCount watch={watch} />
               <Icon name="next" className="h-4 w-4 text-brand" />
             </Link>
