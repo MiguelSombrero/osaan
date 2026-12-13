@@ -18,6 +18,7 @@ const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
 const deleteSkill = /^(remove skill|poista osaaminen)$/i;
 const confirmDelete = /^(remove|poista)$/i;
+const cancel = /^(cancel|peruuta)$/i;
 const rate = (level: number) => new RegExp(`^${level} — `);
 
 type User = "mikko" | null;
@@ -290,23 +291,26 @@ for (const user of [null, "mikko"] as User[]) {
   });
 }
 
-// The focused element must be in sight: not entirely under the sticky header or another layer
+// The focused element must be in sight: not entirely under the sticky header or another layer.
+// Polled, as a browser may still be scrolling to it.
 async function expectFocusInSight(page: Page) {
-  const hidden = await page.evaluate(() => {
-    const focused = document.activeElement as HTMLElement | null;
-    // Also skipped: the overlay `next dev` adds on a local preview, which no built app has
-    if (!focused || focused === document.body || focused.localName === "nextjs-portal") return null;
-    const box = focused.getBoundingClientRect();
-    const points = [0.5, 0.05, 0.95].flatMap((x) =>
-      [0.5, 0.1, 0.9].map((y) => [box.left + box.width * x, box.top + box.height * y]),
-    );
-    const seen = points.some(([x, y]) => {
-      const top = document.elementFromPoint(x, y);
-      return !!top && (focused === top || focused.contains(top) || !!focused.closest("label")?.contains(top));
+  const hidden = () =>
+    page.evaluate(() => {
+      const focused = document.activeElement as HTMLElement | null;
+      // Also skipped: the overlay `next dev` adds on a local preview, which no built app has
+      if (!focused || focused === document.body || focused.localName === "nextjs-portal") return null;
+      const box = focused.getBoundingClientRect();
+      const points = [0.5, 0.05, 0.95].flatMap((x) =>
+        [0.5, 0.1, 0.9].map((y) => [box.left + box.width * x, box.top + box.height * y]),
+      );
+      const seen = points.some(([x, y]) => {
+        const top = document.elementFromPoint(x, y);
+        return !!top && (focused === top || focused.contains(top) || !!focused.closest("label")?.contains(top));
+      });
+      if (seen && getComputedStyle(focused).opacity !== "0") return null;
+      return `${focused.outerHTML.slice(0, 100)} at ${Math.round(box.top)} of ${window.innerHeight}`;
     });
-    return seen && getComputedStyle(focused).opacity !== "0" ? null : focused.outerHTML.slice(0, 120);
-  });
-  expect(hidden, "the focused element is in sight").toBeNull();
+  await expect.poll(hidden, { message: "the focused element is in sight", timeout: 3_000 }).toBeNull();
 }
 
 /** Presses Tab, or Shift+Tab, until `target` has focus, checking every element focused on the way */
@@ -315,7 +319,7 @@ async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Ta
   for (let presses = 0; presses < 300; presses++) {
     await page.keyboard.press(key);
     await expectFocusInSight(page);
-    if (await target.evaluateAll((found) => found.some((element) => element === document.activeElement))) return;
+    if (await target.and(page.locator(":focus")).count()) return;
   }
   throw new Error(`${key} never reached ${target}`);
 }
@@ -360,6 +364,8 @@ test.describe("keyboard only, as anna", () => {
     await tabTo(page, page.getByPlaceholder(searchSkills));
     await page.keyboard.type(skill);
     const card = page.getByRole("group", { name: skill, exact: true });
+    // Wait for the list to have narrowed, as a user would: Firefox crashes on a Tab during it
+    await expect(page.getByRole("group").filter({ has: page.getByRole("checkbox") })).toHaveCount(1);
     await tabTo(page, card.getByRole("checkbox"));
     await page.keyboard.press("Space");
     await tabTo(page, card.getByRole("button", { name: rate(3) }));
@@ -379,11 +385,14 @@ test.describe("keyboard only, as anna", () => {
     await expect.poll(() => announced.textContent()).toMatch(profileSaved);
 
     const row = page.getByRole("listitem").filter({ has: page.getByText(skill, { exact: true }) });
-    await tabTo(page, row.getByRole("button", { name: /^(advanced|edistynyt)$/i }));
+    // Backwards: the save button that had focus is gone, and WebKit does not wrap round from the end
+    await tabTo(page, row.getByRole("button", { name: /^(advanced|edistynyt)$/i }), "Shift+Tab");
     await page.keyboard.press("Enter");
     await expect(row.getByText(/^(advanced|edistynyt)$/i)).toBeVisible();
     await tabTo(page, row.getByRole("button", { name: deleteSkill }));
     await page.keyboard.press("Enter");
+    // Focus moves into the confirm row, rather than falling to the page
+    await expect(page.getByRole("button", { name: cancel })).toBeFocused();
     await tabTo(page, page.getByRole("button", { name: confirmDelete }));
     await page.keyboard.press("Enter");
     await expect(row).toHaveCount(0);
