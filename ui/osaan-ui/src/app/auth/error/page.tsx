@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { buttonClasses } from '@/components/ui/button';
 
 function AuthErrorContent() {
   const { t } = useTranslation();
@@ -47,15 +47,11 @@ function AuthErrorContent() {
           </p>
 
           <div className="space-y-2.5">
-            <Link href="/auth/signin" className="block">
-              <Button variant="primary" size="lg" className="w-full" suppressHydrationWarning>
-                {t('tryAgain')}
-              </Button>
+            <Link href="/auth/signin" className={buttonClasses('primary', 'lg', 'w-full')} suppressHydrationWarning>
+              {t('tryAgain')}
             </Link>
-            <Link href="/" className="block">
-              <Button variant="secondary" size="lg" className="w-full" suppressHydrationWarning>
-                {t('backToHome')}
-              </Button>
+            <Link href="/" className={buttonClasses('secondary', 'lg', 'w-full')} suppressHydrationWarning>
+              {t('backToHome')}
             </Link>
           </div>
         </div>

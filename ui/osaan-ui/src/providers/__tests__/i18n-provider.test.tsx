@@ -18,7 +18,7 @@ describe('I18nProvider', () => {
       </I18nProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'Vaihda kieli' }));
+    await user.click(screen.getByRole('button', { name: 'FI, Vaihda kieli' }));
     await user.click(screen.getByRole('button', { name: 'English' }));
 
     expect(document.documentElement.lang).toBe('en');
@@ -29,6 +29,6 @@ describe('I18nProvider', () => {
         <LanguageSelector />
       </I18nProvider>
     );
-    expect(screen.getByRole('button', { name: 'Change language' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'EN, Change language' })).toBeInTheDocument();
   });
 });

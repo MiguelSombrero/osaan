@@ -39,8 +39,10 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
           {competence.skillName}
         </span>
         <div className="flex items-center gap-3 shrink-0">
+          {/* The button that asked is gone, so focus would fall to the page. Cancel is the safe one */}
           <button
             type="button"
+            autoFocus
             onClick={() => setConfirmDelete(false)}
             className="text-xs text-muted hover:text-foreground font-sans transition-colors"
           >

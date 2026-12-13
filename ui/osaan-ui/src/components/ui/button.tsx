@@ -35,6 +35,18 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: 'h-11 px-6 text-base gap-2',
 };
 
+/** The look of a Button, for a link: a button inside a link is one control with two tab stops */
+function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string) {
+  return cn(
+    'inline-flex items-center justify-center font-sans font-medium rounded-full',
+    'transition-colors duration-150 cursor-pointer select-none',
+    'disabled:cursor-not-allowed',
+    variantClasses[variant],
+    sizeClasses[size],
+    className
+  );
+}
+
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -53,14 +65,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled || loading}
-        className={cn(
-          'inline-flex items-center justify-center font-sans font-medium rounded-full',
-          'transition-colors duration-150 cursor-pointer select-none',
-          'disabled:cursor-not-allowed',
-          variantClasses[variant],
-          sizeClasses[size],
-          className
-        )}
+        className={buttonClasses(variant, size, className)}
         {...props}
       >
         {loading ? (
@@ -76,4 +81,4 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = 'Button';
 
-export { Button };
+export { Button, buttonClasses };

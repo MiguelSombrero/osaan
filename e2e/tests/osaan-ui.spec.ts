@@ -22,7 +22,7 @@ const openWatch = /^(open the watch|avaa vahti)$/i;
 const advancedOrHigher = /advanced or higher|edistynyt tai korkeampi/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
-const changeLanguage = /^(change language|vaihda kieli)$/i;
+const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
 
 // A rating dot in a form is named like "4 — Advanced".
 const rate = (level: number) => new RegExp(`^${level} — `);
