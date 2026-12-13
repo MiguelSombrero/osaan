@@ -75,6 +75,9 @@ task for removing "employees" page that is not used for anything."
 - **DW-10:** The services' contract tests reject a response with a null,
   a number or a format their spec does not allow, and the notification
   e2e test checks the mail its own run caused.
+- **DW-11:** Both UIs declare a Baseline target, and their lint fails on a
+  feature beyond it. A Modern Web Guidance pass over both UIs left every
+  finding a task or a dropped reason.
 
 ## Tasks
 
@@ -104,6 +107,7 @@ task for removing "employees" page that is not used for anything."
 | [22](iteration-12/22-staging-image-rescans.md) | Rescan pinned staging images | dropped |
 | [23](iteration-12/23-openapi-response-validation.md) | Verify OpenAPI response constraints in service tests | refined |
 | [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | refined |
+| [25](iteration-12/25-modern-web-guidance-trial.md) | A trial of Chrome's Modern Web Guidance | needs-refinement |
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the
 shell is designed for the one page the admin UI has. Tasks 01 and 02 touch
