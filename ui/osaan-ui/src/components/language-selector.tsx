@@ -27,7 +27,8 @@ export default function LanguageSelector() {
           'transition-colors duration-150 border border-transparent',
           isOpen && 'bg-frame-hover'
         )}
-        aria-label={t('changeLanguage')}
+        // The name has the visible code in it, so that saying what is shown finds the button
+        aria-label={`${currentCode}, ${t('changeLanguage')}`}
         aria-haspopup="true"
         aria-expanded={isOpen}
       >

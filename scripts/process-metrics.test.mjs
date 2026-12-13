@@ -135,6 +135,26 @@ test('a window holds exactly the next 10 product task PRs', () => {
   assert.deepEqual(window.map((p) => p.number), [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 });
 
+test('the mutation-testing window takes only task PRs that change Java or TypeScript', () => {
+  const taskPr = (n, path) =>
+    pr(n, `2026-12-${n}T00:00:00Z`, [path], {
+      branch: `iteration-12/topic-${n}`,
+      taskMoves: moved(`docs/tasks/iteration-12/${n}-t.md`),
+    });
+  const prs = [
+    taskPr(10, 'scripts/a.mjs'),
+    taskPr(11, 'microservices/employee-service/src/main/java/A.java'),
+    taskPr(12, 'charts/osaan-app/values.yaml'),
+    taskPr(13, 'ui/osaan-ui/src/app/page.tsx'),
+    taskPr(14, 'ui/osaan-admin-ui/frontend/src/api/generated/skills/skills.ts'),
+    taskPr(15, 'e2e/tests/profile.spec.ts'),
+  ];
+  const windowAfter = (betterment) =>
+    splitWindow(prs, '2026-12-01T00:00:00Z', betterment).window.map((p) => p.number);
+  assert.deepEqual(windowAfter('77169f13221bb5e2d0175e1d603f35bed606ef4e'), [11, 13, 15]);
+  assert.deepEqual(windowAfter('d4361660'), [10, 11, 12, 13, 14, 15]);
+});
+
 test('review comments count people, not bots or replies', () => {
   const user = { __typename: 'User', login: 'po' };
   const bot = { __typename: 'Bot', login: 'github-advanced-security' };
