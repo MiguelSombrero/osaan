@@ -1,6 +1,6 @@
 # Task 20: Provision staging image pull credentials
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-7
 
