@@ -50,7 +50,7 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
             type="button"
             onClick={() => onDelete(competence.id)}
             disabled={isPending}
-            className="text-xs font-semibold text-error hover:text-error font-sans transition-colors disabled:opacity-50 flex items-center gap-1"
+            className="text-xs font-semibold text-error hover:underline font-sans disabled:opacity-50 flex items-center gap-1"
           >
             {isPending ? (
               <Spinner size="sm" />
