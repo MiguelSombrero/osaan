@@ -67,7 +67,8 @@ task after this one builds on the identity, so it comes before them.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-13: "C is the one
+      to take into next iteration", then, of round two, "K2 and T1"
 - [ ] A Vitest test computes the contrast of every declared token pair and
       fails when one falls below its required ratio. It fails on today's
       `globals.css` (white on `saffron-600` is 3.41:1). It runs with
