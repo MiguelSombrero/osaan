@@ -1,6 +1,6 @@
 # Task 13: Pin staging and its promotion check to the release
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-7
 
@@ -57,18 +57,28 @@ list from the checkout's `apps.json`, not the release's.
 
 ## Acceptance criteria
 
-- [ ] `node --test scripts/check-release.test.mjs` passes. With fixture
+- [x] `node --test scripts/check-release.test.mjs` passes. With fixture
       tags and a stub registry it accepts a coherent promotion and a
       rollback whose inventory differs from `dev`'s, and rejects a digest
       of another release, an app missing from or extra to the tag's
       inventory, and a tag without staging's values (`v2026.12.0`). The
       mixed-digest and `v2026.12.0` cases fail on `dev` today.
-- [ ] A test renders the staging ApplicationSet's generators against a
+      Seen: it passes. Against the real releases and registry, `dev`'s
+      check accepts a mixed-digest file and `v2026.12.0`, the new one
+      rejects both, and it accepts v2026.12.1 and v2026.12.2.
+- [x] A test renders the staging ApplicationSet's generators against a
       fixture where `apps.json` differs on `dev` and at the tag, and
       proves staging gets the tag's apps and defaults. It runs with
       `make verify COMPONENTS=scripts`.
-- [ ] With Argo CD pointed at the task branch, staging keeps the
+      Seen: the test in `scripts/staging-applications.test.mjs` failed
+      before the change and passes now.
+- [x] With Argo CD pointed at the task branch, staging keeps the
       release's seven apps while the branch's `apps.json` gains an app,
       and `make cluster-status` shows every staging Application Synced
       and Healthy.
-- [ ] `make verify` is green.
+      Seen on 2026-12-13: the branch's ApplicationSet, reading a
+      throwaway copy of the branch with an eighth app in `apps.json`,
+      generated the same seven Applications with no error condition and
+      no Deployment changed. `cluster-status` showed every staging
+      Application Synced and Healthy.
+- [x] `make verify` is green.
