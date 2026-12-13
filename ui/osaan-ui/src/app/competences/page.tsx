@@ -64,26 +64,29 @@ export default function CompetencesPage() {
         subtitle={t('browseSkills')}
       />
 
-      {notice?.kind === 'saved' && (
-        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-          {t('profileSaved')}
-        </div>
-      )}
+      {/* Always there, so that a screen reader announces what appears in it */}
+      <div role="status">
+        {notice?.kind === 'saved' && (
+          <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {t('profileSaved')}
+          </div>
+        )}
 
-      {notice?.kind === 'ratingUpdated' && (
-        <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-          {t('ratingUpdated', {
-            skillName: notice.skillName,
-            ratingLabel: t(`rating${notice.rating}`),
-          })}
-        </div>
-      )}
+        {notice?.kind === 'ratingUpdated' && (
+          <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {t('ratingUpdated', {
+              skillName: notice.skillName,
+              ratingLabel: t(`rating${notice.rating}`),
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6 items-start">
         <div className="lg:sticky lg:top-6">

@@ -1,6 +1,6 @@
 # Task 03: An accessibility gate
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-3
 

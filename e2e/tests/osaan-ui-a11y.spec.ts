@@ -1,0 +1,450 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
+import { authFile, signIn, signInWithKeycloak, signOut } from "./support/sign-in";
+
+// The accessibility gate: WCAG 2.2 AA on every page of osaan-ui. A new page or state is added to
+// `scenes`. No axe rule is turned off and no element excluded without the PO's approval.
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+const searchSkills = /^(search skills…|hae osaamisia…)$/i;
+const skillCombo = /^(type a skill name…|kirjoita osaamisen nimi…)$/i;
+const saveProfile = /^(save profile|tallenna profiili)$/i;
+const profileSaved = /(profile saved|profiili tallennettu)/i;
+const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
+const addToList = /^(add to list|lisää listaan)$/i;
+const openWatch = /^(open the watch|avaa vahti)$/i;
+const closeWatch = /^(close watch|sulje vahti)$/i;
+const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
+const findTalent = /^(find talent|etsi osaajia)$/i;
+const deleteSkill = /^(remove skill|poista osaaminen)$/i;
+const confirmDelete = /^(remove|poista)$/i;
+const rate = (level: number) => new RegExp(`^${level} — `);
+
+type User = "mikko" | null;
+
+interface Scene {
+  name: string;
+  user: User;
+  /** Opens the state and waits until it is shown, so that no spinner is scanned in its place */
+  open: (page: Page) => Promise<void>;
+}
+
+// The state of a list is forced at the BFF, so that no test depends on or changes shared data
+const answerWith = (status: number, body: unknown) => (route: Route) =>
+  route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+const failure = answerWith(500, { title: "Internal Server Error", status: 500 });
+
+const patched = (change: (body: any) => any) => async (route: Route) => {
+  const response = await route.fetch();
+  await route.fulfill({ response, json: change(await response.json()) });
+};
+
+const aWatch = {
+  id: "00000000-0000-0000-0000-000000000001",
+  skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5",
+  skillName: "java",
+  rating: 4,
+  email: "mikko.virtanen@example.com",
+  createdAt: "2026-01-01T00:00:00Z",
+};
+
+// The sign-out button shows once the page is interactive, so what is typed or clicked is not lost
+async function visit(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+}
+
+const loadFailed = (page: Page) => page.getByRole("main").getByText(/(failed|could not|epäonnistui)/i).first();
+
+async function openCompetences(page: Page) {
+  await visit(page, "/competences");
+  await expect(page.getByRole("checkbox").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: deleteSkill }).first()).toBeAttached();
+}
+
+async function searchJava(page: Page) {
+  await visit(page, "/manager");
+  await page.getByPlaceholder(searchSkills).fill("java");
+  await page.getByRole("button", { name: rate(3) }).click();
+  await page.getByRole("button", { name: searchEmployees }).click();
+  await expect(page.getByRole("button", { name: addToList }).first()).toBeVisible();
+}
+
+const scenes: Scene[] = [
+  {
+    name: "home, signed out",
+    user: null,
+    open: async (page) => {
+      await page.goto("/");
+      await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeEnabled();
+    },
+  },
+  {
+    name: "sign-in redirect",
+    user: null,
+    open: async (page) => {
+      // Never answered, so the page stays where it is before Keycloak
+      await page.route("**/api/auth/sign-in/social", () => {});
+      await page.goto("/auth/signin");
+      await expect(page.getByText(/(redirecting|uudelleenohja)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "sign-in error",
+    user: null,
+    open: async (page) => {
+      await page.goto("/auth/error?error=server_error");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    },
+  },
+  {
+    name: "home, signed in",
+    user: "mikko",
+    open: async (page) => {
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("button", { name: signOut })).toBeVisible();
+    },
+  },
+  { name: "my skills", user: "mikko", open: openCompetences },
+  {
+    name: "my skills, language menu open",
+    user: "mikko",
+    open: async (page) => {
+      await openCompetences(page);
+      await page.getByRole("button", { name: changeLanguage }).click();
+      await expect(page.getByRole("button", { name: "English" })).toBeVisible();
+    },
+  },
+  {
+    name: "my skills, a skill picked and the save dialog open",
+    user: "mikko",
+    open: async (page) => {
+      await openCompetences(page);
+      const card = page.getByRole("group").filter({ has: page.getByRole("checkbox") }).first();
+      await card.getByRole("checkbox").click();
+      await card.getByRole("button", { name: rate(3) }).click();
+      await page.getByRole("button", { name: saveProfile }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+  {
+    name: "my skills, delete asked",
+    user: "mikko",
+    open: async (page) => {
+      await openCompetences(page);
+      await page.getByRole("button", { name: deleteSkill }).first().click();
+      await expect(page.getByRole("button", { name: confirmDelete })).toBeVisible();
+    },
+  },
+  {
+    name: "my skills, empty",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/me", patched((profile) => ({ ...profile, competences: [] })));
+      await page.route("**/api/skills?**", patched((found) => ({ ...found, skills: [], totalElements: 0, totalPages: 0 })));
+      await page.goto("/competences");
+      await expect(page.getByText(/(no skills saved yet|et ole vielä tallentanut)/i)).toBeVisible();
+      await expect(page.getByRole("checkbox")).toHaveCount(0);
+    },
+  },
+  {
+    name: "my skills, failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/me", failure);
+      await page.route("**/api/skills?**", failure);
+      await page.goto("/competences");
+      await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "find talent, before a search",
+    user: "mikko",
+    open: async (page) => {
+      await visit(page, "/manager");
+      await expect(page.getByRole("button", { name: searchEmployees })).toBeVisible();
+    },
+  },
+  {
+    name: "find talent, results and team",
+    user: "mikko",
+    open: async (page) => {
+      await searchJava(page);
+      await page.getByRole("button", { name: addToList }).first().click();
+      await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    },
+  },
+  {
+    name: "find talent, nobody found",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/employees/search**", patched((found) =>
+        Array.isArray(found) ? [] : { ...found, employees: [], results: [], content: [], totalElements: 0 }));
+      await visit(page, "/manager");
+      await page.getByPlaceholder(searchSkills).fill("java");
+      await page.getByRole("button", { name: rate(5) }).click();
+      await page.getByRole("button", { name: searchEmployees }).click();
+      await expect(page.getByRole("button", { name: addToList })).toHaveCount(0);
+      await page.waitForLoadState("networkidle");
+    },
+  },
+  {
+    name: "find talent, failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/employees/search**", failure);
+      await visit(page, "/manager");
+      await page.getByPlaceholder(searchSkills).fill("java");
+      await page.getByRole("button", { name: rate(3) }).click();
+      await page.getByRole("button", { name: searchEmployees }).click();
+      await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "subscriptions, with a watch",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/subscriptions", answerWith(200, [aWatch]));
+      await visit(page, "/subscriptions");
+      await expect(page.getByRole("article")).toBeVisible();
+    },
+  },
+  {
+    name: "subscriptions, empty",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/subscriptions", answerWith(200, []));
+      await visit(page, "/subscriptions");
+      await expect(page.getByText(/(wire is quiet|linja on hiljainen)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "subscriptions, choosing a skill",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/subscriptions", answerWith(200, []));
+      await visit(page, "/subscriptions");
+      await page.getByPlaceholder(skillCombo).fill("java");
+      await expect(page.getByRole("option").first()).toBeVisible();
+    },
+  },
+  {
+    name: "subscriptions, failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/subscriptions", failure);
+      await visit(page, "/subscriptions");
+      await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "sign-in unavailable",
+    user: "mikko",
+    open: async (page) => {
+      await page.goto("/auth/unavailable");
+      await expect(page.getByText(/(something went wrong|jokin meni pieleen)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "no such page",
+    user: "mikko",
+    open: async (page) => {
+      await page.goto("/no-such-page");
+      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+    },
+  },
+];
+
+const signedInScenes = (user: User) => scenes.filter((scene) => scene.user === user);
+
+for (const user of [null, "mikko"] as User[]) {
+  test.describe(`gate, ${user ?? "signed out"}`, () => {
+    // axe reads the DOM and computed styles, which hardly differ between engines, and one
+    // browser keeps the run in the cluster short
+    test.skip(({ browserName }) => browserName !== "chromium", "scanned in Chromium only");
+    if (user) test.use({ storageState: authFile(user) });
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    });
+
+    for (const scene of signedInScenes(user)) {
+      for (const width of [375, 1280]) {
+        test(`${scene.name} passes the axe scan at ${width} px`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await scene.open(page);
+
+          const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+          expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+          // axe does not report a button inside a link, which gives one control two tab stops
+          await expect(page.locator("a button, button a, a a, button button")).toHaveCount(0);
+        });
+      }
+
+      test(`${scene.name} reflows at 320 px`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await scene.open(page);
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      });
+    }
+  });
+}
+
+// The focused element must be in sight: not entirely under the sticky header or another layer
+async function expectFocusInSight(page: Page) {
+  const hidden = await page.evaluate(() => {
+    const focused = document.activeElement as HTMLElement | null;
+    // Also skipped: the overlay `next dev` adds on a local preview, which no built app has
+    if (!focused || focused === document.body || focused.localName === "nextjs-portal") return null;
+    const box = focused.getBoundingClientRect();
+    const points = [0.5, 0.05, 0.95].flatMap((x) =>
+      [0.5, 0.1, 0.9].map((y) => [box.left + box.width * x, box.top + box.height * y]),
+    );
+    const seen = points.some(([x, y]) => {
+      const top = document.elementFromPoint(x, y);
+      return !!top && (focused === top || focused.contains(top) || !!focused.closest("label")?.contains(top));
+    });
+    return seen && getComputedStyle(focused).opacity !== "0" ? null : focused.outerHTML.slice(0, 120);
+  });
+  expect(hidden, "the focused element is in sight").toBeNull();
+}
+
+/** Presses Tab, or Shift+Tab, until `target` has focus, checking every element focused on the way */
+async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab") {
+  await expect(target.first()).toBeAttached();
+  for (let presses = 0; presses < 300; presses++) {
+    await page.keyboard.press(key);
+    await expectFocusInSight(page);
+    if (await target.evaluateAll((found) => found.some((element) => element === document.activeElement))) return;
+  }
+  throw new Error(`${key} never reached ${target}`);
+}
+
+// Each browser project writes data of its own, on a user whose data no other test compares
+const own = (skills: Record<string, string>) => skills[test.info().project.name];
+const keyboardCompetence = { chromium: "heroku", firefox: "digitalocean", webkit: "conflict resolution" };
+const keyboardWatch = { chromium: "lean", firefox: "safe", webkit: "time management" };
+
+async function removeKeyboardData(page: Page) {
+  const profile = await (await page.request.get("/api/competences/me")).json();
+  for (const competence of profile.competences.filter((c: any) => c.skillName === own(keyboardCompetence))) {
+    await page.request.delete(`/api/competences/me/${competence.id}`);
+  }
+  const watches = await (await page.request.get("/api/subscriptions")).json();
+  for (const watch of watches.filter((w: any) => w.skillName === own(keyboardWatch))) {
+    await page.request.delete(`/api/subscriptions/${watch.id}`);
+  }
+}
+
+test.describe("keyboard only, as anna", () => {
+  test.use({ storageState: authFile("anna") });
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await removeKeyboardData(page);
+  });
+  test.afterEach(async ({ page }) => {
+    await removeKeyboardData(page);
+  });
+
+  test("rate, save, re-rate and delete a skill", async ({ page }) => {
+    const skill = own(keyboardCompetence);
+    await openCompetences(page);
+    // A screen reader announces what is written into a live region that was already there, so this
+    // one is held before the save and the notice must land in it. The save bar is the other one.
+    const announced = (await page.getByRole("main").getByRole("status").first().elementHandle())!;
+
+    await tabTo(page, page.getByPlaceholder(searchSkills));
+    await page.keyboard.type(skill);
+    const card = page.getByRole("group", { name: skill, exact: true });
+    await tabTo(page, card.getByRole("checkbox"));
+    await page.keyboard.press("Space");
+    await tabTo(page, card.getByRole("button", { name: rate(3) }));
+    await page.keyboard.press("Enter");
+    const save = page.getByRole("button", { name: saveProfile });
+    await tabTo(page, save);
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Gone from the DOM, not only hidden: the page hears of the close a frame later
+    await expect(page.locator("dialog")).toHaveCount(0);
+    await expect(save).toBeFocused();
+    await page.keyboard.press("Enter");
+    await tabTo(page, dialog.getByRole("button", { name: saveProfile }));
+    await page.keyboard.press("Enter");
+    await expect.poll(() => announced.textContent()).toMatch(profileSaved);
+
+    const row = page.getByRole("listitem").filter({ has: page.getByText(skill, { exact: true }) });
+    await tabTo(page, row.getByRole("button", { name: /^(advanced|edistynyt)$/i }));
+    await page.keyboard.press("Enter");
+    await expect(row.getByText(/^(advanced|edistynyt)$/i)).toBeVisible();
+    await tabTo(page, row.getByRole("button", { name: deleteSkill }));
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", { name: confirmDelete }));
+    await page.keyboard.press("Enter");
+    await expect(row).toHaveCount(0);
+
+    // And back up past the sticky header
+    await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
+  });
+
+  test("find an employee by skill and add them to the team", async ({ page }) => {
+    await openCompetences(page);
+    await tabTo(page, page.getByRole("link", { name: findTalent }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/manager$/);
+
+    await tabTo(page, page.getByPlaceholder(searchSkills));
+    await page.keyboard.type("java");
+    await tabTo(page, page.getByRole("button", { name: rate(4) }));
+    await page.keyboard.press("Space");
+    await tabTo(page, page.getByRole("button", { name: searchEmployees }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: addToList }).first()).toBeVisible();
+    await tabTo(page, page.getByRole("button", { name: addToList }).first());
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+
+    await tabTo(page, page.getByRole("link", { name: "Osaan" }), "Shift+Tab");
+  });
+
+  test("open and close a watch", async ({ page }) => {
+    const skill = own(keyboardWatch);
+    await visit(page, "/subscriptions");
+
+    await tabTo(page, page.getByPlaceholder(skillCombo));
+    await page.keyboard.type(skill);
+    await expect(page.getByRole("option", { name: skill })).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", { name: rate(4) }));
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", { name: openWatch }));
+    await page.keyboard.press("Enter");
+    const watch = page.getByRole("article").filter({ has: page.getByRole("heading", { name: skill, exact: true }) });
+    await expect(watch).toBeVisible();
+
+    await tabTo(page, watch.getByRole("button", { name: closeWatch }));
+    await page.keyboard.press("Enter");
+    await expect(watch).toHaveCount(0);
+  });
+});
+
+test.describe("keyboard only, signing out", () => {
+  // A session of its own: signing out ends it
+  test("change the language and sign out", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, "anna");
+
+    await tabTo(page, page.getByRole("button", { name: changeLanguage }));
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", { name: "English" }));
+    await page.keyboard.press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await tabTo(page, page.getByRole("button", { name: signOut }));
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({ timeout: 30_000 });
+  });
+});
