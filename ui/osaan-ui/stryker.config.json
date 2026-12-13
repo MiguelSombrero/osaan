@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "concurrency: each worker starts its own test containers; at the default the load times mutants out, which hides survivors",
   "testRunner": "vitest",
+  "concurrency": 2,
   "coverageAnalysis": "perTest",
   "reporters": ["json"],
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },

@@ -39,13 +39,17 @@ function runPit({ module, classes }, tests) {
   return pitSurvivors(readFileSync(report, 'utf8'), module);
 }
 
+// Stryker reads `--mutate` entries as globs, where a Next.js `[id]` is a character class.
+// A backslash cannot escape it: Stryker turns backslashes into slashes.
+export const literalGlob = (file) => file.replaceAll('[', '[[]');
+
 function runStryker({ project, files }) {
   const dir = join(ROOT, project);
   const report = join(dir, 'reports/mutation/mutation.json');
   if (!existsSync(join(dir, 'node_modules/.bin/stryker'))) throw new Error(`Stryker is not installed: run npm ci in ${project}`);
   rmSync(report, { force: true });
   console.log(`\nStryker: ${project}, ${files.length} changed file(s)`);
-  const ran = runTool('npx', ['--no-install', 'stryker', 'run', '--mutate', files.join(',')], dir);
+  const ran = runTool('npx', ['--no-install', 'stryker', 'run', '--mutate', files.map(literalGlob).join(',')], dir);
   if (!ran || !existsSync(report)) throw new Error(`Stryker did not finish for ${project}`);
   return strykerSurvivors(JSON.parse(readFileSync(report, 'utf8')), project);
 }
