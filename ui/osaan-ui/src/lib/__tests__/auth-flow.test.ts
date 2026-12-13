@@ -13,6 +13,9 @@ import {
 } from '@/test/auth-harness';
 import { USERS } from '@/test/fake-keycloak';
 
+/** A Keycloak token or the name of a field that holds one */
+const TOKEN = /eyJ|refresh-\d|access_token|accessToken|idToken|refreshToken/;
+
 let stack: AuthStack;
 let loaded: Awaited<ReturnType<AuthStack['load']>>;
 let auth: Awaited<ReturnType<typeof loaded.getAuth>>;
@@ -137,21 +140,13 @@ describe('Keycloak callback', () => {
     expect(rows[0].accessToken).not.toMatch(/^eyJ/);
     expect(rows[0].refreshToken).not.toMatch(/^refresh-/);
 
-    // Everything the browser is given: the callback, the session, the account list
-    const accounts = await auth.handler(
-      new Request(`${BASE_URL}/api/auth/list-accounts`, { headers: { cookie: jar.header } })
-    );
+    // Everything the browser is given by signing in: the callback and the session
     const seen = [
       callback.headers.get('location') ?? '',
       ...callback.headers.getSetCookie(),
       (await getSession(jar)).text,
-      await accounts.text(),
     ].join('\n');
-    expect(seen).not.toMatch(/eyJ/);
-    expect(seen).not.toMatch(/refresh-\d/);
-    expect(seen).not.toContain('access_token');
-    expect(seen).not.toContain('idToken');
-    expect(seen).not.toContain('refreshToken');
+    expect(seen).not.toMatch(TOKEN);
     void AUTH_SECRET;
   });
 
@@ -251,6 +246,65 @@ describe('sign-out', () => {
       afterwards.set(name, value.join('='));
     }
     expect((await getSession(afterwards)).text).toBe('null');
+  });
+});
+
+// The route is what an HTTP request reaches; the handler under it serves far more
+describe('/api/auth route', () => {
+  let route: typeof import('@/app/api/auth/[...all]/route');
+  const browser = {
+    handler: (request: Request) => (request.method === 'POST' ? route.POST : route.GET)(request),
+  };
+
+  const call = (jar: CookieJar, path: string, body?: object) =>
+    browser.handler(
+      new Request(`${BASE_URL}/api/auth/${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: { origin: BASE_URL, cookie: jar.header, 'content-type': 'application/json' },
+        body: body && JSON.stringify(body),
+      })
+    );
+
+  beforeAll(async () => {
+    await stack.load();
+    route = await import('@/app/api/auth/[...all]/route');
+  }, 60_000);
+
+  it('serves sign-in, the callback, the session and sign-out', async () => {
+    const { jar, callback } = await signIn(browser, stack.idp, USERS.anna);
+    expect(callback.status).toBe(302);
+    expect(new URL(callback.headers.get('location')!, BASE_URL).pathname).toBe('/competences');
+
+    const session = await call(jar, 'get-session');
+    expect(session.status).toBe(200);
+    expect((await session.json()).user.email).toBe(USERS.anna.email);
+
+    const signOut = await call(jar, 'sign-out', {});
+    expect(signOut.status).toBe(200);
+    expect((await signOut.json()).url).toContain('/protocol/openid-connect/logout');
+    expect(await (await call(jar, 'get-session')).text()).toBe('null');
+  });
+
+  it.each([
+    ['get-access-token', 'POST'],
+    ['refresh-token', 'POST'],
+    ['account-info', 'GET'],
+    ['list-accounts', 'GET'],
+    // Closed because it is not listed, as an endpoint a later version adds would be
+    ['ok', 'GET'],
+  ])('answers a signed-in request for %s with 404 and no token', async (endpoint, method) => {
+    const { jar } = await signIn(browser, stack.idp, USERS.anna);
+    // Better Auth picks the account by its id, so a request with the right one would get the tokens
+    const { rows } = await stack.admin.query('SELECT id FROM auth.account WHERE "accountId" = $1', [USERS.anna.sub]);
+    const accountId: string = rows[0].id;
+
+    const response = await (method === 'POST'
+      ? call(jar, endpoint, { accountId })
+      : call(jar, `${endpoint}?accountId=${accountId}`));
+    const seen = await response.text();
+
+    expect(seen).not.toMatch(TOKEN);
+    expect(response.status).toBe(404);
   });
 });
 
