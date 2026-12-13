@@ -88,7 +88,7 @@ export function SkillCombobox({
   return (
     <div className={cn('relative', className)}>
       <div className="relative flex items-center">
-        <span className="absolute left-0 font-display text-saffron-600 text-xl select-none pointer-events-none">
+        <span className="absolute left-0 font-display text-action text-xl select-none pointer-events-none">
           ›
         </span>
         <input
@@ -114,14 +114,14 @@ export function SkillCombobox({
           placeholder={placeholder ?? t('skillComboPlaceholder', { defaultValue: 'Type a skill name…' })}
           className={cn(
             'w-full bg-transparent pl-7 pr-2 py-2',
-            'font-display text-2xl sm:text-3xl text-stone-950 placeholder:text-stone-300',
-            'border-0 border-b border-stone-300 focus:border-saffron-600',
-            'outline-hidden transition-colors duration-150',
+            'font-display text-2xl sm:text-3xl text-foreground placeholder:text-muted',
+            'border-0 border-b-2 border-control focus:border-focus',
+            'transition-colors duration-150',
             'tracking-tight'
           )}
         />
         {isFetching && (
-          <span className="absolute right-0 text-stone-400 text-xs font-mono uppercase tracking-widest">
+          <span className="absolute right-0 text-muted text-xs font-mono uppercase tracking-widest">
             …
           </span>
         )}
@@ -133,11 +133,11 @@ export function SkillCombobox({
         onMouseDown={(e) => e.preventDefault()}
         className={cn(
           'absolute z-30 left-0 right-0 top-full mt-1.5',
-          'bg-white border border-stone-200 rounded-md shadow-lg shadow-stone-950/[0.04]',
+          'bg-surface border border-line rounded-field shadow-card',
           'overflow-hidden max-h-72 overflow-y-auto'
         )}
       >
-        <p id={headingId} className="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-[0.18em] text-stone-400 font-mono">
+        <p id={headingId} className="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-[0.18em] text-muted font-mono">
           {t('skillComboHeading', { defaultValue: 'Skill registry' })}
         </p>
         <ul id={listboxId} role="listbox" aria-labelledby={headingId}>
@@ -151,14 +151,14 @@ export function SkillCombobox({
               onClick={() => select(s)}
               className={cn(
                 'w-full cursor-pointer px-3 py-2 flex items-baseline gap-3',
-                'font-sans text-sm text-stone-800 transition-colors duration-100',
-                activeIdx === i ? 'bg-saffron-200' : 'hover:bg-stone-50'
+                'font-sans text-sm text-foreground transition-colors duration-100',
+                activeIdx === i ? 'bg-brand-soft' : 'hover:bg-tint'
               )}
             >
-              <span aria-hidden="true" className="font-mono text-[10px] text-stone-400 tabular-nums w-5 shrink-0">
+              <span aria-hidden="true" className="font-mono text-[10px] text-muted tabular-nums w-5 shrink-0">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className="font-display text-base text-stone-950 leading-tight">
+              <span className="font-display text-base text-foreground leading-tight">
                 {s.name}
               </span>
             </li>

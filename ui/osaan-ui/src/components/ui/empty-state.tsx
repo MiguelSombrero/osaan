@@ -17,11 +17,11 @@ function EmptyState({ title, description, icon, action, className }: EmptyStateP
       )}
     >
       {icon && (
-        <div className="mb-4 text-stone-300">{icon}</div>
+        <div className="mb-4 text-control">{icon}</div>
       )}
-      <p className="font-display text-lg font-medium text-stone-800">{title}</p>
+      <p className="font-display text-lg font-medium text-foreground">{title}</p>
       {description && (
-        <p className="mt-1.5 text-sm text-stone-600 max-w-xs">{description}</p>
+        <p className="mt-1.5 text-sm text-muted max-w-xs">{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

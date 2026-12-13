@@ -45,8 +45,8 @@ function Modal({ open, onClose, title, description, children, footer, className 
       ref={dialogRef}
       aria-labelledby={titleId}
       className={cn(
-        'rounded-lg border border-stone-200 bg-white shadow-[0_4px_24px_rgba(26,23,20,0.12)]',
-        'p-0 w-full max-w-md backdrop:bg-stone-950/30 backdrop:backdrop-blur-xs',
+        'rounded-card border border-line bg-surface shadow-lifted',
+        'p-0 w-full max-w-md backdrop:bg-foreground/30 backdrop:backdrop-blur-xs',
         'open:animate-in',
         className
       )}
@@ -54,11 +54,11 @@ function Modal({ open, onClose, title, description, children, footer, className 
         if (e.target === dialogRef.current) onClose();
       }}
     >
-      <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-stone-200">
+      <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-line">
         <div>
-          <h2 id={titleId} className="font-display text-lg font-semibold text-stone-950">{title}</h2>
+          <h2 id={titleId} className="font-display text-lg font-semibold">{title}</h2>
           {description && (
-            <p className="mt-1 text-sm text-stone-600 font-sans">{description}</p>
+            <p className="mt-1 text-sm text-muted font-sans">{description}</p>
           )}
         </div>
         <Button

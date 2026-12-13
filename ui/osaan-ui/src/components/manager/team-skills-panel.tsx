@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EmployeeSearchResult } from '@/types/api';
-import type { Rating } from '@/types/rating';
+import { RatingBar } from '@/components/ui/rating-bar';
 
 interface TeamSkill {
   skillId: string;
@@ -49,29 +49,6 @@ function buildTeamSkills(selected: EmployeeSearchResult[]): TeamSkill[] {
   );
 }
 
-function RatingDots({ rating, maxRating, size = 7 }: { rating: number; maxRating?: number; size?: number }) {
-  const color = maxRating ?? rating;
-  return (
-    <span className="flex items-center gap-0.5">
-      {([1, 2, 3, 4, 5] as Rating[]).map((level) => (
-        <span
-          key={level}
-          className="block rounded-full shrink-0"
-          style={{
-            width: size,
-            height: size,
-            backgroundColor:
-              level <= rating ? `var(--rating-${color})` : 'transparent',
-            border: `1.5px solid ${
-              level <= rating ? `var(--rating-${color})` : 'var(--border-subtle)'
-            }`,
-          }}
-        />
-      ))}
-    </span>
-  );
-}
-
 interface TeamSkillCardProps {
   skill: TeamSkill;
   index: number;
@@ -91,7 +68,7 @@ function TeamSkillCard({ skill, index }: TeamSkillCardProps) {
 
   return (
     <div
-      className="bg-white rounded-md border border-stone-200 overflow-hidden team-skill-card"
+      className="bg-surface rounded-card border border-line shadow-card overflow-hidden team-skill-card"
       style={{
         borderLeft: `3px solid var(--rating-${skill.maxRating})`,
         animationDelay: `${index * 40}ms`,
@@ -99,26 +76,26 @@ function TeamSkillCard({ skill, index }: TeamSkillCardProps) {
     >
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-start justify-between gap-3">
-          <h4 className="font-display font-medium text-stone-950 text-[15px] leading-tight">
+          <h4 className="font-display font-medium text-[15px] leading-tight">
             {skill.skillName}
           </h4>
-          <RatingDots rating={skill.maxRating} size={7} />
+          <RatingBar rating={skill.maxRating} />
         </div>
-        <p className="text-xs text-stone-400 font-sans mt-1 tabular-nums">
+        <p className="text-xs text-muted font-sans mt-1 tabular-nums">
           {t('teamMaxRating', { rating: maxLabel })} &middot; {memberLabel}
         </p>
       </div>
 
-      <div className="border-t border-stone-100">
+      <div className="border-t border-line">
         {sortedEmployees.map((emp) => (
           <div
             key={emp.id}
-            className="px-4 py-2 flex items-center justify-between gap-3 group hover:bg-stone-50 transition-colors duration-100"
+            className="px-4 py-2 flex items-center justify-between gap-3 group hover:bg-tint transition-colors duration-100"
           >
-            <span className="text-sm text-stone-700 font-sans truncate">
+            <span className="text-sm text-foreground font-sans truncate">
               {emp.firstName} {emp.lastName}
             </span>
-            <RatingDots rating={emp.rating} size={6} />
+            <RatingBar rating={emp.rating} />
           </div>
         ))}
       </div>
@@ -139,16 +116,16 @@ function TeamSkillsPanel({ selected }: TeamSkillsPanelProps) {
   return (
     <section className="mt-10 team-panel">
       <div className="flex items-baseline gap-3 mb-5">
-        <h2 className="font-display text-xl font-semibold text-stone-950 tracking-tight">
+        <h2 className="font-display text-xl font-semibold tracking-tight">
           {t('myTeam', { defaultValue: 'My Team' })}
         </h2>
-        <span className="font-mono text-sm text-stone-400 tabular-nums">
+        <span className="font-mono text-sm text-muted tabular-nums">
           {teamSkills.length}
         </span>
       </div>
 
       {teamSkills.length === 0 ? (
-        <p className="text-sm text-stone-500 font-sans">
+        <p className="text-sm text-muted font-sans">
           {t('noTeamSkills', { defaultValue: 'Selected employees have no skills to display.' })}
         </p>
       ) : (

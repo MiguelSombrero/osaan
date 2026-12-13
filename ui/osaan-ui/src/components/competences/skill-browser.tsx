@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/lib/api-error-message';
+import { cn } from '@/lib/cn';
 import { useGetSkills } from '@/api/generated/skills/skills';
 import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
@@ -49,11 +50,17 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
         />
       </div>
 
-      <div className="bg-white border border-stone-200 rounded-md overflow-hidden">
+      <div
+        className={cn(
+          skills.length === 0 || isLoading || error
+            ? 'bg-surface border border-line rounded-card shadow-card overflow-hidden'
+            : undefined
+        )}
+      >
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Spinner size="lg" />
-            <p className="text-sm text-stone-600 font-sans">{t('loading')}</p>
+            <p className="text-sm text-muted font-sans">{t('loading')}</p>
           </div>
         )}
 
@@ -80,7 +87,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
               />
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-3 p-5">
+                <div className="grid grid-cols-1 gap-3">
                   {skills.map((skill) => (
                     <SkillCard
                       key={skill.id}

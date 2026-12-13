@@ -76,7 +76,9 @@ npm run build
 - Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
   the theme (`@theme` colours, font families, line heights) and the custom
   utilities (`@utility`) live in `src/app/globals.css`, which scans only `src/`
-  (`source("../")`). The PostCSS plugin is `@tailwindcss/postcss`. The base
+  (`source("../")`). Colours are tokens named by meaning; Tailwind's palette is
+  removed, so a new colour pairing goes in `src/app/color-pairs.json` too
+  ([docs/design.md](../../docs/design.md)). The PostCSS plugin is `@tailwindcss/postcss`. The base
   layer there restores v3 defaults 4 dropped (pointer cursor on buttons, auto
   margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
   with `tailwind-merge` 3
@@ -138,8 +140,8 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
   plays the browser's part. `auth-schema.test.ts` provisions a fresh database
   and one that already holds other schemas' data
 - **Styling** — `e2e/tests/osaan-ui-styles.spec.ts` checks computed theme
-  colours, fonts, the `sm` breakpoint and the keyboard focus outline in a real
-  browser; Vitest cannot, as jsdom does not load the CSS
+  colours, fonts, the `sm` breakpoint, the keyboard focus outline and reduced
+  motion in a real browser; Vitest cannot, as jsdom does not load the CSS
 - **Skip:** Server Components, Better Auth internals
 
 **Rate limit and client address** — Better Auth's rate limit is on with its
