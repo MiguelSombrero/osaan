@@ -1,6 +1,6 @@
 # Task 05: Home
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -18,8 +18,8 @@ from it but one link.
 - **Signed in:** what the user sees first, built from data the BFF already
   serves, such as the user's own profile and, for a manager, the watches.
   The directions decide what that is.
-- Data the BFF does not serve yet becomes a new task, as the iteration
-  decided.
+- Data the BFF does not serve yet is built in this task, service changes
+  included. PO, 2026-12-13: "Yes, build in task".
 
 ## Constraints
 

@@ -98,7 +98,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [02](iteration-11/02-visual-identity.md) | Visual identity and an accessible palette | done |
 | [03](iteration-11/03-accessibility-gate.md) | An accessibility gate | done |
 | [04](iteration-11/04-app-shell.md) | App shell | done |
-| [05](iteration-11/05-home.md) | Home | refined |
+| [05](iteration-11/05-home.md) | Home | in-progress |
 | [06](iteration-11/06-my-skills.md) | My skills | refined |
 | [07](iteration-11/07-find-talent.md) | Find talent | refined |
 | [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
