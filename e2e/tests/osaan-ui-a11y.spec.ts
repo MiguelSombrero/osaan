@@ -179,8 +179,7 @@ const scenes: Scene[] = [
     name: "find talent, nobody found",
     user: "mikko",
     open: async (page) => {
-      await page.route("**/api/employees/search**", patched((found) =>
-        Array.isArray(found) ? [] : { ...found, employees: [], results: [], content: [], totalElements: 0 }));
+      await page.route("**/api/employees/search**", answerWith(200, []));
       await visit(page, "/manager");
       await page.getByPlaceholder(searchSkills).fill("java");
       await page.getByRole("button", { name: rate(5) }).click();
