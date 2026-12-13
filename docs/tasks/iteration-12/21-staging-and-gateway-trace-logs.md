@@ -1,6 +1,6 @@
 # Task 21: Include staging and gateway logs in traces
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-9
 
@@ -31,10 +31,10 @@ receiver does not currently collect.
 
 ## Acceptance criteria
 
-- [ ] A test fails when `scripts/trace.mjs` queries a namespace or
+- [x] A test fails when `scripts/trace.mjs` queries a namespace or
       deployment whose logs the Collector does not collect. It fails on
       today's configuration. Run `make verify COMPONENTS=scripts`.
-- [ ] With ArgoCD pointed at the task branch, a request to staging
+- [x] With ArgoCD pointed at the task branch, a request to staging
       yields its spans and matching app and gateway logs in
       `make trace ID=<trace-id> NS=osaan-staging`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

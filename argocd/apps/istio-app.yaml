@@ -75,6 +75,25 @@ spec:
               opentelemetry:
                 service: otel-collector.istio-system.svc.cluster.local
                 port: 4317
+            - name: ingress-access-log
+              envoyFileAccessLog:
+                path: /dev/stdout
+                # make trace matches each access log to Jaeger by this trace ID.
+                logFormat:
+                  labels:
+                    trace_id: "%TRACE_ID%"
+                    start_time: "%START_TIME%"
+                    authority: "%REQ(:AUTHORITY)%"
+                    method: "%REQ(:METHOD)%"
+                    # Callback URLs can carry authorization codes.
+                    path: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                    response_code: "%RESPONSE_CODE%"
+                    response_flags: "%RESPONSE_FLAGS%"
+                    response_code_details: "%RESPONSE_CODE_DETAILS%"
+                    upstream_transport_failure_reason: "%UPSTREAM_TRANSPORT_FAILURE_REASON%"
+                    duration: "%DURATION%"
+                    request_id: "%REQ(X-REQUEST-ID)%"
+                    x_forwarded_for: "%REQ(X-FORWARDED-FOR)%"
           defaultConfig:
             proxyMetadata:
               # The waypoint and gateway; ztunnel sets its own.
