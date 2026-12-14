@@ -35,7 +35,9 @@ the fix.
 - No installation, cleanup or restart. A check must apply to the selected
   component and command. Planning, local-only work and a skipped cluster
   run must still work without cluster access.
-- **Proposed window** — the next ten product task PRs. Record the added
+- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
+  remains open for later refinement.
+- **Proposed measures** for the next ten product task PRs. Record the added
   time per run, confirmed early stops, false stops and unchecked probes.
   Compare the time to the same failure on the base and branch in a
   controlled replay. Keep automatic checks if they catch a real blocker

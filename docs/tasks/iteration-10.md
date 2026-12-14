@@ -62,7 +62,8 @@ Not taken up:
 
 Each task's file states its metric and its keep rule before it is
 implemented. When its window closes, `make process-metrics` gives the
-before and after numbers. The next task's PR opens by recording them and
+before and after numbers available from git and GitHub. Include the
+task's other evidence alongside them. The next task's PR records them and
 the PO's decision under [Results](#results), one line per task. The PO's
 own observation of the window counts too: ten PRs is a small sample, and
 the mix of tasks changes between iterations. A betterment the PO drops is
@@ -82,12 +83,23 @@ Nothing enforces a window, so check it by hand:
 - Once a betterment with a window has merged, the next PR of this
   iteration lists its window under Results as open.
 
+### Local evidence for tasks 12–15
+
+`make process-metrics` identifies the PRs in each window. Git and GitHub
+cannot show time spent on local probes, how a failed run recovered or
+whether an agent used a hint. PO, 2026-12-14: "Leave the measurement
+method open for later refinement".
+
+Before each trial, decide how to collect its observations and what to
+compare them with. Agree the keep rule and how to handle a window with
+too few relevant cases. The figures in the task files are proposals.
+No new reporting step is required by these drafts.
+
 ## Done when
 
 - **DW-1:** The process is measured. `make process-metrics` prints the
-  baseline for every merged PR, and the before and after numbers of each
-  betterment's window. Every task with a window has its result and the
-  PO's decision under Results.
+  historical baseline and comparable PR metrics for each window. Every
+  task with a window has its result and the PO's decision under Results.
 - **DW-2:** Checks run while the agent works. Editing a file runs the fast
   checkers that cover it, and a failure reaches the agent in the same
   turn. A session start removes the worktrees whose PR has merged and

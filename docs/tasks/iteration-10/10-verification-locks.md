@@ -8,7 +8,7 @@
 
 [Common failures](../../common-failures.md) records two collisions.
 In `maven-build-overlap`, one Maven clean removed the jar another command
-was using. In `cluster-import-overlap`, two worktrees shared k3d's import
+was using. In `cluster-import-overlap`, two runs shared k3d's import
 container. One import reported both an invalid tar header and success.
 
 [Cluster verification](../../../scripts/cluster-verify.mjs) checks root
@@ -31,6 +31,10 @@ can pass that check. Staging rehearsal also pauses the same root.
 
 ## Constraints
 
+- **Fail immediately on contention.** PO, 2026-12-14: "Stop immediately
+  and identify the owner so the agent can do other work". Report the
+  resource, command, branch or detached commit and process ID locally.
+  Exit nonzero without waiting or starting the conflicting work.
 - No measurement window. Reproduce the conflicts with controlled processes.
   The existing two-session limit still applies. The cause of
   `postgres-test-ssl` remains unknown, so separate Docker users may still
@@ -40,7 +44,6 @@ can pass that check. Staging rehearsal also pauses the same root.
 
 ## Open questions
 
-- How should a competing command report contention and return control?
 - Should this also cover cluster creation and deletion, or leave those
   manual operations outside the first change?
 - If a process disappears and ownership cannot be verified, what evidence
@@ -52,9 +55,10 @@ can pass that check. Staging rehearsal also pauses the same root.
       stubbed build and cluster commands. A second clean in one worktree
       cannot remove the first build's jar. Two independent worktrees can
       build concurrently.
-- [ ] Race two worktrees before import and again during restoration.
-      Only the owner touches the cluster. Reset and rehearsal cannot
-      intervene. A status query and a no-cluster run still succeed.
+- [ ] Hold the first command before import and again during restoration.
+      Competing verification, reset and rehearsal exit nonzero and name
+      the owner while it is still held. Only the owner changes the
+      cluster. A status query and a no-cluster run still succeed.
 - [ ] Test successful completion, failure, interruption and a dead owner.
       A later eligible command can acquire the resources. A failed
       attempt to acquire both leaves no partial claim.

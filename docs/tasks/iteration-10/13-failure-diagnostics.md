@@ -34,7 +34,9 @@ for a normal dev workflow can belong to a different build.
   repairs. Preserve the command's exit status, interruption handling,
   restoration and any separate cleanup errors even if diagnostics fail.
   Never print credentials or forward raw logs to an external service.
-- **Proposed window** — the next ten product task PRs. Count confirmed,
+- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
+  remains open for later refinement.
+- **Proposed measures** for the next ten product task PRs. Count confirmed,
   wrong and inconclusive diagnoses separately, plus recovery time for
   comparable cases. Keep if at least two diagnoses guide a verified fix
   and correct diagnoses outnumber wrong ones. Report missing follow-up

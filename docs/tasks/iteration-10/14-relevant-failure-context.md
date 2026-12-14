@@ -33,7 +33,9 @@ Reading every row at session start spends context on unrelated work.
 - A hint cannot block a command or hide a checker failure. If delivered
   on edit, keep the worktree and timing limits of
   [task 08](08-codex-edit-time-checks.md).
-- **Proposed window** — the next ten product task PRs. Keep if a hint
+- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
+  remains open for later refinement.
+- **Proposed measures** for the next ten product task PRs. Keep if a hint
   leads to a verified correction before a failed run on at least two PRs
   and useful hints outnumber irrelevant ones. Record total characters
   and repeated failures. Count a correction only with a concrete changed
@@ -54,5 +56,5 @@ Reading every row at session start spends context on unrelated work.
       Changing a fixture's fix changes the hint without changing the map.
 - [ ] In each harness, demonstrate a relevant change, an unrelated one
       and a failing checker alongside a hint. The PR reports the guidance
-      seen, its size and delay, and verifies that the checker still speaks.
+      seen, its size and delay, and whether the checker failure was visible.
 - [ ] `make verify` passes with the real failure log.

@@ -32,7 +32,9 @@ agents actually miss.
   existing permissions, review and verification gates. The skill grants
   no authority to restart services, delete resources or change shared
   state. Never copy a catalogue of fixes into the skill.
-- **Proposed window if adopted** — the next ten product task PRs.
+- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
+  remains open for later refinement.
+- **Proposed measures** for the next ten product task PRs if adopted.
   Compare repeat investigation errors per comparable failure and median
   time to verified recovery with the preceding evidence. Keep only if
   the error rate falls without increasing median recovery time. Report

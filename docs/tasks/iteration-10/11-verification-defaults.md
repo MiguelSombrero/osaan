@@ -21,15 +21,18 @@ is started.
 
 ## Scope
 
-- A normal local User UI Playwright run respects the sign-in pacing
-  without relying on the caller to remember a flag.
-- Type-checking a renamed or deleted route works in a reused checkout.
+- The User UI Playwright suite defaults to one worker locally without
+  requiring a flag.
+- Refresh generated route types before type-checking in a reused checkout.
   A type error in a current route still fails verification.
 - Update the relevant run instructions and revisit both failure entries
   for any remaining ways the problems can recur.
 
 ## Constraints
 
+- PO, 2026-12-14: "Default local User UI Playwright runs to one worker and
+  refresh stale route types before type-checking". Cluster polling and
+  staging rehearsal timing stay unchanged.
 - No measurement window. Prove the behaviour with the commands people
   run. Keep sign-in limits, session reuse, CI retries and browser coverage.
   Cluster verification runs Chromium. The post-merge suite keeps all three
@@ -39,7 +42,6 @@ is started.
 
 ## Open questions
 
-- Which defaults belong in this change?
 - If a live preview owns development types, should verification isolate
   its generated types or stop with instructions to finish the preview?
   Isolation allows both commands to run but adds work to the build.
@@ -48,8 +50,8 @@ is started.
 
 - [ ] In `e2e/`, run a local Playwright fixture with two independently
       schedulable tests, CI unset and no worker flag. An automated check
-      observes no concurrent sign-ins on a multi-core host. Demonstrate
-      the prior overlap without hitting Keycloak.
+      observes one worker and no concurrent sign-ins on a multi-core host.
+      Demonstrate the prior overlap without hitting Keycloak.
 - [ ] In a throwaway User UI checkout, generate route types, move a route
       and run `npm run type-check` before rebuilding. Exercise production
       and development leftovers. The stale reference fails on the base
