@@ -167,6 +167,26 @@ describe('an expired access token', () => {
   });
 });
 
+describe('a sign-in after an earlier renewal', () => {
+  it('renews its own token although the earlier refresh token has since expired', async () => {
+    const first = await signedIn(USERS.liisa);
+    await expireAccessToken(USERS.liisa);
+    await tokens.getAccessToken(first.headers);
+    // Time passes: the refresh token of that renewal is no longer good
+    await stack.admin.query(
+      `UPDATE auth.account SET "refreshTokenExpiresAt" = now() - interval '1 day'
+       WHERE "userId" = (SELECT id FROM auth."user" WHERE email = $1)`,
+      [USERS.liisa.email]
+    );
+
+    const later = await signedIn(USERS.liisa);
+    await expireAccessToken(USERS.liisa);
+
+    expect(subjectOf(await tokens.getAccessToken(later.headers))).toBe(USERS.liisa.sub);
+    expect(stack.idp.refreshCalls).toBe(2);
+  });
+});
+
 // A rejection waits up to REFRESH_TIMEOUT_MS for another replica's write before it ends the session
 describe('a refresh Keycloak rejects', () => {
   it('requires a new sign-in and ends the session', async () => {
