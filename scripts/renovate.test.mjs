@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const RENOVATE = 'renovate@45.15.3';
+const RENOVATE = 'renovate@45.28.5';
 
 function cli(command, args, logFormat) {
   const result = spawnSync('npm', ['exec', '--yes', `--package=${RENOVATE}`, '--', command, ...args], {
