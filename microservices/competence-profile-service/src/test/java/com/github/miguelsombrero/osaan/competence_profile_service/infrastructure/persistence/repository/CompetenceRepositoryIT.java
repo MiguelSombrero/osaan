@@ -173,7 +173,7 @@ class CompetenceRepositoryIT {
                 .containsExactly(other.getSkillId());
     }
 
-    // Seeded rows from before the time was stored have none
+    // Most seeded rows have no time
     @Test
     void findLatestRated_competenceWithoutATime_isLeftOut() {
         assertThat(repository.findLatestRated(null, 1000))
