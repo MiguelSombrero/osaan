@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), 'post-edit-check.mjs');
-const CHECKERS = ['check-tasks', 'check-markdown-links', 'check-secrets', 'check-gitops-layout', 'check-compose-versions', 'memory-budget'];
+const CHECKERS = ['check-tasks', 'check-common-failures', 'check-markdown-links', 'check-secrets', 'check-gitops-layout', 'check-compose-versions', 'memory-budget'];
 
 // A worktree with the real hook and a stub for every checker. Each stub logs
 // its name and fails when fail/<name> exists, so a test sees what ran without
@@ -75,6 +75,7 @@ if [ -e '${join(root, 'fail', 'eslint')}' ]; then echo "src/app/page.tsx: 'x' is
 }
 
 const ROUTES = [
+  ['docs/common-failures.md', ['check-common-failures', 'check-markdown-links']],
   ['docs/tasks/iteration-3/04-thing.md', ['check-markdown-links', 'check-tasks']],
   ['README.md', ['check-markdown-links']],
   ['environments/osaan-dev/secrets/keycloak.enc.yaml', ['check-gitops-layout', 'check-secrets']],
