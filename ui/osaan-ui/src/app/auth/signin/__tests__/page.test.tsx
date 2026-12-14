@@ -40,7 +40,7 @@ describe('the sign-in page', () => {
       renderWithProviders(<SignInPage />);
 
       await waitFor(() =>
-        expect(mocks.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/competences' })
+        expect(mocks.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/' })
       );
     }
   );

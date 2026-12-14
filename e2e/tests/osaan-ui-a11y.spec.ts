@@ -5,7 +5,7 @@ import {
   authFile,
   phoneMenu,
   signIn,
-  signInWithKeycloak,
+  signInButton,
   signOut,
   userMenu,
 } from "./support/sign-in";
@@ -32,7 +32,7 @@ const confirmDelete = /^(remove|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
 const rate = (level: number) => new RegExp(`^${level} — `);
 
-type User = "mikko" | null;
+type User = "mikko" | "petri" | null;
 
 interface Scene {
   name: string;
@@ -59,6 +59,18 @@ const aWatch = {
   email: "mikko.virtanen@example.com",
   createdAt: "2026-01-01T00:00:00Z",
 };
+
+const aRating = {
+  employeeId: "00000000-0000-0000-0000-000000000002",
+  firstName: "Jari",
+  lastName: "Mäkinen",
+  skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5",
+  skillName: "java",
+  rating: 4,
+  ratedAt: "2026-01-01T00:00:00Z",
+};
+const update = /( updated |päivitti osaamisen)/i;
+const yourWatches = /^(your subscriptions|tilauksesi)$/i;
 
 // The account menu shows once the page is interactive, so what is typed or clicked is not lost
 async function visit(page: Page, path: string) {
@@ -88,7 +100,7 @@ const scenes: Scene[] = [
     user: null,
     open: async (page) => {
       await page.goto("/");
-      await expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeEnabled();
+      await expect(page.getByRole("button", { name: signInButton }).first()).toBeEnabled();
     },
   },
   {
@@ -110,12 +122,45 @@ const scenes: Scene[] = [
     },
   },
   {
-    name: "home, signed in",
+    name: "home, a manager with updates and a watch",
     user: "mikko",
     open: async (page) => {
-      await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
+      await page.route("**/api/competences/recent", answerWith(200, [aRating]));
+      await page.route("**/api/subscriptions", answerWith(200, [aWatch]));
+      await page.route("**/api/employees/search**", answerWith(200, []));
+      await visit(page, "/");
+      await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: /java.*0 (matches|osumaa)/i })).toBeVisible();
+    },
+  },
+  {
+    name: "home, nothing to show",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/recent", answerWith(200, []));
+      await page.route("**/api/subscriptions", answerWith(200, []));
+      await visit(page, "/");
+      await expect(page.getByText(/(no subscriptions yet|ei ole vielä tilauksia)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "home, failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/recent", failure);
+      await page.route("**/api/subscriptions", failure);
+      await visit(page, "/");
+      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(2, { timeout: 30_000 });
+    },
+  },
+  {
+    name: "home, a plain user",
+    user: "petri",
+    open: async (page) => {
+      await page.route("**/api/competences/recent", answerWith(200, [aRating]));
+      await visit(page, "/");
+      await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
+      await expect(page.getByRole("heading", { name: yourWatches })).toHaveCount(0);
     },
   },
   { name: "my skills", user: "mikko", open: openCompetences },
@@ -270,7 +315,7 @@ const scenes: Scene[] = [
 
 const signedInScenes = (user: User) => scenes.filter((scene) => scene.user === user);
 
-for (const user of [null, "mikko"] as User[]) {
+for (const user of [null, "mikko", "petri"] as User[]) {
   test.describe(`gate, ${user ?? "signed out"}`, () => {
     // axe reads the DOM and computed styles, which hardly differ between engines, and one
     // browser keeps the run in the cluster short
@@ -468,7 +513,7 @@ test.describe("keyboard only, signing out", () => {
   });
 
   const signedOut = (page: Page) =>
-    expect(page.getByRole("button", { name: signInWithKeycloak }).first()).toBeVisible({ timeout: 30_000 });
+    expect(page.getByRole("button", { name: signInButton }).first()).toBeVisible({ timeout: 30_000 });
 
   test("change the language and sign out from the user menu", async ({ page }) => {
     await tabTo(page, page.getByRole("button", { name: userMenu }));

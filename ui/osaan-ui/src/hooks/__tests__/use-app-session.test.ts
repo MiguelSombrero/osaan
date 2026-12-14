@@ -74,7 +74,7 @@ describe('useAppSession', () => {
     result.current.signIn();
 
     expect(client.signInSocial).toHaveBeenNthCalledWith(1, { provider: 'keycloak', callbackURL: '/subscriptions' });
-    expect(client.signInSocial).toHaveBeenNthCalledWith(2, { provider: 'keycloak', callbackURL: '/competences' });
+    expect(client.signInSocial).toHaveBeenNthCalledWith(2, { provider: 'keycloak', callbackURL: '/' });
   });
 
   it('signs out', () => {

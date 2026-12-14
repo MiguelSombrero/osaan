@@ -4,7 +4,7 @@ import * as path from "path";
 
 // osaan-ui renders in Finnish or English depending on the saved language,
 // so every text match accepts both.
-export const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
+export const signInButton = /^(sign in|kirjaudu sisään)$/i;
 export const signOut = /^(sign out|kirjaudu ulos)$/i;
 // Signed in, the top bar has the user menu and a phone has the menu button of its bottom bar;
 // sign-out is inside either. The menu's name is "<initials>, User menu, <name>".
@@ -35,7 +35,7 @@ export const authFile = (user: string) =>
 export async function signIn(page: Page, user: string) {
   await page.goto("/");
   await waitForSignInSlot();
-  await page.getByRole("button", { name: signInWithKeycloak }).first().click();
+  await page.getByRole("button", { name: signInButton }).first().click();
 
   // Seeded user: the username is also the password.
   const username = page.locator("input#username");
@@ -44,6 +44,7 @@ export async function signIn(page: Page, user: string) {
   await page.locator("input#password").fill(user);
   await page.locator("#kc-login").click();
 
-  await expect(page).toHaveURL(/\/competences/, { timeout: 30_000 });
+  // By path: Keycloak's own pages are under /realms
+  await expect(page).toHaveURL((url) => url.pathname === "/", { timeout: 30_000 });
   await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
 }

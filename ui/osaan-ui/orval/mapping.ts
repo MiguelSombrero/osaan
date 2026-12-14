@@ -52,6 +52,7 @@ export const MAPPING = {
       path: '/api/competences/me/{id}',
       errors: [400, 404],
     },
+    getRecentRatings: { path: '/api/competences/recent', errors: [] },
     search: {
       path: '/api/employees/search',
       operationId: 'searchEmployees',

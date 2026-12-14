@@ -68,6 +68,18 @@ export interface ProblemDetail {
   type?: string;
 }
 
+export interface RecentRating {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId?: string;
+  firstName?: string;
+  lastName?: string;
+  ratedAt?: string;
+  rating?: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId?: string;
+  skillName?: string;
+}
+
 export interface UpdateRatingRequest {
   /**
      * @minimum 1

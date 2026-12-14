@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.port;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
@@ -22,4 +23,7 @@ public interface ManageCompetencesPort {
     void removeCompetencesOfSkill(UUID skillId);
 
     List<EmployeeSearchResult> searchBySkillAndRating(String skillName, Optional<Integer> minRating);
+
+    /** The latest ratings of everyone but the caller, newest first. */
+    List<RecentRating> getRecentRatings(AuthenticatedUser user);
 }

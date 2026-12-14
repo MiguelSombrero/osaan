@@ -8,7 +8,9 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
@@ -32,6 +34,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 class CompetenceService implements ManageCompetencesPort {
+
+    private static final int RECENT_RATINGS = 7;
 
     private final CompetenceRepository repository;
     private final CompetenceDirectoryPort integration;
@@ -104,6 +108,31 @@ class CompetenceService implements ManageCompetencesPort {
                 .toList();
 
         return new CompetenceProfile(employee.get(), competences);
+    }
+
+    @Override
+    public List<RecentRating> getRecentRatings(AuthenticatedUser user) {
+        UUID callerId = integration.getEmployeeByKeycloakId(user.keycloakId()).map(Employee::getId).orElse(null);
+        List<RatedCompetence> latest = repository.findLatestRated(callerId, RECENT_RATINGS);
+        if (latest.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, Skill> skills = skillsById(latest.stream().map(RatedCompetence::skillId).toList());
+        Map<UUID, Employee> employees = integration
+                .getEmployees(latest.stream().map(RatedCompetence::employeeId).distinct().toList())
+                .stream()
+                .collect(Collectors.toMap(Employee::getId, e -> e));
+
+        // A deleted skill or employee can have left its competence behind; it has no name to show
+        return latest.stream()
+                .filter(c -> skills.containsKey(c.skillId()) && employees.containsKey(c.employeeId()))
+                .map(c -> {
+                    Employee employee = employees.get(c.employeeId());
+                    return new RecentRating(employee.getId(), employee.getFirstName(), employee.getLastName(),
+                            c.skillId(), skills.get(c.skillId()).getName(), c.rating(), c.ratedAt());
+                })
+                .toList();
     }
 
     @Override

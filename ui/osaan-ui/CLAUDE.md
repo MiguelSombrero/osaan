@@ -83,7 +83,9 @@ npm run build
   margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
   with `tailwind-merge` 3
 - Pages are client components (`'use client'`) that call the BFF's API routes with
-  TanStack Query; only the layouts and `auth/unavailable` are server components
+  TanStack Query; only the layouts, `auth/unavailable` and home's `page.tsx` are server
+  components (home's says whether there is a session cookie, so that no sign-in offer
+  flashes past a signed-in user)
 - Validation: the generated Zod schemas (`src/api/generated/zod/`) are the
   contract of every request. `src/lib/validation/schemas/` adapts them where
   the browser differs from the service (trimmed and bounded text, a required

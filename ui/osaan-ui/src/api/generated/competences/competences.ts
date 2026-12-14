@@ -30,6 +30,7 @@ import type {
   CompetenceProfile,
   CreateCompetence,
   EmployeeSearchResult,
+  RecentRating,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
@@ -266,6 +267,120 @@ export const useCreateCompetences = <TError = ErrorType<BffProblem>,
       > => {
       return useMutation(getCreateCompetencesMutationOptions(options), queryClient);
     }
+
+export const getGetRecentRatingsUrl = () => {
+
+
+
+
+  return `/api/competences/recent`
+}
+
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export const getRecentRatings = async ( options?: Parameters<typeof customFetch>[1]): Promise<RecentRating[]> => {
+
+  return customFetch<RecentRating[]>(getGetRecentRatingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRecentRatingsQueryKey = () => {
+    return [
+    `/api/competences/recent`
+    ] as const;
+    }
+
+
+export const getGetRecentRatingsQueryOptions = <TData = Awaited<ReturnType<typeof getRecentRatings>>, TError = ErrorType<BffProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRecentRatingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecentRatings>>> = ({ signal }) => getRecentRatings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRecentRatingsQueryResult = NonNullable<Awaited<ReturnType<typeof getRecentRatings>>>
+export type GetRecentRatingsQueryError = ErrorType<BffProblem>
+
+
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export function useGetRecentRatings<TData = Awaited<ReturnType<typeof getRecentRatings>>, TError = ErrorType<BffProblem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecentRatings>>,
+          TError,
+          Awaited<ReturnType<typeof getRecentRatings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export function useGetRecentRatings<TData = Awaited<ReturnType<typeof getRecentRatings>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecentRatings>>,
+          TError,
+          Awaited<ReturnType<typeof getRecentRatings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export function useGetRecentRatings<TData = Awaited<ReturnType<typeof getRecentRatings>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the latest ratings of other employees, newest first
+ * @summary Get Recent Ratings
+ */
+export function useGetRecentRatings<TData = Awaited<ReturnType<typeof getRecentRatings>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecentRatings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRecentRatingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSearchEmployeesUrl = (params: SearchEmployeesParams,) => {
   const normalizedParams = new URLSearchParams();

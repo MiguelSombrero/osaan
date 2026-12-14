@@ -21,6 +21,11 @@ mail was sent.
 - Empty and error states.
 - What a watch's card says about its state comes from data the BFF
   already serves. Anything more becomes a new task.
+- A manager finds here more about a watch's matches than home's count,
+  such as who they are: home's watch rows link here for it. PO,
+  2026-12-13: "These rows should be links to the "Tilaukset" page where
+  the manager can have more information about matches (implemented another
+  task)".
 
 ## Constraints
 

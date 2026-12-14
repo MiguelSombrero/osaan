@@ -3,7 +3,7 @@ import { authFile } from "./support/sign-in";
 
 // The values are the app's own tokens (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults,
 // so the test passes unchanged across a Tailwind upgrade.
-const signInWithKeycloak = /sign in with keycloak|kirjaudu keycloakilla/i;
+const signInButton = /^(sign in|kirjaudu sisään)$/i;
 
 const background = "rgb(251, 245, 242)"; // --background
 const frame = "rgb(71, 21, 64)"; // --frame
@@ -26,7 +26,7 @@ test.describe("user UI styling", () => {
     await expect(page.getByRole("contentinfo")).toHaveCSS("background-color", frame);
     // The button is disabled and grey while the session loads, so this waits for it.
     await expect(
-      page.getByRole("button", { name: signInWithKeycloak }).first(),
+      page.getByRole("button", { name: signInButton }).first(),
     ).toHaveCSS("background-color", accent);
   });
 
@@ -39,7 +39,7 @@ test.describe("user UI styling", () => {
   });
 
   test("keyboard focus shows the outline of the frame it sits on", async ({ page }) => {
-    const signIn = page.getByRole("button", { name: signInWithKeycloak }).first();
+    const signIn = page.getByRole("button", { name: signInButton }).first();
     await expect(signIn).toBeEnabled();
 
     // A key press first, so the browser treats the focus as the keyboard's

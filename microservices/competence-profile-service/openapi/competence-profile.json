@@ -145,6 +145,36 @@
         "required" : [ "status", "title" ],
         "type" : "object"
       },
+      "RecentRating" : {
+        "properties" : {
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "ratedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "UpdateRatingRequest" : {
         "properties" : {
           "rating" : {
@@ -361,6 +391,72 @@
           "bearer" : [ ]
         } ],
         "summary" : "Create Competences",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/recent" : {
+      "get" : {
+        "description" : "Returns the latest ratings of other employees, newest first",
+        "operationId" : "getRecentRatings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RecentRating"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service or skill-catalog-service did not answer in time"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get Recent Ratings",
         "tags" : [ "Competences" ]
       }
     },
