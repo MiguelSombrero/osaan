@@ -1,4 +1,4 @@
-# Iteration 13 — Progressive delivery on staging
+# Iteration 23 — Progressive delivery on staging
 
 Goal: a release reaches `osaan-staging` without downtime, the UIs through
 blue-green and the services through analysed canaries. A bad version is
@@ -27,7 +27,9 @@ iteration 9 to iteration 13"), so that iterations 11 and 12, which add no
 pods, come first: the node already uses 84% to 90% of its memory with dev and
 staging running. The memory figures below were measured on 2026-12-06 and
 2026-12-11, before staging ran; measure them again before relying on them.
-The quotation above keeps the number it had.
+
+On 2026-12-14, the PO postponed progressive delivery to iteration 23
+because the current machine has too little capacity for it.
 
 ## Done when
 
@@ -58,12 +60,12 @@ The quotation above keeps the number it had.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-13/01-argo-rollouts.md) | Argo Rollouts in the cluster | refined |
-| [02](iteration-13/02-chart-strategy.md) | A strategy per app in the chart | refined |
-| [03](iteration-13/03-blue-green-uis.md) | Blue-green for the UIs | refined |
-| [04](iteration-13/04-analysed-canaries.md) | Analysed canaries for the services | refined |
-| [05](iteration-13/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | refined |
-| [06](iteration-13/06-node-memory.md) | Room on the node for a second version | refined |
+| [01](iteration-23/01-argo-rollouts.md) | Argo Rollouts in the cluster | refined |
+| [02](iteration-23/02-chart-strategy.md) | A strategy per app in the chart | refined |
+| [03](iteration-23/03-blue-green-uis.md) | Blue-green for the UIs | refined |
+| [04](iteration-23/04-analysed-canaries.md) | Analysed canaries for the services | refined |
+| [05](iteration-23/05-one-app-at-a-time.md) | One app at a time, and a budget that counts the surge | refined |
+| [06](iteration-23/06-node-memory.md) | Room on the node for a second version | refined |
 
 Refined on 2026-12-11, and moved to `refined` on the PO's words "Move
 all six to refined". The PO's answers are `Constraints` in the task
