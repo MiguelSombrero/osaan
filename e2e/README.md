@@ -3,7 +3,8 @@
 These Playwright suites run against the [k3d stack](../README.md#kubernetes).
 Testkube's normal workflows use the tests on `dev`. Run `make cluster-verify`
 from the repository root to test working-tree changes with local app images
-and Testkube workflows.
+and Testkube workflows. Its user UI run is in Chromium only, so a break in
+Firefox or WebKit alone shows in the dev runs after the merge.
 It disables the image-update TestTriggers until dev's images are back, so
 dev's workflows do not run beside its own; `make cluster-reset` restores
 them after a killed run.
