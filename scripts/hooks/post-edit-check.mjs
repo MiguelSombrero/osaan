@@ -27,6 +27,7 @@ export function checksFor(files) {
   const linted = new Map();
   for (const file of files) {
     if (file.startsWith('docs/tasks/')) names.add('check-tasks');
+    if (file === 'docs/common-failures.md') names.add('check-common-failures');
     if (/\.md$/i.test(file)) names.add('check-markdown-links');
     if (YAML.test(file) || (file.startsWith('environments/') && file.endsWith('.json'))) names.add('check-secrets');
     // The layout check also catches an ArgoCD resource written anywhere outside argocd/.
