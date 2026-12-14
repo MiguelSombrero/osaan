@@ -123,8 +123,10 @@ its place ([How we work](../../docs/tasks/README.md#how-we-work), step 5).
   puts its own answer in front with `server.use(getXMockHandler(data))` (data
   fixtures in `src/test/mocks/data.ts`, status variants such as
   `getXMockHandler500`). A new endpoint needs a mapping row and a
-  regeneration, not a handler. Fixture ids must be valid UUIDs (Zod 4 checks
-  the version and variant bits)
+  regeneration, not a handler. Fixture ids use the services' 8-4-4-4-12 hex
+  shape. Some seeded ids have version or variant bits that Zod's `uuid()`
+  rejects. See `src/api/__tests__/generated-contract.test.ts` for schema
+  tests with those ids
 - **Writes** — a hook test renders the read and the write together and counts
   the reads, to prove the write refreshes the cache
 - **Valkey** — `src/lib/__tests__/redis-*.test.ts` run `src/lib/redis.ts` and the
