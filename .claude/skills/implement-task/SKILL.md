@@ -37,9 +37,7 @@ this orders them.
    `upgrade-component` skill. A new dependency the task did not name: ask the PO before adding it.
 6. **Run what you changed.** The relevant suites, then `make verify`, green.
    Never pipe long output to `tail`, which hides the command's exit code:
-   write it to a file in the scratchpad and read that. Until iteration 0 tasks 03 and 04
-   have added `make verify` and `make cluster-verify`, run each suite and
-   check directly, and say so in the PR.
+   write it to a file in the scratchpad and read that.
    When the change touches Java or `osaan-ui` / `osaan-admin-ui` frontend
    code, run `make mutation` too. It is report-only, so it never turns
    green: each surviving mutant in the changed code is killed by a better
@@ -57,9 +55,10 @@ this orders them.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the
    change alters how something is run or tested. Add a row to
    `docs/architecture.md`'s Key decisions only for a main architectural
-   decision, with the alternative rejected. A reason tied to one line of configuration is a comment there. An unexpected failure that can
-   happen again gets a row in `docs/common-failures.md` when it happens;
-   read its rules on what to leave out first.
+   decision, with the alternative rejected. A reason tied to one line of
+   configuration is a comment there. Follow
+   [common failures](../../../docs/common-failures.md) for surprises and
+   recurrences. Remove a row when your change eliminates its cause.
 9. **Review your own changes in this session.** The implementing agent does
    this pass itself. Keep the diff in the current chat and worktree; do not
    invoke a reviewer command, delegate to another agent, or upload it for review.

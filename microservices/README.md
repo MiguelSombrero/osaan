@@ -8,9 +8,9 @@ See the [architecture](../docs/architecture.md) for service responsibilities.
 Use Java 25. From the repository root, run `make up` to start the
 [shared infrastructure](../README.md#local-infrastructure). Then package
 and run a service from `microservices/`. Substitute the service name as
-needed. The `local` profile needs the Compose database's password in
-`POSTGRES_PASSWORD`; no committed configuration file holds it. In an IDE,
-set `spring.profiles.active=local` and that environment variable.
+needed. A service running on the host does not inherit `POSTGRES_PASSWORD`
+from Compose. In an IDE, set `spring.profiles.active=local` and that
+environment variable.
 
 ```bash
 cd microservices
