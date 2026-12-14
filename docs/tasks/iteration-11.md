@@ -57,9 +57,9 @@ The PO decided on 2026-12-11, after the agent's analysis:
   no rejected directions: design is a matter of taste, the PO's opinion
   may change often, and a history of choices would bloat the file. It is
   added to the kept docs in [README.md](README.md#documentation).
-- **Iteration 11 runs before iteration 13** ("After 9" on 2026-12-11, then the
-  PO moved progressive delivery to 13 on 2026-12-12, so that it comes after
-  the UI iterations: it adds the most pressure on the cluster's memory).
+- **Iteration 11 runs before [iteration 23](iteration-23.md).** The PO
+  placed progressive delivery after the UI iterations on 2026-12-12
+  because it adds the most pressure on the cluster's memory.
 - **The seven MUST findings from the project review belong in iteration
   11.** The PO added them on 2026-12-12 after the original refinement.
 
