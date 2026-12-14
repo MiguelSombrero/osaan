@@ -838,7 +838,7 @@ test('withTracking annotates every object and keeps its other annotations', () =
   assert.equal(objects[0].metadata.annotations['argocd.argoproj.io/tracking-id'], undefined, 'input left unchanged');
 });
 
-test("workflowCopy runs the working tree's files under its own name, untracked by ArgoCD", () => {
+test("workflowCopy runs the working tree's files in Chromium only, under its own name, untracked by ArgoCD", () => {
   const manifest = {
     apiVersion: 'testworkflows.testkube.io/v1',
     kind: 'TestWorkflow',
@@ -850,7 +850,11 @@ test("workflowCopy runs the working tree's files under its own name, untracked b
     },
     spec: {
       content: { git: { uri: 'https://github.com/MiguelSombrero/osaan', revision: 'dev', paths: ['e2e'] } },
-      container: { image: 'example.test/test-runner:1.0', workingDir: '/data/repo/e2e' },
+      container: {
+        image: 'example.test/test-runner:1.0',
+        workingDir: '/data/repo/e2e',
+        env: [{ name: 'NODE_ENV', value: 'development' }],
+      },
       steps: [{ name: 'Run smoke tests', shell: 'npx playwright test' }],
     },
   };
@@ -862,9 +866,12 @@ test("workflowCopy runs the working tree's files under its own name, untracked b
     labels: { app: 'osaan', type: 'smoke', 'app.kubernetes.io/managed-by': 'cluster-verify' },
   });
   assert.deepEqual(copy.spec.content, { files: [{ path: '/data/repo/e2e/package.json', content: '{}' }] });
-  assert.deepEqual(copy.spec.container, manifest.spec.container);
+  assert.deepEqual(copy.spec.container, {
+    ...manifest.spec.container,
+    env: [{ name: 'NODE_ENV', value: 'development' }, { name: 'E2E_CHROMIUM_ONLY', value: 'true' }],
+  });
   assert.deepEqual(copy.spec.steps, manifest.spec.steps);
-  assert.ok(manifest.spec.content.git, 'input left unchanged');
+  assert.ok(manifest.spec.content.git && manifest.spec.container.env.length === 1, 'input left unchanged');
 });
 
 test('parseJsonStream reads the objects kubectl prints one after another, and a List', () => {

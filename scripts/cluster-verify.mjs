@@ -240,6 +240,7 @@ export function withTracking(app, objects) {
 }
 
 // Fresh metadata, so ArgoCD neither tracks nor prunes the copy.
+// e2e/playwright.config.ts reads E2E_CHROMIUM_ONLY; dev's runs keep every browser.
 export function workflowCopy(manifest, files) {
   const copy = structuredClone(manifest);
   copy.metadata = {
@@ -250,6 +251,8 @@ export function workflowCopy(manifest, files) {
   const { git, ...content } = copy.spec.content ?? {};
   const inline = files.map((f) => ({ path: `${REPO_MOUNT}/${f.path}`, content: f.content }));
   copy.spec.content = { ...content, files: [...(content.files ?? []), ...inline] };
+  const env = [...(copy.spec.container?.env ?? []), { name: 'E2E_CHROMIUM_ONLY', value: 'true' }];
+  copy.spec.container = { ...copy.spec.container, env };
   return copy;
 }
 
