@@ -167,6 +167,18 @@ test("a user can sign out, is asked to sign in again, and gets access back", asy
   expect((await page.request.get("/api/competences/me")).status(), "signed in again").toBe(200);
 });
 
+// What the server sends, before the session is read: no sign-in offer flashes past
+test.describe("signed in as mikko, without scripts", () => {
+  test.use({ storageState: authFile("mikko"), javaScriptEnabled: false });
+
+  test("home offers no sign-in while the session is unread", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1, name: /^(home|etusivu)$/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: signInButton })).toHaveCount(0);
+  });
+});
+
 // The tests below reuse the sessions that osaan-ui.setup.ts signed in.
 test.describe("signed in as mikko", () => {
   test.use({ storageState: authFile("mikko") });
@@ -181,9 +193,6 @@ test.describe("signed in as mikko", () => {
     await expect(main.getByRole("listitem").filter({ hasText: /( updated |päivitti osaamisen)/i }).first()).toBeVisible();
     await expect(main.getByRole("heading", { name: /^(your subscriptions|tilauksesi)$/i })).toBeVisible();
     await expect(main.getByRole("button", { name: signInButton })).toHaveCount(0);
-    // Nor in what the server sends, before the session is read: no offer flashes past
-    const served = await (await page.request.get("/")).text();
-    expect(served.replace(/<script[\s\S]*?<\/script>/g, "")).not.toMatch(/>(sign in|kirjaudu sisään)</i);
   });
 
   test("the session cookie carries no Keycloak token", async ({ page, context }) => {
