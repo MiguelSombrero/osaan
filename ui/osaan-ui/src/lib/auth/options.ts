@@ -70,6 +70,17 @@ export function createAuthOptions(
     // short-lived values (Valkey when there is one, with its expiry), and sign-out puts it back
     // in the account before Better Auth builds the logout URL.
     databaseHooks: {
+      // Better Auth reads `refresh_token_expires_in`, Keycloak sends `refresh_expires_in`: a sign-in
+      // would keep the previous refresh token's expiry, and `tokens.ts` end the session on it
+      account: {
+        update: {
+          before: async (account) => {
+            if (account.refreshToken && account.refreshTokenExpiresAt === undefined) {
+              return { data: { refreshTokenExpiresAt: null } };
+            }
+          },
+        },
+      },
       session: {
         create: {
           // The account holds this sign-in's tokens already: the callback updated it a moment ago
