@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/lib/api-error-message';
+import { cn } from '@/lib/cn';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import {
@@ -11,9 +12,12 @@ import {
   SaveCompetencesDialog,
   CompetenceProfilePanel,
 } from '@/components/competences';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
 import { useTransient } from '@/hooks/use-transient';
+import { isCompetence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +28,7 @@ export default function CompetencesPage() {
     useCompetenceSelection();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [notice, showNotice] = useTransient<
     { kind: 'saved' } | { kind: 'ratingUpdated'; skillName: string; rating: Rating }
@@ -31,6 +36,8 @@ export default function CompetencesPage() {
 
   const saveMutation = useSaveCompetences();
   const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences();
+  const competences = (profileData?.competences ?? []).filter(isCompetence);
+  const owned = new Map(competences.map((c) => [c.skillName, c.rating]));
 
   const handleRatingUpdated = (skillName: string, rating: Rating) => {
     showNotice({ kind: 'ratingUpdated', skillName, rating }, 3000);
@@ -57,56 +64,98 @@ export default function CompetencesPage() {
     }
   };
 
+  const noticeBox = notice && (
+    <div className="flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card shadow-lifted text-sm font-medium font-sans">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      {notice.kind === 'saved'
+        ? t('profileSaved')
+        : t('ratingUpdated', { skillName: notice.skillName, ratingLabel: t(`rating${notice.rating}`) })}
+    </div>
+  );
+
+  const panel = (heading: boolean) => (
+    <CompetenceProfilePanel
+      profile={profileData}
+      isLoading={profileLoading}
+      error={profileError instanceof Error ? profileError : null}
+      onRatingUpdated={handleRatingUpdated}
+      heading={heading}
+    />
+  );
+
   return (
-    <AppShell header={<PageHeader title={t('mySkills')} subtitle={t('browseSkills')} />}>
-      {/* Always there, so that a screen reader announces what appears in it */}
-      <div role="status">
-        {notice?.kind === 'saved' && (
-          <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            {t('profileSaved')}
-          </div>
-        )}
-
-        {notice?.kind === 'ratingUpdated' && (
-          <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card text-sm font-medium font-sans">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            {t('ratingUpdated', {
-              skillName: notice.skillName,
-              ratingLabel: t(`rating${notice.rating}`),
-            })}
-          </div>
-        )}
+    <AppShell
+      bleed
+      header={
+        <PageHeader
+          title={t('mySkills')}
+          subtitle={t('browseSkills')}
+          action={
+            <Button variant="accent" size="lg" className="md:hidden" onClick={() => setSheetOpen(true)}>
+              {profileData
+                ? t('yourCompetencesCount', { count: competences.length })
+                : t('yourCompetences')}
+            </Button>
+          }
+        />
+      }
+    >
+      {/* Always there, so that a screen reader announces what appears in it. Fixed, so that it
+          is seen however far the page is scrolled */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-4">
+        {noticeBox}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6 items-start">
-        <div className="lg:sticky lg:top-6">
-          <CompetenceProfilePanel
-            profile={profileData}
-            isLoading={profileLoading}
-            error={profileError instanceof Error ? profileError : null}
-            onRatingUpdated={handleRatingUpdated}
-          />
+      <div className="flex flex-1">
+        <div className="w-[22rem] shrink-0 border-r border-line bg-surface max-md:hidden">
+          {/* The room below is for the save bar, which would cover the last rows */}
+          <div
+            className={cn(
+              'sticky top-0 max-h-dvh overflow-y-auto pb-6',
+              selectedCount > 0 && 'pb-28 scroll-pb-28'
+            )}
+          >
+            {panel(true)}
+          </div>
         </div>
 
-        <div className={selectedCount > 0 ? 'pb-20' : ''}>
-          <div className="mb-3">
-            <h2 className="font-display text-lg font-semibold leading-tight">
-              {t('browseAndAdd')}
-            </h2>
-            <p className="text-sm text-muted font-sans mt-0.5">{t('browseAndAddHint')}</p>
+        <div className={cn('min-w-0 flex-1 px-[var(--page-x)] py-6', selectedCount > 0 && 'pb-28')}>
+          <div className="max-w-4xl">
+            {/* On a phone the panel, and its error, are behind the button above */}
+            {profileError && (
+              <p role="alert" className="mb-4 text-sm text-error font-sans md:hidden">
+                {t('profileLoadError')}
+              </p>
+            )}
+            <div className="mb-3">
+              <h2 className="font-display text-lg font-semibold leading-tight">
+                {t('browseAndAdd')}
+              </h2>
+              <p className="text-sm text-muted font-sans mt-0.5">{t('browseAndAddHint')}</p>
+            </div>
+            <SkillBrowser
+              selectedSkills={selected}
+              owned={owned}
+              onToggle={toggle}
+              onRate={setRating}
+            />
           </div>
-          <SkillBrowser
-            selectedSkills={selected}
-            onToggle={toggle}
-            onRate={setRating}
-          />
         </div>
       </div>
+
+      <Modal
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={t('yourCompetences')}
+        className="mb-0 max-h-[88dvh] max-w-full rounded-b-none"
+        bodyClassName="p-0"
+      >
+        {/* The page's own notice is behind the open dialog, where it is not announced */}
+        <div role="status">{noticeBox && <div className="px-4 pt-3">{noticeBox}</div>}</div>
+        {panel(false)}
+      </Modal>
 
       <SelectionSummaryBar
         selectedCount={selectedCount}

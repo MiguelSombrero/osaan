@@ -91,4 +91,22 @@ describe('SkillBrowser', () => {
 
     expect(requested).not.toHaveBeenCalledWith('1', 'java');
   });
+
+  it('announces how many skills were found', async () => {
+    respondWithPages(3);
+    renderBrowser();
+
+    expect(await screen.findByText('3 osaamista')).toHaveAttribute('role', 'status');
+  });
+
+  it('tells which skills are already yours', async () => {
+    respondWithPages(1);
+    renderWithProviders(
+      <SkillBrowser selectedSkills={new Map()} owned={new Map([['Skill on page 0', 4]])} onToggle={vi.fn()} onRate={vi.fn()} />
+    );
+
+    expect(await screen.findByRole('checkbox', { name: 'Skill on page 0' })).toHaveAccessibleDescription(
+      'Osaamisissasi: Edistynyt'
+    );
+  });
 });

@@ -31,6 +31,8 @@ const deleteSkill = /^(remove skill|poista osaaminen)$/i;
 const confirmDelete = /^(remove|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
 const rate = (level: number) => new RegExp(`^${level} — `);
+// The phone's button in the title band, which opens the competences over the page
+const openCompetencesSheet = /^(your competences|osaamisesi)( \(\d+\))?$/i;
 
 type User = "mikko" | "petri" | null;
 
@@ -78,12 +80,21 @@ async function visit(page: Page, path: string) {
   await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
 }
 
-const loadFailed = (page: Page) => page.getByRole("main").getByText(/(failed|could not|epäonnistui)/i).first();
+const loadFailed = (page: Page) =>
+  page.getByRole("main").getByText(/(failed|could not|epäonnistui)/i).filter({ visible: true }).first();
+
+const onPhone = (page: Page) => page.viewportSize()!.width < 768;
 
 async function openCompetences(page: Page) {
   await visit(page, "/competences");
   await expect(page.getByRole("checkbox").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: deleteSkill }).first()).toBeAttached();
+  // The competences have loaded: beside the catalogue, or counted on the phone's button
+  if (onPhone(page)) await expect(page.getByRole("button", { name: /\(\d+\)$/ })).toBeVisible();
+  else await expect(page.getByRole("button", { name: deleteSkill }).first()).toBeAttached();
+}
+
+async function showCompetences(page: Page) {
+  if (onPhone(page)) await page.getByRole("button", { name: openCompetencesSheet }).click();
 }
 
 async function searchJava(page: Page) {
@@ -187,10 +198,21 @@ const scenes: Scene[] = [
     },
   },
   {
+    // At 1280 px the panel is on the page; on a phone it is a sheet over it
+    name: "my skills, your competences",
+    user: "mikko",
+    open: async (page) => {
+      await openCompetences(page);
+      await showCompetences(page);
+      await expect(page.getByRole("button", { name: deleteSkill }).first()).toBeVisible();
+    },
+  },
+  {
     name: "my skills, delete asked",
     user: "mikko",
     open: async (page) => {
       await openCompetences(page);
+      await showCompetences(page);
       await page.getByRole("button", { name: deleteSkill }).first().click();
       await expect(page.getByRole("button", { name: confirmDelete })).toBeVisible();
     },
@@ -201,9 +223,12 @@ const scenes: Scene[] = [
     open: async (page) => {
       await page.route("**/api/competences/me", patched((profile) => ({ ...profile, competences: [] })));
       await page.route("**/api/skills?**", patched((found) => ({ ...found, skills: [], totalElements: 0, totalPages: 0 })));
-      await page.goto("/competences");
-      await expect(page.getByText(/(no skills saved yet|et ole vielä tallentanut)/i)).toBeVisible();
+      await visit(page, "/competences");
+      // The catalogue has answered, so that no spinner is scanned in its place
+      await expect(page.getByText(/(no skills found|osaamisia ei löytynyt)/i).filter({ visible: true })).toBeVisible();
       await expect(page.getByRole("checkbox")).toHaveCount(0);
+      await showCompetences(page);
+      await expect(page.getByText(/(no skills saved yet|et ole vielä tallentanut)/i).filter({ visible: true })).toBeVisible();
     },
   },
   {
@@ -453,8 +478,10 @@ test.describe("keyboard only, as anna", () => {
 
     const row = page.getByRole("listitem").filter({ has: page.getByText(skill, { exact: true }) });
     // Backwards: the save button that had focus is gone, and WebKit does not wrap round from the end
-    await tabTo(page, row.getByRole("button", { name: /^(advanced|edistynyt)$/i }), "Shift+Tab");
+    const advancedLevel = row.getByRole("button", { name: /^(advanced|edistynyt)$/i });
+    await tabTo(page, advancedLevel, "Shift+Tab");
     await page.keyboard.press("Enter");
+    await expect(advancedLevel).toBeFocused();
     await expect(row.getByText(/^(advanced|edistynyt)$/i)).toBeVisible();
     await tabTo(page, row.getByRole("button", { name: deleteSkill }));
     await page.keyboard.press("Enter");

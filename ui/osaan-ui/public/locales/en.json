@@ -1,6 +1,6 @@
 {
   "competenceManagement": "Competence Management",
-  "browseSkills": "Browse available skills and manage your competence profile",
+  "browseSkills": "Browse skills and manage your competences",
   "search": "Search",
   "searchSkills": "Search skills…",
   "searchPlaceholder": "Search…",
@@ -96,9 +96,13 @@
   "teamMemberPlural": "{{count}} people",
   "teamMaxRating": "{{rating}} max",
 
-  "yourProfile": "Your Profile",
+  "yourCompetences": "Your competences",
+  "yourCompetencesCount": "Your competences ({{count}})",
+  "ownedSkill": "In your competences: {{level}}",
+  "skillCount": "{{count}} skills",
+  "skillCountSingle": "{{count}} skill",
   "profileEmpty": "No skills saved yet",
-  "profileEmptyHint": "Select skills from the browser below and save your profile.",
+  "profileEmptyHint": "Select skills from the catalogue and save your profile.",
   "profileLoadError": "Could not load your profile",
   "profileLastSaved": "Saved",
   "browseAndAdd": "Browse & Add Skills",

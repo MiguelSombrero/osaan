@@ -13,21 +13,26 @@ interface ModalProps {
   children?: React.ReactNode;
   footer?: React.ReactNode;
   className?: string;
+  bodyClassName?: string;
 }
 
-function Modal({ open, onClose, title, description, children, footer, className }: ModalProps) {
+function Modal({ open, onClose, title, description, children, footer, className, bodyClassName }: ModalProps) {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-    } else {
-      if (dialog.open) dialog.close();
+    if (!open || !dialog) return;
+    if (!dialog.open) {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      dialog.showModal();
     }
+    // Removed from the page rather than closed, a dialog does not hand focus back itself
+    return () => {
+      if (document.activeElement === document.body) openerRef.current?.focus();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -75,7 +80,7 @@ function Modal({ open, onClose, title, description, children, footer, className 
         </Button>
       </div>
       {children && (
-        <div className="px-6 py-5">{children}</div>
+        <div className={cn('px-6 py-5', bodyClassName)}>{children}</div>
       )}
       {footer && (
         <div className="px-6 pb-5 pt-2 flex items-center justify-end gap-3">

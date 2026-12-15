@@ -11,13 +11,17 @@ interface SkillCardProps {
   skill: Skill;
   selected: boolean;
   rating: Rating | null;
+  /** The level this skill already has in the user's own competences */
+  ownedRating?: number;
   onToggle: (skill: Skill) => void;
   onRate: (skillId: string, rating: Rating) => void;
 }
 
-function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps) {
+function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: SkillCardProps) {
   const { t } = useTranslation();
   const nameId = useId();
+  const ownedId = useId();
+  const owned = !selected && ownedRating !== undefined;
 
   return (
     <div
@@ -37,6 +41,7 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         type="button"
         role="checkbox"
         aria-checked={selected}
+        aria-describedby={owned ? ownedId : undefined}
         onClick={() => onToggle(skill)}
         className={cn(
           'block min-h-6 w-full text-left font-sans font-medium text-sm leading-6',
@@ -64,7 +69,13 @@ function SkillCard({ skill, selected, rating, onToggle, onRate }: SkillCardProps
         <span aria-hidden="true" className="absolute top-4 right-4 size-[18px] rounded border-[1.5px] border-control" />
       )}
 
-      {!selected && (
+      {owned && (
+        <p id={ownedId} className="mt-1 text-xs text-muted font-sans">
+          {t('ownedSkill', { level: t(`rating${ownedRating}`) })}
+        </p>
+      )}
+
+      {!selected && !owned && (
         <p className="mt-1 text-xs text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
           {t('clickToSelect')}
         </p>

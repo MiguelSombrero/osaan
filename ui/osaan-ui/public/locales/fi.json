@@ -1,6 +1,6 @@
 {
   "competenceManagement": "Osaamisen hallinta",
-  "browseSkills": "Selaa saatavilla olevia osaamisia ja hallitse osaamisprofiiliasi",
+  "browseSkills": "Selaa osaamisia ja hallitse omia osaamisiasi",
   "search": "Hae",
   "searchSkills": "Hae osaamisia…",
   "searchPlaceholder": "Hae…",
@@ -96,9 +96,13 @@
   "teamMemberPlural": "{{count}} henkilöä",
   "teamMaxRating": "korkein {{rating}}",
 
-  "yourProfile": "Osaamisprofiilisi",
+  "yourCompetences": "Osaamisesi",
+  "yourCompetencesCount": "Osaamisesi ({{count}})",
+  "ownedSkill": "Osaamisissasi: {{level}}",
+  "skillCount": "{{count}} osaamista",
+  "skillCountSingle": "{{count}} osaaminen",
   "profileEmpty": "Et ole vielä tallentanut osaamisia",
-  "profileEmptyHint": "Valitse osaamisia alla olevasta hakemistosta ja tallenna profiilisi.",
+  "profileEmptyHint": "Valitse osaamisia luettelosta ja tallenna profiilisi.",
   "profileLoadError": "Profiilin lataus epäonnistui",
   "profileLastSaved": "Tallennettu",
   "browseAndAdd": "Selaa ja lisää osaamisia",
