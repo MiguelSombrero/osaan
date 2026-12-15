@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/fetcher';
 import {
+  getDeleteCompetenceMockHandler,
   getDeleteCompetenceMockHandler404,
   getUpdateCompetenceRatingMockHandler,
   getUpdateCompetenceRatingMockHandler503,
@@ -131,7 +132,6 @@ describe('CompetenceProfilePanel', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 
-  // The button is drawn only on row hover; a keyboard user must see it too
   // The removed row takes the focused button with it, and focus would fall to the page
   it('keeps focus in the list as rows are removed', async () => {
     const user = userEvent.setup();
@@ -153,6 +153,30 @@ describe('CompetenceProfilePanel', () => {
     await remove('Java');
     rerender(panelFor(profileOf()));
     expect(document.activeElement).toHaveTextContent('Et ole vielä tallentanut osaamisia');
+    // Focused by the panel, not a stop of its own on the way through the page
+    expect(document.activeElement).toHaveAttribute('tabindex', '-1');
+  });
+
+  // The button stays focusable while the removal is on its way, so the guard is the panel's own
+  it('sends one removal while the first is on its way', async () => {
+    const user = userEvent.setup();
+    const sent = vi.fn();
+    server.use(
+      getDeleteCompetenceMockHandler(async () => {
+        sent();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      })
+    );
+    renderWithProviders(panelFor(profileOf(['Java', 4])));
+
+    await user.click(screen.getByRole('button', { name: 'Poista osaaminen' }));
+    await user.click(screen.getByRole('button', { name: 'Poista' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    // The spinner is part of its name while it waits
+    await user.click(screen.getByRole('button', { name: /Poista/ }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 
   it('returns focus to the delete button when a removal is cancelled', async () => {
@@ -165,6 +189,7 @@ describe('CompetenceProfilePanel', () => {
     expect(screen.getByRole('button', { name: 'Poista osaaminen' })).toHaveFocus();
   });
 
+  // The button is drawn only on row hover; a keyboard user must see it too
   it('shows the delete button when it has keyboard focus', () => {
     renderPanel();
 
