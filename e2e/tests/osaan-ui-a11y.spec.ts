@@ -519,9 +519,10 @@ test.describe("keyboard only, as anna", () => {
 
     await tabTo(page, page.getByPlaceholder(addSkill));
     await page.keyboard.type("java");
-    // The list also has javascript: arrow down to java itself
-    const active = page.locator('[role="option"][aria-selected="true"]');
-    for (let presses = 0; presses < 5 && (await active.textContent()) !== "java"; presses++) {
+    await expect(page.getByRole("option", { name: "java", exact: true })).toBeVisible();
+    // The catalogue also has javascript: arrow down until java itself is the active option
+    const java = page.locator('[role="option"][aria-selected="true"]').filter({ hasText: /^java$/i });
+    for (let presses = 0; presses < 5 && (await java.count()) === 0; presses++) {
       await page.keyboard.press("ArrowDown");
     }
     await page.keyboard.press("Enter");

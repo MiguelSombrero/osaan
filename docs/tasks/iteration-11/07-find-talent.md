@@ -40,6 +40,8 @@ one column, and the team panel is far below the results.
   the conditions box holds one condition and its team entries show the
   skills the search returned. The box's layout is already the chosen one, so
   task 18 only lifts the limit.
+  Asked whether this task should show ten skills per person already, the PO
+  answered, 2026-12-15: "Leave it in task 18."
 
 ## Open questions
 
