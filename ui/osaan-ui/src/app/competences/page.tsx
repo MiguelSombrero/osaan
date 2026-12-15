@@ -105,7 +105,7 @@ export default function CompetencesPage() {
       {/* Always there, so that a screen reader announces what appears in it. Fixed, so that it
           is seen however far the page is scrolled */}
       <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-4">
-        {noticeBox}
+        {!sheetOpen && noticeBox}
       </div>
 
       <div className="flex flex-1">
@@ -152,8 +152,11 @@ export default function CompetencesPage() {
         className="mb-0 max-h-[88dvh] max-w-full rounded-b-none"
         bodyClassName="p-0"
       >
-        {/* The page's own notice is behind the open dialog, where it is not announced */}
-        <div role="status">{noticeBox && <div className="px-4 pt-3">{noticeBox}</div>}</div>
+        {/* The page's own region is behind the open dialog, where it is not announced. Above the
+            sheet, so that no row moves as the notice comes and goes */}
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-3 flex justify-center px-4">
+          {noticeBox}
+        </div>
         {panel(false)}
       </Modal>
 
