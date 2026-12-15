@@ -108,5 +108,6 @@ describe('SkillBrowser', () => {
     expect(await screen.findByRole('checkbox', { name: 'Skill on page 0' })).toHaveAccessibleDescription(
       'Osaamisissasi: Edistynyt'
     );
+    expect(screen.getByText('1 osaaminen')).toBeInTheDocument();
   });
 });

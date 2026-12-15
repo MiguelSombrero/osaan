@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/fetcher';
 import {
   getDeleteCompetenceMockHandler404,
+  getUpdateCompetenceRatingMockHandler,
   getUpdateCompetenceRatingMockHandler503,
 } from '@/api/generated/competences/competences.msw';
 import { server } from '@/test/mocks/server';
 import { mockCompetenceProfile } from '@/test/mocks/data';
-import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
+import { renderWithProviders, screen, userEvent, waitFor, within } from '@/test/renderWithProviders';
 import { CompetenceProfilePanel } from '../competence-profile-panel';
 
 function renderPanel() {
@@ -55,14 +56,67 @@ describe('CompetenceProfilePanel', () => {
     expect(names()).toEqual(['Scala', 'Java']);
   });
 
-  it('names a level that has keyboard focus, as it does one under the pointer', async () => {
+  it('names a level that has keyboard focus, until focus leaves the levels', async () => {
     const user = userEvent.setup();
     renderWithProviders(panelFor(profileOf(['Java', 4])));
 
     await user.tab();
-
     expect(screen.getByRole('button', { name: 'Aloittelija' })).toHaveFocus();
     expect(screen.getByText('Aloittelija')).toBeInTheDocument();
+
+    // Past the other four levels, to the delete button
+    for (let presses = 0; presses < 5; presses++) await user.tab();
+    expect(screen.getByRole('button', { name: 'Poista osaaminen' })).toHaveFocus();
+    expect(screen.getByText('Edistynyt')).toBeInTheDocument();
+  });
+
+  it('names the level under the pointer, and the saved one once the pointer leaves', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(panelFor(profileOf(['Java', 4])));
+    const beginner = screen.getByRole('button', { name: 'Aloittelija' });
+
+    await user.hover(beginner);
+    expect(screen.getByText('Aloittelija')).toBeInTheDocument();
+
+    await user.unhover(beginner);
+    expect(screen.getByText('Edistynyt')).toBeInTheDocument();
+  });
+
+  it('moves a re-rated skill to its place once keyboard focus leaves the list', async () => {
+    const user = userEvent.setup();
+    const names = () => screen.getAllByRole('listitem').map((item) => within(item).getByText(/^(Java|Scala)$/).textContent);
+    const { rerender } = renderWithProviders(panelFor(profileOf(['Java', 4], ['Scala', 3])));
+
+    // Java's five levels and delete button, then Scala's fifth level
+    for (let presses = 0; presses < 11; presses++) await user.tab();
+    await user.keyboard('{Enter}');
+    rerender(panelFor(profileOf(['Java', 4], ['Scala', 5])));
+    expect(names()).toEqual(['Java', 'Scala']);
+
+    await user.tab();
+    await user.tab();
+    expect(names()).toEqual(['Scala', 'Java']);
+  });
+
+  // The levels stay focusable while a change is on its way, so the guard is the panel's own
+  it('sends one change while the first is being saved', async () => {
+    const user = userEvent.setup();
+    const sent = vi.fn();
+    server.use(
+      getUpdateCompetenceRatingMockHandler(async () => {
+        sent();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return { id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 5 };
+      })
+    );
+    renderWithProviders(panelFor(profileOf(['Java', 4])));
+
+    await user.click(screen.getByRole('button', { name: 'Asiantuntija' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    await user.click(screen.getByRole('button', { name: 'Aloittelija' }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 
   // The button is drawn only on row hover; a keyboard user must see it too

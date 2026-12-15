@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler503,
   getGetProfileMockHandler,
+  getGetProfileMockHandler500,
 } from '@/api/generated/competences/competences.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import CompetencesPage from '@/app/competences/page';
@@ -34,6 +35,12 @@ HTMLDialogElement.prototype.showModal = function showModal() {
 HTMLDialogElement.prototype.close = function close() {
   this.removeAttribute('open');
 };
+
+const catalogueOf = (name: string) =>
+  getGetSkillsMockHandler({
+    skills: [{ id: '00000000-0000-4000-8000-000000000150', name }],
+    page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
+  });
 
 describe('CompetencesPage', () => {
   const requested = vi.fn();
@@ -129,10 +136,7 @@ describe('CompetencesPage', () => {
     const user = userEvent.setup();
     session.current = { data: null, isPending: false };
     server.use(
-      getGetSkillsMockHandler({
-        skills: [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig' }],
-        page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
-      }),
+      catalogueOf('Zig'),
       getCreateCompetencesMockHandler503({ title: 'Service Unavailable', status: 503 })
     );
     renderWithProviders(<CompetencesPage />);
@@ -145,6 +149,43 @@ describe('CompetencesPage', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.'
+    );
+  });
+
+  it('says the selection was saved, and empties it', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    server.use(catalogueOf('Zig'));
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tallenna profiili' }));
+
+    expect(await screen.findByText('Profiili tallennettu')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Zig' })).not.toBeChecked();
+  });
+
+  it('marks the catalogue skills you already have', async () => {
+    session.current = { data: null, isPending: false };
+    server.use(catalogueOf('Java'));
+    renderWithProviders(<CompetencesPage />);
+
+    const java = await screen.findByRole('checkbox', { name: 'Java' });
+
+    await waitFor(() => expect(java).toHaveAccessibleDescription('Osaamisissasi: Edistynyt'));
+  });
+
+  // On a phone the panel, which says more, is behind a button
+  it('says above the catalogue that your competences could not be loaded', async () => {
+    session.current = { data: null, isPending: false };
+    server.use(getGetProfileMockHandler500({ title: 'Internal Server Error', status: 500 }));
+    renderWithProviders(<CompetencesPage />);
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Profiilin lataus epäonnistui')
     );
   });
 });
