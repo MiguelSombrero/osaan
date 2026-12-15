@@ -1,6 +1,6 @@
 # Task 07: Find talent
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -55,14 +55,14 @@ one column, and the team panel is far below the results.
       field layouts. The box itself is fine, but the multiple fields makes
       search criterions a bit noisy. Try to simplify the design if you can",
       and for the conditions box, from B1, B2 and B3: "B2"
-- [ ] The e2e tests `a manager finds employees by skill and minimum
+- [x] The e2e tests `a manager finds employees by skill and minimum
       rating` and `a plain user sees a 404 for /manager`, and the keyboard
-      flow "find employees and add one to the team", pass in
+      flow "find an employee by skill and add them to the team", pass in
       `make cluster-verify`.
-- [ ] `src/components/manager/__tests__/` passes, updated to the new
+- [x] `src/components/manager/__tests__/` passes, updated to the new
       layout, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate passes for Find talent in every state it
+- [x] The accessibility gate passes for Find talent in every state it
       scans.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

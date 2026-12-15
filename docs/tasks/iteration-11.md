@@ -100,7 +100,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [04](iteration-11/04-app-shell.md) | App shell | done |
 | [05](iteration-11/05-home.md) | Home | done |
 | [06](iteration-11/06-my-skills.md) | My skills | done |
-| [07](iteration-11/07-find-talent.md) | Find talent | in-progress |
+| [07](iteration-11/07-find-talent.md) | Find talent | done |
 | [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
