@@ -3,18 +3,21 @@
 Goal: the spec-driven process is measured, and each betterment that
 evidence supports is adopted one at a time and kept only if it pays off
 here. That covers checks while the agent edits, tests that can fail for
-the right reason, and an independent check of the acceptance criteria.
+the right reason, independent review of acceptance criteria and avoiding
+or diagnosing recurring failures.
 
-Today the process has strong gates: PO-gated refinement, criteria that
-must be checkable on the branch, `make verify` on pre-push and in CI, and
-`cluster-verify`. Three gaps remain:
+At the start of the iteration the PO approved tasks with criteria that
+could be checked on the branch. Verification ran at pre-push and in CI.
+Three gaps prompted the original tasks.
 
-- Nothing checks whether a test the agent wrote can fail for the right
+- Nothing checked whether a test the agent wrote could fail for the right
   reason.
-- Only the implementing session reviews its own criteria.
-- Nothing measures whether any part of the process pays off.
+- Only the implementing session reviewed its own criteria.
+- Nothing measured whether any part of the process paid off.
 
-Feedback also reaches the agent only at pre-push, not while it edits.
+The [failure log](../common-failures.md) now records observations under
+stable IDs. Tasks 10–15 use that evidence to prevent known collisions
+and test which guidance helps an agent before or after a failure.
 
 ## Decided before refinement
 
@@ -59,7 +62,8 @@ Not taken up:
 
 Each task's file states its metric and its keep rule before it is
 implemented. When its window closes, `make process-metrics` gives the
-before and after numbers. The next task's PR opens by recording them and
+before and after numbers available from git and GitHub. Include the
+task's other evidence alongside them. The next task's PR records them and
 the PO's decision under [Results](#results), one line per task. The PO's
 own observation of the window counts too: ten PRs is a small sample, and
 the mix of tasks changes between iterations. A betterment the PO drops is
@@ -79,12 +83,23 @@ Nothing enforces a window, so check it by hand:
 - Once a betterment with a window has merged, the next PR of this
   iteration lists its window under Results as open.
 
+### Local evidence for tasks 12–15
+
+`make process-metrics` identifies the PRs in each window. Git and GitHub
+cannot show time spent on local probes, how a failed run recovered or
+whether an agent used a hint. PO, 2026-12-14: "Leave the measurement
+method open for later refinement".
+
+Before each trial, decide how to collect its observations and what to
+compare them with. Agree the keep rule and how to handle a window with
+too few relevant cases. The figures in the task files are proposals.
+No new reporting step is required by these drafts.
+
 ## Done when
 
 - **DW-1:** The process is measured. `make process-metrics` prints the
-  baseline for every merged PR, and the before and after numbers of each
-  betterment's window. Every task with a window has its result and the
-  PO's decision under Results.
+  historical baseline and comparable PR metrics for each window. Every
+  task with a window has its result and the PO's decision under Results.
 - **DW-2:** Checks run while the agent works. Editing a file runs the fast
   checkers that cover it, and a failure reaches the agent in the same
   turn. A session start removes the worktrees whose PR has merged and
@@ -98,6 +113,15 @@ Nothing enforces a window, so check it by hand:
 - **DW-5:** The criteria are checked independently. A read-only verifier
   that sees only the task file and the diff reports each criterion with
   its evidence, and every task PR carries its table.
+- **DW-6:** Competing verification commands cannot change the same Maven
+  output or cluster at once. The default local User UI checks handle
+  shared sign-ins and stale generated route types.
+- **DW-7:** Replays show which missing prerequisites are caught before
+  expensive work and which failed runs can be diagnosed from read-only
+  evidence. The PO's decision for each trial is recorded under Results.
+- **DW-8:** Both agent harnesses take part in the targeted guidance trial.
+  Results show which hints helped and whether a further troubleshooting
+  skill was tried or dropped, with the reason.
 
 ## Tasks
 
@@ -112,6 +136,12 @@ Nothing enforces a window, so check it by hand:
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
 | [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | done |
+| [10](iteration-10/10-verification-locks.md) | Prevent concurrent commands from changing the same build or cluster | needs-refinement |
+| [11](iteration-10/11-verification-defaults.md) | Run local User UI checks safely with the default commands | needs-refinement |
+| [12](iteration-10/12-verification-prerequisites.md) | Check prerequisites before expensive verification steps | needs-refinement |
+| [13](iteration-10/13-failure-diagnostics.md) | Diagnose failed verification runs from their own evidence | needs-refinement |
+| [14](iteration-10/14-relevant-failure-context.md) | Show relevant failure guidance before an agent hits the problem | needs-refinement |
+| [15](iteration-10/15-troubleshooting-skill.md) | Trial a troubleshooting skill only if diagnostic gaps remain | needs-refinement |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
@@ -124,6 +154,12 @@ task 02 to Codex, so it lands during task 02's window and shares that
 window and its decision. Task 09 extends task 03 to Codex and follows
 task 08, whose `.codex/hooks.json` it adds to; like task 03, it has no
 window.
+
+Tasks 10 and 11 each prove a reproducible failure on their branch and
+need no window. Each of tasks 12–14 has its own window of ten product PRs.
+Decide each trial before starting the next. Task 15 runs only if the
+PO sees a remaining gap after tasks 13 and 14. If it runs, it has its
+own window. A later window is never a pre-merge acceptance criterion.
 
 ## Results
 
