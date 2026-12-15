@@ -49,6 +49,7 @@ function TeamTray({ team, onRemove }: TeamTrayProps) {
   const remove = (employeeId: string) => {
     // The button pressed goes with the person, so the focus would fall to the page
     (team.length > 1 ? toggleRef.current : trayRef.current)?.focus();
+    if (team.length <= 1) setOpen(false);
     onRemove(employeeId);
   };
 

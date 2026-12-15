@@ -44,4 +44,21 @@ describe('ResultList', () => {
 
     expect(screen.getByRole('img', { name: '5/5 Asiantuntija' })).toBeInTheDocument();
   });
+
+  it('shows each person on the team as one, and the rest as addable', () => {
+    renderWithProviders(<ResultList results={results} team={[results[0], results[1]]} onToggle={vi.fn()} />);
+
+    expect(screen.getAllByRole('button', { name: /^Poista tiimistä/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Lisää tiimiin/ })).toHaveLength(2);
+    expect(screen.getAllByText('Poista')).toHaveLength(2);
+    expect(screen.getAllByText('Lisää tiimiin')).toHaveLength(2);
+  });
+
+  it('puts surnames in Finnish order, where ä comes after z', () => {
+    const tied = [person('a', 'Eero', 'Äkkinen', 4), person('b', 'Olli', 'Zetterberg', 4)];
+    renderWithProviders(<ResultList results={tied} team={[]} onToggle={vi.fn()} />);
+
+    expect(names()).toEqual(['Olli Zetterberg', 'Eero Äkkinen']);
+    expect(screen.getAllByRole('list', { name: 'Täsmäävät osaamiset' })).toHaveLength(2);
+  });
 });

@@ -92,4 +92,52 @@ describe('ConditionsBox', () => {
     expect(await screen.findByText('Valitse osaaminen luettelosta.')).toBeInTheDocument();
     expect(search()).toBeDisabled();
   });
+
+  it('names its list, its level groups and its field', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(addField()).toHaveAttribute('placeholder', 'Lisää osaaminen…');
+
+    await addSkill(user, 'jav', 'Java');
+
+    expect(screen.getByRole('list', { name: 'Hakuehdot' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Vähimmäistaso: Java' })).toBeInTheDocument();
+    const pressed = screen.getAllByRole('button', { name: /^\d — / }).map((b) => b.getAttribute('aria-pressed'));
+    expect(pressed).toEqual(['false', 'false', 'true', 'false', 'false']);
+  });
+
+  it('puts the focus on the level of the skill just chosen, and leaves it alone otherwise', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    expect(document.body).toHaveFocus();
+
+    await addSkill(user, 'jav', 'Java');
+    expect(screen.getByRole('button', { name: /^3 — / })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Poista ehto: Java' }));
+    await user.click(document.body);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('shows the error only for text left unchosen, and clears it when typing goes on', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    const error = 'Valitse osaaminen luettelosta.';
+
+    await user.click(addField()!);
+    await user.tab();
+    expect(screen.queryByText(error)).not.toBeInTheDocument();
+
+    await user.type(addField()!, 'cobol');
+    expect(screen.queryByText(error)).not.toBeInTheDocument();
+
+    await user.tab();
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(addField()).toHaveAttribute('aria-invalid', 'true');
+    expect(addField()).toHaveAccessibleDescription(error);
+
+    await user.type(addField()!, 'x');
+    expect(screen.queryByText(error)).not.toBeInTheDocument();
+  });
 });
