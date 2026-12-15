@@ -182,16 +182,18 @@ const run = (cmd, args, options = {}) => execFileSync(cmd, args, { encoding: 'ut
 export function chartDirectory({ repoURL, chart, targetRevision }, cache = chartCache()) {
   if (!/^https?:\/\//.test(repoURL)) throw new Error(`${chart}: only HTTP Helm repositories are supported, not ${repoURL}`);
   const slot = join(cache, `${chart}-${targetRevision}`);
-  if (!existsSync(join(slot, chart, 'Chart.yaml'))) {
+  const chartYaml = join(slot, chart, 'Chart.yaml');
+  if (!existsSync(chartYaml)) {
     mkdirSync(cache, { recursive: true });
     const staging = mkdtempSync(join(cache, '.pull-'));
     try {
       run('helm', ['pull', chart, '--repo', repoURL, '--version', targetRevision, '--untar', '--untardir', staging]);
-      rmSync(slot, { recursive: true, force: true });
       renameSync(staging, slot);
     } catch (error) {
+      // Test files run at once: another can have put the chart here meanwhile, and be rendering it.
+      if (!existsSync(chartYaml)) throw new Error(`could not download ${chart} ${targetRevision} from ${repoURL}: ${error.stderr ?? error.message}`);
+    } finally {
       rmSync(staging, { recursive: true, force: true });
-      throw new Error(`could not download ${chart} ${targetRevision} from ${repoURL}: ${error.stderr ?? error.message}`);
     }
   }
   return join(slot, chart);
