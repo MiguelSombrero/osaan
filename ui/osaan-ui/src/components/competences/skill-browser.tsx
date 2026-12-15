@@ -14,11 +14,13 @@ import type { Skill } from '@/types/api';
 
 interface SkillBrowserProps {
   selectedSkills: Map<string, SelectedSkill>;
+  /** The user's own levels by skill name: the profile carries no skill id */
+  owned?: Map<string, number>;
   onToggle: (skill: Skill) => void;
   onRate: (skillId: string, rating: Rating) => void;
 }
 
-function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
+function SkillBrowser({ selectedSkills, owned, onToggle, onRate }: SkillBrowserProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -37,6 +39,7 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
     size: 12,
   });
   const skills = (data?.skills ?? []).filter(isSkill);
+  const found = data?.totalElements ?? skills.length;
 
   return (
     <div>
@@ -49,6 +52,10 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
           className="max-w-md"
         />
       </div>
+
+      <p role="status" className="sr-only">
+        {data && !isLoading && t(found === 1 ? 'skillCountSingle' : 'skillCount', { count: found })}
+      </p>
 
       <div
         className={cn(
@@ -87,13 +94,14 @@ function SkillBrowser({ selectedSkills, onToggle, onRate }: SkillBrowserProps) {
               />
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {skills.map((skill) => (
                     <SkillCard
                       key={skill.id}
                       skill={skill}
                       selected={selectedSkills.has(skill.id)}
                       rating={selectedSkills.get(skill.id)?.rating ?? null}
+                      ownedRating={owned?.get(skill.name)}
                       onToggle={onToggle}
                       onRate={onRate}
                     />

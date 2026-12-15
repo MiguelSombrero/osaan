@@ -13,9 +13,11 @@ interface AppShellProps {
   /** False on the sign-in pages, which have no session to show */
   account?: boolean;
   containerClassName?: string;
+  /** The content runs edge to edge and lays itself out, as a page with a side panel does */
+  bleed?: boolean;
 }
 
-function AppShell({ children, header, account = true, containerClassName }: AppShellProps) {
+function AppShell({ children, header, account = true, containerClassName, bleed = false }: AppShellProps) {
   const { t } = useTranslation();
 
   return (
@@ -30,9 +32,13 @@ function AppShell({ children, header, account = true, containerClassName }: AppS
       <NavBar account={account} />
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {header}
-        <div className="flex-1 py-6">
-          <Container className={containerClassName}>{children}</Container>
-        </div>
+        {bleed ? (
+          <div className="flex flex-1 flex-col">{children}</div>
+        ) : (
+          <div className="flex-1 py-6">
+            <Container className={containerClassName}>{children}</Container>
+          </div>
+        )}
       </main>
       <Footer account={account} />
       {account && <BottomNav />}

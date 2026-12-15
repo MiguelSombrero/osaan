@@ -12,7 +12,7 @@ import {
 // so every text match accepts both.
 const mySkills = /^(my skills|osaamiseni)$/i;
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
-const yourProfile = /^(your profile|osaamisprofiilisi)$/i;
+const yourCompetences = /^(your competences|osaamisesi)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
 const profileSaved = /^(profile saved|profiili tallennettu)$/i;
 const ratingUpdated = /(updated to advanced|päivitetty tasoksi edistynyt)$/i;
@@ -322,7 +322,7 @@ test.describe("signed in as petri", () => {
 
       await page.reload();
       const row = page
-        .getByRole("region", { name: yourProfile })
+        .getByRole("region", { name: yourCompetences })
         .getByRole("listitem")
         .filter({ has: page.getByText(skill, { exact: true }) });
       await expect(row.getByText(familiar)).toBeVisible();

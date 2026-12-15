@@ -29,6 +29,13 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   still show the number filled, and a screen reader gets the level in words.
 - **Home:** a cover page. It greets, shows what is new and links to the pages
   where things are done; nothing is added or changed on it.
+- **My skills:** your competences are a side panel beside the catalogue from
+  the tablet width up, and a sheet opened from the title band on a phone.
+  They are listed best first. A level shows under the pointer before it is
+  chosen; keyboard focus shows and changes nothing until Enter or Space. A
+  row re-rated with the pointer moves once the pointer leaves the list, so
+  that none moves under it; from the keyboard it moves at once, and focus
+  goes with it.
 - **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
   for longer than five seconds.
 
@@ -69,7 +76,8 @@ ratio, and a test computes it. A new token or pairing is added there.
   and the title band under it holds the page's name and its main action.
 - On a phone the links are in a bar at the bottom of the screen; its menu
   button opens a sheet with every link, the user, the language and sign-out.
-- Nothing sticks to the top of the screen. The footer repeats the links.
+- No bar sticks to the top of the screen; a side panel stays in view while
+  the page scrolls. The footer repeats the links.
 - One `h1` names the page, and heading levels are not skipped.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
