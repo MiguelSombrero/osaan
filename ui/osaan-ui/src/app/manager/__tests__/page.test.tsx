@@ -139,11 +139,13 @@ describe('ManagerPage', () => {
     await search(user);
 
     await user.click(await screen.findByRole('button', { name: 'Lisää tiimiin: Anna Korhonen' }));
+    await user.click(screen.getByRole('button', { name: 'Lisää tiimiin: Aleksi Järvinen' }));
     const row = screen.getByRole('heading', { name: 'Anna Korhonen' }).closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Poista tiimistä: Anna Korhonen' }));
 
     const tray = screen.getByRole('region', { name: 'Tiimini' });
-    expect(within(tray).getByText('Tiimi on tyhjä. Lisää osaajia tuloksista.')).toBeInTheDocument();
+    expect(within(tray).getByRole('status')).toHaveTextContent('1');
+    expect(screen.getAllByRole('button', { name: 'Poista tiimistä: Aleksi Järvinen' })).toHaveLength(2);
   });
 
   it('counts one person in the singular, and says level 5 alone in the summary', async () => {
@@ -154,7 +156,7 @@ describe('ManagerPage', () => {
     await search(user, 5);
 
     expect(await screen.findByText('1 osaaja löytyi, parhaat ensin')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Hakuehdot.*Muokkaa/ })).toHaveTextContent('Java · Asiantuntija');
+    expect(screen.getByRole('button', { name: /Hakuehdot.*Muokkaa/ })).toHaveTextContent(/Java · Asiantuntija(?! tai)/);
   });
 
   it('shows that it is searching, in place of the empty state', async () => {
