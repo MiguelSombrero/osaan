@@ -214,14 +214,6 @@
   opacity: 1;
 }
 
-@utility team-panel {
-  animation: teamPanelIn 0.3s ease both;
-}
-
-@utility team-skill-card {
-  animation: teamCardIn 0.22s ease both;
-}
-
 /* The query devtools button, which only `next dev` has, must not cover the bottom bar */
 .tsqd-open-btn-container {
   margin-bottom: var(--bottom-nav);
@@ -233,16 +225,6 @@
 
 @utility watch-slip {
   animation: watchSlipIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-@keyframes teamPanelIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes teamCardIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes sheetIn {

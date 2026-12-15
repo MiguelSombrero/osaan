@@ -15,11 +15,13 @@ import {
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
+const addSkill = /^(add a skill…|lisää osaaminen…)$/i;
 const skillCombo = /^(type a skill name…|kirjoita osaamisen nimi…)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
 const profileSaved = /(profile saved|profiili tallennettu)/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
-const addToList = /^(add to list|lisää listaan)$/i;
+const addToTeam = /^(add to team|lisää tiimiin)/i;
+const openTeam = /^(my team|tiimini)/i;
 const openWatch = /^(open the watch|avaa vahti)$/i;
 const closeWatch = /^(close watch|sulje vahti)$/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
@@ -97,12 +99,17 @@ async function showCompetences(page: Page) {
   if (onPhone(page)) await page.getByRole("button", { name: openCompetencesSheet }).click();
 }
 
+async function chooseJava(page: Page, level: number) {
+  await page.getByPlaceholder(addSkill).fill("java");
+  await page.getByRole("option", { name: "java", exact: true }).click();
+  await page.getByRole("button", { name: rate(level) }).click();
+}
+
 async function searchJava(page: Page) {
   await visit(page, "/manager");
-  await page.getByPlaceholder(searchSkills).fill("java");
-  await page.getByRole("button", { name: rate(3) }).click();
+  await chooseJava(page, 3);
   await page.getByRole("button", { name: searchEmployees }).click();
-  await expect(page.getByRole("button", { name: addToList }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: addToTeam }).first()).toBeVisible();
 }
 
 const scenes: Scene[] = [
@@ -254,8 +261,18 @@ const scenes: Scene[] = [
     user: "mikko",
     open: async (page) => {
       await searchJava(page);
-      await page.getByRole("button", { name: addToList }).first().click();
-      await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+      await page.getByRole("button", { name: addToTeam }).first().click();
+      await expect(page.getByRole("button", { name: openTeam })).toContainText("1");
+    },
+  },
+  {
+    name: "find talent, team open",
+    user: "mikko",
+    open: async (page) => {
+      await searchJava(page);
+      await page.getByRole("button", { name: addToTeam }).first().click();
+      await page.getByRole("button", { name: openTeam }).click();
+      await expect(page.getByRole("article")).toBeVisible();
     },
   },
   {
@@ -264,10 +281,9 @@ const scenes: Scene[] = [
     open: async (page) => {
       await page.route("**/api/employees/search**", answerWith(200, []));
       await visit(page, "/manager");
-      await page.getByPlaceholder(searchSkills).fill("java");
-      await page.getByRole("button", { name: rate(5) }).click();
+      await chooseJava(page, 5);
       await page.getByRole("button", { name: searchEmployees }).click();
-      await expect(page.getByRole("button", { name: addToList })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: addToTeam })).toHaveCount(0);
       await page.waitForLoadState("networkidle");
     },
   },
@@ -277,8 +293,7 @@ const scenes: Scene[] = [
     open: async (page) => {
       await page.route("**/api/employees/search**", failure);
       await visit(page, "/manager");
-      await page.getByPlaceholder(searchSkills).fill("java");
-      await page.getByRole("button", { name: rate(3) }).click();
+      await chooseJava(page, 3);
       await page.getByRole("button", { name: searchEmployees }).click();
       await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
     },
@@ -502,16 +517,25 @@ test.describe("keyboard only, as anna", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/manager$/);
 
-    await tabTo(page, page.getByPlaceholder(searchSkills));
+    await tabTo(page, page.getByPlaceholder(addSkill));
     await page.keyboard.type("java");
+    // The list also has javascript: arrow down to java itself
+    const active = page.locator('[role="option"][aria-selected="true"]');
+    for (let presses = 0; presses < 5 && (await active.textContent()) !== "java"; presses++) {
+      await page.keyboard.press("ArrowDown");
+    }
+    await page.keyboard.press("Enter");
+    // The chosen skill is a condition now, with its level in focus
     await tabTo(page, page.getByRole("button", { name: rate(4) }));
     await page.keyboard.press("Space");
     await tabTo(page, page.getByRole("button", { name: searchEmployees }));
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: addToList }).first()).toBeVisible();
-    await tabTo(page, page.getByRole("button", { name: addToList }).first());
+    await expect(page.getByRole("button", { name: addToTeam }).first()).toBeVisible();
+    await tabTo(page, page.getByRole("button", { name: addToTeam }).first());
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    await tabTo(page, page.getByRole("button", { name: openTeam }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("article")).toBeVisible();
   });
 
   test("open and close a watch", async ({ page }) => {

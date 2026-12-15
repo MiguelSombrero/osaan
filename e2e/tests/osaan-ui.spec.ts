@@ -12,6 +12,7 @@ import {
 // so every text match accepts both.
 const mySkills = /^(my skills|osaamiseni)$/i;
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
+const addSkill = /^(add a skill…|lisää osaaminen…)$/i;
 const yourCompetences = /^(your competences|osaamisesi)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
 const profileSaved = /^(profile saved|profiili tallennettu)$/i;
@@ -267,14 +268,18 @@ test.describe("signed in as mikko", () => {
     await page.getByRole("banner").getByRole("link", { name: findTalent }).click();
     await expect(page).toHaveURL(/\/manager$/);
 
-    await page.getByPlaceholder(searchSkills).fill("java");
+    await page.getByPlaceholder(addSkill).fill("java");
+    await page.getByRole("option", { name: "java", exact: true }).click();
     await page.getByRole("button", { name: rate(4) }).click();
     await page.getByRole("button", { name: searchEmployees }).click();
 
-    // The seeded profiles with java rated 4 or 5.
-    for (const name of ["Aleksi Järvinen", "Emilia Salonen", "Jari Mäkinen", "Petri Leinonen"]) {
-      await expect(page.getByText(name, { exact: true })).toBeVisible();
-    }
+    // The seeded profiles with java rated 4 or 5, the best first and equal levels by surname.
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      "Aleksi Järvinen",
+      "Emilia Salonen",
+      "Petri Leinonen",
+      "Jari Mäkinen",
+    ]);
     // And those below it: java 3, 2 and 1.
     for (const name of ["Anna Korhonen", "Timo Heikkinen", "Liisa Laine"]) {
       await expect(page.getByText(name, { exact: true })).toHaveCount(0);

@@ -17,6 +17,10 @@ interface SkillComboboxProps {
   placeholder?: string;
   id?: string;
   className?: string;
+  /** `display`: a headline-sized line, as a page's one question. `field`: a field among others. */
+  variant?: 'display' | 'field';
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 export function SkillCombobox({
@@ -26,6 +30,9 @@ export function SkillCombobox({
   placeholder,
   id,
   className,
+  variant = 'display',
+  invalid,
+  describedBy,
 }: SkillComboboxProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -88,9 +95,11 @@ export function SkillCombobox({
   return (
     <div className={cn('relative', className)}>
       <div className="relative flex items-center">
-        <span className="absolute left-0 font-display text-action text-xl select-none pointer-events-none">
-          ›
-        </span>
+        {variant === 'display' && (
+          <span className="absolute left-0 font-display text-action text-xl select-none pointer-events-none">
+            ›
+          </span>
+        )}
         <input
           id={id}
           type="text"
@@ -99,6 +108,8 @@ export function SkillCombobox({
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={activeId}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           autoComplete="off"
           spellCheck={false}
           value={value}
@@ -113,11 +124,14 @@ export function SkillCombobox({
           onKeyDown={handleKey}
           placeholder={placeholder ?? t('skillComboPlaceholder', { defaultValue: 'Type a skill name…' })}
           className={cn(
-            'w-full bg-transparent pl-7 pr-2 py-2',
-            'font-display text-2xl sm:text-3xl text-foreground placeholder:text-muted',
-            'border-0 border-b-2 border-control focus:border-focus',
-            'transition-colors duration-150',
-            'tracking-tight'
+            'w-full text-foreground placeholder:text-muted',
+            variant === 'display'
+              ? [
+                  'bg-transparent pl-7 pr-2 py-2 font-display text-2xl sm:text-3xl tracking-tight',
+                  'border-0 border-b-2 border-control focus:border-focus',
+                ]
+              : 'h-10 rounded-field border border-control bg-surface px-4 font-sans text-base',
+            'transition-colors duration-150'
           )}
         />
         {isFetching && (
@@ -137,10 +151,12 @@ export function SkillCombobox({
           'overflow-hidden max-h-72 overflow-y-auto'
         )}
       >
-        <p id={headingId} className="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-[0.18em] text-muted font-mono">
-          {t('skillComboHeading', { defaultValue: 'Skill registry' })}
-        </p>
-        <ul id={listboxId} role="listbox" aria-labelledby={headingId}>
+        {variant === 'display' && (
+          <p id={headingId} className="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-[0.18em] text-muted font-mono">
+            {t('skillComboHeading', { defaultValue: 'Skill registry' })}
+          </p>
+        )}
+        <ul id={listboxId} role="listbox" aria-labelledby={variant === 'display' ? headingId : undefined} aria-label={variant === 'field' ? placeholder : undefined}>
           {suggestions.map((s, i) => (
             <li
               key={s.id}
@@ -155,10 +171,12 @@ export function SkillCombobox({
                 activeIdx === i ? 'bg-brand-soft' : 'hover:bg-tint'
               )}
             >
-              <span aria-hidden="true" className="font-mono text-[10px] text-muted tabular-nums w-5 shrink-0">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="font-display text-base text-foreground leading-tight">
+              {variant === 'display' && (
+                <span aria-hidden="true" className="font-mono text-[10px] text-muted tabular-nums w-5 shrink-0">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+              )}
+              <span className={cn('text-foreground leading-tight', variant === 'display' ? 'font-display text-base' : 'font-sans text-sm')}>
                 {s.name}
               </span>
             </li>
