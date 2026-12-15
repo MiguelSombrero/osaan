@@ -140,4 +140,14 @@ describe('ConditionsBox', () => {
     await user.type(addField()!, 'x');
     expect(screen.queryByText(error)).not.toBeInTheDocument();
   });
+
+  it('does not complain about a field holding only spaces', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+
+    await user.type(addField()!, '   ');
+    await user.tab();
+
+    expect(screen.queryByText('Valitse osaaminen luettelosta.')).not.toBeInTheDocument();
+  });
 });

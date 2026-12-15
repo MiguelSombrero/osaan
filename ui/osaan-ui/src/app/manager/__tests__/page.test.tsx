@@ -1,3 +1,4 @@
+import { delay } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSearchEmployeesMockHandler, getSearchEmployeesMockHandler500 } from '@/api/generated/competences/competences.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
@@ -27,10 +28,10 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
 
 const found = [person('anna', 'Anna', 'Korhonen', 4), person('aleksi', 'Aleksi', 'Järvinen', 5)];
 
-async function search(user: ReturnType<typeof userEvent.setup>) {
+async function search(user: ReturnType<typeof userEvent.setup>, level = 4) {
   await user.type(screen.getByRole('combobox', { name: 'Lisää osaaminen' }), 'jav');
   await user.click(await screen.findByRole('option', { name: 'Java' }));
-  await user.click(screen.getByRole('button', { name: /^4 — / }));
+  await user.click(screen.getByRole('button', { name: new RegExp(`^${level} — `) }));
   await user.click(screen.getByRole('button', { name: 'Hae työntekijöitä' }));
 }
 
@@ -130,5 +131,47 @@ describe('ManagerPage', () => {
     await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
 
     expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
+  });
+
+  it('takes a person off the team again from the result row', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ManagerPage />);
+    await search(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Lisää tiimiin: Anna Korhonen' }));
+    const row = screen.getByRole('heading', { name: 'Anna Korhonen' }).closest('li')!;
+    await user.click(within(row).getByRole('button', { name: 'Poista tiimistä: Anna Korhonen' }));
+
+    const tray = screen.getByRole('region', { name: 'Tiimini' });
+    expect(within(tray).getByText('Tiimi on tyhjä. Lisää osaajia tuloksista.')).toBeInTheDocument();
+  });
+
+  it('counts one person in the singular, and says level 5 alone in the summary', async () => {
+    const user = userEvent.setup();
+    server.use(getSearchEmployeesMockHandler([found[1]]));
+    renderWithProviders(<ManagerPage />);
+
+    await search(user, 5);
+
+    expect(await screen.findByText('1 osaaja löytyi, parhaat ensin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Hakuehdot.*Muokkaa/ })).toHaveTextContent('Java · Asiantuntija');
+  });
+
+  it('shows that it is searching, in place of the empty state', async () => {
+    const user = userEvent.setup();
+    server.use(
+      getSearchEmployeesMockHandler(async () => {
+        await delay(200);
+        return found;
+      })
+    );
+    renderWithProviders(<ManagerPage />);
+
+    await search(user);
+
+    expect(await screen.findByText('Ladataan…')).toBeInTheDocument();
+    expect(screen.queryByText('Lisää hakuehto ja hae')).not.toBeInTheDocument();
+    expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
+    expect(screen.queryByText('Ladataan…')).not.toBeInTheDocument();
   });
 });

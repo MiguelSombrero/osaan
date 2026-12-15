@@ -61,4 +61,11 @@ describe('ResultList', () => {
     expect(names()).toEqual(['Olli Zetterberg', 'Eero Äkkinen']);
     expect(screen.getAllByRole('list', { name: 'Täsmäävät osaamiset' })).toHaveLength(2);
   });
+
+  it('puts first names in Finnish order when the surname is the same too', () => {
+    const same = [person('a', 'Äiti', 'Virtanen', 4), person('b', 'Zacharias', 'Virtanen', 4)];
+    renderWithProviders(<ResultList results={same} team={[]} onToggle={vi.fn()} />);
+
+    expect(names()).toEqual(['Zacharias Virtanen', 'Äiti Virtanen']);
+  });
 });

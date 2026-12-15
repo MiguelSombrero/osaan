@@ -160,4 +160,15 @@ describe('TeamTray', () => {
     expect(skills).toEqual(['Zen', 'Äly']);
     expect(screen.getByRole('list', { name: 'Osaamiset' })).toBeInTheDocument();
   });
+
+  it('stays open when one person goes and others are left', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TeamTray team={[aleksi, emilia]} onRemove={vi.fn()} />);
+    const toggle = screen.getByRole('button', { name: /Tiimini/ });
+    await user.click(toggle);
+
+    await user.click(screen.getAllByRole('button', { name: 'Poista tiimistä: Emilia Salonen' })[0]);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
 });
