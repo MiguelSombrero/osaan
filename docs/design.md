@@ -79,6 +79,10 @@ ratio, and a test computes it. A new token or pairing is added there.
 - No bar sticks to the top of the screen; a side panel stays in view while
   the page scrolls. The footer repeats the links.
 - One `h1` names the page, and heading levels are not skipped.
+- Find talent: the conditions are a list with one add field in the side
+  panel, results come as ranked rows with the best first, and the team is a
+  tray docked above the bottom bar, one entry per person, that closes when
+  the focus or a click leaves it.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
   and the keyboard.
@@ -92,7 +96,7 @@ in the running app, at both widths:
 
 | Criterion | What to check |
 |---|---|
-| Focus not obscured (2.4.11) | Tabbing through the page, no focused element is entirely hidden under the save bar or the bottom bar |
+| Focus not obscured (2.4.11) | Tabbing through the page, no focused element is entirely hidden under the save bar, the team tray or the bottom bar |
 | Target size (2.5.8) | Each pointer target is at least 24 × 24 CSS px, or has that much room of its own |
 | Status messages (4.1.3) | Saving, errors, loading and result counts are announced without moving focus: the live region is there before its text |
 | Headings and landmarks | As under Layout, read from the accessibility tree, with repeated landmarks named apart |

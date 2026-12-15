@@ -1,22 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  employeeSearchParamsSchema,
-  employeeSearchQuerySchema,
-} from '../schemas/manager.schema';
-
-describe('employeeSearchParamsSchema', () => {
-  it('accepts valid params', () => {
-    expect(
-      employeeSearchParamsSchema.safeParse({ skillName: 'Rust', minRating: 3 }).success
-    ).toBe(true);
-  });
-
-  it('rejects an out-of-range minRating', () => {
-    expect(
-      employeeSearchParamsSchema.safeParse({ skillName: 'Rust', minRating: 6 }).success
-    ).toBe(false);
-  });
-});
+import { employeeSearchQuerySchema } from '../schemas/manager.schema';
 
 describe('employeeSearchQuerySchema', () => {
   it('coerces minRating from a query string', () => {

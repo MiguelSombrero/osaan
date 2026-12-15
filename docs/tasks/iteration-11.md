@@ -100,7 +100,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [04](iteration-11/04-app-shell.md) | App shell | done |
 | [05](iteration-11/05-home.md) | Home | done |
 | [06](iteration-11/06-my-skills.md) | My skills | done |
-| [07](iteration-11/07-find-talent.md) | Find talent | refined |
+| [07](iteration-11/07-find-talent.md) | Find talent | done |
 | [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
@@ -111,6 +111,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
 | [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | done |
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
+| [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | needs-refinement |
 
 The design tasks run in order from 01 to 10. Tasks 11, 13 and 16, from
 the project review, touch none of the design tasks' files and can run
