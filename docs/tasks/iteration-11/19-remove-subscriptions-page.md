@@ -25,8 +25,10 @@ a separate task."
 - The e2e tests, accessibility-gate states and style checks that visit
   `/subscriptions` go, or move to Find talent where task 08 does not
   already cover them.
-- The BFF routes `/api/subscriptions` and the generated client stay: Find
-  talent and home use them.
+- The BFF routes `/api/subscriptions` (and `/api/subscriptions/<id>`), the
+  generated client and the competence-matching-service stay: Find talent
+  and home save and read subscriptions through them. Only the page
+  `/subscriptions` goes.
 
 ## Constraints
 
@@ -35,10 +37,12 @@ a separate task."
 
 ## Open questions
 
-- What does `/subscriptions` answer afterwards: a 404 like any unknown page,
-  or a redirect to Find talent for anyone who kept the address? The
-  recommendation is a 404: nothing links to it and a redirect is code to
-  keep for a bookmark.
+- What does the page address `/subscriptions` answer afterwards: a 404 like
+  any unknown page, or a redirect to Find talent for anyone who kept the
+  address? The recommendation is a 404: nothing links to it and a redirect
+  is code to keep for a bookmark. This is only about the page. The BFF's
+  `/api/subscriptions` and the subscription service stay, as Find talent
+  saves and reads subscriptions through them.
 
 ## Acceptance criteria
 

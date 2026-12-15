@@ -62,10 +62,11 @@ subscriptions where they now belong.
   to add them to he's team, he wants to add subscription and get notified
   when the matches are found." This replaces the PO's 2026-12-13 wish that
   home's rows link to a "Tilaukset" page.
-- **The voice is quiet.** Titles, labels and short statuses, and none of the
-  decoration the old page had. The rule goes in
+- **The voice is quiet.** Short titles, labels and statuses rather than long
+  prose, and none of the decoration the old page had. The rule goes in
   [docs/design.md](../../design.md#identity) as this task's standing
-  intent. Find talent keeps its subtitle; the PO did not ask to drop it.
+  intent, worded as a preference and without rules about particular
+  elements.
 - **One word: "tilaus" in Finnish, "subscription" in English.** Every string
   this task adds uses it, never "vahti" or "watch". The old page's strings
   go with the page in task 19.
