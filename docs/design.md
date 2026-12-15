@@ -32,8 +32,10 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
 - **My skills:** your competences are a side panel beside the catalogue from
   the tablet width up, and a sheet opened from the title band on a phone.
   They are listed best first. A level shows under the pointer before it is
-  chosen; keyboard focus shows and changes nothing until Enter or Space. No
-  row moves while the pointer or focus is in the list.
+  chosen; keyboard focus shows and changes nothing until Enter or Space. A
+  row re-rated with the pointer moves once the pointer leaves the list, so
+  that none moves under it; from the keyboard it moves at once, and focus
+  goes with it.
 - **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
   for longer than five seconds.
 

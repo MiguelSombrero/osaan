@@ -90,20 +90,24 @@ describe('CompetenceProfilePanel', () => {
     expect(screen.getByText('Edistynyt')).toBeInTheDocument();
   });
 
-  it('moves a re-rated skill to its place once keyboard focus leaves the list', async () => {
+  // Nothing is under a pointer to be mistaken for it, and focus goes with the row
+  it('moves a skill re-rated from the keyboard at once, and keeps it in sight', async () => {
     const user = userEvent.setup();
+    const scrolled = vi.fn();
+    // jsdom has no layout, so no scrolling
+    Element.prototype.scrollIntoView = scrolled;
     const names = () => screen.getAllByRole('listitem').map((item) => within(item).getByText(/^(Java|Scala)$/).textContent);
     const { rerender } = renderWithProviders(panelFor(profileOf(['Java', 4], ['Scala', 3])));
+    const expert = within(row('Scala')).getByRole('button', { name: 'Asiantuntija' });
 
     // Java's five levels and delete button, then Scala's fifth level
     for (let presses = 0; presses < 11; presses++) await user.tab();
     await user.keyboard('{Enter}');
     rerender(panelFor(profileOf(['Java', 4], ['Scala', 5])));
-    expect(names()).toEqual(['Java', 'Scala']);
 
-    await user.tab();
-    await user.tab();
     expect(names()).toEqual(['Scala', 'Java']);
+    expect(expert).toHaveFocus();
+    expect(scrolled.mock.contexts).toContain(expert);
   });
 
   // The levels stay focusable while a change is on its way, so the guard is the panel's own

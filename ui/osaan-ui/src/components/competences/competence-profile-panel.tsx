@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RatingSegment } from '@/components/ui/rating-bar';
 import { Spinner } from '@/components/ui/spinner';
@@ -27,7 +27,7 @@ function bestFirst(competences: Competence[]): Competence[] {
 interface CompetenceRowProps {
   competence: Competence;
   onDelete: (id: string, skillName: string) => void;
-  onUpdateRating: (id: string, rating: Rating, skillName: string) => void;
+  onUpdateRating: (id: string, rating: Rating, skillName: string, byPointer: boolean) => void;
   isPending: boolean;
 }
 
@@ -97,8 +97,9 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
                 // Not `disabled`, which would drop keyboard focus while the rating is saved
                 aria-disabled={isPending}
                 aria-label={`${t(`rating${level}`, { defaultValue: String(level) })}`}
-                onClick={() => {
-                  if (!isPending) onUpdateRating(competence.id, level, competence.skillName);
+                onClick={(e) => {
+                  // A click made with Enter or Space has no click count
+                  if (!isPending) onUpdateRating(competence.id, level, competence.skillName, e.detail > 0);
                 }}
                 onMouseEnter={() => setPreviewedRating(level)}
                 className="flex size-6 items-center justify-center rounded-md aria-disabled:cursor-default"
@@ -144,14 +145,23 @@ function CompetenceProfilePanel({
   const sorted = bestFirst((profile?.competences ?? []).filter(isCompetence));
   const hasSkills = sorted.length > 0;
 
-  // A re-rated row moves to its new place only once the pointer and focus are off the list:
-  // moving at once would put another skill under the pointer, and the next click would rate it
+  // A row re-rated with the pointer moves to its new place only once the pointer leaves the list:
+  // moving at once would put another skill under it, and the next click would rate that one
   const [heldOrder, setHeldOrder] = useState<string[] | null>(null);
   const place = (id: string) => {
     const index = heldOrder?.indexOf(id) ?? -1;
     return index < 0 ? sorted.length : index;
   };
   const competences = heldOrder ? [...sorted].sort((a, b) => place(a.id) - place(b.id)) : sorted;
+
+  // From the keyboard the row moves at once, maybe out of sight, taking focus with it
+  const listRef = useRef<HTMLUListElement>(null);
+  const followFocus = useRef(false);
+  const order = competences.map((competence) => competence.id).join();
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (followFocus.current && listRef.current?.contains(focused)) focused?.scrollIntoView({ block: 'nearest' });
+  }, [order]);
 
   const deleteMutation = useDeleteCompetence();
   const updateRatingMutation = useUpdateCompetenceRating();
@@ -164,9 +174,10 @@ function CompetenceProfilePanel({
     deleteMutation.mutate({ id: competenceId }, { onSuccess: () => onDeleted?.(skillName) });
   };
 
-  const handleUpdateRating = (competenceId: string, rating: Rating, skillName: string) => {
+  const handleUpdateRating = (competenceId: string, rating: Rating, skillName: string, byPointer: boolean) => {
     deleteMutation.reset();
-    setHeldOrder(competences.map((competence) => competence.id));
+    followFocus.current = !byPointer;
+    setHeldOrder(byPointer ? competences.map((competence) => competence.id) : null);
     updateRatingMutation.mutate(
       { id: competenceId, data: { rating } },
       { onSuccess: () => onRatingUpdated?.(skillName, rating) }
@@ -217,14 +228,10 @@ function CompetenceProfilePanel({
 
       {!isLoading && !error && hasSkills && (
         <ul
+          ref={listRef}
           className="divide-y divide-line border-y border-line"
           role="list"
           onMouseLeave={() => setHeldOrder(null)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) {
-              setHeldOrder(null);
-            }
-          }}
         >
           {competences.map((competence) => (
             <CompetenceRow

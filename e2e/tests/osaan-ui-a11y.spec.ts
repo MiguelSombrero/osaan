@@ -481,8 +481,10 @@ test.describe("keyboard only, as anna", () => {
     const advancedLevel = row.getByRole("button", { name: /^(advanced|edistynyt)$/i });
     await tabTo(page, advancedLevel, "Shift+Tab");
     await page.keyboard.press("Enter");
-    await expect(advancedLevel).toBeFocused();
     await expect(row.getByText(/^(advanced|edistynyt)$/i)).toBeVisible();
+    // The row has moved to its new place, with the focus
+    await expect(advancedLevel).toBeFocused();
+    await expectFocusInSight(page);
     await tabTo(page, row.getByRole("button", { name: deleteSkill }));
     await page.keyboard.press("Enter");
     // Focus moves into the confirm row, rather than falling to the page
