@@ -492,6 +492,8 @@ test.describe("keyboard only, as anna", () => {
     await tabTo(page, page.getByRole("button", { name: confirmDelete }));
     await page.keyboard.press("Enter");
     await expect(row).toHaveCount(0);
+    // Focus goes on to what is left, rather than falling to the page
+    await expect(page.locator("body")).not.toBeFocused();
   });
 
   test("find an employee by skill and add them to the team", async ({ page }) => {

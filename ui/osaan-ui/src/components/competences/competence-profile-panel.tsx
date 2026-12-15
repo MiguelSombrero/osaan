@@ -33,7 +33,7 @@ interface CompetenceRowProps {
 
 function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: CompetenceRowProps) {
   const { t } = useTranslation();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<'no' | 'asking' | 'cancelled'>('no');
   // The level under the pointer, shown before it is chosen. Keyboard focus shows nothing: a
   // level painted as chosen while tabbing past reads as saved
   const [previewedRating, setPreviewedRating] = useState<Rating | null>(null);
@@ -41,7 +41,7 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
   const currentRating = competence.rating as Rating;
   const displayRating = previewedRating ?? currentRating;
 
-  if (confirmDelete) {
+  if (confirmDelete === 'asking') {
     return (
       <li className="flex items-center justify-between px-4 py-3 gap-4 bg-error-soft border-l-2 border-error">
         <span className="text-sm font-medium text-foreground font-sans truncate min-w-0">
@@ -52,16 +52,19 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
           <button
             type="button"
             autoFocus
-            onClick={() => setConfirmDelete(false)}
+            onClick={() => setConfirmDelete('cancelled')}
             className="text-xs text-muted hover:text-foreground font-sans transition-colors"
           >
             {t('cancel')}
           </button>
           <button
             type="button"
-            onClick={() => onDelete(competence.id, competence.skillName)}
-            disabled={isPending}
-            className="text-xs font-semibold text-error hover:underline font-sans disabled:opacity-50 flex items-center gap-1"
+            onClick={() => {
+              if (!isPending) onDelete(competence.id, competence.skillName);
+            }}
+            // Not `disabled`, which would drop keyboard focus while the row is removed
+            aria-disabled={isPending}
+            className="text-xs font-semibold text-error hover:underline font-sans aria-disabled:opacity-50 flex items-center gap-1"
           >
             {isPending ? (
               <Spinner size="sm" />
@@ -115,8 +118,12 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
 
         {/* Shows on keyboard focus and on touch screens too, not only on row hover */}
         <button
+          // Its own node, so that autoFocus applies when a removal is cancelled
+          key="remove"
           type="button"
-          onClick={() => setConfirmDelete(true)}
+          data-remove
+          autoFocus={confirmDelete === 'cancelled'}
+          onClick={() => setConfirmDelete('asking')}
           disabled={isPending}
           className="flex size-7 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150 text-muted hover:text-error disabled:cursor-default"
           aria-label={t('removeSkill', { defaultValue: 'Remove skill' })}
@@ -163,6 +170,19 @@ function CompetenceProfilePanel({
     if (followFocus.current && listRef.current?.contains(focused)) focused?.scrollIntoView({ block: 'nearest' });
   }, [order]);
 
+  // The removed row takes the focused button with it: focus goes to the row now in its place
+  const removed = useRef<{ id: string; at: number } | null>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const gone = removed.current;
+    if (!gone || order.split(',').includes(gone.id)) return;
+    removed.current = null;
+    // Not if the user has moved elsewhere while the row was being removed
+    if (document.activeElement !== document.body) return;
+    const left = listRef.current?.querySelectorAll<HTMLElement>('[data-remove]');
+    (left?.length ? left[Math.min(gone.at, left.length - 1)] : emptyRef.current)?.focus();
+  }, [order]);
+
   const deleteMutation = useDeleteCompetence();
   const updateRatingMutation = useUpdateCompetenceRating();
 
@@ -171,6 +191,7 @@ function CompetenceProfilePanel({
 
   const handleDelete = (competenceId: string, skillName: string) => {
     updateRatingMutation.reset();
+    removed.current = { id: competenceId, at: competences.findIndex((competence) => competence.id === competenceId) };
     deleteMutation.mutate({ id: competenceId }, { onSuccess: () => onDeleted?.(skillName) });
   };
 
@@ -212,7 +233,7 @@ function CompetenceProfilePanel({
       )}
 
       {!isLoading && !error && !hasSkills && (
-        <div className="px-4 py-5 flex items-start gap-3">
+        <div ref={emptyRef} tabIndex={-1} className="px-4 py-5 flex items-start gap-3">
           <span className="mt-0.5 text-control shrink-0" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="8" r="4" />

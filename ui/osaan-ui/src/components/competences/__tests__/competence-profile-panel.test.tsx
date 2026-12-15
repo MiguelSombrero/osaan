@@ -132,6 +132,39 @@ describe('CompetenceProfilePanel', () => {
   });
 
   // The button is drawn only on row hover; a keyboard user must see it too
+  // The removed row takes the focused button with it, and focus would fall to the page
+  it('keeps focus in the list as rows are removed', async () => {
+    const user = userEvent.setup();
+    const trash = (skill: string) => within(row(skill)).getByRole('button', { name: 'Poista osaaminen' });
+    const remove = async (skill: string) => {
+      await user.click(trash(skill));
+      await user.click(screen.getByRole('button', { name: 'Poista' }));
+    };
+    const { rerender } = renderWithProviders(panelFor(profileOf(['Java', 4], ['Scala', 3], ['Go', 2])));
+
+    await remove('Scala');
+    rerender(panelFor(profileOf(['Java', 4], ['Go', 2])));
+    expect(trash('Go')).toHaveFocus();
+
+    await remove('Go');
+    rerender(panelFor(profileOf(['Java', 4])));
+    expect(trash('Java')).toHaveFocus();
+
+    await remove('Java');
+    rerender(panelFor(profileOf()));
+    expect(document.activeElement).toHaveTextContent('Et ole vielä tallentanut osaamisia');
+  });
+
+  it('returns focus to the delete button when a removal is cancelled', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(panelFor(profileOf(['Java', 4])));
+
+    await user.click(screen.getByRole('button', { name: 'Poista osaaminen' }));
+    await user.click(screen.getByRole('button', { name: 'Peruuta' }));
+
+    expect(screen.getByRole('button', { name: 'Poista osaaminen' })).toHaveFocus();
+  });
+
   it('shows the delete button when it has keyboard focus', () => {
     renderPanel();
 
