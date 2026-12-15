@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Container } from '@/components/layout/container';
 import { RatingBar } from '@/components/ui/rating-bar';
@@ -32,6 +32,20 @@ function TeamTray({ team, onRemove }: TeamTrayProps) {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const expanded = open && team.length > 0;
 
+  // Left open, the panel would hide whatever the focus reaches on the page behind it
+  useEffect(() => {
+    if (!expanded) return;
+    const closeOutside = (e: Event) => {
+      if (!trayRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
+  }, [expanded]);
+
   const remove = (employeeId: string) => {
     // The button pressed goes with the person, so the focus would fall to the page
     (team.length > 1 ? toggleRef.current : trayRef.current)?.focus();
@@ -54,16 +68,13 @@ function TeamTray({ team, onRemove }: TeamTrayProps) {
       ref={trayRef}
       tabIndex={-1}
       role="region"
+      data-team-tray
       aria-label={t('myTeam')}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && open) {
           setOpen(false);
           toggleRef.current?.focus();
         }
-      }}
-      // Left open, the panel would hide whatever the focus reaches on the page behind it
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
       className="fixed inset-x-0 bottom-[var(--bottom-nav)] z-30 border-t-2 border-brand bg-surface shadow-lifted outline-none"
     >

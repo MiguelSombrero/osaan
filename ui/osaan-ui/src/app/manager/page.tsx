@@ -48,7 +48,7 @@ export default function ManagerPage() {
 
   return (
     <AppShell header={<PageHeader title={t('findBySkill')} subtitle={t('findTalentSubtitle')} />}>
-      <div className="flex flex-col gap-6 pb-24 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
         <section aria-labelledby={headingId} className="rounded-card bg-surface shadow-card md:sticky md:top-4">
           <button
             type="button"

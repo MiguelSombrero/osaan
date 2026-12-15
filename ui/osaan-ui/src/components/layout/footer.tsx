@@ -33,7 +33,7 @@ function Footer({ account }: { account: boolean }) {
   const { t } = useTranslation();
 
   return (
-    <footer className="on-frame bg-frame pt-7 pb-[calc(1.75rem+var(--bottom-nav))] text-sm text-frame-text [body:has([data-save-bar=open])_&]:pb-[calc(9rem+var(--bottom-nav))]">
+    <footer className="on-frame bg-frame pt-7 pb-[calc(1.75rem+var(--bottom-nav))] text-sm text-frame-text [body:has([data-save-bar=open])_&]:pb-[calc(9rem+var(--bottom-nav))] [body:has([data-team-tray])_&]:pb-[calc(5.5rem+var(--bottom-nav))]">
       <Container className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <p suppressHydrationWarning>Osaan — {t('competenceManagement')}</p>
         {account && <FooterNav />}

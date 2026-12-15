@@ -69,4 +69,24 @@ describe('TeamTray', () => {
     expect(screen.getByRole('button', { name: /Tiimini/ })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('button', { name: /Tiimini/ })).toHaveFocus();
   });
+
+  it('closes when the focus or a click goes to the page behind it', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <a href="#top">footer link</a>
+        <TeamTray team={[aleksi]} onRemove={vi.fn()} />
+      </>
+    );
+    const toggle = screen.getByRole('button', { name: /Tiimini/ });
+
+    await user.click(toggle);
+    await user.click(screen.getByRole('link', { name: 'footer link' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('heading', { name: 'Aleksi Järvinen' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
 });
