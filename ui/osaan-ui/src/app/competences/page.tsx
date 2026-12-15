@@ -31,7 +31,9 @@ export default function CompetencesPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [notice, showNotice] = useTransient<
-    { kind: 'saved' } | { kind: 'ratingUpdated'; skillName: string; rating: Rating }
+    | { kind: 'saved' }
+    | { kind: 'ratingUpdated'; skillName: string; rating: Rating }
+    | { kind: 'removed'; skillName: string }
   >();
 
   const saveMutation = useSaveCompetences();
@@ -41,6 +43,10 @@ export default function CompetencesPage() {
 
   const handleRatingUpdated = (skillName: string, rating: Rating) => {
     showNotice({ kind: 'ratingUpdated', skillName, rating }, 3000);
+  };
+
+  const handleDeleted = (skillName: string) => {
+    showNotice({ kind: 'removed', skillName }, 3000);
   };
 
   const handleSave = () => {
@@ -69,9 +75,10 @@ export default function CompetencesPage() {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <polyline points="20 6 9 17 4 12" />
       </svg>
-      {notice.kind === 'saved'
-        ? t('profileSaved')
-        : t('ratingUpdated', { skillName: notice.skillName, ratingLabel: t(`rating${notice.rating}`) })}
+      {notice.kind === 'saved' && t('profileSaved')}
+      {notice.kind === 'removed' && t('competenceRemoved', { skillName: notice.skillName })}
+      {notice.kind === 'ratingUpdated' &&
+        t('ratingUpdated', { skillName: notice.skillName, ratingLabel: t(`rating${notice.rating}`) })}
     </div>
   );
 
@@ -81,6 +88,7 @@ export default function CompetencesPage() {
       isLoading={profileLoading}
       error={profileError instanceof Error ? profileError : null}
       onRatingUpdated={handleRatingUpdated}
+      onDeleted={handleDeleted}
       heading={heading}
     />
   );

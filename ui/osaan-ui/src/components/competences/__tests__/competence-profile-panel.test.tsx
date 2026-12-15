@@ -56,18 +56,26 @@ describe('CompetenceProfilePanel', () => {
     expect(names()).toEqual(['Scala', 'Java']);
   });
 
-  it('names a level that has keyboard focus, until focus leaves the levels', async () => {
+  // A level painted as chosen while tabbing past it reads as saved
+  it('shows and saves nothing while focus moves over the levels, until Enter', async () => {
     const user = userEvent.setup();
+    const sent = vi.fn();
+    server.use(
+      getUpdateCompetenceRatingMockHandler(() => {
+        sent();
+        return { id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 1 };
+      })
+    );
     renderWithProviders(panelFor(profileOf(['Java', 4])));
 
     await user.tab();
     expect(screen.getByRole('button', { name: 'Aloittelija' })).toHaveFocus();
-    expect(screen.getByText('Aloittelija')).toBeInTheDocument();
-
-    // Past the other four levels, to the delete button
-    for (let presses = 0; presses < 5; presses++) await user.tab();
-    expect(screen.getByRole('button', { name: 'Poista osaaminen' })).toHaveFocus();
     expect(screen.getByText('Edistynyt')).toBeInTheDocument();
+    expect(screen.queryByText('Aloittelija')).not.toBeInTheDocument();
+    expect(sent).not.toHaveBeenCalled();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
   });
 
   it('names the level under the pointer, and the saved one once the pointer leaves', async () => {

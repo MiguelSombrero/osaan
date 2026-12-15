@@ -104,7 +104,7 @@
   "profileEmpty": "Et ole vielä tallentanut osaamisia",
   "profileEmptyHint": "Valitse osaamisia luettelosta ja tallenna profiilisi.",
   "profileLoadError": "Profiilin lataus epäonnistui",
-  "profileLastSaved": "Tallennettu",
+  "competenceRemoved": "{{skillName}} poistettu",
   "browseAndAdd": "Selaa ja lisää osaamisia",
   "browseAndAddHint": "Napsauta osaamista valitaksesi sen, aseta taso ja tallenna.",
 

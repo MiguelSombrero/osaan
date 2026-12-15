@@ -188,4 +188,15 @@ describe('CompetencesPage', () => {
       expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Profiilin lataus epäonnistui')
     );
   });
+
+  it('announces which competence was removed', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click((await screen.findAllByRole('button', { name: 'Poista osaaminen' }))[0]);
+    await user.click(screen.getByRole('button', { name: 'Poista' }));
+
+    expect(await screen.findByText('Java poistettu')).toBeInTheDocument();
+  });
 });

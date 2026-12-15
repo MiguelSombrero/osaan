@@ -31,8 +31,9 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   where things are done; nothing is added or changed on it.
 - **My skills:** your competences are a side panel beside the catalogue from
   the tablet width up, and a sheet opened from the title band on a phone.
-  They are listed best first. A level shows under the pointer or keyboard
-  focus before it is chosen, and no row moves while either is in the list.
+  They are listed best first. A level shows under the pointer before it is
+  chosen; keyboard focus shows and changes nothing until Enter or Space. No
+  row moves while the pointer or focus is in the list.
 - **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
   for longer than five seconds.
 

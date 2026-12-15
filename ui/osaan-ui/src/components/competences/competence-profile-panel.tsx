@@ -15,6 +15,7 @@ interface CompetenceProfilePanelProps {
   isLoading: boolean;
   error: Error | null;
   onRatingUpdated?: (skillName: string, rating: Rating) => void;
+  onDeleted?: (skillName: string) => void;
   /** False where the surrounding dialog already carries the title */
   heading?: boolean;
 }
@@ -25,7 +26,7 @@ function bestFirst(competences: Competence[]): Competence[] {
 
 interface CompetenceRowProps {
   competence: Competence;
-  onDelete: (id: string) => void;
+  onDelete: (id: string, skillName: string) => void;
   onUpdateRating: (id: string, rating: Rating, skillName: string) => void;
   isPending: boolean;
 }
@@ -33,7 +34,8 @@ interface CompetenceRowProps {
 function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: CompetenceRowProps) {
   const { t } = useTranslation();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // The level under the pointer or keyboard focus, shown before it is chosen
+  // The level under the pointer, shown before it is chosen. Keyboard focus shows nothing: a
+  // level painted as chosen while tabbing past reads as saved
   const [previewedRating, setPreviewedRating] = useState<Rating | null>(null);
 
   const currentRating = competence.rating as Rating;
@@ -57,7 +59,7 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
           </button>
           <button
             type="button"
-            onClick={() => onDelete(competence.id)}
+            onClick={() => onDelete(competence.id, competence.skillName)}
             disabled={isPending}
             className="text-xs font-semibold text-error hover:underline font-sans disabled:opacity-50 flex items-center gap-1"
           >
@@ -87,9 +89,6 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
             role="group"
             aria-label={t('updateRating', { defaultValue: 'Update rating' })}
             onMouseLeave={() => setPreviewedRating(null)}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setPreviewedRating(null);
-            }}
           >
             {([1, 2, 3, 4, 5] as Rating[]).map((level) => (
               <button
@@ -102,10 +101,6 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
                   if (!isPending) onUpdateRating(competence.id, level, competence.skillName);
                 }}
                 onMouseEnter={() => setPreviewedRating(level)}
-                // A click focuses too, and would keep showing the level after a failed save
-                onFocus={(e) => {
-                  if (e.target.matches(':focus-visible')) setPreviewedRating(level);
-                }}
                 className="flex size-6 items-center justify-center rounded-md aria-disabled:cursor-default"
               >
                 <RatingSegment level={level} rating={displayRating} className="w-5" />
@@ -142,6 +137,7 @@ function CompetenceProfilePanel({
   isLoading,
   error,
   onRatingUpdated,
+  onDeleted,
   heading = true,
 }: CompetenceProfilePanelProps) {
   const { t } = useTranslation();
@@ -163,9 +159,9 @@ function CompetenceProfilePanel({
   // The latest failed change, whichever it was: a new attempt clears the other one's error
   const changeError = deleteMutation.error ?? updateRatingMutation.error;
 
-  const handleDelete = (competenceId: string) => {
+  const handleDelete = (competenceId: string, skillName: string) => {
     updateRatingMutation.reset();
-    deleteMutation.mutate({ id: competenceId });
+    deleteMutation.mutate({ id: competenceId }, { onSuccess: () => onDeleted?.(skillName) });
   };
 
   const handleUpdateRating = (competenceId: string, rating: Rating, skillName: string) => {
@@ -180,16 +176,13 @@ function CompetenceProfilePanel({
   return (
     <section aria-label={t('yourCompetences')}>
       {heading && (
-        <div className="flex items-center justify-between gap-2 px-4 pt-5 pb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg font-semibold leading-tight">{t('yourCompetences')}</h2>
-            {hasSkills && (
-              <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 rounded-full bg-brand-soft text-brand text-xs font-sans font-semibold tabular-nums">
-                {competences.length}
-              </span>
-            )}
-          </div>
-          {hasSkills && <p className="text-xs text-muted font-sans">{t('profileLastSaved')}</p>}
+        <div className="flex items-center gap-2 px-4 pt-5 pb-3">
+          <h2 className="font-display text-lg font-semibold leading-tight">{t('yourCompetences')}</h2>
+          {hasSkills && (
+            <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 rounded-full bg-brand-soft text-brand text-xs font-sans font-semibold tabular-nums">
+              {competences.length}
+            </span>
+          )}
         </div>
       )}
 

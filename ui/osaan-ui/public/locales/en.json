@@ -104,7 +104,7 @@
   "profileEmpty": "No skills saved yet",
   "profileEmptyHint": "Select skills from the catalogue and save your profile.",
   "profileLoadError": "Could not load your profile",
-  "profileLastSaved": "Saved",
+  "competenceRemoved": "{{skillName}} removed",
   "browseAndAdd": "Browse & Add Skills",
   "browseAndAddHint": "Click a skill to select it, set a rating, then save.",
 
