@@ -38,4 +38,10 @@ describe('SkillCard', () => {
 
     expect(screen.getByRole('button', { name: '3 — Osaava' }).closest('[inert]')).not.toBeNull();
   });
+
+  it('claims no level of your own for a skill you do not have', () => {
+    renderCard(false);
+
+    expect(screen.getByRole('checkbox', { name: 'Java' })).not.toHaveAttribute('aria-describedby');
+  });
 });

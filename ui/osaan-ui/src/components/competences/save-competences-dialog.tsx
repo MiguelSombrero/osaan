@@ -60,7 +60,7 @@ function SaveCompetencesDialog({
         })}
       </div>
       {error && (
-        <p className="mt-3 text-sm text-error font-sans">{error}</p>
+        <p role="alert" className="mt-3 text-sm text-error font-sans">{error}</p>
       )}
     </Modal>
   );

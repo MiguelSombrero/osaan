@@ -1,6 +1,6 @@
 # Task 06: My skills
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -39,13 +39,19 @@ user scrolls past the whole profile before reaching the catalogue.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] The e2e test `a saved competence and its new rating survive a
+- [x] The PO chose a direction, quoted here. PO, 2026-12-15: "I like the A
+      best, but I noticed that Osaamisesi has changed a little: before it
+      showed immediately what the skill would change when you hovered over
+      skill. Now you have to click the skill and it opens new accordion or
+      panel to select rating. Can the previous functionality be restored, or
+      is it problematic for accessibility? If not, I want exactly the same
+      functionality but in left side panel"
+- [x] The e2e test `a saved competence and its new rating survive a
       reload` and the keyboard flow "rate and save a skill" pass in
       `make cluster-verify`.
-- [ ] The component tests in `src/components/competences/__tests__/` pass,
+- [x] The component tests in `src/components/competences/__tests__/` pass,
       updated to the new layout, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate passes for My skills in every state it scans.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The accessibility gate passes for My skills in every state it scans.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

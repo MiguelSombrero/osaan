@@ -1,10 +1,12 @@
 // The real Applications render in `make verify`'s memory-budget step.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import {
   applicationsIn, chartDirectory, containerRequest, evaluate, gatewayResources, nodeAllocatableBytes, parseQuantity, podMemory, podsOf, renderSource,
 } from './memory-budget.mjs';
@@ -193,5 +195,55 @@ test('a chart downloaded before is used without the network; a source it cannot 
     assert.throws(() => renderSource({ repoURL: 'https://github.com/other/repo.git', path: 'x' }, { name: 'ext' }), /list the Application in NO_PODS/);
   } finally {
     rmSync(cache, { recursive: true, force: true });
+  }
+});
+
+// Stands in for `helm pull`: no caller's pull ends before every caller has found
+// the chart missing, and all but the first end only once the first has its chart.
+const HELM_STUB = `#!/usr/bin/env node
+const { existsSync, mkdirSync, readdirSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { CALLER, CALLERS, SIGNALS } = process.env;
+const waitFor = (done) => {
+  for (const end = Date.now() + 20000; !done(); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10)) {
+    if (Date.now() > end) process.exit(1);
+  }
+};
+writeFileSync(join(SIGNALS, 'pulling-' + CALLER), '');
+waitFor(() => readdirSync(SIGNALS).filter((f) => f.startsWith('pulling-')).length === Number(CALLERS));
+if (CALLER !== '0') waitFor(() => existsSync(join(SIGNALS, 'first-done')));
+const chart = join(process.argv[process.argv.indexOf('--untardir') + 1], 'demo');
+mkdirSync(chart);
+writeFileSync(join(chart, 'Chart.yaml'), 'apiVersion: v2');
+`;
+
+test('calls that find a chart missing at once never remove or replace the one the first put in place', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'memory-budget-race-'));
+  try {
+    const [bin, signals, cache] = ['bin', 'signals', 'cache'].map((name) => join(root, name));
+    mkdirSync(bin);
+    mkdirSync(signals);
+    writeFileSync(join(bin, 'helm'), HELM_STUB);
+    chmodSync(join(bin, 'helm'), 0o755);
+    // The first caller marks its chart: the mark is gone if anyone replaces the directory.
+    const caller = `
+      import { writeFileSync } from 'node:fs';
+      import { chartDirectory } from ${JSON.stringify(new URL('./memory-budget.mjs', import.meta.url).href)};
+      const directory = chartDirectory({ repoURL: 'https://charts.invalid', chart: 'demo', targetRevision: '1.0.0' }, process.env.CACHE);
+      if (process.env.CALLER === '0') {
+        writeFileSync(directory + '/in-place', '');
+        writeFileSync(process.env.SIGNALS + '/first-done', '');
+      }
+      console.log(directory);
+    `;
+    const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, CACHE: cache, SIGNALS: signals, CALLERS: '3' };
+    const results = await Promise.all([0, 1, 2].map((i) =>
+      promisify(execFile)(process.execPath, ['--input-type=module', '-e', caller], { env: { ...env, CALLER: String(i) } })));
+    const directory = join(cache, 'demo-1.0.0/demo');
+    assert.deepEqual(results.map((r) => r.stdout.trim()), [directory, directory, directory]);
+    assert.ok(existsSync(join(directory, 'in-place')), 'the chart the first caller got was replaced');
+    assert.deepEqual(readdirSync(cache), ['demo-1.0.0'], 'no pull is left behind');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

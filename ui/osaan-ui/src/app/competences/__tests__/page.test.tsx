@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getGetProfileMockHandler } from '@/api/generated/competences/competences.msw';
+import {
+  getCreateCompetencesMockHandler503,
+  getDeleteCompetenceMockHandler,
+  getGetProfileMockHandler,
+  getGetProfileMockHandler500,
+} from '@/api/generated/competences/competences.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import CompetencesPage from '@/app/competences/page';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -32,6 +37,12 @@ HTMLDialogElement.prototype.close = function close() {
   this.removeAttribute('open');
 };
 
+const catalogueOf = (name: string) =>
+  getGetSkillsMockHandler({
+    skills: [{ id: '00000000-0000-4000-8000-000000000150', name }],
+    page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
+  });
+
 describe('CompetencesPage', () => {
   const requested = vi.fn();
 
@@ -51,7 +62,7 @@ describe('CompetencesPage', () => {
 
     renderWithProviders(<CompetencesPage />);
 
-    const profile = screen.getByRole('region', { name: 'Osaamisprofiilisi' });
+    const profile = screen.getByRole('region', { name: 'Osaamisesi' });
     await waitFor(() => expect(requested).toHaveBeenCalled());
     expect(await within(profile).findByText('Java')).toBeInTheDocument();
   });
@@ -62,7 +73,7 @@ describe('CompetencesPage', () => {
 
     renderWithProviders(<CompetencesPage />);
 
-    const profile = screen.getByRole('region', { name: 'Osaamisprofiilisi' });
+    const profile = screen.getByRole('region', { name: 'Osaamisesi' });
     expect(await within(profile).findByText('Java')).toBeInTheDocument();
     expect(requested).toHaveBeenCalledTimes(1);
   });
@@ -89,5 +100,113 @@ describe('CompetencesPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Zig')).toBeInTheDocument();
     expect(requestedSizes).not.toContain('100');
+  });
+
+  // On a phone the panel is not on the page: it opens over it from the title band
+  it('opens your competences from the title band and gives focus back on close', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    renderWithProviders(<CompetencesPage />);
+    const opener = await screen.findByRole('button', { name: 'Osaamisesi (2)' });
+
+    await user.click(opener);
+    const sheet = screen.getByRole('dialog', { name: 'Osaamisesi' });
+    expect(within(sheet).getByText('Java')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Sulje ikkuna' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  // What is behind an open dialog is not announced
+  it('announces a re-rating inside the open sheet', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Osaamisesi (2)' }));
+    const sheet = screen.getByRole('dialog');
+    await user.click(within(sheet).getAllByRole('button', { name: 'Aloittelija' })[0]);
+
+    await waitFor(() =>
+      expect(within(sheet).getByRole('status')).toHaveTextContent('Java päivitetty tasoksi Aloittelija')
+    );
+  });
+
+  it('announces why the selection could not be saved', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    server.use(
+      catalogueOf('Zig'),
+      getCreateCompetencesMockHandler503({ title: 'Service Unavailable', status: 503 })
+    );
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.'
+    );
+  });
+
+  it('says the selection was saved, and empties it', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    server.use(catalogueOf('Zig'));
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tallenna profiili' }));
+
+    expect(await screen.findByText('Profiili tallennettu')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Zig' })).not.toBeChecked();
+    // The phone's load alert is for a profile that did not load
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('marks the catalogue skills you already have', async () => {
+    session.current = { data: null, isPending: false };
+    server.use(catalogueOf('Java'));
+    renderWithProviders(<CompetencesPage />);
+
+    const java = await screen.findByRole('checkbox', { name: 'Java' });
+
+    await waitFor(() => expect(java).toHaveAccessibleDescription('Osaamisissasi: Edistynyt'));
+  });
+
+  // On a phone the panel, which says more, is behind a button
+  it('says above the catalogue that your competences could not be loaded', async () => {
+    session.current = { data: null, isPending: false };
+    server.use(getGetProfileMockHandler500({ title: 'Internal Server Error', status: 500 }));
+    renderWithProviders(<CompetencesPage />);
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Profiilin lataus epäonnistui')
+    );
+  });
+
+  it('removes the competence whose button was pressed, and says which', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    const removed: string[] = [];
+    server.use(
+      getDeleteCompetenceMockHandler(({ params }) => {
+        removed.push(String(params.id));
+      })
+    );
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click((await screen.findAllByRole('button', { name: 'Poista osaaminen' }))[0]);
+    await user.click(screen.getByRole('button', { name: 'Poista' }));
+
+    expect(await screen.findByText('Java poistettu')).toBeInTheDocument();
+    expect(removed).toEqual([mockCompetenceProfile.competences[0].id]);
   });
 });
