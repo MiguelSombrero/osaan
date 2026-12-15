@@ -36,6 +36,7 @@ export const COMPONENTS = [
       { ...npmCi, dir: 'scripts' },
       run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
+      run('node', 'scripts/check-common-failures.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
       run('node', 'scripts/check-architecture-doc.mjs'),
       run('node', 'scripts/check-compose-versions.mjs'),

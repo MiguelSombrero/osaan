@@ -1,7 +1,7 @@
 # Task 04: Analysed canaries for the services
 
 - **Status:** refined
-- **Iteration:** [13](../iteration-13.md)
+- **Iteration:** [23](../iteration-23.md)
 - **Covers:** DW-4
 
 ## Why
