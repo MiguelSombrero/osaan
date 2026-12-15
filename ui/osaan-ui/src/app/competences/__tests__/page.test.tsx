@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler503,
+  getDeleteCompetenceMockHandler,
   getGetProfileMockHandler,
   getGetProfileMockHandler500,
 } from '@/api/generated/competences/competences.msw';
@@ -166,6 +167,8 @@ describe('CompetencesPage', () => {
     expect(await screen.findByText('Profiili tallennettu')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Zig' })).not.toBeChecked();
+    // The phone's load alert is for a profile that did not load
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('marks the catalogue skills you already have', async () => {
@@ -189,14 +192,21 @@ describe('CompetencesPage', () => {
     );
   });
 
-  it('announces which competence was removed', async () => {
+  it('removes the competence whose button was pressed, and says which', async () => {
     const user = userEvent.setup();
     session.current = { data: null, isPending: false };
+    const removed: string[] = [];
+    server.use(
+      getDeleteCompetenceMockHandler(({ params }) => {
+        removed.push(String(params.id));
+      })
+    );
     renderWithProviders(<CompetencesPage />);
 
     await user.click((await screen.findAllByRole('button', { name: 'Poista osaaminen' }))[0]);
     await user.click(screen.getByRole('button', { name: 'Poista' }));
 
     expect(await screen.findByText('Java poistettu')).toBeInTheDocument();
+    expect(removed).toEqual([mockCompetenceProfile.competences[0].id]);
   });
 });

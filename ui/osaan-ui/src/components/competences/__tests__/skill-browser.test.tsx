@@ -96,6 +96,8 @@ describe('SkillBrowser', () => {
     respondWithPages(3);
     renderBrowser();
 
+    // No count before there is one
+    expect(screen.queryByText('0 osaamista')).not.toBeInTheDocument();
     expect(await screen.findByText('3 osaamista')).toHaveAttribute('role', 'status');
   });
 
@@ -109,5 +111,6 @@ describe('SkillBrowser', () => {
       'Osaamisissasi: Edistynyt'
     );
     expect(screen.getByText('1 osaaminen')).toBeInTheDocument();
+    expect(screen.queryByText('Napsauta valitaksesi')).not.toBeInTheDocument();
   });
 });
