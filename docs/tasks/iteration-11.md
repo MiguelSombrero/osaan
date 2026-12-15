@@ -75,9 +75,10 @@ The PO decided on 2026-12-11, after the agent's analysis:
 - **DW-3:** An axe scan of every osaan-ui page, signed out and as
   `mikko`, at both widths, and a keyboard-only run through the main flows
   pass in the `osaan-ui-e2e` Testkube workflow.
-- **DW-4:** The app shell, home, My skills, Find talent, Subscriptions,
-  the profile, and the sign-in, error and not-found pages are each built
-  to a direction the PO chose, and work at both widths.
+- **DW-4:** The app shell, home, My skills, Find talent with its
+  subscriptions, the profile, and the sign-in, error and not-found pages
+  are each built to a direction the PO chose, and work at both widths. A
+  separate Subscriptions page does not exist.
 - **DW-5:** A signed-in user reaches their profile from the user menu and
   sees the name, email and roles Osaan holds for them.
 - **DW-6:** No HTTP response of osaan-ui carries a Keycloak token: the
@@ -101,7 +102,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [05](iteration-11/05-home.md) | Home | done |
 | [06](iteration-11/06-my-skills.md) | My skills | done |
 | [07](iteration-11/07-find-talent.md) | Find talent | done |
-| [08](iteration-11/08-subscriptions.md) | Subscriptions | refined |
+| [08](iteration-11/08-subscriptions.md) | Subscriptions in Find talent | needs-refinement |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
 | [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | done |
@@ -112,8 +113,15 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | done |
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
 | [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | needs-refinement |
+| [19](iteration-11/19-remove-subscriptions-page.md) | Remove the Subscriptions page | needs-refinement |
+| [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | needs-refinement |
 
-The design tasks run in order from 01 to 10. Tasks 11, 13 and 16, from
+The design tasks run in order from 01 to 10. The PO dropped the separate
+Subscriptions page on 2026-12-15 ("I want to drop Subscriptions page and add
+subscription functionality in the Find Talent page"): task 08 builds the
+subscriptions into Find talent, task 19 follows it at once and removes the
+page, and task 20, which follows 18, lets a subscription hold several
+conditions. Tasks 11, 13 and 16, from
 the project review, touch none of the design tasks' files and can run
 alongside them. Of the review's findings, task 14 is merged into 13 and
 15's recovery data into 16; 12, 15 and 17 are dropped, each file says
