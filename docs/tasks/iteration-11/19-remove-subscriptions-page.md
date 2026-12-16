@@ -1,6 +1,6 @@
 # Task 19: Remove the Subscriptions page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
 
@@ -22,9 +22,13 @@ a separate task."
   "Tilaukset" link. `requireManagerPage` no longer names `/subscriptions`.
 - Home's subscription rows link to `/manager?subscription=<id>`, which task
   08 builds, and the card's own link leads to Find talent.
+- Home's code says "subscription" where it says "watch" (the component,
+  its i18n keys, its tests), as the one word [task 08](08-subscriptions.md#constraints)
+  chose for what the user reads.
 - The e2e tests, accessibility-gate states and style checks that visit
   `/subscriptions` go, or move to Find talent where task 08 does not
-  already cover them.
+  already cover them. The READMEs and `CLAUDE.md` files that name the page
+  stop naming it.
 - The BFF routes `/api/subscriptions` (and `/api/subscriptions/<id>`), the
   generated client and the competence-matching-service stay: Find talent
   and home save and read subscriptions through them. Only the page
@@ -32,17 +36,17 @@ a separate task."
 
 ## Constraints
 
-- Runs right after [task 08](08-subscriptions.md), which it needs.
-- The page stays reachable for no one: nothing may link to it.
+- Runs right after [task 08](08-subscriptions.md), which it needs, and
+  before [task 18](18-multi-skill-search.md).
+- **The address answers 404 afterwards, like any unknown page.** The PO
+  chose, 2026-12-16, "404 like any unknown page". Nothing links to it, and
+  no redirect is kept for a bookmark. No test guards it: the rule that a
+  removed thing is not tested for stays held ([How we work](../README.md#how-we-work),
+  step 5), so the 404 is looked at on the built app instead.
 
 ## Open questions
 
-- What does the page address `/subscriptions` answer afterwards: a 404 like
-  any unknown page, or a redirect to Find talent for anyone who kept the
-  address? The recommendation is a 404: nothing links to it and a redirect
-  is code to keep for a bookmark. This is only about the page. The BFF's
-  `/api/subscriptions` and the subscription service stay, as Find talent
-  saves and reads subscriptions through them.
+**None.**
 
 ## Acceptance criteria
 
@@ -50,9 +54,12 @@ a separate task."
       Home, My skills and Find talent, with `npm test` in `ui/osaan-ui`, and
       home's tests show a subscription row linking to
       `/manager?subscription=<id>`.
-- [ ] The e2e test `a manager reaches a subscription from home` and a test
-      that `/subscriptions` is not a page any more pass in
-      `make cluster-verify`.
+- [ ] The e2e test `a manager reaches a subscription from home`, which
+      follows the row to Find talent with that subscription loaded, passes
+      in `make cluster-verify`.
 - [ ] The accessibility gate no longer scans `/subscriptions` and passes for
       every other page, in `make cluster-verify`.
+- [ ] `/subscriptions` answers 404 with the not-found page for a signed-in
+      manager, checked on the built app with `make preview`, and the PR says
+      how.
 - [ ] `make verify` is green.

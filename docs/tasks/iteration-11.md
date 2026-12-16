@@ -90,6 +90,9 @@ The PO decided on 2026-12-11, after the agent's analysis:
 - **DW-8:** An interrupted or failed staging rehearsal puts back the
   triggers, auto-sync and revision it changed, or says what it could not,
   and keeps the database dump when restoring it fails.
+- **DW-9:** A manager searches Find talent by up to five skills at once,
+  best score first, and subscribes to that search: the owner is mailed
+  once when a rating change makes a person newly meet every condition.
 
 ## Tasks
 
@@ -112,16 +115,18 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
 | [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | done |
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
-| [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | needs-refinement |
-| [19](iteration-11/19-remove-subscriptions-page.md) | Remove the Subscriptions page | needs-refinement |
-| [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | needs-refinement |
+| [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | refined |
+| [19](iteration-11/19-remove-subscriptions-page.md) | Remove the Subscriptions page | refined |
+| [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | refined |
 
 The design tasks run in order from 01 to 10. The PO dropped the separate
 Subscriptions page on 2026-12-15 ("I want to drop Subscriptions page and add
 subscription functionality in the Find Talent page"): task 08 builds the
 subscriptions into Find talent, task 19 follows it at once and removes the
-page, and task 20, which follows 18, lets a subscription hold several
-conditions. Tasks 11, 13 and 16, from
+page, task 18 then lets a search hold several conditions, and task 20 lets a
+subscription hold them too. The PO placed 18 to 20 in this iteration,
+2026-12-16 ("All in 11; button waits"): until 20 merges, "Tilaa haku" waits
+while the box holds more than one condition. Tasks 11, 13 and 16, from
 the project review, touch none of the design tasks' files and can run
 alongside them. Of the review's findings, task 14 is merged into 13 and
 15's recovery data into 16; 12, 15 and 17 are dropped, each file says
