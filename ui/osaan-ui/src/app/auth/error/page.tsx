@@ -1,74 +1,49 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppShell } from '@/components/layout/app-shell';
+import { StatusPage } from '@/components/status-page';
 import { buttonClasses } from '@/components/ui/button';
 
-function AuthErrorContent() {
+// The codes Better Auth and Keycloak send back; the others get the default message
+const MESSAGE_BY_CODE: Record<string, string> = {
+  access_denied: 'accessDenied',
+  state_mismatch: 'expired',
+  please_restart_the_process: 'expired',
+  oauth_provider_not_found: 'configuration',
+};
+
+function AuthError() {
   const { t } = useTranslation();
-  const searchParams = useSearchParams();
-  const error = searchParams.get('error');
-
-  // The codes Better Auth and Keycloak send back
-  const errorMessageKey: Record<string, string> = {
-    oauth_provider_not_found: 'authErrorConfiguration',
-    access_denied: 'authErrorAccessDenied',
-    state_mismatch: 'authErrorVerification',
-    please_restart_the_process: 'authErrorVerification',
-  };
-
-  const messageKey = error ? (errorMessageKey[error] ?? 'authErrorDefault') : 'authErrorDefault';
+  const error = useSearchParams().get('error');
+  const message = (error && MESSAGE_BY_CODE[error]) || 'default';
 
   return (
-    <div className="mx-auto w-full max-w-sm py-10">
-      <div className="bg-surface border border-line rounded-card p-8 shadow-card">
-        <div className="flex justify-center mb-5">
-          <div className="flex items-center justify-center h-12 w-12 rounded-full bg-error-soft">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-error" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-        </div>
-
-        <h1 className="font-display text-xl font-semibold mb-2 text-center" suppressHydrationWarning>
-          {t('authError')}
-        </h1>
-        <p className="text-sm text-muted font-sans mb-7 text-center" suppressHydrationWarning>
-          {t(messageKey)}
-        </p>
-
-        <div className="space-y-2.5">
-          <Link href="/auth/signin" className={buttonClasses('primary', 'lg', 'w-full')} suppressHydrationWarning>
-            {t('tryAgain')}
+    <StatusPage
+      icon="alert"
+      title={t('statusPages.signInFailed.title')}
+      actions={
+        <>
+          <Link href="/auth/signin" className={buttonClasses('primary', 'lg', 'md:min-w-44')}>
+            {t('signInAgain')}
           </Link>
-          <Link href="/" className={buttonClasses('secondary', 'lg', 'w-full')} suppressHydrationWarning>
-            {t('backToHome')}
+          <Link href="/" className={buttonClasses('secondary', 'lg', 'md:min-w-44')}>
+            {t('toHome')}
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p>{t(`statusPages.signInFailed.${message}`)}</p>
+    </StatusPage>
   );
 }
 
 export default function AuthErrorPage() {
   return (
-    <AppShell account={false}>
-      <Suspense fallback={<Spinner />}>
-        <AuthErrorContent />
-      </Suspense>
-    </AppShell>
-  );
-}
-
-function Spinner() {
-  return (
-    <div className="flex justify-center py-20">
-      <span className="inline-block h-6 w-6 rounded-full border-2 border-line border-t-action animate-spin" />
-    </div>
+    <Suspense>
+      <AuthError />
+    </Suspense>
   );
 }

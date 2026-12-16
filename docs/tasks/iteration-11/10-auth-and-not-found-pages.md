@@ -43,7 +43,7 @@ Next's default 404 page, in English only and without the app's look.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-16: "A: Card"
 - [ ] The e2e test `a plain user sees a 404 for /manager` finds the new
       page's Finnish heading and its link home, and passes in
       `make cluster-verify`.

@@ -1,4 +1,5 @@
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SignInPage from '@/app/auth/signin/page';
 import { renderWithProviders } from '@/test/renderWithProviders';
@@ -52,5 +53,21 @@ describe('the sign-in page', () => {
     renderWithProviders(<SignInPage />);
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/auth/error?error=server_error'));
+  });
+
+  it('says it is taking the user to sign in, and starts again when the user asks', async () => {
+    const user = userEvent.setup();
+    mocks.query = new URLSearchParams({ callbackUrl: '/manager' });
+
+    renderWithProviders(<SignInPage />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Kirjaudutaan sisään' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Siirrytään kirjautumissivulle.');
+    await waitFor(() => expect(mocks.social).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
+
+    expect(mocks.social).toHaveBeenCalledTimes(2);
+    expect(mocks.social).toHaveBeenLastCalledWith({ provider: 'keycloak', callbackURL: '/manager' });
   });
 });

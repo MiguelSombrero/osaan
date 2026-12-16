@@ -155,7 +155,7 @@ const scenes: Scene[] = [
       // Never answered, so the page stays where it is before Keycloak
       await page.route("**/api/auth/sign-in/social", () => {});
       await page.goto("/auth/signin");
-      await expect(page.getByText(/(redirecting|uudelleenohja)/i)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^(signing you in|kirjaudutaan sisään)$/i })).toBeVisible();
     },
   },
   {
@@ -163,7 +163,7 @@ const scenes: Scene[] = [
     user: null,
     open: async (page) => {
       await page.goto("/auth/error?error=server_error");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^(sign-in failed|kirjautuminen ei onnistunut)$/i })).toBeVisible();
     },
   },
   {
@@ -446,7 +446,7 @@ const scenes: Scene[] = [
     user: "mikko",
     open: async (page) => {
       await page.goto("/auth/unavailable");
-      await expect(page.getByText(/(something went wrong|jokin meni pieleen)/i)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^(service not responding|palvelu ei vastaa)$/i })).toBeVisible();
     },
   },
   {
@@ -454,7 +454,7 @@ const scenes: Scene[] = [
     user: "mikko",
     open: async (page) => {
       await page.goto("/no-such-page");
-      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^(page not found|sivua ei löydy)$/i })).toBeVisible();
     },
   },
 ];

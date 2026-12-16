@@ -144,16 +144,32 @@
 
   "clickToSelect": "Click to select",
   "somethingWentWrong": "Something went wrong",
-  "redirecting": "Redirecting\u2026",
 
   "signInButton": "Sign in",
-  "authError": "Authentication error",
-  "authErrorConfiguration": "There is a problem with the server configuration.",
-  "authErrorAccessDenied": "You do not have permission to sign in.",
-  "authErrorVerification": "The verification token has expired or has already been used.",
-  "authErrorDefault": "An error occurred during authentication.",
-  "tryAgain": "Try again",
-  "backToHome": "Back to home",
+  "signInAgain": "Sign in again",
+  "toHome": "To the home page",
+  "statusPages": {
+    "signingIn": {
+      "title": "Signing you in",
+      "message": "Taking you to the sign-in page.",
+      "stuck": "Not moving?"
+    },
+    "signInFailed": {
+      "title": "Sign-in failed",
+      "accessDenied": "Your account does not have access to Osaan. Ask an administrator for access.",
+      "expired": "The sign-in expired or was already used. Start again.",
+      "configuration": "Sign-in is not set up correctly. Tell an administrator.",
+      "default": "Sign-in was interrupted. Try again."
+    },
+    "unavailable": {
+      "title": "Service not responding",
+      "message": "Your sign-in cannot be checked right now. Try again in a moment."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "message": "The address is wrong or the page has been removed."
+    }
+  },
 
   "greeting": "Hi, {{name}}!",
   "manageSkills": "Manage your skills",

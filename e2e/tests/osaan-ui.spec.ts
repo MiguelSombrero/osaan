@@ -332,7 +332,8 @@ test.describe("signed in as petri", () => {
       const response = await page.goto(route);
 
       expect(response?.status()).toBe(404);
-      await expect(page.getByRole("heading", { name: "404", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^(page not found|sivua ei löydy)$/i })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: /^(to the home page|etusivulle)$/i })).toHaveAttribute("href", "/");
     });
   }
 
