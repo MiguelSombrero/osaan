@@ -27,7 +27,7 @@ and turns Keycloak and Redis off.
 
 The navigation links need a signed-in user, so open
 [My skills](http://localhost:3000/competences) and
-[Subscriptions](http://localhost:3000/subscriptions) directly. Both show the
+[Find talent](http://localhost:3000/manager) directly. Both show the
 seeded user `mikko`.
 
 ### Sign-in on

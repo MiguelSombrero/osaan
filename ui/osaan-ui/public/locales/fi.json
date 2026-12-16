@@ -42,37 +42,7 @@
 
   "mySkills": "Osaamiseni",
   "findTalent": "Etsi osaajia",
-  "subscriptions": "Tilaukset",
   "home": "Etusivu",
-
-  "subscriptionsSubtitle": "Avaa vahti mille tahansa osaamiselle ja tasolle. Heti kun vastaava osaamisprofiili julkaistaan, viesti saapuu valitsemaasi sähköpostiin.",
-
-  "composerSection": "Avaa vahti",
-  "composerHeading": "Uusi tilaus",
-  "composerStep2": "Kun joku lisää osaamisen",
-  "composerStep3": "vähintään tasolla",
-  "composerOrHigher": "tai korkeampi",
-  "composerSubmit": "Avaa vahti",
-  "composerHint": "Saat sähköpostin heti kun vastaava profiili julkaistaan.",
-  "composerHintToEmail": "Ilmoitus lähetetään osoitteeseen {{email}} heti kun vastaava profiili julkaistaan.",
-
-  "skillComboPlaceholder": "Kirjoita osaamisen nimi…",
-  "skillComboHeading": "Osaamisrekisteri",
-
-  "cardStanding": "Vahti käynnissä",
-  "cardDismiss": "Sulje vahti",
-  "cardWatchingSkill": "Vahdittava osaaminen",
-  "cardThreshold": "{{label}} tai korkeampi",
-  "cardOpened": "avattu",
-
-  "ledgerHeading": "Avoimet vahdit",
-  "ledgerEmptyTitle": "Linja on hiljainen.",
-  "ledgerEmptyDesc": "Avaa ensimmäinen vahti yltä. Ilmoitamme heti kun vastaava profiili saapuu.",
-  "ledgerLoadError": "Vahtien lataus epäonnistui. Yritä uudelleen.",
-
-  "toastCreated": "Vahti avattu osaamiselle {{skill}}.",
-  "toastRemoved": "Vahti osaamiselle {{skill}} suljettu.",
-  "toastError": "Vahdin päivitys osaamiselle {{skill}} epäonnistui. Yritä uudelleen.",
 
   "selectedSkillsCount": "{{count}} osaamista valittu",
   "selectedSkillsCountSingle": "{{count}} osaaminen valittu",
@@ -191,9 +161,9 @@
   "today": "Tänään",
   "yesterday": "Eilen",
   "noRecentRatings": "Kukaan ei ole vielä päivittänyt osaamisiaan.",
-  "yourWatches": "Tilauksesi",
-  "openSubscriptions": "Avaa tilaukset",
-  "noWatches": "Sinulla ei ole vielä tilauksia.",
+  "yourSubscriptions": "Tilauksesi",
+  "manageSubscriptions": "Hallitse tilauksia",
+  "noSubscriptionsYet": "Sinulla ei ole vielä tilauksia.",
   "matchCountSingle": "{{count}} osuma",
   "matchCount": "{{count}} osumaa",
   "atLeastLevel": "vähintään taso {{level}}",

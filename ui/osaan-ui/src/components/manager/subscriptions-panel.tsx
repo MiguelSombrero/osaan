@@ -96,7 +96,7 @@ function SubscriptionsPanel({
         className="flex w-full items-center justify-between gap-3 rounded-card px-5 py-3.5 text-left md:hidden"
       >
         <span className="min-w-0">
-          <span className="block font-display text-lg font-semibold text-brand">{t('yourWatches')}</span>
+          <span className="block font-display text-lg font-semibold text-brand">{t('yourSubscriptions')}</span>
           <span className="block truncate text-sm text-muted font-sans">{summary}</span>
         </span>
         <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand font-sans">
@@ -110,7 +110,7 @@ function SubscriptionsPanel({
           tabIndex={-1}
           className="mb-3 font-display text-lg font-semibold outline-none max-md:sr-only"
         >
-          {t('yourWatches')}
+          {t('yourSubscriptions')}
         </h2>
         <p role="status" className="text-sm text-muted font-sans">
           {isPending ? t('subscriptionsLoading') : !error && count === 0 ? t('noSubscriptions') : ''}

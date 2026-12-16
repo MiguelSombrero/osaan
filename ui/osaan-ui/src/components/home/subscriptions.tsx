@@ -13,10 +13,10 @@ import { HomeCard, LoadFailed } from './home-card';
 
 const LEVELS = [1, 2, 3, 4, 5];
 
-/** How many people match a watch now: the manager's own search, counted */
-function MatchCount({ watch }: { watch: Subscription }) {
+/** How many people match a subscription now: the manager's own search, counted */
+function MatchCount({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation();
-  const { data, isError } = useSearchEmployees({ skillName: watch.skillName, minRating: watch.rating });
+  const { data, isError } = useSearchEmployees({ skillName: subscription.skillName, minRating: subscription.rating });
 
   // A count that could not be read is not a count of nobody
   if (isError) return <span className="ml-auto text-xs text-muted">{t('matchesUnknown')}</span>;
@@ -33,30 +33,30 @@ function MatchCount({ watch }: { watch: Subscription }) {
   );
 }
 
-/** The manager's watches, each a link to where they are handled */
-function Watches() {
+/** The manager's subscriptions, each a link to the search it holds in Find talent */
+function Subscriptions() {
   const { t } = useTranslation();
   const { data, error, isPending, refetch } = useSubscriptions();
-  const watches = (data ?? []).filter(isSubscription);
+  const subscriptions = (data ?? []).filter(isSubscription);
 
   return (
-    <HomeCard title={t('yourWatches')} link={{ href: '/subscriptions', label: t('openSubscriptions') }}>
+    <HomeCard title={t('yourSubscriptions')} link={{ href: '/manager', label: t('manageSubscriptions') }}>
       <p role="status" className="text-sm text-muted">
-        {isPending ? t('loading') : !error && watches.length === 0 ? t('noWatches') : ''}
+        {isPending ? t('loading') : !error && subscriptions.length === 0 ? t('noSubscriptionsYet') : ''}
       </p>
       {error && <LoadFailed message={apiErrorMessage(error, t)} onRetry={() => void refetch()} />}
       <ul className="divide-y divide-line">
-        {watches.map((watch) => (
-          <li key={watch.id} className="py-1">
-            <Link href="/subscriptions" className="-mx-2.5 flex min-h-11 flex-wrap items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-tint">
-              <span className="min-w-0 break-words font-medium">{watch.skillName}</span>
+        {subscriptions.map((subscription) => (
+          <li key={subscription.id} className="py-1">
+            <Link href={`/manager?subscription=${subscription.id}`} className="-mx-2.5 flex min-h-11 flex-wrap items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-tint">
+              <span className="min-w-0 break-words font-medium">{subscription.skillName}</span>
               <span aria-hidden="true" className="inline-flex shrink-0 gap-0.5">
                 {LEVELS.map((level) => (
-                  <RatingSegment key={level} level={level} rating={watch.rating} />
+                  <RatingSegment key={level} level={level} rating={subscription.rating} />
                 ))}
               </span>
-              <span className="sr-only">{t('atLeastLevel', { level: watch.rating })},</span>
-              <MatchCount watch={watch} />
+              <span className="sr-only">{t('atLeastLevel', { level: subscription.rating })},</span>
+              <MatchCount subscription={subscription} />
               <Icon name="next" className="h-4 w-4 text-brand" />
             </Link>
           </li>
@@ -66,4 +66,4 @@ function Watches() {
   );
 }
 
-export { Watches };
+export { Subscriptions };

@@ -11,7 +11,7 @@ function Combobox() {
   const [value, setValue] = useState('');
   return (
     <>
-      <SkillCombobox value={value} onChange={setValue} onSelect={onSelect} />
+      <SkillCombobox value={value} onChange={setValue} onSelect={onSelect} placeholder="Lisää osaaminen…" />
       <button type="button">next</button>
     </>
   );
@@ -77,47 +77,19 @@ describe('SkillCombobox', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  describe('as a form field', () => {
-    function Field({ invalid }: { invalid?: boolean }) {
-      const [value, setValue] = useState('');
-      return (
-        <SkillCombobox
-          variant="field"
-          value={value}
-          onChange={setValue}
-          onSelect={onSelect}
-          placeholder="Lisää osaaminen…"
-          invalid={invalid}
-          describedBy={invalid ? 'why' : undefined}
-        />
-      );
-    }
-
-    it('lists plain names under the placeholder, with no heading or numbers', async () => {
-      const user = userEvent.setup();
-      renderWithProviders(<Field />);
-      await user.type(input(), 'Jav');
-
-      const list = await screen.findByRole('listbox', { name: 'Lisää osaaminen…' });
-      expect(screen.queryByText('Osaamisrekisteri')).not.toBeInTheDocument();
-      expect(list).not.toHaveTextContent(/0\d/);
-      expect(screen.queryByText('›')).not.toBeInTheDocument();
-    });
-
-    it('says when it is invalid, and what describes the problem', () => {
-      renderWithProviders(<Field invalid />);
-
-      expect(input()).toHaveAttribute('aria-invalid', 'true');
-      expect(input()).toHaveAttribute('aria-describedby', 'why');
-    });
-  });
-
-  it('keeps its heading, numbers and marker by default', async () => {
+  it('names the list of suggestions after the placeholder', async () => {
     const user = userEvent.setup();
     await openSuggestions(user);
 
-    expect(screen.getByRole('listbox', { name: 'Osaamisrekisteri' })).toHaveTextContent('01Java');
-    expect(screen.getByText('›')).toBeInTheDocument();
-    expect(input()).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('listbox', { name: 'Lisää osaaminen…' })).toBeInTheDocument();
+  });
+
+  it('says when it is invalid, and what describes the problem', () => {
+    renderWithProviders(
+      <SkillCombobox value="" onChange={vi.fn()} onSelect={onSelect} placeholder="Lisää osaaminen…" invalid describedBy="why" />
+    );
+
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(input()).toHaveAttribute('aria-describedby', 'why');
   });
 });

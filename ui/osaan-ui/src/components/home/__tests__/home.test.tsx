@@ -42,7 +42,7 @@ const jari = {
   ratedAt: '2026-01-05T09:00:00Z',
 };
 
-const javaWatch = {
+const javaSubscription = {
   id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
   skillId: jari.skillId,
   skillName: 'java',
@@ -75,12 +75,12 @@ const main = () => within(screen.getByRole('main'));
 describe('Home', () => {
   beforeEach(() => {
     session.current = mikko;
-    server.use(getGetRecentRatingsMockHandler([jari]), getGetSubscriptionsMockHandler([javaWatch]));
+    server.use(getGetRecentRatingsMockHandler([jari]), getGetSubscriptionsMockHandler([javaSubscription]));
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('shows a plain user colleagues’ updates and asks for no watches', async () => {
+  it('shows a plain user colleagues’ updates and asks for no subscriptions', async () => {
     const requested: string[] = [];
     server.use(
       http.get('*/api/subscriptions', ({ request }) => {
@@ -105,11 +105,11 @@ describe('Home', () => {
     expect(requested).toEqual([]);
   });
 
-  it('shows a manager each watch with how many match it, as a link to Subscriptions', async () => {
-    const kafkaWatch = { ...javaWatch, id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'kafka', rating: 3 };
+  it('shows a manager each subscription with how many match it, as a link to it in Find talent', async () => {
+    const kafkaSubscription = { ...javaSubscription, id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'kafka', rating: 3 };
     const searched: string[] = [];
     server.use(
-      getGetSubscriptionsMockHandler([javaWatch, kafkaWatch]),
+      getGetSubscriptionsMockHandler([javaSubscription, kafkaSubscription]),
       http.get('*/api/employees/search', ({ request }) => {
         const { search, searchParams } = new URL(request.url);
         searched.push(search);
@@ -125,22 +125,22 @@ describe('Home', () => {
     const java = await main().findByRole('link', { name: /java.*vähintään taso 4.*2 osumaa/ });
     const kafka = await main().findByRole('link', { name: /kafka.*vähintään taso 3.*1 osuma$/ });
 
-    expect(java).toHaveAttribute('href', '/subscriptions');
-    expect(kafka).toHaveAttribute('href', '/subscriptions');
+    expect(java).toHaveAttribute('href', `/manager?subscription=${javaSubscription.id}`);
+    expect(kafka).toHaveAttribute('href', `/manager?subscription=${kafkaSubscription.id}`);
     expect(searched.sort()).toEqual(['?skillName=java&minRating=4', '?skillName=kafka&minRating=3']);
     // On a wide screen the updates are read first, as they are on the left
     expect(main().getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Kollegoiden viimeisimmät päivitykset',
       'Tilauksesi',
     ]);
-    expect(main().getByRole('link', { name: 'Avaa tilaukset' })).toHaveAttribute('href', '/subscriptions');
+    expect(main().getByRole('link', { name: 'Hallitse tilauksia' })).toHaveAttribute('href', '/manager');
     expect(main().getByRole('link', { name: 'Etsi osaajia' })).toHaveAttribute('href', '/manager');
     expect(main().queryByText('Sinulla ei ole vielä tilauksia.')).not.toBeInTheDocument();
     expect(main().queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  // The phone reads in the order it shows: the short list of watches before the updates
-  it('puts a manager’s watches first on a phone', async () => {
+  // The phone reads in the order it shows: the short list of subscriptions before the updates
+  it('puts a manager’s subscriptions first on a phone', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     answerManagerAccess(true);
     renderHome();
@@ -184,7 +184,7 @@ describe('Home', () => {
     expect(main().queryByText('Kukaan ei ole vielä päivittänyt osaamisiaan.')).not.toBeInTheDocument();
     expect(main().queryByText('Sinulla ei ole vielä tilauksia.')).not.toBeInTheDocument();
 
-    server.use(getGetRecentRatingsMockHandler([jari]), getGetSubscriptionsMockHandler([javaWatch]));
+    server.use(getGetRecentRatingsMockHandler([jari]), getGetSubscriptionsMockHandler([javaSubscription]));
     for (const retry of main().getAllByRole('button', { name: 'Yritä uudelleen' })) await user.click(retry);
 
     expect(await main().findByRole('link', { name: /java.*vähintään taso 4/ })).toBeInTheDocument();

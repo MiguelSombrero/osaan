@@ -7,7 +7,7 @@ import { requireManagerAccess } from './manager-access';
  * Sends away a visitor who may not see a manager page. False means that cannot
  * be told right now: the layout shows `AuthUnavailable` instead of the page.
  */
-export async function requireManagerPage(path: '/manager' | '/subscriptions'): Promise<boolean> {
+export async function requireManagerPage(path: '/manager'): Promise<boolean> {
   try {
     await requireManagerAccess(await headers());
     return true;

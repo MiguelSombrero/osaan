@@ -1,6 +1,6 @@
 # Task 19: Remove the Subscriptions page
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
 
@@ -50,16 +50,16 @@ a separate task."
 
 ## Acceptance criteria
 
-- [ ] The unit test of the navigation links shows a manager's links are
+- [x] The unit test of the navigation links shows a manager's links are
       Home, My skills and Find talent, with `npm test` in `ui/osaan-ui`, and
       home's tests show a subscription row linking to
       `/manager?subscription=<id>`.
-- [ ] The e2e test `a manager reaches a subscription from home`, which
+- [x] The e2e test `a manager reaches a subscription from home`, which
       follows the row to Find talent with that subscription loaded, passes
       in `make cluster-verify`.
-- [ ] The accessibility gate no longer scans `/subscriptions` and passes for
+- [x] The accessibility gate no longer scans `/subscriptions` and passes for
       every other page, in `make cluster-verify`.
-- [ ] `/subscriptions` answers 404 with the not-found page for a signed-in
+- [x] `/subscriptions` answers 404 with the not-found page for a signed-in
       manager, checked on the built app with `make preview`, and the PR says
       how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

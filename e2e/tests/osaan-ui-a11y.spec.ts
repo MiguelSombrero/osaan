@@ -16,14 +16,11 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
 const addSkill = /^(add a skill…|lisää osaaminen…)$/i;
-const skillCombo = /^(type a skill name…|kirjoita osaamisen nimi…)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
 const profileSaved = /(profile saved|profiili tallennettu)/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
 const addToTeam = /^(add to team|lisää tiimiin)/i;
 const openTeam = /^(my team|tiimini)/i;
-const openWatch = /^(open the watch|avaa vahti)$/i;
-const closeWatch = /^(close watch|sulje vahti)$/i;
 const subscribeSearch = /^(subscribe to search|tilaa haku)$/i;
 const subscribedSearch = /^(subscribed search|tilattu haku)$/i;
 const subscribedButton = /^(subscribed|tilattu)$/i;
@@ -34,7 +31,6 @@ const noSubscriptions = /^(no subscriptions\.|ei tilauksia\.)$/i;
 const loadingSubscriptions = /(loading subscriptions|ladataan tilauksia)/i;
 const removeSubscription = /^(remove subscription|poista tilaus)/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
-const subscriptions = /^(subscriptions|tilaukset)$/i;
 const home = /^(home|etusivu)$/i;
 const skipToContent = /^(skip to content|siirry sisältöön)$/i;
 const mySkills = /^(my skills|osaamiseni)$/i;
@@ -64,7 +60,7 @@ const patched = (change: (body: any) => any) => async (route: Route) => {
   await route.fulfill({ response, json: change(await response.json()) });
 };
 
-const aWatch = {
+const aSubscription = {
   id: "00000000-0000-0000-0000-000000000001",
   skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5",
   skillName: "java",
@@ -83,7 +79,7 @@ const aRating = {
   ratedAt: "2026-01-01T00:00:00Z",
 };
 const update = /( updated |päivitti osaamisen)/i;
-const yourWatches = /^(your subscriptions|tilauksesi)/i;
+const yourSubscriptions = /^(your subscriptions|tilauksesi)/i;
 
 // The account menu shows once the page is interactive, so what is typed or clicked is not lost
 async function visit(page: Page, path: string) {
@@ -116,7 +112,7 @@ async function chooseJava(page: Page, level: number) {
 
 // The subscriptions' side panel is folded on a phone until it is opened
 async function openSubscriptions(page: Page) {
-  if (onPhone(page)) await page.getByRole("button", { name: yourWatches }).click();
+  if (onPhone(page)) await page.getByRole("button", { name: yourSubscriptions }).click();
 }
 
 // A subscriptions list that answers like the service: what was posted is listed afterwards
@@ -124,7 +120,7 @@ async function serveSubscriptions(page: Page, start: unknown[] = []) {
   let list = start;
   await page.route("**/api/subscriptions", async (route) => {
     if (route.request().method() === "POST") {
-      const created = { ...aWatch, ...route.request().postDataJSON() };
+      const created = { ...aSubscription, ...route.request().postDataJSON() };
       list = [...list, created];
       return route.fulfill({ status: 201, json: created });
     }
@@ -167,11 +163,11 @@ const scenes: Scene[] = [
     },
   },
   {
-    name: "home, a manager with updates and a watch",
+    name: "home, a manager with updates and a subscription",
     user: "mikko",
     open: async (page) => {
       await page.route("**/api/competences/recent", answerWith(200, [aRating]));
-      await page.route("**/api/subscriptions", answerWith(200, [aWatch]));
+      await page.route("**/api/subscriptions", answerWith(200, [aSubscription]));
       await page.route("**/api/employees/search**", answerWith(200, []));
       await visit(page, "/");
       await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
@@ -205,7 +201,7 @@ const scenes: Scene[] = [
       await page.route("**/api/competences/recent", answerWith(200, [aRating]));
       await visit(page, "/");
       await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
-      await expect(page.getByRole("heading", { name: yourWatches })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: yourSubscriptions })).toHaveCount(0);
     },
   },
   { name: "my skills", user: "mikko", open: openCompetences },
@@ -367,20 +363,20 @@ const scenes: Scene[] = [
     name: "find talent, with a subscription",
     user: "mikko",
     open: async (page) => {
-      await serveSubscriptions(page, [aWatch]);
+      await serveSubscriptions(page, [aSubscription]);
       await visit(page, "/manager");
       await openSubscriptions(page);
-      await expect(page.getByRole("list", { name: yourWatches }).getByRole("button", { name: /^java/i })).toBeVisible();
+      await expect(page.getByRole("list", { name: yourSubscriptions }).getByRole("button", { name: /^java/i })).toBeVisible();
     },
   },
   {
     name: "find talent, a subscription picked",
     user: "mikko",
     open: async (page) => {
-      await serveSubscriptions(page, [aWatch]);
+      await serveSubscriptions(page, [aSubscription]);
       await visit(page, "/manager");
       await openSubscriptions(page);
-      await page.getByRole("list", { name: yourWatches }).getByRole("button", { name: /^java/i }).click();
+      await page.getByRole("list", { name: yourSubscriptions }).getByRole("button", { name: /^java/i }).click();
       await expect(page.getByRole("button", { name: addToTeam }).first()).toBeVisible();
       // The conditions are folded on a phone, so the results' header says it
       await expect(page.getByText(subscribedSearch)).toBeVisible();
@@ -439,43 +435,6 @@ const scenes: Scene[] = [
       await page.route("**/api/subscriptions", failure);
       await visit(page, "/manager");
       await openSubscriptions(page);
-      await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
-    },
-  },
-  {
-    name: "subscriptions, with a watch",
-    user: "mikko",
-    open: async (page) => {
-      await page.route("**/api/subscriptions", answerWith(200, [aWatch]));
-      await visit(page, "/subscriptions");
-      await expect(page.getByRole("article")).toBeVisible();
-    },
-  },
-  {
-    name: "subscriptions, empty",
-    user: "mikko",
-    open: async (page) => {
-      await page.route("**/api/subscriptions", answerWith(200, []));
-      await visit(page, "/subscriptions");
-      await expect(page.getByText(/(wire is quiet|linja on hiljainen)/i)).toBeVisible();
-    },
-  },
-  {
-    name: "subscriptions, choosing a skill",
-    user: "mikko",
-    open: async (page) => {
-      await page.route("**/api/subscriptions", answerWith(200, []));
-      await visit(page, "/subscriptions");
-      await page.getByPlaceholder(skillCombo).fill("java");
-      await expect(page.getByRole("option").first()).toBeVisible();
-    },
-  },
-  {
-    name: "subscriptions, failed",
-    user: "mikko",
-    open: async (page) => {
-      await page.route("**/api/subscriptions", failure);
-      await visit(page, "/subscriptions");
       await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
     },
   },
@@ -568,16 +527,16 @@ async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Ta
 // Each browser project writes data of its own, on a user whose data no other test compares
 const own = (skills: Record<string, string>) => skills[test.info().project.name];
 const keyboardCompetence = { chromium: "heroku", firefox: "digitalocean", webkit: "conflict resolution" };
-const keyboardWatch = { chromium: "lean", firefox: "safe", webkit: "time management" };
+const keyboardSubscription = { chromium: "lean", firefox: "safe", webkit: "time management" };
 
 async function removeKeyboardData(page: Page) {
   const profile = await (await page.request.get("/api/competences/me")).json();
   for (const competence of profile.competences.filter((c: any) => c.skillName === own(keyboardCompetence))) {
     await page.request.delete(`/api/competences/me/${competence.id}`);
   }
-  const watches = await (await page.request.get("/api/subscriptions")).json();
-  for (const watch of watches.filter((w: any) => w.skillName === own(keyboardWatch))) {
-    await page.request.delete(`/api/subscriptions/${watch.id}`);
+  const subscriptions = await (await page.request.get("/api/subscriptions")).json();
+  for (const subscription of subscriptions.filter((s: any) => s.skillName === own(keyboardSubscription))) {
+    await page.request.delete(`/api/subscriptions/${subscription.id}`);
   }
 }
 
@@ -684,7 +643,7 @@ test.describe("keyboard only, as anna", () => {
   });
 
   test("subscribe to a search from Find talent and remove it", async ({ page }) => {
-    const skill = own(keyboardWatch);
+    const skill = own(keyboardSubscription);
     await visit(page, "/manager");
 
     await tabTo(page, page.getByPlaceholder(addSkill));
@@ -700,37 +659,16 @@ test.describe("keyboard only, as anna", () => {
     await expect(page.getByRole("status").filter({ hasText: subscriptionAdded })).toBeVisible();
     // The button turns into "Subscribed" and keeps the focus
     await expect(page.getByRole("button", { name: subscribedButton })).toBeFocused();
-    const watches = page.getByRole("list", { name: yourWatches });
-    await expect(watches.getByRole("button", { name: new RegExp(`^${skill}`, "i") })).toBeVisible();
+    const subscriptions = page.getByRole("list", { name: yourSubscriptions });
+    await expect(subscriptions.getByRole("button", { name: new RegExp(`^${skill}`, "i") })).toBeVisible();
 
-    const remove = watches.getByRole("button", { name: new RegExp(`${removeSubscription.source}: ${skill}`, "i") });
+    const remove = subscriptions.getByRole("button", { name: new RegExp(`${removeSubscription.source}: ${skill}`, "i") });
     await tabTo(page, remove);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status").filter({ hasText: subscriptionRemoved })).toBeVisible();
     await expect(remove).toHaveCount(0);
     // Focus goes on to what is left, rather than falling to the page
     await expect(page.locator("body")).not.toBeFocused();
-  });
-
-  test("open and close a watch", async ({ page }) => {
-    const skill = own(keyboardWatch);
-    await visit(page, "/subscriptions");
-
-    await tabTo(page, page.getByPlaceholder(skillCombo));
-    await page.keyboard.type(skill);
-    await expect(page.getByRole("option", { name: skill })).toBeVisible();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await tabTo(page, page.getByRole("button", { name: rate(4) }));
-    await page.keyboard.press("Enter");
-    await tabTo(page, page.getByRole("button", { name: openWatch }));
-    await page.keyboard.press("Enter");
-    const watch = page.getByRole("article").filter({ has: page.getByRole("heading", { name: skill, exact: true }) });
-    await expect(watch).toBeVisible();
-
-    await tabTo(page, watch.getByRole("button", { name: closeWatch }));
-    await page.keyboard.press("Enter");
-    await expect(watch).toHaveCount(0);
   });
 });
 
@@ -774,7 +712,6 @@ test.describe("keyboard only, signing out", () => {
 
     for (const [name, url] of [
       [findTalent, /\/manager$/],
-      [subscriptions, /\/subscriptions$/],
       [home, /\/$/],
       [mySkills, /\/competences$/],
     ] as const) {

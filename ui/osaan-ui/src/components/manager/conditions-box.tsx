@@ -6,8 +6,8 @@ import { Icon } from '@/components/layout/icon';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { RatingSegment } from '@/components/ui/rating-bar';
-import { SkillCombobox } from '@/components/subscriptions/skill-combobox';
 import type { Rating } from '@/types/rating';
+import { SkillCombobox } from './skill-combobox';
 
 /** How many skills one search takes: today's endpoint looks for a single one */
 const MAX_CONDITIONS = 1;
@@ -142,7 +142,6 @@ function ConditionsBox({
             {t('addSkillCondition')}
           </label>
           <SkillCombobox
-            variant="field"
             id={fieldId}
             value={text}
             onChange={(next) => {
