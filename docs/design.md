@@ -27,6 +27,12 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   name beside them. The number filled and the name tell the level; colour
   only helps. A compact summary row may leave the name out: the five segments
   still show the number filled, and a screen reader gets the level in words.
+- **Profile:** the person is the page: their avatar, name (the `h1`) and email in
+  the title band. Below it the roles, private to the user, sit in a tinted card
+  with a lock and the words "Vain sinä näet", and the competences, which any
+  signed-in user will see once profiles are public, in a white card with an eye
+  and "Näkyy kaikille kirjautuneille". What is private and what is public is
+  told by those words and icons, never by colour alone.
 - **Home:** a cover page. It greets, shows what is new and links to the pages
   where things are done; nothing is added or changed on it.
 - **My skills:** your competences are a side panel beside the catalogue from

@@ -1,6 +1,6 @@
 # Task 09: Profile
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4, DW-5
@@ -75,14 +75,14 @@ A user who has never saved a competence has no employee record:
       band with the avatar, name and email; below it the private roles on
       the left and the competences, best first, on the right; the skills
       first on a phone).
-- [ ] An e2e test signs in as `mikko`, opens the profile from the user
+- [x] An e2e test signs in as `mikko`, opens the profile from the user
       menu, and finds "Mikko Virtanen", `mikko.virtanen@example.com`, both
       his roles and his competences. It passes in `make cluster-verify`.
-- [ ] Route handler tests prove the handler reads the signed-in user's own
+- [x] Route handler tests prove the handler reads the signed-in user's own
       record and answers 401 without a session. A component test proves a
       user without a record sees the session's name and email and the
       empty competences state. They run with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the profile and passes.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The accessibility gate scans the profile and passes.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

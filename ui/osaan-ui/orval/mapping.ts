@@ -164,9 +164,8 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
 
 function browserOperation(operation: Json, route: Route, schemas: Record<string, Json>) {
   // A path parameter the browser's path does not have is the BFF's to fill in from the session
-  const parameters = ((operation.parameters as Json[] | undefined) ?? [])
-    .filter((parameter) => parameter.in !== 'path' || route.path.includes(`{${parameter.name}}`))
-    .map((parameter) => {
+  const inBrowserPath = (parameter: Json) => parameter.in !== 'path' || route.path.includes(`{${parameter.name}}`);
+  const parameters = ((operation.parameters as Json[] | undefined) ?? []).filter(inBrowserPath).map((parameter) => {
     if (parameter.in !== 'query') return parameter;
     const name = route.renameQuery?.[parameter.name as string] ?? (parameter.name as string);
     const schema = { ...(parameter.schema as Json) };
