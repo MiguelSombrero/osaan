@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getSearchEmployeesQueryOptions } from '@/api/generated/competences/competences';
@@ -54,7 +54,6 @@ function SubscriptionsPanel({
   const bodyId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const afterRemoval = useRef<{ removed: string; next?: string } | null>(null);
-  const [focusNonce, setFocusNonce] = useState(0);
   const counts = useMatchCounts(subscriptions);
 
   // Those with matches first, the rest as the service lists them
@@ -69,15 +68,14 @@ function SubscriptionsPanel({
     afterRemoval.current = null;
     const next = pending.next && document.querySelector<HTMLElement>(`[data-subscription="${pending.next}"]`);
     (next || heading.current)?.focus();
-  }, [subscriptions, focusNonce]);
+  }, [subscriptions]);
 
   const remove = async (id: string) => {
     const at = rows.findIndex((row) => row.subscription.id === id);
     const neighbour = rows[at + 1] ?? rows[at - 1];
     afterRemoval.current = { removed: id, next: neighbour?.subscription.id };
-    const removed = await onRemove(rows[at].subscription);
-    if (removed) setFocusNonce((n) => n + 1);
-    else afterRemoval.current = null;
+    // The list is read again before this resolves, so the effect above has moved the focus by then
+    if (!(await onRemove(rows[at].subscription))) afterRemoval.current = null;
   };
 
   const levelName = (rating: number) => t(`rating${rating}`, { defaultValue: String(rating) });
