@@ -23,6 +23,13 @@ const skillComboPlaceholder = /^(type a skill name…|kirjoita osaamisen nimi…
 const openWatch = /^(open the watch|avaa vahti)$/i;
 const advancedOrHigher = /advanced or higher|edistynyt tai korkeampi/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
+const addSkillCondition = /^(add a skill…|lisää osaaminen…)$/i;
+const subscribeSearch = /^(subscribe to search|tilaa haku)$/i;
+const subscriptionAdded = /(subscription added|tilaus lisätty)/i;
+const subscribedSearch = /^(subscribed search|tilattu haku)$/i;
+const yourSubscriptions = /^(your subscriptions|tilauksesi)$/i;
+const removeSubscription = /^(remove subscription|poista tilaus)/i;
+const nobodyFound = /^(no employees found|työntekijöitä ei löytynyt)$/i;
 const searchEmployees = /^(search employees|hae työntekijöitä)$/i;
 const changeLanguage = /^(fi|en), (change language|vaihda kieli)$/i;
 const userMenuPanel = /^(user menu|käyttäjävalikko)$/i;
@@ -274,6 +281,36 @@ test.describe("signed in as mikko", () => {
       await expect(card).toContainText("mikko.virtanen@example.com");
 
       await removeSubscriptions(page, ownSkill());
+      expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
+    });
+
+    test("a manager subscribes to a search from Find talent, and it survives a reload", async ({ page }) => {
+      const skill = ownSkill();
+      await openSignedIn(page);
+      await removeSubscriptions(page, skill);
+      const before = await otherSubscriptions(page);
+
+      await page.goto("/manager");
+      // Nobody has the skill: a subscription needs no matches, and no search
+      await page.getByPlaceholder(addSkillCondition).fill(skill);
+      await page.getByRole("option", { name: skill }).click();
+      await page.getByRole("button", { name: rate(4) }).click();
+      await page.getByRole("button", { name: subscribeSearch }).click();
+      await expect(page.getByRole("status").filter({ hasText: subscriptionAdded })).toBeVisible();
+      const subscriptionList = page.getByRole("list", { name: yourSubscriptions });
+      const row = subscriptionList.getByRole("button", { name: new RegExp(`^${skill}`) });
+      await expect(row).toBeVisible();
+
+      await page.reload();
+      await expect(row).toContainText(/advanced or higher|edistynyt tai parempi/i);
+      await row.click();
+      await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i })).toContainText(skill);
+      await expect(page.getByText(subscribedSearch)).toBeVisible();
+      await expect(page.getByText(nobodyFound)).toBeVisible();
+
+      await subscriptionList.getByRole("button", { name: new RegExp(`${removeSubscription.source}: ${skill}`, "i") }).click();
+      await expect(row).toHaveCount(0);
+      await removeSubscriptions(page, skill);
       expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
     });
   });

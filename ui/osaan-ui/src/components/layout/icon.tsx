@@ -6,6 +6,7 @@ const paths = {
   find: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></>,
   watch: <><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   chevron: <path d="m6 9 6 6 6-6" />,
   next: <path d="m9 6 6 6-6 6" />,
