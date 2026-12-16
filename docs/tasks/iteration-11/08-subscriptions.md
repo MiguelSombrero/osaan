@@ -1,6 +1,6 @@
 # Task 08: Subscriptions in Find talent
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4

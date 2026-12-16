@@ -105,7 +105,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [05](iteration-11/05-home.md) | Home | done |
 | [06](iteration-11/06-my-skills.md) | My skills | done |
 | [07](iteration-11/07-find-talent.md) | Find talent | done |
-| [08](iteration-11/08-subscriptions.md) | Subscriptions in Find talent | refined |
+| [08](iteration-11/08-subscriptions.md) | Subscriptions in Find talent | in-progress |
 | [09](iteration-11/09-profile.md) | Profile | refined |
 | [10](iteration-11/10-auth-and-not-found-pages.md) | Sign-in, error and not-found pages | refined |
 | [11](iteration-11/11-user-ui-token-boundary.md) | Keep Keycloak tokens inside the user UI backend | done |
