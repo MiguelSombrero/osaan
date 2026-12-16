@@ -1,6 +1,6 @@
 # Task 19: Remove the Subscriptions page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
 

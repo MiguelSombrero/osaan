@@ -1,6 +1,6 @@
 # Task 20: Subscriptions with several conditions
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-9
 
