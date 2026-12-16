@@ -53,16 +53,18 @@ npm run build
 - Orval generates the browser's API code in `src/api/generated/` from the
   service specs (`microservices/*/openapi/`): types, `fetch` functions,
   TanStack Query hooks and MSW handlers per service (`skills/`,
-  `competences/`, `subscriptions/`) and Zod schemas (`zod/`). It is committed.
+  `competences/`, `employees/`, `subscriptions/`) and Zod schemas (`zod/`). It is committed.
   `orval.config.ts` turns spec validation on
 - `orval/mapping.ts` is the explicit mapping from service operations to the
   Next.js API routes the browser calls (`GET /v1/competences` is
   `GET /api/competences/me`: the signed-in user's own profile, taken from the session, so no employee id is in the path, the service search is
-  `GET /api/employees/search?minRating`). Only mapped operations are
+  `GET /api/employees/search?minRating`, `GET /v1/employees/{keycloakId}` is
+  `GET /api/employees/me`: the handler takes the id from the token's `sub` and answers the record, or
+  `null` before a first save made one, with the app's roles from the token). Only mapped operations are
   generated; to consume another, add a row and the route handler. It also
   holds the places where the browser contract differs from the service spec
   (the BFF's problem+json failures, the required `rating` of a write,
-  `employee: null` allowed on a profile)
+  `employee: null` allowed on a profile, the BFF's own answer of `/api/employees/me`)
 - Every generated browser call goes through `src/api/fetcher.ts` (`customFetch`)
 - The route handlers call the services through a second Orval target,
   `src/api/generated/server/` (one file per service, from the unchanged

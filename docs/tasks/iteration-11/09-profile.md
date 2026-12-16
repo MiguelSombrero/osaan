@@ -1,6 +1,6 @@
 # Task 09: Profile
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4, DW-5
@@ -22,9 +22,15 @@ A user who has never saved a competence has no employee record:
 
 ## Scope
 
-- **A page at `/profile`** with the user's name, email and roles, in a
-  layout the PO chooses. Read-only: Keycloak owns the data, and the page
-  says so.
+- **A page at `/profile`** with the user's name, email, roles and
+  competences, in a layout the PO chooses. Read-only: Keycloak owns the
+  name, email and roles, and the page says so. The competences are the
+  user's own, from `GET /api/competences/me`, listed best first and not
+  editable here (My skills edits them).
+- **Roles are private.** Name, email and competences are what the page
+  will show to any signed-in user once profiles are public; the roles only
+  to the user themselves. Viewing another person's profile is not in this
+  task.
 - **Reached from the user menu** of [task 04](04-app-shell.md)'s shell.
 - **Roles shown in words** the user understands, in Finnish and English,
   read from the access token the BFF holds (`realmRolesFromAccessToken`).
@@ -33,10 +39,17 @@ A user who has never saved a competence has no employee record:
   the signed-in user's id from the session, so no id is in the browser's
   path. It answers the record and the roles.
 - **A user without an employee record** sees the name and email of the
-  session, and a note that Osaan stores them when the first skill is
-  saved.
+  session and the empty competences state. There is no note about when
+  Osaan stores them.
 
 ## Constraints
+
+- PO, 2026-12-16, on the page's content: "Users competences, not yet
+  editable. Profile pages will be public to anyone so it is the place for
+  someone else to see what are the users competences. Name and email are
+  also public, but roles is not. Roles should be visible only to user
+  itself." Public pages are for "Any signed-in user" and are a later task.
+- PO, 2026-12-16, on the no-record note: "Drop the note".
 
 - [Task 01](01-design-task-skill.md)'s skill runs this task.
 - Decided before refinement: the profile is minimal, the user's basic
@@ -56,15 +69,20 @@ A user who has never saved a competence has no employee record:
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] An e2e test signs in as `mikko`, opens the profile from the user
-      menu, and finds "Mikko Virtanen", `mikko.virtanen@example.com` and
-      both his roles. It passes in `make cluster-verify`.
-- [ ] Route handler tests prove the handler reads the signed-in user's own
+- [x] The PO chose a direction, quoted here. PO, 2026-12-16: "I like the top
+      bar of B but otherwise A. Make prototype D with As layout but name and
+      email as in B", then "I choose D, go ahead and build it" (D: a plum
+      band with the avatar, name and email; below it the private roles on
+      the left and the competences, best first, on the right; the skills
+      first on a phone).
+- [x] An e2e test signs in as `mikko`, opens the profile from the user
+      menu, and finds "Mikko Virtanen", `mikko.virtanen@example.com`, both
+      his roles and his competences. It passes in `make cluster-verify`.
+- [x] Route handler tests prove the handler reads the signed-in user's own
       record and answers 401 without a session. A component test proves a
       user without a record sees the session's name and email and the
-      note. They run with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the profile and passes.
-- [ ] The criteria axe cannot see were checked on the built page at both
+      empty competences state. They run with `npm test` in `ui/osaan-ui`.
+- [x] The accessibility gate scans the profile and passes.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

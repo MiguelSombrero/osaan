@@ -20,7 +20,7 @@ interface CompetenceProfilePanelProps {
   heading?: boolean;
 }
 
-function bestFirst(competences: Competence[]): Competence[] {
+export function bestFirst(competences: Competence[]): Competence[] {
   return [...competences].sort((a, b) => b.rating - a.rating || a.skillName.localeCompare(b.skillName, 'fi'));
 }
 

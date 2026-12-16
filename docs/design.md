@@ -27,6 +27,12 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   name beside them. The number filled and the name tell the level; colour
   only helps. A compact summary row may leave the name out: the five segments
   still show the number filled, and a screen reader gets the level in words.
+- **Profile:** the person is the page: their avatar, name (the `h1`) and email in
+  the title band. Below it the roles, private to the user, sit in a tinted card
+  with a lock and the words "Vain sinä näet", and the competences, which any
+  signed-in user will see once profiles are public, in a white card with an eye
+  and "Näkyy kaikille kirjautuneille". What is private and what is public is
+  told by those words and icons, never by colour alone.
 - **Home:** a cover page. It greets, shows what is new and links to the pages
   where things are done; nothing is added or changed on it.
 - **My skills:** your competences are a side panel beside the catalogue from
@@ -68,6 +74,26 @@ ratio, and a test computes it. A new token or pairing is added there.
 - Every page is designed, built and tested at **375 px** and **1280 px**.
 - At **320 px** it reflows: the page never scrolls sideways (1.4.10). A wide
   data table may scroll inside its own area.
+
+## Spacing
+
+The steps are Tailwind's (4 px each); a page uses only these between
+elements, so that the same relation has the same air on every page.
+
+| Between | Space |
+|---|---|
+| The lines of one text group, such as a title and its sub-line | 0.25 to 0.5 rem |
+| A heading and what it introduces | 0.75 rem |
+| One block of text and the next, or a text and the list or button after it | 1 rem |
+| A block of text and the button or link that acts on it | 1 rem, never less |
+| Rows of a list | each row at least 2.75 rem high, its text 0.25 rem from the row's edge |
+| The edge of a card and its content | 1.25 rem; 1.5 rem from the tablet width up |
+| Cards beside or under each other | 1 rem; 1.5 rem from the tablet width up |
+| One section of a page and the next | 2 rem |
+| The page's edge | `--page-x` |
+
+The space between siblings is the parent's `gap`, not a margin on each child,
+so that it neither doubles nor collapses.
 
 ## Layout
 
