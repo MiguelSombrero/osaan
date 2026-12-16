@@ -152,8 +152,14 @@ describe('AppShell', () => {
     renderShell();
 
     await user.click(screen.getByRole('button', { name: /Käyttäjävalikko/ }));
-    const link = within(screen.getByRole('group', { name: 'Käyttäjävalikko' })).getByRole('link', { name: 'Profiili' });
+    const menu = within(screen.getByRole('group', { name: 'Käyttäjävalikko' }));
+    const link = menu.getByRole('link', { name: 'Profiili' });
     expect(link).toHaveAttribute('href', '/profile');
+    // The page here is another one
+    expect(link).not.toHaveAttribute('aria-current');
+    // Only a link closes it
+    await user.click(menu.getByRole('button', { name: 'Suomi' }));
+    expect(screen.getByRole('group', { name: 'Käyttäjävalikko' })).toBeInTheDocument();
     await user.click(link);
 
     expect(screen.queryByRole('group', { name: 'Käyttäjävalikko' })).not.toBeInTheDocument();

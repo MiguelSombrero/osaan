@@ -8,9 +8,12 @@ import { GET } from '../route';
 
 vi.mock('@/lib/auth/tokens', () => ({ getAccessToken: vi.fn() }));
 vi.mock('@/lib/server-api', () => ({ fetchWithAuth: vi.fn() }));
+const config = vi.hoisted(() => ({ keycloakEnabled: true }));
 vi.mock('@/lib/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/config')>()),
-  isKeycloakEnabled: true,
+  get isKeycloakEnabled() {
+    return config.keycloakEnabled;
+  },
 }));
 
 function token(claims: object) {
@@ -26,6 +29,7 @@ const record = { id: 'a1', keycloakId: '8f14e45f-ceea-467a-9a36-5dd9e6a3d2c1', f
 
 describe('GET /api/employees/me', () => {
   beforeEach(() => {
+    config.keycloakEnabled = true;
     vi.mocked(getAccessToken).mockReset().mockResolvedValue(mikko);
     vi.mocked(fetchWithAuth).mockReset().mockResolvedValue(record);
   });
@@ -34,6 +38,8 @@ describe('GET /api/employees/me', () => {
     const response = await GET(new Request('http://localhost/api/employees/me'));
 
     expect(response.status).toBe(200);
+    // The record is refreshed from Keycloak on every read, so no cache may keep an old one
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toEqual({ employee: record, roles: ['MANAGER', 'USER'] });
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
@@ -53,6 +59,18 @@ describe('GET /api/employees/me', () => {
 
   it('answers 401 without a session, and calls no service', async () => {
     vi.mocked(getAccessToken).mockRejectedValue(new SignInRequiredError());
+
+    const response = await GET(new Request('http://localhost/api/employees/me'));
+
+    expect(response.status).toBe(401);
+    expect(fetchWithAuth).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a token with no sub', () => vi.mocked(getAccessToken).mockResolvedValue(token({ realm_access: { roles: ['USER'] } }))],
+    ['sign-in switched off', () => { config.keycloakEnabled = false; }],
+  ])('answers 401, and calls no service, with %s', async (_name, arrange) => {
+    arrange();
 
     const response = await GET(new Request('http://localhost/api/employees/me'));
 
