@@ -1,10 +1,27 @@
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import { renderWithProviders, screen, userEvent } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
-import { ConditionsBox } from '../conditions-box';
+import { ConditionsBox, type Condition } from '../conditions-box';
 
 const onSearch = vi.fn();
+const onSubscribe = vi.fn();
+const subscribe = () => screen.getByRole('button', { name: /^Tilaa haku$|^Tilattu$/ });
+
+/** The page owns the conditions; this stands in for it */
+function Box({ subscribed }: { subscribed?: boolean }) {
+  const [conditions, setConditions] = useState<Condition[]>([]);
+  return (
+    <ConditionsBox
+      conditions={conditions}
+      onChange={setConditions}
+      onSearch={onSearch}
+      onSubscribe={onSubscribe}
+      subscribed={subscribed}
+    />
+  );
+}
 const search = () => screen.getByRole('button', { name: 'Hae työntekijöitä' });
 const addField = () => screen.queryByRole('combobox', { name: 'Lisää osaaminen' });
 
@@ -16,6 +33,7 @@ async function addSkill(user: ReturnType<typeof userEvent.setup>, typed: string,
 describe('ConditionsBox', () => {
   beforeEach(() => {
     onSearch.mockReset();
+    onSubscribe.mockReset();
     server.use(
       getGetSkillsMockHandler({
         skills: [
@@ -26,16 +44,17 @@ describe('ConditionsBox', () => {
     );
   });
 
-  it('cannot search before a skill is chosen', () => {
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+  it('cannot search or subscribe before a skill is chosen', () => {
+    renderWithProviders(<Box />);
 
     expect(search()).toBeDisabled();
+    expect(subscribe()).toBeDisabled();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
   it('turns a skill chosen from the catalogue into a condition at level 3', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await addSkill(user, 'jav', 'Java');
 
@@ -48,19 +67,53 @@ describe('ConditionsBox', () => {
 
   it('searches with the chosen skill and level', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await addSkill(user, 'jav', 'JavaScript');
     await user.click(screen.getByRole('button', { name: /^4 — / }));
     expect(screen.getByRole('listitem')).toHaveTextContent('Edistynyt tai parempi');
     await user.click(search());
 
-    expect(onSearch).toHaveBeenCalledWith({ skillName: 'JavaScript', minRating: 4 });
+    expect(onSearch).toHaveBeenCalledWith({
+      skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4',
+      skillName: 'JavaScript',
+      minRating: 4,
+    });
+  });
+
+  it('subscribes to the conditions in the box, without searching them', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box />);
+
+    await addSkill(user, 'jav', 'Java');
+    await user.click(screen.getByRole('button', { name: /^4 — / }));
+    await user.click(subscribe());
+
+    expect(onSubscribe).toHaveBeenCalledWith({
+      skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',
+      skillName: 'Java',
+      minRating: 4,
+    });
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('shows Tilattu for a search that is a subscription, which still has the focus and cannot be pressed', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box subscribed />);
+
+    await addSkill(user, 'jav', 'Java');
+    subscribe().focus();
+    await user.keyboard('{Enter}');
+
+    expect(subscribe()).toHaveTextContent('Tilattu');
+    expect(subscribe()).toHaveAttribute('aria-disabled', 'true');
+    expect(subscribe()).toHaveFocus();
+    expect(onSubscribe).not.toHaveBeenCalled();
   });
 
   it('says level 5 alone, as there is nothing above it', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await addSkill(user, 'jav', 'Java');
     await user.click(screen.getByRole('button', { name: /^5 — / }));
@@ -70,7 +123,7 @@ describe('ConditionsBox', () => {
 
   it('takes one condition until the search takes more, and gives the field back when it is removed', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await addSkill(user, 'jav', 'Java');
     expect(addField()).not.toBeInTheDocument();
@@ -84,7 +137,7 @@ describe('ConditionsBox', () => {
 
   it('refuses a skill that was typed but not chosen from the catalogue', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await user.type(addField()!, 'cobol');
     await user.tab();
@@ -95,7 +148,7 @@ describe('ConditionsBox', () => {
 
   it('names its list, its level groups and its field', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(addField()).toHaveAttribute('placeholder', 'Lisää osaaminen…');
 
@@ -109,7 +162,7 @@ describe('ConditionsBox', () => {
 
   it('puts the focus on the level of the skill just chosen, and leaves it alone otherwise', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
     expect(document.body).toHaveFocus();
 
     await addSkill(user, 'jav', 'Java');
@@ -122,7 +175,7 @@ describe('ConditionsBox', () => {
 
   it('shows the error only for text left unchosen, and clears it when typing goes on', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
     const error = 'Valitse osaaminen luettelosta.';
 
     await user.click(addField()!);
@@ -143,7 +196,7 @@ describe('ConditionsBox', () => {
 
   it('does not complain about a field holding only spaces', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConditionsBox onSearch={onSearch} />);
+    renderWithProviders(<Box />);
 
     await user.type(addField()!, '   ');
     await user.tab();

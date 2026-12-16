@@ -1,15 +1,26 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import { AppShell } from '@/components/layout/app-shell';
+import { Icon } from '@/components/layout/icon';
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState, Spinner, ErrorState } from '@/components/ui';
-import { ConditionsBox, ResultList, TeamTray } from '@/components/manager';
+import { ConditionsBox, ResultList, SubscriptionsPanel, TeamTray, searchName } from '@/components/manager';
+import type { Condition } from '@/components/manager/conditions-box';
 import { useEmployeeSearch } from '@/hooks/use-employee-search';
-import { toEmployeeSearchResults, type EmployeeSearchResult } from '@/types/api';
+import { useTransient } from '@/hooks/use-transient';
+import { useCreateSubscription, useDeleteSubscription, useSubscriptions } from '@/hooks/use-subscriptions';
+import {
+  isSubscription,
+  toEmployeeSearchResults,
+  type EmployeeSearchResult,
+  type Subscription,
+} from '@/types/api';
+import type { Rating } from '@/types/rating';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,10 +33,22 @@ const icon = (paths: React.ReactNode) => (
 export default function ManagerPage() {
   const { t } = useTranslation();
   const { data: found, isLoading, error, search, hasSearched, params, refetch } = useEmployeeSearch();
+  const subscriptionsQuery = useSubscriptions();
+  const createSubscription = useCreateSubscription();
+  const deleteSubscription = useDeleteSubscription();
+  const subscriptions = useMemo(
+    () => (subscriptionsQuery.data ?? []).filter(isSubscription),
+    [subscriptionsQuery.data]
+  );
+  // The conditions in the box, and the ones last searched, which the results are for
+  const [conditions, setConditions] = useState<Condition[]>([]);
+  const [searched, setSearched] = useState<Condition | null>(null);
+  const [notice, showNotice] = useTransient<{ text: string; failed: boolean }>();
   const data = found && toEmployeeSearchResults(found);
   const [team, setTeam] = useState<EmployeeSearchResult[]>([]);
   // On a phone the conditions fold into one line once there are results to look at
   const [conditionsOpen, setConditionsOpen] = useState(true);
+  const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
   const conditionsId = useId();
   const headingId = useId();
 
@@ -43,45 +66,134 @@ export default function ManagerPage() {
     ? `${params.skillName} · ${params.minRating < 5 ? t('ratingOrHigher', { level: levelName(params.minRating) }) : levelName(params.minRating)}`
     : t('noConditions');
 
+  const subscriptionOf = (condition: Condition | undefined) =>
+    condition && subscriptions.find((s) => s.skillId === condition.skillId && s.rating === condition.minRating);
+  const subscribed = !!subscriptionOf(conditions[0]);
+  const active = subscriptionOf(searched ?? undefined);
+
+  const runSearch = (condition: Condition) => {
+    setSearched(condition);
+    search({ skillName: condition.skillName, minRating: condition.minRating });
+    setConditionsOpen(false);
+    setSubscriptionsOpen(false);
+  };
+
+  const load = (subscription: Subscription) => {
+    const condition = { skillId: subscription.skillId, skillName: subscription.skillName, minRating: subscription.rating as Rating };
+    setConditions([condition]);
+    runSearch(condition);
+  };
+
+  // ?subscription= opens Find talent with that subscription loaded; an id that is not the manager's is ignored
+  const linked = useSearchParams().get('subscription');
+  const loadedLink = useRef<string | null>(null);
+  const linkedSubscription = subscriptions.find((s) => s.id === linked);
+  useEffect(() => {
+    if (linkedSubscription && loadedLink.current !== linkedSubscription.id) {
+      loadedLink.current = linkedSubscription.id;
+      load(linkedSubscription);
+    }
+  });
+
+  const subscribe = async (condition: Condition) => {
+    const name = searchName(condition.skillName, condition.minRating);
+    try {
+      await createSubscription.mutateAsync({ skillId: condition.skillId, rating: condition.minRating });
+      showNotice({ text: t('subscriptionAdded', { name }), failed: false }, 6000);
+    } catch {
+      showNotice({ text: t('subscriptionAddFailed'), failed: true }, 6000);
+    }
+  };
+
+  const unsubscribe = async (subscription: Subscription) => {
+    const name = searchName(subscription.skillName, subscription.rating);
+    try {
+      await deleteSubscription.mutateAsync(subscription.id);
+      showNotice({ text: t('subscriptionRemoved', { name }), failed: false }, 3000);
+      return true;
+    } catch {
+      showNotice({ text: t('subscriptionRemoveFailed'), failed: true }, 6000);
+      return false;
+    }
+  };
+
   const showList = data && data.length > 0 && !isLoading && !error;
   const count = data && !isLoading && !error ? data.length : null;
 
   return (
     <AppShell header={<PageHeader title={t('findBySkill')} subtitle={t('findTalentSubtitle')} />}>
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
-        <section aria-labelledby={headingId} className="rounded-card bg-surface shadow-card md:sticky md:top-4">
-          <button
-            type="button"
-            aria-expanded={conditionsOpen}
-            aria-controls={conditionsId}
-            onClick={() => setConditionsOpen((open) => !open)}
-            className="flex w-full items-center justify-between gap-3 rounded-card px-5 py-3.5 text-left md:hidden"
+      {/* Always there, so that a screen reader announces what appears in it. Fixed, so that it
+          is seen however far the page is scrolled */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-4">
+        {notice && (
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-card border px-4 py-3 text-sm font-medium font-sans shadow-lifted',
+              notice.failed ? 'border-error bg-error-soft text-error' : 'border-success bg-success-soft text-success'
+            )}
           >
-            <span className="min-w-0">
-              <span className="block font-display text-lg font-semibold text-brand">{t('conditions')}</span>
-              <span className="block truncate text-sm text-muted font-sans">{summary}</span>
-            </span>
-            <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand font-sans">
-              {t('editSearch')}
-            </span>
-          </button>
-          <div id={conditionsId} className={cn('p-5', !conditionsOpen && 'max-md:hidden')}>
-            <h2 id={headingId} className="mb-3 font-display text-lg font-semibold max-md:sr-only">
-              {t('conditions')}
-            </h2>
-            <ConditionsBox
-              isLoading={isLoading}
-              onSearch={(next) => {
-                search(next);
-                setConditionsOpen(false);
-              }}
-            />
+            <Icon name={notice.failed ? 'close' : 'check'} className="h-4 w-4" />
+            {notice.text}
           </div>
-        </section>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
+        <div className="flex flex-col gap-4 md:sticky md:top-4 md:-m-1 md:max-h-[calc(100vh-2rem)] md:overflow-y-auto md:p-1">
+          <section aria-labelledby={headingId} className="rounded-card bg-surface shadow-card">
+            <button
+              type="button"
+              aria-expanded={conditionsOpen}
+              aria-controls={conditionsId}
+              onClick={() => setConditionsOpen((open) => !open)}
+              className="flex w-full items-center justify-between gap-3 rounded-card px-5 py-3.5 text-left md:hidden"
+            >
+              <span className="min-w-0">
+                <span className="block font-display text-lg font-semibold text-brand">{t('conditions')}</span>
+                <span className="block truncate text-sm text-muted font-sans">{summary}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand font-sans">
+                {t('editSearch')}
+              </span>
+            </button>
+            <div id={conditionsId} className={cn('p-5', !conditionsOpen && 'max-md:hidden')}>
+              <h2 id={headingId} className="mb-3 font-display text-lg font-semibold max-md:sr-only">
+                {t('conditions')}
+              </h2>
+              <ConditionsBox
+                conditions={conditions}
+                onChange={setConditions}
+                onSearch={runSearch}
+                onSubscribe={(condition) => void subscribe(condition)}
+                subscribed={subscribed}
+                isLoading={isLoading}
+                isSubscribing={createSubscription.isPending}
+              />
+            </div>
+          </section>
+
+          <SubscriptionsPanel
+            subscriptions={subscriptions}
+            isPending={subscriptionsQuery.isPending}
+            error={subscriptionsQuery.error}
+            onRetry={() => void subscriptionsQuery.refetch()}
+            activeId={active?.id}
+            open={subscriptionsOpen}
+            onOpenChange={setSubscriptionsOpen}
+            onPick={load}
+            onRemove={unsubscribe}
+          />
+        </div>
 
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
             <h2 className="font-display text-xl font-semibold">{t('talent')}</h2>
+            {active && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand font-sans">
+                <Icon name="check" className="h-3.5 w-3.5" />
+                {t('subscribedSearch')}
+              </span>
+            )}
             <p role="status" className="text-sm text-muted font-sans">
               {count === null ? '' : t(count === 1 ? 'resultsCountSingle' : 'resultsCount', { count })}
             </p>

@@ -1,6 +1,6 @@
 # Task 08: Subscriptions in Find talent
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -101,19 +101,19 @@ subscriptions where they now belong.
 
 - [x] The PO chose a direction, quoted here. PO, 2026-12-15: "E1, rewrite
       tasks"
-- [ ] The e2e test `a manager subscribes to a search from Find talent, and it
+- [x] The e2e test `a manager subscribes to a search from Find talent, and it
       survives a reload`, which subscribes to a search that finds nobody,
       reloads, loads the subscription from its row and removes it, the e2e
       test `a plain user sees a 404 for /manager`, and the keyboard flow
       "subscribe to a search from Find talent and remove it" pass in
       `make cluster-verify`.
-- [ ] `src/components/manager/__tests__/` passes, updated to the new
+- [x] `src/components/manager/__tests__/` passes, updated to the new
       layout, with `npm test` in `ui/osaan-ui`. It covers subscribing with no
       matches, "Tilattu" for a search that is one already, picking a
       subscription loading its conditions, and `?subscription=` with an id
       the manager does not own.
-- [ ] The accessibility gate passes for Find talent in every state it scans,
+- [x] The accessibility gate passes for Find talent in every state it scans,
       with and without subscriptions, loading and failing.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
