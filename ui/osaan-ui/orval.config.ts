@@ -7,6 +7,7 @@ const SERVICES = '../../microservices';
 const SPECS = {
   skills: 'skill-catalog-service/openapi/public.json',
   competences: 'competence-profile-service/openapi/competence-profile.json',
+  employees: 'employee-service/openapi/public.json',
   subscriptions: 'competence-matching-service/openapi/subscriptions.json',
 } satisfies Record<MappingKey, string>;
 
@@ -64,9 +65,11 @@ function zod(key: MappingKey): OutputOptions {
 export default defineConfig({
   skills: { input: input('skills'), output: client('skills') },
   competences: { input: input('competences'), output: client('competences') },
+  employees: { input: input('employees'), output: client('employees') },
   subscriptions: { input: input('subscriptions'), output: client('subscriptions') },
   skillsServer: { input: serviceInput('skills'), output: server('skills', 'skillCatalogFetch') },
   competencesServer: { input: serviceInput('competences'), output: server('competences', 'competenceProfileFetch') },
+  employeesServer: { input: serviceInput('employees'), output: server('employees', 'employeeFetch') },
   subscriptionsServer: { input: serviceInput('subscriptions'), output: server('subscriptions', 'competenceMatchingFetch') },
   skillsZod: { input: input('skills'), output: zod('skills') },
   competencesZod: { input: input('competences'), output: zod('competences') },

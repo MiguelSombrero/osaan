@@ -24,10 +24,24 @@ interface Route {
    * always possible and added to every operation.
    */
   errors: number[];
+  /** The BFF answers something other than the service's 200: a schema of its own, by name */
+  response?: { name: string; schema: Json };
 }
 
 /** Per spec key, then the service's operationId. */
 export type Mapping = Record<string, Record<string, Route>>;
+
+// What GET /api/employees/me answers: the service's record, or null before the first save made
+// one, and the user's roles from the access token, which no service returns.
+const OWN_EMPLOYEE: Json = {
+  type: 'object',
+  description: "The signed-in user's employee record, and the roles Osaan knows in their access token",
+  properties: {
+    employee: { oneOf: [{ $ref: '#/components/schemas/EmployeeDto' }, { type: 'null' }] },
+    roles: { type: 'array', items: { type: 'string', enum: ['ADMIN', 'MANAGER', 'USER'] } },
+  },
+  required: ['employee', 'roles'],
+};
 
 export const MAPPING = {
   skills: {
@@ -59,6 +73,14 @@ export const MAPPING = {
       renameQuery: { rating: 'minRating' },
       requireQuery: ['minRating'],
       errors: [400, 404],
+    },
+  },
+  employees: {
+    getEmployee: {
+      path: '/api/employees/me',
+      operationId: 'getOwnEmployee',
+      response: { name: 'OwnEmployee', schema: OWN_EMPLOYEE },
+      errors: [409],
     },
   },
   subscriptions: {
@@ -141,7 +163,10 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
 }
 
 function browserOperation(operation: Json, route: Route, schemas: Record<string, Json>) {
-  const parameters = ((operation.parameters as Json[] | undefined) ?? []).map((parameter) => {
+  // A path parameter the browser's path does not have is the BFF's to fill in from the session
+  const parameters = ((operation.parameters as Json[] | undefined) ?? [])
+    .filter((parameter) => parameter.in !== 'path' || route.path.includes(`{${parameter.name}}`))
+    .map((parameter) => {
     if (parameter.in !== 'query') return parameter;
     const name = route.renameQuery?.[parameter.name as string] ?? (parameter.name as string);
     const schema = { ...(parameter.schema as Json) };
@@ -152,7 +177,8 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
 
   const responses: Record<string, unknown> = {};
   for (const [status, response] of Object.entries(operation.responses as Json)) {
-    if (status.startsWith('2')) responses[status] = response;
+    if (!status.startsWith('2')) continue;
+    responses[status] = route.response ? ownResponse(response as Json, route.response, schemas) : response;
   }
   for (const status of new Set([...route.errors, ...ALWAYS])) responses[String(status)] = errorResponse(status);
 
@@ -165,6 +191,12 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
     ...(requestBody ? { requestBody: browserBody(requestBody as Json, route, schemas) } : {}),
     responses,
   };
+}
+
+function ownResponse(response: Json, own: NonNullable<Route['response']>, schemas: Record<string, Json>): Json {
+  schemas[own.name] = own.schema;
+  const content = response.content as Json;
+  return { ...response, content: { 'application/json': { ...(content['application/json'] as Json), schema: { $ref: `#/components/schemas/${own.name}` } } } };
 }
 
 function browserBody(requestBody: Json, route: Route, schemas: Record<string, Json>): Json {

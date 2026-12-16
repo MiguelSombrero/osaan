@@ -10,6 +10,7 @@ const API_ROUTES = path.resolve(__dirname, '../../src/app/api');
 const SPECS: Record<MappingKey, string> = {
   skills: 'skill-catalog-service/openapi/public.json',
   competences: 'competence-profile-service/openapi/competence-profile.json',
+  employees: 'employee-service/openapi/public.json',
   subscriptions: 'competence-matching-service/openapi/subscriptions.json',
 };
 

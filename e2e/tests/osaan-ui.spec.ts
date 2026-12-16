@@ -218,6 +218,21 @@ test.describe("signed in as mikko", () => {
     await expect(page.getByRole("group", { name: userMenuPanel }).getByText("Mikko Virtanen")).toBeVisible();
   });
 
+  test("the profile is reached from the user menu and shows the name, email, roles and competences", async ({ page }) => {
+    await openSignedIn(page);
+    await page.getByRole("button", { name: userMenu }).click();
+    await page.getByRole("group", { name: userMenuPanel }).getByRole("link", { name: /^(profile|profiili)$/i }).click();
+
+    const main = page.getByRole("main");
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(main.getByRole("heading", { level: 1, name: "Mikko Virtanen" })).toBeVisible();
+    await expect(main.getByText("mikko.virtanen@example.com")).toBeVisible();
+    const roles = main.getByRole("region", { name: /^(your roles|roolisi)$/i });
+    await expect(roles.getByText(/^(manager|esimies)$/i)).toBeVisible();
+    await expect(roles.getByText(/^(user|käyttäjä)$/i)).toBeVisible();
+    await expect(main.getByRole("region", { name: /^(skills|osaamiset)$/i }).getByText(/ux design/i)).toBeVisible();
+  });
+
   test("a signed-in user can search the skill catalog", async ({ page }) => {
     await openSignedIn(page);
     await expect(page.getByRole("heading", { name: mySkills })).toBeVisible();
