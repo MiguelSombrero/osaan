@@ -15,10 +15,16 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   oauth_provider_not_found: 'configuration',
 };
 
-function AuthError() {
+function AuthErrorMessage() {
   const { t } = useTranslation();
   const error = useSearchParams().get('error');
   const message = (error && MESSAGE_BY_CODE[error]) || 'default';
+
+  return <p>{t(`statusPages.signInFailed.${message}`)}</p>;
+}
+
+export default function AuthErrorPage() {
+  const { t } = useTranslation();
 
   return (
     <StatusPage
@@ -35,15 +41,10 @@ function AuthError() {
         </>
       }
     >
-      <p>{t(`statusPages.signInFailed.${message}`)}</p>
+      {/* The code is in the address, which a prerendered page does not know: only the message waits for it */}
+      <Suspense>
+        <AuthErrorMessage />
+      </Suspense>
     </StatusPage>
-  );
-}
-
-export default function AuthErrorPage() {
-  return (
-    <Suspense>
-      <AuthError />
-    </Suspense>
   );
 }
