@@ -287,7 +287,7 @@ test.describe("signed in as mikko", () => {
       await expect(row).toBeVisible();
 
       await page.reload();
-      await expect(row).toContainText(advancedOrHigher);
+      await expect(row).toContainText(/advanced or higher|edistynyt tai parempi/i);
       await row.click();
       await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i })).toContainText(skill);
       await expect(page.getByText(subscribedSearch)).toBeVisible();

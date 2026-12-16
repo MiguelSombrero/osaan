@@ -25,6 +25,7 @@ const openTeam = /^(my team|tiimini)/i;
 const openWatch = /^(open the watch|avaa vahti)$/i;
 const closeWatch = /^(close watch|sulje vahti)$/i;
 const subscribeSearch = /^(subscribe to search|tilaa haku)$/i;
+const subscribedSearch = /^(subscribed search|tilattu haku)$/i;
 const subscribedButton = /^(subscribed|tilattu)$/i;
 const subscriptionAdded = /(subscription added|tilaus lisätty)/i;
 const subscriptionRemoved = /(subscription removed|tilaus poistettu)/i;
@@ -343,7 +344,8 @@ const scenes: Scene[] = [
       await openSubscriptions(page);
       await page.getByRole("list", { name: yourWatches }).getByRole("button", { name: /^java/i }).click();
       await expect(page.getByRole("button", { name: addToTeam }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: subscribedButton })).toBeVisible();
+      // The conditions are folded on a phone, so the results' header says it
+      await expect(page.getByText(subscribedSearch)).toBeVisible();
     },
   },
   {
