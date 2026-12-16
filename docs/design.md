@@ -67,6 +67,26 @@ ratio, and a test computes it. A new token or pairing is added there.
 - At **320 px** it reflows: the page never scrolls sideways (1.4.10). A wide
   data table may scroll inside its own area.
 
+## Spacing
+
+The steps are Tailwind's (4 px each); a page uses only these between
+elements, so that the same relation has the same air on every page.
+
+| Between | Space |
+|---|---|
+| The lines of one text group, such as a title and its sub-line | 0.25 to 0.5 rem |
+| A heading and what it introduces | 0.75 rem |
+| One block of text and the next, or a text and the list or button after it | 1 rem |
+| A block of text and the button or link that acts on it | 1 rem, never less |
+| Rows of a list | each row at least 2.75 rem high, its text 0.25 rem from the row's edge |
+| The edge of a card and its content | 1.25 rem; 1.5 rem from the tablet width up |
+| Cards beside or under each other | 1 rem; 1.5 rem from the tablet width up |
+| One section of a page and the next | 2 rem |
+| The page's edge | `--page-x` |
+
+The space between siblings is the parent's `gap`, not a margin on each child,
+so that it neither doubles nor collapses.
+
 ## Layout
 
 - Every page has the same landmarks: header, navigation, main and footer,
