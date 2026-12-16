@@ -27,7 +27,7 @@ interface StatusPageProps {
   /** The message: what happened and what to do */
   children: ReactNode;
   /** Links and buttons, one line each on a phone */
-  actions?: ReactNode;
+  actions: ReactNode;
   /** True where the visitor may be signed in, so the shell shows the navigation */
   account?: boolean;
 }
@@ -50,7 +50,7 @@ export function StatusPage({ icon, tone = 'error', title, children, actions, acc
         </div>
         <h1 className="font-display text-3xl font-semibold text-brand">{title}</h1>
         <div className="text-muted">{children}</div>
-        {actions && <div className="mt-3 flex w-full flex-col gap-2.5 md:flex-row md:justify-center">{actions}</div>}
+        <div className="mt-3 flex w-full flex-col gap-2.5 md:flex-row md:justify-center">{actions}</div>
       </div>
     </AppShell>
   );
