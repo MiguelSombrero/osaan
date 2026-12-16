@@ -132,7 +132,7 @@ No new reporting step is required by these drafts.
 | [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | done |
 | [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | done |
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | done |
-| [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | refined |
+| [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | in-progress |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
 | [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | done |
@@ -179,8 +179,16 @@ before and after, and the PO's decision.
   re-refined 4% → 60% (probably iteration 7's tasks rather than the rules;
   not checked), median PR size 371.5 → 105.5 changed lines. **Kept** (PO,
   2026-12-11: "Keep it").
-- **Task 05** (mutation testing, report-only): window open, the next 10 task
-  PRs that change Java or TypeScript, merged after this PR. Metric:
-  surviving mutants per PR, and how many of them led to a better test.
-  **Keep if** survivors lead to a better test in at least 1 of 5 PRs. Task 06
-  records its result here.
+- **Task 05** (mutation testing, report-only; `make process-metrics
+  BETTERMENT=77169f13`, #202): window #212 #215 #217 #223 #227 #228 #240 #241
+  #244 #245, the next 10 task PRs after it. Failed `Verify` runs per PR
+  0.14 → 0.10, commits after the PR opened 0.78 → 0.70, median PR size
+  360.5 → 997 changed lines (iteration 11's design tasks are large). Surviving
+  mutants led to a better test in 3 of the 10 PRs (#241, #244, #245: their
+  commits say so), above the bar of 1 in 5. **Kept** (PO, 2026-12-16: "Keep
+  it").
+- **Task 06** (criteria verifier): window open, the next 10 task PRs merged
+  after this PR. Metric: FAILs that led to a fix (confirmed), disputed FAILs
+  (false), and criteria defects the PO finds that the verifier missed. **Keep
+  if** there is at least 1 confirmed finding per 5 PRs, and fewer false FAILs
+  than confirmed ones.
