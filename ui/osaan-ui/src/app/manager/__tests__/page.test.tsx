@@ -12,7 +12,7 @@ import {
 } from '@/api/generated/subscriptions/subscriptions.msw';
 import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 import ManagerPage from '@/app/manager/page';
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/test/renderWithProviders';
+import { renderWithProviders, screen, userEvent, waitFor, waitForElementToBeRemoved, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
 vi.mock('@/lib/auth/client', () => ({
@@ -301,23 +301,16 @@ describe('ManagerPage', () => {
       expect(subscribe()).toHaveTextContent('Tilaa haku');
     });
 
-    it('takes the status away once the conditions change or another subscription is picked', async () => {
+    it('takes the notice away by itself after a while', async () => {
       const user = userEvent.setup();
-      stored = [cucumberFour];
+      stored = [javaFour];
       renderWithProviders(<ManagerPage />);
-      await pick('Cucumber');
-      await choose(user, 'jav', 'Java', 4);
-      await user.click(subscribe());
-      await screen.findByText(/^Tilaus lisätty: Java 4\+/);
+      await pick('Java');
+      await user.click(screen.getByRole('button', { name: 'Poista tilaus: Java 4+' }));
+      const notice = await screen.findByText('Tilaus poistettu: Java 4+.');
 
-      await user.click(screen.getByRole('button', { name: /^3 — / }));
-      expect(screen.queryByText(/^Tilaus lisätty/)).not.toBeInTheDocument();
-
-      await user.click(subscribe());
-      await screen.findByText(/^Tilaus lisätty: Java 3\+/);
-      await user.click(await pick('Cucumber'));
-      expect(screen.queryByText(/^Tilaus lisätty/)).not.toBeInTheDocument();
-    });
+      await waitForElementToBeRemoved(notice, { timeout: 5000 });
+    }, 10_000);
 
     it('says when the subscription could not be added, and leaves the search unsubscribed', async () => {
       const user = userEvent.setup();

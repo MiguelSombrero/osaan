@@ -12,6 +12,7 @@ import { EmptyState, Spinner, ErrorState } from '@/components/ui';
 import { ConditionsBox, ResultList, SubscriptionsPanel, TeamTray, searchName } from '@/components/manager';
 import type { Condition } from '@/components/manager/conditions-box';
 import { useEmployeeSearch } from '@/hooks/use-employee-search';
+import { useTransient } from '@/hooks/use-transient';
 import { useCreateSubscription, useDeleteSubscription, useSubscriptions } from '@/hooks/use-subscriptions';
 import {
   isSubscription,
@@ -42,7 +43,7 @@ export default function ManagerPage() {
   // The conditions in the box, and the ones last searched, which the results are for
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [searched, setSearched] = useState<Condition | null>(null);
-  const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
+  const [notice, showNotice] = useTransient<{ text: string; failed: boolean }>();
   const data = found && toEmployeeSearchResults(found);
   const [team, setTeam] = useState<EmployeeSearchResult[]>([]);
   // On a phone the conditions fold into one line once there are results to look at
@@ -80,7 +81,6 @@ export default function ManagerPage() {
   const load = (subscription: Subscription) => {
     const condition = { skillId: subscription.skillId, skillName: subscription.skillName, minRating: subscription.rating as Rating };
     setConditions([condition]);
-    setNotice(null);
     runSearch(condition);
   };
 
@@ -99,9 +99,9 @@ export default function ManagerPage() {
     const name = searchName(condition.skillName, condition.minRating);
     try {
       await createSubscription.mutateAsync({ skillId: condition.skillId, rating: condition.minRating });
-      setNotice({ text: t('subscriptionAdded', { name }), failed: false });
+      showNotice({ text: t('subscriptionAdded', { name }), failed: false }, 6000);
     } catch {
-      setNotice({ text: t('subscriptionAddFailed'), failed: true });
+      showNotice({ text: t('subscriptionAddFailed'), failed: true }, 6000);
     }
   };
 
@@ -109,10 +109,10 @@ export default function ManagerPage() {
     const name = searchName(subscription.skillName, subscription.rating);
     try {
       await deleteSubscription.mutateAsync(subscription.id);
-      setNotice({ text: t('subscriptionRemoved', { name }), failed: false });
+      showNotice({ text: t('subscriptionRemoved', { name }), failed: false }, 3000);
       return true;
     } catch {
-      setNotice({ text: t('subscriptionRemoveFailed'), failed: true });
+      showNotice({ text: t('subscriptionRemoveFailed'), failed: true }, 6000);
       return false;
     }
   };
@@ -122,6 +122,22 @@ export default function ManagerPage() {
 
   return (
     <AppShell header={<PageHeader title={t('findBySkill')} subtitle={t('findTalentSubtitle')} />}>
+      {/* Always there, so that a screen reader announces what appears in it. Fixed, so that it
+          is seen however far the page is scrolled */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-4">
+        {notice && (
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-card border px-4 py-3 text-sm font-medium font-sans shadow-lifted',
+              notice.failed ? 'border-error bg-error-soft text-error' : 'border-success bg-success-soft text-success'
+            )}
+          >
+            <Icon name={notice.failed ? 'close' : 'check'} className="h-4 w-4" />
+            {notice.text}
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
         <div className="flex flex-col gap-4 md:sticky md:top-4 md:-m-1 md:max-h-[calc(100vh-2rem)] md:overflow-y-auto md:p-1">
           <section aria-labelledby={headingId} className="rounded-card bg-surface shadow-card">
@@ -146,10 +162,7 @@ export default function ManagerPage() {
               </h2>
               <ConditionsBox
                 conditions={conditions}
-                onChange={(next) => {
-                  setConditions(next);
-                  setNotice(null);
-                }}
+                onChange={setConditions}
                 onSearch={runSearch}
                 onSubscribe={(condition) => void subscribe(condition)}
                 subscribed={subscribed}
@@ -158,13 +171,6 @@ export default function ManagerPage() {
               />
             </div>
           </section>
-
-          <p
-            role="status"
-            className={cn('px-1 text-sm font-sans', notice?.failed ? 'text-error' : 'text-foreground',)}
-          >
-            {notice?.text}
-          </p>
 
           <SubscriptionsPanel
             subscriptions={subscriptions}

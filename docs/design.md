@@ -88,7 +88,7 @@ ratio, and a test computes it. A new token or pairing is added there.
   side panel lists them under the conditions, those with matches first,
   and a picked one loads into the conditions and its matches are the
   results. Subscribing works whether or not the search finds anyone, and
-  a status says so without moving the focus. A subscription is not edited:
+  a notice says so at the top of the page for a while, without moving the focus. A subscription is not edited:
   changed conditions are a new search.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
