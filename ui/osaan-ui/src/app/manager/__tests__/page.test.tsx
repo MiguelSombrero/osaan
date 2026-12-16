@@ -338,11 +338,21 @@ describe('ManagerPage', () => {
       const list = await screen.findByRole('list', { name: 'Tilauksesi' });
       expect(await within(list).findByText('2 osumaa')).toBeInTheDocument();
       await waitFor(() => expect(within(list).getAllByText('0 osumaa')).toHaveLength(2));
+      expect(screen.getByRole('button', { name: /^Tilauksesi.*3 tilausta/ })).toBeInTheDocument();
       expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-        expect.stringMatching(/^Java.*2 osumaa/),
+        expect.stringMatching(/^Java.*2 osumaa.*Edistynyt tai parempi/),
         expect.stringMatching(/^Cucumber.*0 osumaa/),
         expect.stringMatching(/^Rust.*0 osumaa/),
       ]);
+    });
+
+    it('leaves out a subscription the service sent without its skill name', async () => {
+      stored = [{ id: cucumberFour.id, skillId: CUCUMBER, rating: 4 }, javaFour];
+      renderWithProviders(<ManagerPage />);
+
+      await pick('Java');
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
     });
 
     it('loads a subscription into the box and searches, so its matches are the results', async () => {
