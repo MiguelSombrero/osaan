@@ -157,16 +157,32 @@
 
   "clickToSelect": "Napsauta valitaksesi",
   "somethingWentWrong": "Jokin meni pieleen",
-  "redirecting": "Uudelleenohjauksessa\u2026",
 
   "signInButton": "Kirjaudu sisään",
-  "authError": "Kirjautumisvirhe",
-  "authErrorConfiguration": "Palvelinmäärityksessä on ongelma.",
-  "authErrorAccessDenied": "Sinulla ei ole oikeutta kirjautua sisään.",
-  "authErrorVerification": "Varmistustunnus on vanhentunut tai käytetty.",
-  "authErrorDefault": "Kirjautumisen aikana tapahtui virhe.",
-  "tryAgain": "Yritä uudelleen",
-  "backToHome": "Takaisin etusivulle",
+  "signInAgain": "Kirjaudu uudelleen",
+  "toHome": "Etusivulle",
+  "statusPages": {
+    "signingIn": {
+      "title": "Kirjaudutaan sisään",
+      "message": "Siirrytään kirjautumissivulle.",
+      "stuck": "Ei etene?"
+    },
+    "signInFailed": {
+      "title": "Kirjautuminen ei onnistunut",
+      "accessDenied": "Tunnuksellasi ei ole pääsyä Osaamiseen. Pyydä pääsyä ylläpidolta.",
+      "expired": "Kirjautuminen vanhentui tai se oli jo käytetty. Aloita alusta.",
+      "configuration": "Kirjautumista ei ole asetettu oikein. Kerro asiasta ylläpidolle.",
+      "default": "Kirjautuminen keskeytyi. Yritä uudelleen."
+    },
+    "unavailable": {
+      "title": "Palvelu ei vastaa",
+      "message": "Kirjautumista ei voi tarkistaa juuri nyt. Yritä hetken kuluttua uudelleen."
+    },
+    "notFound": {
+      "title": "Sivua ei löydy",
+      "message": "Osoite on väärä tai sivu on poistettu."
+    }
+  },
 
   "greeting": "Hei, {{name}}!",
   "manageSkills": "Hallitse osaamisiasi",

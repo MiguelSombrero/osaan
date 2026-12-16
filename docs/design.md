@@ -116,6 +116,10 @@ so that it neither doubles nor collapses.
   results. Subscribing works whether or not the search finds anyone, and
   a notice says so at the top of the page for a while, without moving the focus. A subscription is not edited:
   changed conditions are a new search.
+- Sign-in, failure and not-found pages are one centred card inside the shell:
+  an icon, the `h1`, one line on what happened and what to do, then the
+  actions. Going somewhere is a link and doing something is a button, never
+  one inside the other; on a phone each action fills the card's width.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
   and the keyboard.

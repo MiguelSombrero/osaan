@@ -1,6 +1,6 @@
 # Task 10: Sign-in, error and not-found pages
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
@@ -43,12 +43,12 @@ Next's default 404 page, in English only and without the app's look.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] The e2e test `a plain user sees a 404 for /manager` finds the new
+- [x] The PO chose a direction, quoted here. PO, 2026-12-16: "A: Card"
+- [x] The e2e test `a plain user sees a 404 for /manager` finds the new
       page's Finnish heading and its link home, and passes in
       `make cluster-verify`.
-- [ ] The accessibility gate scans `auth/error`, `auth/unavailable` and
+- [x] The accessibility gate scans `auth/error`, `auth/unavailable` and
       the not-found page, and passes.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
