@@ -62,6 +62,10 @@ export function UserMenu() {
           role="group"
           aria-label={t('userMenu')}
           className="on-surface absolute right-0 top-full z-40 mt-2 w-64 rounded-card border border-line bg-surface p-1.5 text-foreground shadow-card"
+          // A link to the page the user is on does not unmount the menu, so it is closed here
+          onClick={(event) => {
+            if ((event.target as Element).closest('a')) setOpen(false);
+          }}
         >
           <AccountHead />
           <AccountActions />

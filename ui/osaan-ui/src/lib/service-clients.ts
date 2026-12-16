@@ -13,3 +13,6 @@ export const competenceProfileFetch = <T>(url: string, options?: ServiceRequest)
 
 export const competenceMatchingFetch = <T>(url: string, options?: ServiceRequest) =>
   fetchWithAuth<T>(config.competenceMatchingApiUrl, url, options);
+
+export const employeeFetch = <T>(url: string, options?: ServiceRequest) =>
+  fetchWithAuth<T>(config.employeeApiUrl, url, options);

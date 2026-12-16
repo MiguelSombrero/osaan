@@ -276,6 +276,44 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: "profile",
+    user: "mikko",
+    open: async (page) => {
+      await visit(page, "/profile");
+      await expect(page.getByRole("heading", { level: 1, name: "Mikko Virtanen" })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("img", { name: /^\d\/5 / }).first()).toBeVisible();
+    },
+  },
+  {
+    name: "profile, no skills saved",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/me", patched((profile) => ({ ...profile, competences: [] })));
+      await visit(page, "/profile");
+      await expect(page.getByText(/(no skills saved yet|et ole vielä tallentanut)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "profile, no employee record yet",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/employees/me", patched((own) => ({ ...own, employee: null })));
+      await page.route("**/api/competences/me", patched((profile) => ({ ...profile, employee: null, competences: [] })));
+      await visit(page, "/profile");
+      await expect(page.getByRole("heading", { level: 1, name: "Mikko Virtanen" })).toBeVisible();
+      await expect(page.getByText(/(no skills saved yet|et ole vielä tallentanut)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "profile, failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/employees/me", failure);
+      await page.goto("/profile");
+      await expect(page.getByRole("button", { name: /^(try again|yritä uudelleen)$/i })).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
     name: "find talent, before a search",
     user: "mikko",
     open: async (page) => {
