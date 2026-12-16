@@ -132,7 +132,7 @@ No new reporting step is required by these drafts.
 | [03](iteration-10/03-worktree-pruning.md) | Merged worktrees removed at session start, low disk reported | done |
 | [04](iteration-10/04-rules-as-prohibitions.md) | Context rules as prohibitions, none a checker already enforces | done |
 | [05](iteration-10/05-mutation-testing.md) | Mutation testing on changed code, report-only | done |
-| [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | in-progress |
+| [06](iteration-10/06-criteria-verifier.md) | A read-only verifier checks each acceptance criterion | done |
 | [07](iteration-10/07-tests-first-pilot.md) | Acceptance tests first, in a separate session (pilot) | needs-refinement |
 | [08](iteration-10/08-codex-edit-time-checks.md) | Edit-time checks in Codex sessions too | done |
 | [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | done |

@@ -1,6 +1,6 @@
 # Task 06: A read-only verifier checks each acceptance criterion
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-5
 
@@ -56,10 +56,10 @@ The PO adopted it on 2026-12-06, after the self-review, reversing the
 
 ## Acceptance criteria
 
-- [ ] Run on a fixture task with a diff that meets two of its three
+- [x] Run on a fixture task with a diff that meets two of its three
       criteria, the verifier returns PASS, PASS, FAIL. The FAIL names the
       missing evidence, and the tree is unchanged afterwards
       (`git status --porcelain` is empty). The PR shows the run.
-- [ ] Run on this task's own branch, it returns its table, and the PR
+- [x] Run on this task's own branch, it returns its table, and the PR
       body carries it.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
