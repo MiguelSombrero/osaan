@@ -60,7 +60,9 @@ describe('ProfilePage', () => {
     expect(within(roles).getByText('Käyttäjä')).toBeInTheDocument();
     expect(within(roles).queryByText('Ylläpitäjä')).not.toBeInTheDocument();
 
-    const skills = within(await screen.findByRole('region', { name: 'Osaamiset' })).getAllByRole('listitem');
+    const skillsRegion = await screen.findByRole('region', { name: 'Osaamiset' });
+    expect(within(skillsRegion).getByRole('link', { name: 'Osaamiseni' })).toHaveAttribute('href', '/competences');
+    const skills = within(skillsRegion).getAllByRole('listitem');
     expect(skills.map((item) => item.textContent)).toEqual([
       expect.stringContaining('Java'),
       expect.stringContaining('TypeScript'),

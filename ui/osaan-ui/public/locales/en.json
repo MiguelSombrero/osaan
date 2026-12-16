@@ -23,7 +23,7 @@
   "roleUSER": "User",
   "roleUSERDescription": "You can save your own skills.",
   "profileManagedByKeycloak": "Your name, email and roles are managed by the sign-in service, so you cannot edit them here.",
-  "profileSkillsNote": "Skills cannot be edited here yet. Edit them on <link>My Skills</link>.",
+  "profileSkillsNote": "Skills cannot be edited here yet. Edit them on <page>My Skills</page>.",
   "chooseSkills": "Choose skills",
   "language": "Language",
   "footerNavigation": "Footer",

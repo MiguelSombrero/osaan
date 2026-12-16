@@ -32,8 +32,9 @@ export function SkillsCard({ profile, isLoading, failed }: SkillsCardProps) {
         </span>
       </div>
 
-      {isLoading && <p className="text-muted" role="status">{t('loading')}</p>}
-      {failed && <p className="text-error" role="alert">{t('profileLoadError')}</p>}
+      {/* Both are there before their text, so that a screen reader announces it */}
+      <p role="status" className="text-muted empty:hidden">{isLoading ? t('loading') : null}</p>
+      <p role="alert" className="text-error empty:hidden">{failed ? t('profileLoadError') : null}</p>
 
       {!isLoading && !failed && competences.length === 0 && (
         <div className="grid gap-2">
@@ -61,7 +62,7 @@ export function SkillsCard({ profile, isLoading, failed }: SkillsCardProps) {
           <p className="text-sm text-muted">
             <Trans
               i18nKey="profileSkillsNote"
-              components={{ link: <Link href="/competences" className="font-medium text-action underline underline-offset-4" /> }}
+              components={{ page: <Link href="/competences" className="font-medium text-action underline underline-offset-4" /> }}
             />
           </p>
         </>

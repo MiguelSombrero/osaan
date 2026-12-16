@@ -145,6 +145,20 @@ describe('AppShell', () => {
     expect(button).toHaveFocus();
   });
 
+  // Next does not remount the shell for a link to the page the user is already on
+  it('closes the user menu when its profile link is followed', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: /Käyttäjävalikko/ }));
+    const link = within(screen.getByRole('group', { name: 'Käyttäjävalikko' })).getByRole('link', { name: 'Profiili' });
+    expect(link).toHaveAttribute('href', '/profile');
+    await user.click(link);
+
+    expect(screen.queryByRole('group', { name: 'Käyttäjävalikko' })).not.toBeInTheDocument();
+  });
+
   // Left open, it would cover what the focus moves to (WCAG 2.4.11)
   it('closes the user menu when focus moves on, and leaves focus alone after that', async () => {
     const user = userEvent.setup();
