@@ -1,6 +1,6 @@
 # Task 10: Sign-in, error and not-found pages
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4
