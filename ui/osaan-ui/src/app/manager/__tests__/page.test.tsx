@@ -2,6 +2,15 @@ import { delay } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSearchEmployeesMockHandler, getSearchEmployeesMockHandler500 } from '@/api/generated/competences/competences.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
+import {
+  getCreateSubscriptionMockHandler,
+  getCreateSubscriptionMockHandler500,
+  getDeleteSubscriptionMockHandler,
+  getDeleteSubscriptionMockHandler500,
+  getGetSubscriptionsMockHandler,
+  getGetSubscriptionsMockHandler500,
+} from '@/api/generated/subscriptions/subscriptions.msw';
+import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 import ManagerPage from '@/app/manager/page';
 import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
@@ -14,9 +23,24 @@ vi.mock('@/lib/auth/client', () => ({
   },
 }));
 
+const url = vi.hoisted(() => ({ query: '' }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/manager',
+  useSearchParams: () => new URLSearchParams(url.query),
 }));
+
+const JAVA = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2';
+const CUCUMBER = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5';
+const subscription = (id: string, skillId: string, skillName: string, rating: number): SubscriptionDto => ({
+  id,
+  skillId,
+  skillName,
+  rating,
+  email: 'mikko@example.com',
+  createdAt: '2026-12-01T10:00:00Z',
+});
+const javaFour = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', JAVA, 'Java', 4);
+const cucumberFour = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', CUCUMBER, 'Cucumber', 4);
 
 const person = (id: string, firstName: string, lastName: string, rating: number) => ({
   id,
@@ -28,6 +52,12 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
 
 const found = [person('anna', 'Anna', 'Korhonen', 4), person('aleksi', 'Aleksi', 'Järvinen', 5)];
 
+async function choose(user: ReturnType<typeof userEvent.setup>, typed: string, option: string, level: number) {
+  await user.type(screen.getByRole('combobox', { name: 'Lisää osaaminen' }), typed);
+  await user.click(await screen.findByRole('option', { name: option }));
+  await user.click(screen.getByRole('button', { name: new RegExp(`^${level} — `) }));
+}
+
 async function search(user: ReturnType<typeof userEvent.setup>, level = 4) {
   await user.type(screen.getByRole('combobox', { name: 'Lisää osaaminen' }), 'jav');
   await user.click(await screen.findByRole('option', { name: 'Java' }));
@@ -37,25 +67,53 @@ async function search(user: ReturnType<typeof userEvent.setup>, level = 4) {
 
 describe('ManagerPage', () => {
   const requested = vi.fn();
+  const created = vi.fn();
+  const deleted = vi.fn();
+  let stored: SubscriptionDto[];
 
   beforeEach(() => {
     requested.mockReset();
+    created.mockReset();
+    deleted.mockReset();
+    stored = [];
+    url.query = '';
     server.use(
-      getGetSkillsMockHandler({ skills: [{ id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java' }] }),
+      getGetSkillsMockHandler({
+        skills: [
+          { id: JAVA, name: 'Java' },
+          { id: CUCUMBER, name: 'Cucumber' },
+        ],
+      }),
+      // Nobody has Cucumber
       getSearchEmployeesMockHandler(({ request }) => {
-        requested(Object.fromEntries(new URL(request.url).searchParams));
-        return found;
+        const params = Object.fromEntries(new URL(request.url).searchParams);
+        requested(params);
+        return params.skillName === 'Java' ? found : [];
+      }),
+      getGetSubscriptionsMockHandler(() => stored),
+      getCreateSubscriptionMockHandler(async ({ request }) => {
+        const draft = (await request.json()) as { skillId: string; rating: number };
+        created(draft);
+        const skillName = draft.skillId === JAVA ? 'Java' : 'Cucumber';
+        const added = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9', draft.skillId, skillName, draft.rating);
+        stored = [...stored, added];
+        return added;
+      }),
+      getDeleteSubscriptionMockHandler(({ params }) => {
+        deleted(params.id);
+        stored = stored.filter((s) => s.id !== params.id);
       })
     );
   });
 
-  it('asks for a condition before anything is searched', () => {
+  it('asks for a condition before anything is searched', async () => {
     renderWithProviders(<ManagerPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Etsi osaamisella' })).toBeInTheDocument();
     expect(screen.getByText('Lisää hakuehto ja hae')).toBeInTheDocument();
     expect(screen.getByText('Tiimi on tyhjä. Lisää osaajia tuloksista.')).toBeInTheDocument();
-    expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual(['', '']);
+    expect(await screen.findByText('Ei tilauksia.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tilaa haku' })).toBeDisabled();
   });
 
   it('searches the chosen skill and level, and lists the best first with the count announced', async () => {
@@ -70,7 +128,7 @@ describe('ManagerPage', () => {
       'Aleksi Järvinen',
       'Anna Korhonen',
     ]);
-    expect(screen.getAllByRole('status')[0]).toHaveTextContent('2 osaajaa löytyi, parhaat ensin');
+    expect(screen.getByText('2 osaajaa löytyi, parhaat ensin')).toHaveAttribute('role', 'status');
   });
 
   it('folds the conditions into a line on a phone once there are results, and opens them again', async () => {
@@ -175,5 +233,220 @@ describe('ManagerPage', () => {
     expect(screen.queryByText('Lisää hakuehto ja hae')).not.toBeInTheDocument();
     expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
     expect(screen.queryByText('Ladataan…')).not.toBeInTheDocument();
+  });
+
+  describe('subscriptions', () => {
+    const pick = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}`) });
+    const subscribe = () => screen.getByRole('button', { name: /^Tilaa haku$|^Tilattu$/ });
+
+    it('subscribes to the conditions in the box when they find nobody, and says what will be mailed', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ManagerPage />);
+      await screen.findByText('Ei tilauksia.');
+      await choose(user, 'cuc', 'Cucumber', 4);
+
+      await user.click(subscribe());
+
+      expect(await screen.findByText('Tilaus lisätty: Cucumber 4+. Ilmoitus tulee uusista osumista.')).toBeInTheDocument();
+      expect(created).toHaveBeenCalledWith({ skillId: CUCUMBER, rating: 4 });
+      expect(screen.getByText('Lisää hakuehto ja hae')).toBeInTheDocument();
+      expect(subscribe()).toHaveTextContent('Tilattu');
+      expect(subscribe()).toHaveFocus();
+      const row = await pick('Cucumber');
+      expect(row).toHaveTextContent('0 osumaa');
+      expect(screen.queryByText('Ei tilauksia.')).not.toBeInTheDocument();
+    });
+
+    it('announces the new subscription in a status that was on the page before its text', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ManagerPage />);
+      await screen.findByText('Ei tilauksia.');
+      const notice = screen
+        .getAllByRole('status')
+        .find((status) => status.textContent === '')!;
+      await choose(user, 'cuc', 'Cucumber', 4);
+
+      await user.click(subscribe());
+
+      expect(await within(notice).findByText(/^Tilaus lisätty: Cucumber 4\+/)).toBeInTheDocument();
+    });
+
+    it('does not subscribe twice to the same search, and subscribes again once a condition differs', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour];
+      renderWithProviders(<ManagerPage />);
+      await pick('Java');
+      await choose(user, 'jav', 'Java', 4);
+
+      expect(subscribe()).toHaveTextContent('Tilattu');
+      expect(subscribe()).toHaveAttribute('aria-disabled', 'true');
+      await user.click(subscribe());
+      expect(created).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: /^3 — / }));
+      expect(subscribe()).toHaveTextContent('Tilaa haku');
+      expect(subscribe()).not.toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('says when the subscription could not be added, and leaves the search unsubscribed', async () => {
+      const user = userEvent.setup();
+      server.use(getCreateSubscriptionMockHandler500());
+      renderWithProviders(<ManagerPage />);
+      await choose(user, 'cuc', 'Cucumber', 4);
+
+      await user.click(subscribe());
+
+      expect(await screen.findByText('Tilausta ei voitu lisätä. Yritä uudelleen.')).toBeInTheDocument();
+      expect(subscribe()).toHaveTextContent('Tilaa haku');
+    });
+
+    it('lists the subscriptions with matches first, each with how many people match it now', async () => {
+      stored = [cucumberFour, javaFour];
+      renderWithProviders(<ManagerPage />);
+
+      const list = await screen.findByRole('list', { name: 'Tilauksesi' });
+      expect(await within(list).findByText('2 osumaa')).toBeInTheDocument();
+      expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        expect.stringMatching(/^Java.*2 osumaa/),
+        expect.stringMatching(/^Cucumber.*0 osumaa/),
+      ]);
+    });
+
+    it('loads a subscription into the box and searches, so its matches are the results', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour, cucumberFour];
+      renderWithProviders(<ManagerPage />);
+
+      await user.click(await pick('Java'));
+
+      expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
+      const conditions = screen.getByRole('list', { name: 'Hakuehdot' });
+      expect(within(conditions).getByText('Java')).toBeInTheDocument();
+      expect(within(conditions).getByRole('button', { name: /^4 — / })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText('Tilattu haku')).toBeInTheDocument();
+      expect(subscribe()).toHaveTextContent('Tilattu');
+      expect(screen.getByRole('button', { name: /^Java/ })).toHaveAttribute('aria-current', 'true');
+      await user.click(screen.getByRole('button', { name: 'Lisää tiimiin: Anna Korhonen' }));
+      expect(within(screen.getByRole('region', { name: 'Tiimini' })).getByRole('status')).toHaveTextContent('1');
+    });
+
+    it('calls a search that is not a subscription a search, and the changed one too', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour];
+      renderWithProviders(<ManagerPage />);
+
+      await user.click(await pick('Java'));
+      await screen.findByText('Tilattu haku');
+      await user.click(screen.getByRole('button', { name: /^3 — / }));
+      await user.click(screen.getByRole('button', { name: 'Hae työntekijöitä' }));
+
+      await screen.findByText('2 osaajaa löytyi, parhaat ensin');
+      expect(screen.queryByText('Tilattu haku')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Java/ })).not.toHaveAttribute('aria-current');
+    });
+
+    it('removes a subscription, says so, and puts the focus on the next one', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour, cucumberFour];
+      renderWithProviders(<ManagerPage />);
+      await pick('Java');
+
+      await user.click(screen.getByRole('button', { name: 'Poista tilaus: Java 4+' }));
+
+      expect(await screen.findByText('Tilaus poistettu: Java 4+.')).toBeInTheDocument();
+      expect(deleted).toHaveBeenCalledWith(javaFour.id);
+      expect(screen.queryByRole('button', { name: /^Java/ })).not.toBeInTheDocument();
+      expect(await pick('Cucumber')).toHaveFocus();
+    });
+
+    it('says the list is empty once the last subscription is removed, with the focus kept on the page', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour];
+      renderWithProviders(<ManagerPage />);
+      await pick('Java');
+
+      await user.click(screen.getByRole('button', { name: 'Poista tilaus: Java 4+' }));
+
+      expect(await screen.findByText('Ei tilauksia.')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Tilauksesi' })).toHaveFocus();
+    });
+
+    it('says when a subscription could not be removed, and keeps it', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour];
+      server.use(getDeleteSubscriptionMockHandler500());
+      renderWithProviders(<ManagerPage />);
+      await pick('Java');
+
+      await user.click(screen.getByRole('button', { name: 'Poista tilaus: Java 4+' }));
+
+      expect(await screen.findByText('Tilausta ei voitu poistaa. Yritä uudelleen.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Java/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Poista tilaus: Java 4+' })).toHaveFocus();
+    });
+
+    it('says the subscriptions could not be loaded, and loads them again on request', async () => {
+      const user = userEvent.setup();
+      server.use(getGetSubscriptionsMockHandler500());
+      renderWithProviders(<ManagerPage />);
+      expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Tilausten lataus epäonnistui');
+      expect(screen.getByRole('button', { name: /^Tilauksesi.*Tilausten lataus epäonnistui/ })).toBeInTheDocument();
+      expect(screen.queryByText('Ei tilauksia.')).not.toBeInTheDocument();
+
+      stored = [javaFour];
+      server.use(getGetSubscriptionsMockHandler(() => stored));
+      await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
+
+      expect(await pick('Java')).toBeInTheDocument();
+    });
+
+    it('says the subscriptions are loading', async () => {
+      server.use(
+        getGetSubscriptionsMockHandler(async () => {
+          await delay(200);
+          return [javaFour];
+        })
+      );
+      renderWithProviders(<ManagerPage />);
+
+      expect(await screen.findByText('Ladataan tilauksia…')).toBeInTheDocument();
+      expect(screen.queryByText('Ei tilauksia.')).not.toBeInTheDocument();
+      expect(await pick('Java')).toBeInTheDocument();
+      expect(screen.queryByText('Ladataan tilauksia…')).not.toBeInTheDocument();
+    });
+
+    it('opens and closes the section on a phone, and folds it once one is picked', async () => {
+      const user = userEvent.setup();
+      stored = [javaFour];
+      renderWithProviders(<ManagerPage />);
+      const toggle = await screen.findByRole('button', { name: /^Tilauksesi.*1 tilaus/ });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await user.click(await pick('Java'));
+
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('opens Find talent with the subscription of ?subscription= loaded and searched', async () => {
+      stored = [cucumberFour, javaFour];
+      url.query = `subscription=${javaFour.id}`;
+      renderWithProviders(<ManagerPage />);
+
+      expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
+      expect(within(screen.getByRole('list', { name: 'Hakuehdot' })).getByText('Java')).toBeInTheDocument();
+      expect(screen.getByText('Tilattu haku')).toBeInTheDocument();
+    });
+
+    it('opens as if it had no parameter when ?subscription= is not one of the manager\'s own', async () => {
+      stored = [javaFour];
+      url.query = 'subscription=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaff';
+      renderWithProviders(<ManagerPage />);
+
+      await pick('Java');
+      expect(screen.getByText('Lisää hakuehto ja hae')).toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Hakuehdot' })).not.toBeInTheDocument();
+    });
   });
 });

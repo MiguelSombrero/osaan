@@ -34,5 +34,6 @@ export function useDeleteSubscription() {
   return {
     ...mutation,
     mutate: (id: string, options?: Parameters<typeof mutation.mutate>[1]) => mutation.mutate({ id }, options),
+    mutateAsync: (id: string) => mutation.mutateAsync({ id }),
   };
 }

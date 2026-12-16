@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/layout/icon';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { RatingSegment } from '@/components/ui/rating-bar';
 import { SkillCombobox } from '@/components/subscriptions/skill-combobox';
 import type { Rating } from '@/types/rating';
@@ -19,15 +21,29 @@ interface Condition {
 }
 
 interface ConditionsBoxProps {
-  onSearch: (params: { skillName: string; minRating: number }) => void;
+  /** The page owns the conditions, so that a subscription can be loaded into the box */
+  conditions: Condition[];
+  onChange: (conditions: Condition[]) => void;
+  onSearch: (condition: Condition) => void;
+  onSubscribe: (condition: Condition) => void;
+  /** The conditions are a subscription already */
+  subscribed?: boolean;
   isLoading?: boolean;
+  isSubscribing?: boolean;
 }
 
-function ConditionsBox({ onSearch, isLoading }: ConditionsBoxProps) {
+function ConditionsBox({
+  conditions,
+  onChange,
+  onSearch,
+  onSubscribe,
+  subscribed,
+  isLoading,
+  isSubscribing,
+}: ConditionsBoxProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const errorId = useId();
-  const [conditions, setConditions] = useState<Condition[]>([]);
   const [text, setText] = useState('');
   const [typedWithoutChoosing, setTypedWithoutChoosing] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -53,24 +69,21 @@ function ConditionsBox({ onSearch, isLoading }: ConditionsBoxProps) {
     rating < 5 ? t('ratingOrHigher', { level: levelName(rating) }) : levelName(rating);
 
   const add = (skill: { id: string; name: string }) => {
-    setConditions((prev) => [...prev, { skillId: skill.id, skillName: skill.name, minRating: DEFAULT_LEVEL }]);
+    onChange([...conditions, { skillId: skill.id, skillName: skill.name, minRating: DEFAULT_LEVEL }]);
     setText('');
     setTypedWithoutChoosing(false);
     focusLevelOf.current = skill.id;
   };
 
   const setLevel = (skillId: string, minRating: Rating) =>
-    setConditions((prev) => prev.map((c) => (c.skillId === skillId ? { ...c, minRating } : c)));
+    onChange(conditions.map((c) => (c.skillId === skillId ? { ...c, minRating } : c)));
 
   const remove = (skillId: string) => {
-    setConditions((prev) => prev.filter((c) => c.skillId !== skillId));
+    onChange(conditions.filter((c) => c.skillId !== skillId));
     focusField.current = true;
   };
 
-  const search = () => {
-    const [condition] = conditions;
-    if (condition) onSearch({ skillName: condition.skillName, minRating: condition.minRating });
-  };
+  const [condition] = conditions;
 
   const showError = typedWithoutChoosing && text.trim() !== '';
 
@@ -149,19 +162,36 @@ function ConditionsBox({ onSearch, isLoading }: ConditionsBoxProps) {
         </div>
       )}
 
-      <Button
-        type="button"
-        variant="primary"
-        size="md"
-        className="mt-4"
-        disabled={conditions.length === 0}
-        loading={isLoading}
-        onClick={search}
-      >
-        {t('searchEmployees')}
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          disabled={!condition}
+          loading={isLoading}
+          onClick={() => condition && onSearch(condition)}
+        >
+          {t('searchEmployees')}
+        </Button>
+        {/* Not `disabled` once subscribed or while subscribing: a disabled button drops the focus */}
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          disabled={!condition}
+          aria-disabled={subscribed || isSubscribing ? true : undefined}
+          onClick={() => {
+            if (condition && !subscribed && !isSubscribing) onSubscribe(condition);
+          }}
+          className={cn(subscribed && 'cursor-default hover:bg-surface')}
+          leftIcon={subscribed ? <Icon name="check" className="h-4 w-4" /> : undefined}
+        >
+          {t(subscribed ? 'subscribed' : 'subscribeSearch')}
+        </Button>
+      </div>
     </div>
   );
 }
 
 export { ConditionsBox };
+export type { Condition };

@@ -36,6 +36,8 @@ both stand out clearly, so the parts of a screen are told apart at a glance.
   row re-rated with the pointer moves once the pointer leaves the list, so
   that none moves under it; from the keyboard it moves at once, and focus
   goes with it.
+- **Voice:** quiet. Short titles, labels and statuses are preferred to long
+  prose, and the page says what it does, not what it is for.
 - **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
   for longer than five seconds.
 
@@ -82,7 +84,12 @@ ratio, and a test computes it. A new token or pairing is added there.
 - Find talent: the conditions are a list with one add field in the side
   panel, results come as ranked rows with the best first, and the team is a
   tray docked above the bottom bar, one entry per person, that closes when
-  the focus or a click leaves it.
+  the focus or a click leaves it. A subscription is a saved search: the
+  side panel lists them under the conditions, those with matches first,
+  and a picked one loads into the conditions and its matches are the
+  results. Subscribing works whether or not the search finds anyone, and
+  a status says so without moving the focus. A subscription is not edited:
+  changed conditions are a new search.
 - Reading and focus order follow what is seen.
 - Nothing needs hover or dragging: every action works with a click, a tap
   and the keyboard.
