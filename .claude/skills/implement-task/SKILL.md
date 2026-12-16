@@ -59,9 +59,11 @@ this orders them.
    configuration is a comment there. Follow
    [common failures](../../../docs/common-failures.md) for surprises and
    recurrences. Remove a row when your change eliminates its cause.
-9. **Review your own changes in this session.** The implementing agent does
-   this pass itself. Keep the diff in the current chat and worktree; do not
-   invoke a reviewer command, delegate to another agent, or upload it for review.
+9. **Review your own changes in this session, then have the criteria
+   verified.** The implementing agent does the review itself. Keep the diff
+   in the current chat and worktree; do not invoke a reviewer command,
+   delegate it to another agent, or upload it for review. The one agent you
+   run is the verifier, after the review.
    - Read the task's constraints and acceptance criteria again. Inspect
      `git diff origin/dev...HEAD` for committed changes and `git diff HEAD`
      for working changes. Use `git ls-files --others --exclude-standard`
@@ -72,6 +74,15 @@ this orders them.
    - Fix in-scope findings, rerun the affected checks and review the fixes.
      Record larger findings as `needs-refinement` tasks in the current or next
      iteration with a matching table row.
+   - **Run the verifier** ([definition](ac-verifier.md)) once the review is
+     done and its fixes are committed. Run `git status --porcelain` first and
+     save the output. Give a subagent on your own model (in Claude Code,
+     `ac-verifier`) the task file's path and nothing else: not your reasoning,
+     not a summary of the change. Run `git status --porcelain` again; if the
+     output differs, stop and tell the PO, since the verifier must never
+     edit. Fix each FAIL and rerun it, or dispute it with a reason; check an
+     UNVERIFIABLE yourself. Keep the final table for the PR body, with each
+     FAIL's outcome: the fixing commit, or the dispute.
 10. **Tick the criteria by running them.** For each acceptance criterion,
     run its check and tick the box only when it passes. Then set the status
     to `done` in the file and the table.
@@ -84,8 +95,9 @@ this orders them.
     "Iteration N task NN: <task title>", the title starting in lower case
     unless its first word is a name ("Iteration 7 task 13: skill cache and
     delete races"), with: what changed, each acceptance criterion and what
-    its check showed, each surviving mutant of `make mutation` that was
-    justified instead of killed, and anything skipped with the reason. Never merge.
+    its check showed, the verifier's table with each FAIL's outcome, each
+    surviving mutant of `make mutation` that was justified instead of killed,
+    and anything skipped with the reason. Never merge.
     Never write the body without
     [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.
