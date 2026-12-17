@@ -76,6 +76,20 @@ class ManageSubscriptionsServiceTest {
     }
 
     @Test
+    void createSubscription_storesTheTokensAddressOnTheUsersOtherSubscriptionsFirst() {
+        when(skillCatalog.findSkillName(JAVA_ID)).thenReturn(Optional.of("Java"));
+        List<SubscriptionCondition> conditions = List.of(new SubscriptionCondition(JAVA_ID, 4));
+        when(repository.save(any(Subscription.class)))
+                .thenReturn(new Subscription(SUB_ID, USER_ID, EMAIL, conditions, Instant.now()));
+
+        service.createSubscription(USER_ID, EMAIL, conditions);
+
+        InOrder order = inOrder(repository);
+        order.verify(repository).updateEmailByUserId(USER_ID, EMAIL);
+        order.verify(repository).save(any(Subscription.class));
+    }
+
+    @Test
     void createSubscription_oneConditionSkillTheCatalogLacks_isRefusedAndSavesNothing() {
         when(skillCatalog.findSkillName(JAVA_ID)).thenReturn(Optional.of("Java"));
         when(skillCatalog.findSkillName(GONE_ID)).thenReturn(Optional.empty());
