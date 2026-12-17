@@ -47,7 +47,7 @@ public class CompetenceEventConsumerConfig {
     public Consumer<Message<NotificationMessage>> skillNotification() {
         return message -> inSpan("skillNotification process", message, () -> {
             NotificationMessage notification = message.getPayload();
-            notificationPort.sendNotification(notification.recipient(), notification.event());
+            notificationPort.sendNotification(notification.recipient(), notification.event(), notification.matches());
         });
     }
 

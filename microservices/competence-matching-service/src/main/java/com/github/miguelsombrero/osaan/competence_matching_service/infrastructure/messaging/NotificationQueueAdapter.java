@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationQueuePort;
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.MatchedSubscription;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
@@ -13,6 +14,7 @@ import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
@@ -35,7 +37,7 @@ public class NotificationQueueAdapter implements NotificationQueuePort {
      * so that the event being processed is retried instead of acknowledged.
      */
     @Override
-    public void queueNotification(String to, CompetenceRatedEvent event) {
+    public void queueNotification(String to, CompetenceRatedEvent event, List<MatchedSubscription> matches) {
         Map<String, Object> headers = new HashMap<>();
         Span currentSpan = tracer.currentSpan();
         if (currentSpan != null) {
@@ -45,7 +47,7 @@ public class NotificationQueueAdapter implements NotificationQueuePort {
         headers.put(AmqpHeaders.PUBLISH_CONFIRM_CORRELATION, correlation);
 
         boolean sent = streamBridge.send(BINDING,
-                MessageBuilder.withPayload(new NotificationMessage(to, event)).copyHeaders(headers).build());
+                MessageBuilder.withPayload(new NotificationMessage(to, event, matches)).copyHeaders(headers).build());
         if (!sent) {
             throw new IllegalStateException("Notification was not sent to the broker");
         }

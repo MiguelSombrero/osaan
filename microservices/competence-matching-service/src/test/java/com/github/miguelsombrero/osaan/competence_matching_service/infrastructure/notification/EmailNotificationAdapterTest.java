@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.notification;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.MatchedSubscription;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +12,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,26 +28,60 @@ class EmailNotificationAdapterTest {
     private EmailNotificationAdapter adapter;
 
     @Test
-    void sendNotification_newCompetence_namesTheEmployeeTheSkillAndTheRating() {
-        CompetenceRatedEvent event = event(null);
-
-        adapter.sendNotification("subscriber@example.com", event);
+    void sendNotification_oneSubscriptionOfOneCondition_namesTheEmployeeTheConditionAndTheRating() {
+        adapter.sendNotification("subscriber@example.com", event(null), List.of(match(condition("Python", 3, 3))));
 
         SimpleMailMessage sent = sentMail();
         assertThat(sent.getTo()).containsExactly("subscriber@example.com");
         // Mailpit answers 553 to a sender without a domain, where Mailhog took any text.
         assertThat(sent.getFrom()).matches("[^@\\s]+@[^@\\s]+");
-        assertThat(sent.getSubject()).isEqualTo("John Doe is rated 3 in Python");
-        assertThat(sent.getText()).isEqualTo(
-                "John Doe (john@example.com) is now rated 3 in Python, a new skill in the profile.");
+        assertThat(sent.getSubject()).isEqualTo("John Doe now meets your subscription");
+        assertThat(sent.getText()).isEqualTo("""
+                John Doe (john@example.com) now meets your subscription:
+
+                Python, at least 3: rated 3
+
+                The change: Python is rated 3, a new skill in the profile.""");
     }
 
     @Test
     void sendNotification_raisedRating_namesThePreviousRating() {
-        adapter.sendNotification("subscriber@example.com", event(2));
+        adapter.sendNotification("subscriber@example.com", event(2), List.of(match(condition("Python", 3, 3))));
 
-        assertThat(sentMail().getText()).isEqualTo(
-                "John Doe (john@example.com) is now rated 3 in Python, up from 2.");
+        assertThat(sentMail().getText()).endsWith("The change: Python is rated 3, up from 2.");
+    }
+
+    @Test
+    void sendNotification_severalConditions_listsEachWithThePersonsRatingInIt() {
+        adapter.sendNotification("subscriber@example.com", event(2),
+                List.of(match(condition("Python", 3, 3), condition("Docker", 4, 5))));
+
+        assertThat(sentMail().getText()).contains("""
+
+                Python, at least 3: rated 3
+                Docker, at least 4: rated 5
+
+                """);
+    }
+
+    @Test
+    void sendNotification_severalSubscriptions_isOneMailListingEach() {
+        adapter.sendNotification("subscriber@example.com", event(2), List.of(
+                match(condition("Python", 3, 3)),
+                match(condition("Python", 2, 3), condition("Docker", 4, 5))));
+
+        SimpleMailMessage sent = sentMail();
+        assertThat(sent.getSubject()).isEqualTo("John Doe now meets 2 of your subscriptions");
+        assertThat(sent.getText()).contains("""
+                now meets 2 of your subscriptions:
+
+                Subscription 1
+                Python, at least 3: rated 3
+
+                Subscription 2
+                Python, at least 2: rated 3
+                Docker, at least 4: rated 5
+                """);
     }
 
     private SimpleMailMessage sentMail() {
@@ -56,6 +92,14 @@ class EmailNotificationAdapterTest {
 
     private static CompetenceRatedEvent event(Integer previousRating) {
         return new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "John", "Doe",
-                "john@example.com", UUID.randomUUID(), "Python", previousRating, 3);
+                "john@example.com", UUID.randomUUID(), "Python", previousRating, 3, null);
+    }
+
+    private static MatchedSubscription match(MatchedSubscription.MetCondition... conditions) {
+        return new MatchedSubscription(List.of(conditions));
+    }
+
+    private static MatchedSubscription.MetCondition condition(String skill, int minRating, int rating) {
+        return new MatchedSubscription.MetCondition(skill, minRating, rating);
     }
 }

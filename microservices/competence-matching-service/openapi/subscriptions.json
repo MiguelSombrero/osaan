@@ -1,10 +1,33 @@
 {
   "components" : {
     "schemas" : {
-      "CreateSubscriptionRequest" : {
-        "description" : "Payload for creating a subscription",
+      "ConditionDto" : {
+        "description" : "A condition of a subscription: a catalog skill and the lowest rating that meets it",
         "properties" : {
-          "rating" : {
+          "minRating" : {
+            "description" : "Minimum competence rating (integer)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillId" : {
+            "description" : "Id of the catalog skill",
+            "example" : "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "description" : "The skill's current name in the catalog",
+            "example" : "Java",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConditionRequest" : {
+        "description" : "A catalog skill and the lowest rating that meets the condition",
+        "properties" : {
+          "minRating" : {
             "description" : "Minimum competence rating (1-5)",
             "example" : 3,
             "format" : "int32",
@@ -13,13 +36,29 @@
             "type" : "integer"
           },
           "skillId" : {
-            "description" : "Id of the catalog skill to watch",
+            "description" : "Id of the catalog skill",
             "example" : "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
             "format" : "uuid",
             "type" : "string"
           }
         },
         "required" : [ "skillId" ],
+        "type" : "object"
+      },
+      "CreateSubscriptionRequest" : {
+        "description" : "Payload for creating a subscription",
+        "properties" : {
+          "conditions" : {
+            "description" : "What a person must meet to match: one to five conditions on different skills",
+            "items" : {
+              "$ref" : "#/components/schemas/ConditionRequest"
+            },
+            "maxItems" : 5,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "conditions" ],
         "type" : "object"
       },
       "ProblemDetail" : {
@@ -52,8 +91,15 @@
         "type" : "object"
       },
       "SubscriptionDto" : {
-        "description" : "Subscription to a skill and rating threshold for matching notifications",
+        "description" : "Subscription to a search for people who meet all its conditions, for matching notifications",
         "properties" : {
+          "conditions" : {
+            "description" : "The conditions a person must all meet, in the order they were made",
+            "items" : {
+              "$ref" : "#/components/schemas/ConditionDto"
+            },
+            "type" : "array"
+          },
           "createdAt" : {
             "description" : "Creation timestamp (UTC)",
             "format" : "date-time",
@@ -68,23 +114,6 @@
             "description" : "Unique subscription identifier",
             "example" : "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8",
             "format" : "uuid",
-            "type" : "string"
-          },
-          "rating" : {
-            "description" : "Minimum competence rating (integer)",
-            "example" : 3,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "skillId" : {
-            "description" : "Id of the catalog skill the subscription watches",
-            "example" : "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "skillName" : {
-            "description" : "The skill's current name in the catalog",
-            "example" : "Java",
             "type" : "string"
           },
           "userId" : {
@@ -124,7 +153,7 @@
   "paths" : {
     "/v1/subscriptions" : {
       "get" : {
-        "description" : "Returns the subscriptions owned by the authenticated user, with their skills' current names. The email in the user's token becomes the address of all the user's subscriptions.",
+        "description" : "Returns the subscriptions owned by the authenticated user, with their conditions' skills' current names. The email in the user's token becomes the address of all the user's subscriptions.",
         "operationId" : "getSubscriptions",
         "responses" : {
           "200" : {
@@ -178,7 +207,7 @@
         "tags" : [ "Subscriptions" ]
       },
       "post" : {
-        "description" : "Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.",
+        "description" : "Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.",
         "operationId" : "createSubscription",
         "requestBody" : {
           "content" : {
@@ -209,7 +238,7 @@
                 }
               }
             },
-            "description" : "Bad Request, or the catalog has no skill with that id"
+            "description" : "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or a skill the catalog does not have"
           },
           "401" : {
             "content" : {

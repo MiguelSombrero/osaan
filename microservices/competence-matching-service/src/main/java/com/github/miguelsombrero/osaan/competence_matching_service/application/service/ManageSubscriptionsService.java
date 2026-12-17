@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.application.m
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.SkillCatalogPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManageSubscriptionsService implements ManageSubscriptionsPort {
 
+    private static final int MAX_CONDITIONS = 5;
+
     private final SubscriptionRepository repository;
     private final SkillCatalogPort skillCatalog;
 
@@ -30,26 +34,25 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
     public List<SubscriptionDetail> getSubscriptions(String userId, String email) {
         refreshEmail(userId, email);
 
-        // One lookup per skill, not per subscription. A skill the catalog no longer has is
-        // deleted, and its subscriptions go when its SkillDeletedEvent is handled.
+        // One lookup per skill, not per condition. A skill the catalog no longer has is deleted, and
+        // the subscriptions with a condition on it go when its SkillDeletedEvent is handled.
         Map<UUID, Optional<String>> names = new HashMap<>();
         return repository.findByUserId(userId).stream()
-                .flatMap(subscription -> names
-                        .computeIfAbsent(subscription.getSkillId(), skillCatalog::findSkillName)
-                        .map(name -> new SubscriptionDetail(subscription, name))
-                        .stream())
+                .flatMap(subscription -> detail(subscription, names).stream())
                 .toList();
     }
 
     @Override
-    public SubscriptionDetail createSubscription(String userId, String email, UUID skillId, int rating) {
-        String skillName = skillCatalog.findSkillName(skillId)
-                .orElseThrow(() -> new IllegalArgumentException("The catalog has no skill " + skillId));
+    public SubscriptionDetail createSubscription(String userId, String email, List<SubscriptionCondition> conditions) {
+        requireValid(conditions);
+        Map<UUID, Optional<String>> names = new HashMap<>();
+        conditions.forEach(c -> names.computeIfAbsent(c.skillId(), skillCatalog::findSkillName)
+                .orElseThrow(() -> new IllegalArgumentException("The catalog has no skill " + c.skillId())));
         refreshEmail(userId, email);
 
-        Subscription subscription = new Subscription(null, userId, email, skillId, rating, Instant.now());
-        log.debug("Saving a subscription to skill {}", skillId);
-        return new SubscriptionDetail(repository.save(subscription), skillName);
+        Subscription subscription = new Subscription(null, userId, email, List.copyOf(conditions), Instant.now());
+        log.debug("Saving a subscription with {} conditions", conditions.size());
+        return detail(repository.save(subscription), names).orElseThrow();
     }
 
     @Override
@@ -58,6 +61,31 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
         if (deleted == 0) {
             throw new ResourceNotFoundException("Subscription not found");
         }
+    }
+
+    private static void requireValid(List<SubscriptionCondition> conditions) {
+        if (conditions.isEmpty() || conditions.size() > MAX_CONDITIONS) {
+            throw new IllegalArgumentException("A subscription has one to " + MAX_CONDITIONS + " conditions");
+        }
+        if (conditions.stream().map(SubscriptionCondition::skillId).distinct().count() < conditions.size()) {
+            throw new IllegalArgumentException("A skill is listed twice");
+        }
+        if (conditions.stream().anyMatch(c -> c.minRating() < 1 || c.minRating() > 5)) {
+            throw new IllegalArgumentException("A minimum rating is from 1 to 5");
+        }
+    }
+
+    /** Empty when the catalog no longer has a condition's skill. */
+    private Optional<SubscriptionDetail> detail(Subscription subscription, Map<UUID, Optional<String>> names) {
+        List<SubscriptionDetail.Condition> conditions = new ArrayList<>();
+        for (SubscriptionCondition condition : subscription.getConditions()) {
+            Optional<String> name = names.computeIfAbsent(condition.skillId(), skillCatalog::findSkillName);
+            if (name.isEmpty()) {
+                return Optional.empty();
+            }
+            conditions.add(new SubscriptionDetail.Condition(condition.skillId(), name.get(), condition.minRating()));
+        }
+        return Optional.of(new SubscriptionDetail(subscription, conditions));
     }
 
     // The token is the one source of the user's address: whatever the user's other subscriptions hold

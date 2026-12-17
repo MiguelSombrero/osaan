@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_matching_service.infrastructu
 import com.github.miguelsombrero.osaan.competence_matching_service.RabbitMqTestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_matching_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import io.micrometer.tracing.Span;
@@ -54,6 +55,8 @@ class CompetenceRatedEventConsumerIT {
 
     private static final CompetenceRatedEventExample EXAMPLE = CompetenceRatedEventExample.load();
     private static final UUID JAVA_ID = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
+    // Anna's other skill in the example, rated 3
+    private static final UUID DOCKER_ID = UUID.fromString(EXAMPLE.payload().get("skills").get(0).get("skillId").asString());
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String EVENT_DEAD_LETTER_QUEUE =
             CompetenceRatedEventExample.DESTINATION + ".competence-matching-service.dlq";
@@ -93,6 +96,9 @@ class CompetenceRatedEventConsumerIT {
         subscribe("already-met@example.com", JAVA_ID, 2);
         subscribe("too-high@example.com", JAVA_ID, 5);
         subscribe("other-skill@example.com", UUID.randomUUID(), 3);
+        subscribe("both@example.com", new SubscriptionCondition(JAVA_ID, 4), new SubscriptionCondition(DOCKER_ID, 3));
+        subscribe("docker-too-high@example.com", new SubscriptionCondition(JAVA_ID, 4), new SubscriptionCondition(DOCKER_ID, 4));
+        subscribe("unmet-skill@example.com", new SubscriptionCondition(JAVA_ID, 4), new SubscriptionCondition(UUID.randomUUID(), 1));
         subscribe(EXAMPLE.payload().get("email").asString(), JAVA_ID, 4);
         List<String> traceIds = new CopyOnWriteArrayList<>();
         doAnswer(invocation -> {
@@ -104,14 +110,18 @@ class CompetenceRatedEventConsumerIT {
         publish(EXAMPLE.payloadBytes());
 
         // Wait out the whole window, so an email too many would show as well
-        verify(mailSender, after(3000).times(2)).send(any(SimpleMailMessage.class));
+        verify(mailSender, after(3000).times(3)).send(any(SimpleMailMessage.class));
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.captor();
-        verify(mailSender, times(2)).send(sent.capture());
+        verify(mailSender, times(3)).send(sent.capture());
         assertThat(sent.getAllValues())
                 .extracting(mail -> mail.getTo()[0])
-                .containsExactlyInAnyOrder("newly@example.com", "newly-lower@example.com");
+                .containsExactlyInAnyOrder("newly@example.com", "newly-lower@example.com", "both@example.com");
         assertThat(sent.getAllValues()).allSatisfy(mail -> assertThat(mail.getText())
                 .contains("Anna Korhonen", "Java", "4"));
+        assertThat(sent.getAllValues()).filteredOn(mail -> mail.getTo()[0].equals("both@example.com"))
+                .singleElement()
+                .satisfies(mail -> assertThat(mail.getText())
+                        .contains("Java, at least 4: rated 4", "Docker, at least 3: rated 3"));
         assertThat(traceIds).containsOnly(EXAMPLE.headers().get("traceparent").split("-")[1]);
     }
 
@@ -156,14 +166,14 @@ class CompetenceRatedEventConsumerIT {
     @Test
     void competenceRated_subscriptionsUnreadable_retriesThenDeadLetters() {
         doThrow(new DataAccessResourceFailureException("database down"))
-                .when(subscriptions).findBySkillIdAndRatingLessThanEqual(any(UUID.class), anyInt());
+                .when(subscriptions).findWithConditionReachedBy(any(UUID.class), anyInt(), anyInt());
 
         publish(EXAMPLE.payloadBytes());
 
         Message deadLetter = rabbitTemplate.receive(EVENT_DEAD_LETTER_QUEUE, 20_000);
         assertThat(deadLetter).isNotNull();
         assertThat(JSON.readTree(deadLetter.getBody())).isEqualTo(EXAMPLE.payload());
-        verify(subscriptions, times(3)).findBySkillIdAndRatingLessThanEqual(any(UUID.class), anyInt());
+        verify(subscriptions, times(3)).findWithConditionReachedBy(any(UUID.class), anyInt(), anyInt());
         verifyNoInteractions(mailSender);
     }
 
@@ -180,7 +190,11 @@ class CompetenceRatedEventConsumerIT {
     }
 
     private void subscribe(String email, UUID skillId, int rating) {
-        subscriptions.save(new Subscription(null, "user-" + email, email, skillId, rating, Instant.now()));
+        subscribe(email, new SubscriptionCondition(skillId, rating));
+    }
+
+    private void subscribe(String email, SubscriptionCondition... conditions) {
+        subscriptions.save(new Subscription(null, "user-" + email, email, List.of(conditions), Instant.now()));
     }
 
     // As the producer sends it: to the destination's exchange, with the example's headers

@@ -5,7 +5,10 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
+import com.github.miguelsombrero.osaan.core.event.ConditionCases;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
@@ -14,7 +17,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -200,5 +205,26 @@ class CompetenceRepositoryIT {
                         tuple(meetsAll, other, 1),
                         tuple(meetsAllJustAtTheMinimums, java, 4), tuple(meetsAllJustAtTheMinimums, docker, 4),
                         tuple(meetsAllJustAtTheMinimums, go, 3));
+    }
+
+    // The cases the subscription matcher runs too, so a search and a subscription agree on who meets them
+    @ParameterizedTest
+    @MethodSource("sharedCases")
+    void findOfEmployeesMeeting_sharedCase_findsThePersonExactlyWhenTheyMeetTheConditions(ConditionCases testCase) {
+        Map<String, UUID> skillIds = new HashMap<>();
+        UUID person = UUID.randomUUID();
+        testCase.ratings().forEach((skill, rating) -> repository.save(
+                new Competence(null, person, skillIds.computeIfAbsent(skill, key -> UUID.randomUUID()), rating)));
+        List<SkillCondition> conditions = testCase.conditions().stream()
+                .map(c -> new SkillCondition(skillIds.computeIfAbsent(c.skill(), key -> UUID.randomUUID()), c.minRating()))
+                .toList();
+
+        List<Competence> found = repository.findOfEmployeesMeeting(conditions);
+
+        assertThat(found.stream().anyMatch(c -> c.getEmployeeId().equals(person))).isEqualTo(testCase.meets());
+    }
+
+    static List<ConditionCases> sharedCases() {
+        return ConditionCases.load();
     }
 }

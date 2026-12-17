@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_matching_service.api.controll
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -81,11 +82,13 @@ class SubscriptionSecurityTest {
     @ValueSource(strings = {"MANAGER", "ADMIN"})
     void createSubscription_managerOrAdmin_isAllowed(String role) throws Exception {
         authenticateWithRole(role);
-        when(manageSubscriptionsPort.createSubscription(SUBJECT, EMAIL, SKILL_ID, 3))
-                .thenReturn(new SubscriptionDetail(new Subscription(ID, SUBJECT, EMAIL, SKILL_ID, 3, Instant.EPOCH), "Java"));
+        when(manageSubscriptionsPort.createSubscription(SUBJECT, EMAIL, List.of(new SubscriptionCondition(SKILL_ID, 3))))
+                .thenReturn(new SubscriptionDetail(
+                        new Subscription(ID, SUBJECT, EMAIL, List.of(new SubscriptionCondition(SKILL_ID, 3)), Instant.EPOCH),
+                        List.of(new SubscriptionDetail.Condition(SKILL_ID, "Java", 3))));
 
         mockMvc.perform(post(SUBSCRIPTIONS).header(HttpHeaders.AUTHORIZATION, BEARER)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"skillId\":\"" + SKILL_ID + "\",\"rating\":3}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"conditions\":[{\"skillId\":\"" + SKILL_ID + "\",\"minRating\":3}]}"))
                 .andExpect(status().isCreated())
                 .andExpect(matchesExport("openapi/subscriptions.json", SUBSCRIPTIONS));
     }

@@ -59,14 +59,17 @@ class CompetenceService implements ManageCompetencesPort {
         Employee employee = resolveOrCreateEmployee(user);
         UUID employeeId = employee.getId();
 
-        Map<UUID, Skill> skills = skillsById(competences.stream().map(Competence::getSkillId).toList());
-        if (skills.size() < competences.size()) {
+        // The employee's competences are read once: they hold the rating each skill had before, and the
+        // skills every event lists. One catalog call names the skills of both, before anything is saved
+        Map<UUID, Competence> existing = repository.findByEmployeeId(employeeId).stream()
+                .collect(Collectors.toMap(Competence::getSkillId, c -> c));
+        Set<UUID> requestedSkillIds = competences.stream().map(Competence::getSkillId).collect(Collectors.toSet());
+        Map<UUID, Skill> skills = skillsById(Stream.concat(requestedSkillIds.stream(), existing.keySet().stream())
+                .distinct().toList());
+        if (!skills.keySet().containsAll(requestedSkillIds)) {
             throw new ResourceNotFoundException("Skill not found");
         }
 
-        // The employee's competences are read once: they hold the rating each skill had before
-        Map<UUID, Competence> existing = repository.findByEmployeeId(employeeId).stream()
-                .collect(Collectors.toMap(Competence::getSkillId, c -> c));
         List<Competence> toSave = competences.stream()
                 .map(c -> new Competence(
                         Optional.ofNullable(existing.get(c.getSkillId())).map(Competence::getId).orElse(null),
@@ -75,7 +78,7 @@ class CompetenceService implements ManageCompetencesPort {
 
         // Saved and committed here, so every event below describes data that is there
         List<Competence> committed = repository.saveAll(toSave);
-        Set<UUID> deleted = skillsDeletedSince(skills.keySet());
+        Set<UUID> deleted = skillsDeletedSince(requestedSkillIds);
         committed.stream()
                 .filter(c -> deleted.contains(c.getSkillId()))
                 .forEach(this::removeOrphan);
@@ -83,11 +86,16 @@ class CompetenceService implements ManageCompetencesPort {
                 .filter(c -> !deleted.contains(c.getSkillId()))
                 .toList();
 
+        // Each event lists the skills as they are once its own change and the ones before it are applied
+        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChanges = ratedSkills(List.copyOf(existing.values()), skills);
+        deleted.forEach(afterChanges::remove);
         savedCompetences.forEach(c -> {
             Integer previousRating = Optional.ofNullable(existing.get(c.getSkillId()))
                     .map(Competence::getRating).orElse(null);
+            afterChanges.put(c.getSkillId(), ratedSkill(skills.get(c.getSkillId()), c.getRating()));
             if (!Integer.valueOf(c.getRating()).equals(previousRating)) {
-                publishRated(employee, skills.get(c.getSkillId()), previousRating, c.getRating());
+                publishRated(employee, skills.get(c.getSkillId()), previousRating, c.getRating(),
+                        inNameOrder(afterChanges));
             }
         });
 
@@ -166,9 +174,12 @@ class CompetenceService implements ManageCompetencesPort {
         if (competence.getRating() == rating) {
             return competence;
         }
-        // Looked up before saving: an outage then fails the request while nothing has changed
-        Optional<Skill> skill = integration.findSkillById(competence.getSkillId());
-        if (skill.isEmpty()) {
+        // Looked up before saving: an outage then fails the request while nothing has changed. The employee's
+        // other skills are named in the same call, for the event
+        List<Competence> stored = repository.findByEmployeeId(employee.getId());
+        Map<UUID, Skill> skills = skillsById(stored.stream().map(Competence::getSkillId).distinct().toList());
+        Skill skill = skills.get(competence.getSkillId());
+        if (skill == null) {
             removeOrphan(competence);
             throw new ResourceNotFoundException("Skill not found");
         }
@@ -177,7 +188,9 @@ class CompetenceService implements ManageCompetencesPort {
         competence.setRating(rating);
         Competence saved = repository.save(competence);
 
-        publishRated(employee, skill.get(), previousRating, saved.getRating());
+        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChange = ratedSkills(stored, skills);
+        afterChange.put(skill.getId(), ratedSkill(skill, saved.getRating()));
+        publishRated(employee, skill, previousRating, saved.getRating(), inNameOrder(afterChange));
         return saved;
     }
 
@@ -268,7 +281,8 @@ class CompetenceService implements ManageCompetencesPort {
     }
 
     /** Best effort: the competence is saved, so a failed publish is logged and the request succeeds. There is no outbox. */
-    private void publishRated(Employee employee, Skill skill, Integer previousRating, int rating) {
+    private void publishRated(Employee employee, Skill skill, Integer previousRating, int rating,
+                              List<CompetenceRatedEvent.RatedSkill> skillsAfter) {
         CompetenceRatedEvent event = new CompetenceRatedEvent(
                 UUID.randomUUID(),
                 Instant.now(),
@@ -279,7 +293,8 @@ class CompetenceService implements ManageCompetencesPort {
                 skill.getId(),
                 skill.getName(),
                 previousRating,
-                rating);
+                rating,
+                skillsAfter);
         try {
             producer.publishCompetenceRated(event);
         } catch (RuntimeException e) {
@@ -287,6 +302,26 @@ class CompetenceService implements ManageCompetencesPort {
                             + " (previously {}), but subscribers were not notified: {}",
                     skill.getId(), employee.getId(), rating, previousRating, event, e);
         }
+    }
+
+    /** The competences in skills the catalog has, by skill; one it no longer has was deleted and is left out. */
+    private static Map<UUID, CompetenceRatedEvent.RatedSkill> ratedSkills(List<Competence> competences, Map<UUID, Skill> skills) {
+        Map<UUID, CompetenceRatedEvent.RatedSkill> rated = new LinkedHashMap<>();
+        competences.stream()
+                .filter(c -> skills.containsKey(c.getSkillId()))
+                .forEach(c -> rated.put(c.getSkillId(), ratedSkill(skills.get(c.getSkillId()), c.getRating())));
+        return rated;
+    }
+
+    // By name, so that an event does not depend on the order the database happens to answer in
+    private static List<CompetenceRatedEvent.RatedSkill> inNameOrder(Map<UUID, CompetenceRatedEvent.RatedSkill> rated) {
+        return rated.values().stream()
+                .sorted(Comparator.comparing(CompetenceRatedEvent.RatedSkill::skillName, FINNISH))
+                .toList();
+    }
+
+    private static CompetenceRatedEvent.RatedSkill ratedSkill(Skill skill, int rating) {
+        return new CompetenceRatedEvent.RatedSkill(skill.getId(), skill.getName(), rating);
     }
 
     /** One call to the catalog; a skill it does not have is left out of the map. */
