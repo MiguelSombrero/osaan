@@ -19,9 +19,6 @@ const profileSaved = /^(profile saved|profiili tallennettu)$/i;
 const ratingUpdated = /(updated to advanced|päivitetty tasoksi edistynyt)$/i;
 const familiar = /^(familiar|tuttu)$/i;
 const advanced = /^(advanced|edistynyt)$/i;
-const skillComboPlaceholder = /^(type a skill name…|kirjoita osaamisen nimi…)$/i;
-const openWatch = /^(open the watch|avaa vahti)$/i;
-const advancedOrHigher = /advanced or higher|edistynyt tai korkeampi/i;
 const findTalent = /^(find talent|etsi osaajia)$/i;
 const addSkillCondition = /^(add a skill…|lisää osaaminen…)$/i;
 const subscribeSearch = /^(subscribe to search|tilaa haku)$/i;
@@ -259,28 +256,25 @@ test.describe("signed in as mikko", () => {
       await removeSubscriptions(page, ownSkill());
     });
 
-    test("a created subscription survives a reload", async ({ page }) => {
+    test("a manager reaches a subscription from home", async ({ page }) => {
       const skill = ownSkill();
       await openSignedIn(page);
-      await removeSubscriptions(page, ownSkill());
+      await removeSubscriptions(page, skill);
       const before = await otherSubscriptions(page);
+      const found = await (await page.request.get(`/api/skills?query=${skill}`)).json();
+      const skillId: string = found.skills.find((s: { name: string }) => s.name === skill).id;
+      const created = await page.request.post("/api/subscriptions", { data: { skillId, rating: 4 } });
+      expect(created.status(), "subscribe").toBe(201);
+      const { id } = await created.json();
 
-      await page.goto("/subscriptions");
-      // The skill is chosen from the catalog, not typed in full
-      await page.getByPlaceholder(skillComboPlaceholder).fill(skill);
-      await page.getByRole("option", { name: skill }).click();
-      await page.getByRole("button", { name: rate(4) }).click();
-      await page.getByRole("button", { name: openWatch }).click();
-      const card = page
-        .getByRole("article")
-        .filter({ has: page.getByRole("heading", { name: skill, exact: true }) });
-      await expect(card).toBeVisible();
+      await page.goto("/");
+      await page.getByRole("main").getByRole("link", { name: new RegExp(`^${skill}`) }).click();
 
-      await page.reload();
-      await expect(card).toContainText(advancedOrHigher);
-      await expect(card).toContainText("mikko.virtanen@example.com");
+      await expect(page).toHaveURL(new RegExp(`/manager\\?subscription=${id}$`));
+      await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i })).toContainText(skill);
+      await expect(page.getByText(subscribedSearch)).toBeVisible();
 
-      await removeSubscriptions(page, ownSkill());
+      await removeSubscriptions(page, skill);
       expect(await otherSubscriptions(page), "the other subscriptions").toEqual(before);
     });
 
@@ -342,15 +336,13 @@ test.describe("signed in as mikko", () => {
 test.describe("signed in as petri", () => {
   test.use({ storageState: authFile("petri") });
 
-  for (const route of ["/manager", "/subscriptions"]) {
-    test("a plain user sees a 404 for " + route, async ({ page }) => {
-      const response = await page.goto(route);
+  test("a plain user sees a 404 for Find talent", async ({ page }) => {
+    const response = await page.goto("/manager");
 
-      expect(response?.status()).toBe(404);
-      await expect(page.getByRole("heading", { level: 1, name: /^(page not found|sivua ei löydy)$/i })).toBeVisible();
-      await expect(page.getByRole("main").getByRole("link", { name: /^(to the home page|etusivulle)$/i })).toHaveAttribute("href", "/");
-    });
-  }
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: /^(page not found|sivua ei löydy)$/i })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: /^(to the home page|etusivulle)$/i })).toHaveAttribute("href", "/");
+  });
 
   test.describe("competence profile", () => {
     const testSkill = () => {

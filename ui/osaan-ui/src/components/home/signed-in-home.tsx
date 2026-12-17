@@ -10,7 +10,7 @@ import { useAppSession } from '@/hooks/use-app-session';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { useIsManager } from '@/hooks/use-nav-links';
 import { RecentRatings } from './recent-ratings';
-import { Watches } from './watches';
+import { Subscriptions } from './subscriptions';
 
 /** A cover page: what is new, and the way to the pages where things are done */
 function SignedInHome() {
@@ -32,13 +32,13 @@ function SignedInHome() {
   );
 
   const updates = <RecentRatings key="updates" isManager={isManager} />;
-  const watches = isManager ? <Watches key="watches" /> : null;
+  const subscriptions = isManager ? <Subscriptions key="subscriptions" /> : null;
 
   return (
     <AppShell header={header}>
       <div className={isManager ? 'grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : 'grid gap-5'}>
-        {/* A phone shows the watches first, and reads them first */}
-        {isWide ? [updates, watches] : [watches, updates]}
+        {/* A phone shows the subscriptions first, and reads them first */}
+        {isWide ? [updates, subscriptions] : [subscriptions, updates]}
       </div>
     </AppShell>
   );

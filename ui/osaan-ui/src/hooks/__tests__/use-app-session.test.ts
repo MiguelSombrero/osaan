@@ -70,10 +70,10 @@ describe('useAppSession', () => {
     client.session = { data: null, isPending: false };
     const { result } = renderHook(() => useAppSession());
 
-    result.current.signIn('/subscriptions');
+    result.current.signIn('/manager');
     result.current.signIn();
 
-    expect(client.signInSocial).toHaveBeenNthCalledWith(1, { provider: 'keycloak', callbackURL: '/subscriptions' });
+    expect(client.signInSocial).toHaveBeenNthCalledWith(1, { provider: 'keycloak', callbackURL: '/manager' });
     expect(client.signInSocial).toHaveBeenNthCalledWith(2, { provider: 'keycloak', callbackURL: '/' });
   });
 

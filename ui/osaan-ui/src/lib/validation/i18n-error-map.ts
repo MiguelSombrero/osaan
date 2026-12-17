@@ -49,26 +49,6 @@ export function getValidationErrorMessage(issue: z.core.$ZodIssue, t: TFunction)
   );
 }
 
-// react-hook-form's FieldError drops the issue's path and bounds: the field name is passed in, and
-// there is nothing to interpolate.
-interface FieldErrorLike {
-  type?: string | number;
-  message?: string;
-}
-
-export function getFieldErrorMessage(
-  field: string,
-  error: FieldErrorLike | undefined,
-  t: TFunction
-): string | null {
-  if (!error) return null;
-
-  return resolveMessage(
-    { field, code: String(error.type ?? ''), customMessage: error.message },
-    t
-  );
-}
-
 function buildInterpolationParams(issue: z.core.$ZodIssue): Record<string, unknown> {
   switch (issue.code) {
     case 'too_small':

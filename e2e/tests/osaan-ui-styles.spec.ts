@@ -59,9 +59,9 @@ test.describe("user UI styling", () => {
 test.describe("user UI with reduced motion", () => {
   test.use({ storageState: authFile("mikko") });
 
-  test("nothing moves on Subscriptions", async ({ page }) => {
+  test("nothing moves on Find talent", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/subscriptions");
+    await page.goto("/manager");
     await expect(page.getByRole("combobox")).toBeVisible();
 
     // The computed styles, not only what runs now: a short animation may have ended already.

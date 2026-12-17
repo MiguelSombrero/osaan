@@ -99,7 +99,7 @@ describe('route guard with Keycloak disabled', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['/competences', '/subscriptions', '/api/competences/me'])(
+  it.each(['/competences', '/manager', '/api/competences/me'])(
     'lets a signed-out request to %s through',
     async (path) => {
       const guard = await loadProxy(false);

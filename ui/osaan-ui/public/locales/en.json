@@ -42,37 +42,7 @@
 
   "mySkills": "My Skills",
   "findTalent": "Find Talent",
-  "subscriptions": "Subscriptions",
   "home": "Home",
-
-  "subscriptionsSubtitle": "Open a watch on any skill and proficiency. The moment a matching competence profile is published, a dispatch lands in the inbox you choose.",
-
-  "composerSection": "Compose a watch",
-  "composerHeading": "New subscription",
-  "composerStep2": "When someone adds the skill",
-  "composerStep3": "at a minimum proficiency of",
-  "composerOrHigher": "or higher",
-  "composerSubmit": "Open the watch",
-  "composerHint": "You will receive an email the moment a matching profile is published.",
-  "composerHintToEmail": "Dispatches will be sent to {{email}} the moment a matching profile is published.",
-
-  "skillComboPlaceholder": "Type a skill name…",
-  "skillComboHeading": "Skill registry",
-
-  "cardStanding": "Standing watch",
-  "cardDismiss": "Close watch",
-  "cardWatchingSkill": "Skill on watch",
-  "cardThreshold": "{{label}} or higher",
-  "cardOpened": "opened",
-
-  "ledgerHeading": "Open watches",
-  "ledgerEmptyTitle": "The wire is quiet.",
-  "ledgerEmptyDesc": "Open your first watch above. We will write to you the moment a matching profile arrives.",
-  "ledgerLoadError": "Could not load your watches. Please retry.",
-
-  "toastCreated": "Watch opened on {{skill}}.",
-  "toastRemoved": "Watch on {{skill}} closed.",
-  "toastError": "Could not update watch on {{skill}}. Please try again.",
 
   "selectedSkillsCount": "{{count}} skills selected",
   "selectedSkillsCountSingle": "{{count}} skill selected",
@@ -191,9 +161,9 @@
   "today": "Today",
   "yesterday": "Yesterday",
   "noRecentRatings": "No colleague has updated a skill yet.",
-  "yourWatches": "Your subscriptions",
-  "openSubscriptions": "Open subscriptions",
-  "noWatches": "You have no subscriptions yet.",
+  "yourSubscriptions": "Your subscriptions",
+  "manageSubscriptions": "Manage subscriptions",
+  "noSubscriptionsYet": "You have no subscriptions yet.",
   "matchCountSingle": "{{count}} match",
   "matchCount": "{{count}} matches",
   "atLeastLevel": "at least level {{level}}",

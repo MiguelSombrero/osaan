@@ -69,7 +69,6 @@ describe('AppShell', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Osaamiseni' })).not.toHaveLength(0);
     expect(screen.queryByRole('link', { name: 'Etsi osaajia' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Tilaukset' })).not.toBeInTheDocument();
   });
 
   it('gives a manager the manager links', async () => {
@@ -80,10 +79,10 @@ describe('AppShell', () => {
     await answered();
     await user.click(screen.getByRole('button', { name: 'Valikko' }));
 
-    for (const name of ['Etsi osaajia', 'Tilaukset']) {
-      // Top bar, bottom bar, menu sheet and footer
-      expect(screen.getAllByRole('link', { name })).toHaveLength(4);
-    }
+    // Top bar, bottom bar, menu sheet and footer
+    expect(screen.getAllByRole('link', { name: 'Etsi osaajia' })).toHaveLength(4);
+    const sheet = within(screen.getByRole('dialog')).getByRole('navigation', { name: 'Valikko' });
+    expect(within(sheet).getAllByRole('link').map((link) => link.textContent)).toEqual(['Etusivu', 'Osaamiseni', 'Etsi osaajia']);
   });
 
   it('marks the current page in every navigation, and no other link', async () => {
