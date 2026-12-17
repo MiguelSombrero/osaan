@@ -325,8 +325,7 @@ const scenes: Scene[] = [
       await chooseJava(page, 3);
       await page.getByPlaceholder(addSkill).fill("docker");
       await page.getByRole("option", { name: "docker", exact: true }).click();
-      await page.getByRole("button", { name: searchEmployees }).click();
-      await expect(page.getByRole("button", { name: addToTeam }).first()).toBeVisible();
+      // Before searching: on a phone the box folds once there are results
       await expect(page.getByText(/(takes one condition for now|vain yhtä hakuehtoa)/i)).toBeVisible();
     },
   },
