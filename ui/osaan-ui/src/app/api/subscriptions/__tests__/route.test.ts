@@ -23,7 +23,7 @@ describe('POST /api/subscriptions', () => {
   });
 
   it('returns 400 with a validation error and does not call the backend when the body is invalid', async () => {
-    const response = await POST(postRequest({ skillId: 'java', rating: 3 }));
+    const response = await POST(postRequest({ conditions: [{ skillId: 'java', minRating: 3 }] }));
 
     expect(response.status).toBe(400);
     const json = await response.json();
@@ -37,22 +37,19 @@ describe('POST /api/subscriptions', () => {
       id: '1',
       userId: 'u1',
       email: 'ada@example.com',
-      skillId: SKILL_ID,
-      skillName: 'Rust',
-      rating: 3,
+      conditions: [{ skillId: SKILL_ID, skillName: 'Rust', minRating: 3 }],
       createdAt: '2026-01-01T00:00:00.000Z',
     });
 
-    const response = await POST(postRequest({ skillId: SKILL_ID, rating: 3 }));
+    const response = await POST(postRequest({ conditions: [{ skillId: SKILL_ID, minRating: 3 }] }));
 
     expect(response.status).toBe(201);
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
       '/v1/subscriptions',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ skillId: SKILL_ID, rating: 3 }),
-      })
+      expect.objectContaining({ method: 'POST' })
     );
+    const { body } = vi.mocked(fetchWithAuth).mock.calls[0][2] as { body: string };
+    expect(JSON.parse(body)).toEqual({ conditions: [{ skillId: SKILL_ID, minRating: 3 }] });
   });
 });

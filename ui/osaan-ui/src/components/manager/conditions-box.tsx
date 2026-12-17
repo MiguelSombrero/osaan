@@ -25,8 +25,8 @@ interface ConditionsBoxProps {
   conditions: Condition[];
   onChange: (conditions: Condition[]) => void;
   onSearch: (conditions: Condition[]) => void;
-  onSubscribe: (condition: Condition) => void;
-  /** The conditions are a subscription already: one condition, which a subscription holds for now */
+  onSubscribe: (conditions: Condition[]) => void;
+  /** The conditions are a subscription already */
   subscribed?: boolean;
   isLoading?: boolean;
   isSubscribing?: boolean;
@@ -44,7 +44,6 @@ function ConditionsBox({
   const { t } = useTranslation();
   const fieldId = useId();
   const errorId = useId();
-  const noteId = useId();
   const [text, setText] = useState('');
   const [typedWithoutChoosing, setTypedWithoutChoosing] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -86,10 +85,6 @@ function ConditionsBox({
     onChange(conditions.filter((c) => c.skillId !== skillId));
     focusField.current = true;
   };
-
-  // A subscription holds one condition for now
-  const [condition] = conditions;
-  const severalConditions = conditions.length > 1;
 
   const showError = typedWithoutChoosing && text.trim() !== '';
 
@@ -172,9 +167,9 @@ function ConditionsBox({
           type="button"
           variant="primary"
           size="md"
-          disabled={!condition}
+          disabled={conditions.length === 0}
           loading={isLoading}
-          onClick={() => condition && onSearch(conditions)}
+          onClick={() => onSearch(conditions)}
         >
           {t('searchEmployees')}
         </Button>
@@ -183,11 +178,10 @@ function ConditionsBox({
           type="button"
           variant="secondary"
           size="md"
-          disabled={!condition || severalConditions}
-          aria-describedby={severalConditions ? noteId : undefined}
+          disabled={conditions.length === 0}
           aria-disabled={subscribed || isSubscribing ? true : undefined}
           onClick={() => {
-            if (condition && !subscribed && !isSubscribing) onSubscribe(condition);
+            if (conditions.length > 0 && !subscribed && !isSubscribing) onSubscribe(conditions);
           }}
           className={cn(subscribed && 'cursor-default hover:bg-surface')}
           leftIcon={subscribed ? <Icon name="check" className="h-4 w-4" /> : undefined}
@@ -195,11 +189,6 @@ function ConditionsBox({
           {t(subscribed ? 'subscribed' : 'subscribeSearch')}
         </Button>
       </div>
-      {severalConditions && (
-        <p id={noteId} className="mt-2 text-sm text-muted font-sans">
-          {t('subscriptionNeedsOneCondition')}
-        </p>
-      )}
     </div>
   );
 }

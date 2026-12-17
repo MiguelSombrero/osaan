@@ -32,14 +32,15 @@ vi.mock('next/navigation', () => ({
 const JAVA = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2';
 const CUCUMBER = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5';
 const RUST = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6';
-const subscription = (id: string, skillId: string, skillName: string, rating: number): SubscriptionDto => ({
+const skillNames: Record<string, string> = { [JAVA]: 'Java', [CUCUMBER]: 'Cucumber', [RUST]: 'Rust' };
+const subscriptionOf = (id: string, conditions: { skillId: string; minRating: number }[]): SubscriptionDto => ({
   id,
-  skillId,
-  skillName,
-  rating,
+  conditions: conditions.map((c) => ({ ...c, skillName: skillNames[c.skillId] })),
   email: 'mikko@example.com',
   createdAt: '2026-12-01T10:00:00Z',
 });
+const subscription = (id: string, skillId: string, _skillName: string, rating: number): SubscriptionDto =>
+  subscriptionOf(id, [{ skillId, minRating: rating }]);
 const javaFour = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', JAVA, 'Java', 4);
 const cucumberFour = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', CUCUMBER, 'Cucumber', 4);
 const rustThree = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6', 'Rust', 3);
@@ -98,10 +99,9 @@ describe('ManagerPage', () => {
       }),
       getGetSubscriptionsMockHandler(() => stored),
       getCreateSubscriptionMockHandler(async ({ request }) => {
-        const draft = (await request.json()) as { skillId: string; rating: number };
+        const draft = (await request.json()) as { conditions: { skillId: string; minRating: number }[] };
         created(draft);
-        const skillName = draft.skillId === JAVA ? 'Java' : 'Cucumber';
-        const added = subscription('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9', draft.skillId, skillName, draft.rating);
+        const added = subscriptionOf('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9', draft.conditions);
         stored = [...stored, added];
         return added;
       }),
@@ -183,15 +183,13 @@ describe('ManagerPage', () => {
     expect(screen.queryByText('Lisää hakuehto ja hae')).not.toBeInTheDocument();
   });
 
-  it('searches by several conditions at once, says what none could meet, and makes a subscription wait', async () => {
+  it('searches by several conditions at once and says what none could meet', async () => {
     const user = userEvent.setup();
     server.use(getSearchEmployeesMockHandler([]));
     renderWithProviders(<ManagerPage />);
 
     await choose(user, 'jav', 'Java', 4);
     await choose(user, 'rus', 'Rust', 3);
-    expect(screen.getByRole('button', { name: 'Tilaa haku' })).toBeDisabled();
-    expect(screen.getByText('Tilaus koskee toistaiseksi vain yhtä hakuehtoa.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Hae työntekijöitä' }));
 
     expect(await screen.findByText('Ei työntekijöitä, jotka täyttävät kaikki hakuehdot: Java 4+, Rust 3+')).toBeInTheDocument();
@@ -281,13 +279,34 @@ describe('ManagerPage', () => {
       await user.click(subscribe());
 
       expect(await screen.findByText('Tilaus lisätty: Cucumber 4+. Ilmoitus tulee uusista osumista.')).toBeInTheDocument();
-      expect(created).toHaveBeenCalledWith({ skillId: CUCUMBER, rating: 4 });
+      expect(created).toHaveBeenCalledWith({ conditions: [{ skillId: CUCUMBER, minRating: 4 }] });
       expect(screen.getByText('Lisää hakuehto ja hae')).toBeInTheDocument();
       expect(subscribe()).toHaveTextContent('Tilattu');
       expect(subscribe()).toHaveFocus();
       const row = await pick('Cucumber');
       expect(row).toHaveTextContent('0 osumaa');
       expect(screen.queryByText('Ei tilauksia.')).not.toBeInTheDocument();
+    });
+
+    it('subscribes to a search by several skills, names them all, and lists the subscription with each', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ManagerPage />);
+      await screen.findByText('Ei tilauksia.');
+      await choose(user, 'jav', 'Java', 4);
+      await choose(user, 'rus', 'Rust', 3);
+
+      await user.click(subscribe());
+
+      expect(await screen.findByText('Tilaus lisätty: Java 4+, Rust 3+. Ilmoitus tulee uusista osumista.')).toBeInTheDocument();
+      expect(created).toHaveBeenCalledWith({
+        conditions: [
+          { skillId: JAVA, minRating: 4 },
+          { skillId: RUST, minRating: 3 },
+        ],
+      });
+      expect(subscribe()).toHaveTextContent('Tilattu');
+      const row = await pick('Java');
+      expect(row).toHaveTextContent(/^Java.*Edistynyt tai parempi.*Rust.*Osaava tai parempi/);
     });
 
     it('announces the new subscription in a status that was on the page before its text', async () => {
@@ -319,6 +338,39 @@ describe('ManagerPage', () => {
       await user.click(screen.getByRole('button', { name: /^3 — / }));
       expect(subscribe()).toHaveTextContent('Tilaa haku');
       expect(subscribe()).not.toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('calls the same skills in another order the same subscription, and one more skill another', async () => {
+      const user = userEvent.setup();
+      stored = [subscriptionOf('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', [
+        { skillId: JAVA, minRating: 4 },
+        { skillId: RUST, minRating: 3 },
+      ])];
+      renderWithProviders(<ManagerPage />);
+      await pick('Java');
+
+      await choose(user, 'rus', 'Rust', 3);
+      await choose(user, 'jav', 'Java', 4);
+      expect(subscribe()).toHaveTextContent('Tilattu');
+
+      await choose(user, 'cuc', 'Cucumber', 4);
+      expect(subscribe()).toHaveTextContent('Tilaa haku');
+    });
+
+    it('loads a subscription of several conditions into the box and searches all of them', async () => {
+      const user = userEvent.setup();
+      stored = [subscriptionOf('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', [
+        { skillId: JAVA, minRating: 4 },
+        { skillId: RUST, minRating: 3 },
+      ])];
+      renderWithProviders(<ManagerPage />);
+
+      await user.click(await pick('Java'));
+
+      await screen.findByText('Tilattu haku');
+      expect(requested).toHaveBeenLastCalledWith([`${JAVA}:4`, `${RUST}:3`]);
+      const conditions = screen.getByRole('list', { name: 'Hakuehdot' });
+      expect(within(conditions).getAllByRole('listitem')).toHaveLength(2);
     });
 
     it('subscribes to a skill at the level another skill is subscribed at', async () => {
@@ -364,14 +416,14 @@ describe('ManagerPage', () => {
       await waitFor(() => expect(within(list).getAllByText('0 osumaa')).toHaveLength(2));
       expect(screen.getByRole('button', { name: /^Tilauksesi.*3 tilausta/ })).toBeInTheDocument();
       expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-        expect.stringMatching(/^Java.*2 osumaa.*Edistynyt tai parempi/),
+        expect.stringMatching(/^Java.*Edistynyt tai parempi.*2 osumaa/),
         expect.stringMatching(/^Cucumber.*0 osumaa/),
         expect.stringMatching(/^Rust.*0 osumaa/),
       ]);
     });
 
     it('leaves out a subscription the service sent without its skill name', async () => {
-      stored = [{ id: cucumberFour.id, skillId: CUCUMBER, rating: 4 }, javaFour];
+      stored = [{ id: cucumberFour.id, conditions: [{ skillId: CUCUMBER, minRating: 4 }] }, javaFour];
       renderWithProviders(<ManagerPage />);
 
       await pick('Java');

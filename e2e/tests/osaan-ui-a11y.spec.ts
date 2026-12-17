@@ -62,11 +62,19 @@ const patched = (change: (body: any) => any) => async (route: Route) => {
 
 const aSubscription = {
   id: "00000000-0000-0000-0000-000000000001",
-  skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5",
-  skillName: "java",
-  rating: 4,
+  conditions: [{ skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", minRating: 4 }],
   email: "mikko.virtanen@example.com",
   createdAt: "2026-01-01T00:00:00Z",
+};
+
+// A subscription of two conditions: the real java and docker of the catalogue
+const aSubscriptionOfTwo = {
+  ...aSubscription,
+  id: "00000000-0000-0000-0000-000000000003",
+  conditions: [
+    { skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", minRating: 4 },
+    { skillId: "1e2f3a4b-5c6d-7e8f-9a0b-2c3d4e5f6a7b", skillName: "docker", minRating: 3 },
+  ],
 };
 
 const aRating = {
@@ -120,7 +128,12 @@ async function serveSubscriptions(page: Page, start: unknown[] = []) {
   let list = start;
   await page.route("**/api/subscriptions", async (route) => {
     if (route.request().method() === "POST") {
-      const created = { ...aSubscription, ...route.request().postDataJSON() };
+      // The scenes subscribe to java alone
+      const posted = route.request().postDataJSON();
+      const created = {
+        ...aSubscription,
+        conditions: posted.conditions.map((c: object) => ({ ...c, skillName: "java" })),
+      };
       list = [...list, created];
       return route.fulfill({ status: 201, json: created });
     }
@@ -382,6 +395,18 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: "find talent, a subscription of several conditions picked",
+    user: "mikko",
+    open: async (page) => {
+      await serveSubscriptions(page, [aSubscriptionOfTwo]);
+      await visit(page, "/manager");
+      await openSubscriptions(page);
+      await page.getByRole("list", { name: yourSubscriptions }).getByRole("button", { name: /^java.*docker/i }).click();
+      await expect(page.getByText(subscribedSearch)).toBeVisible();
+      await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i }).getByRole("listitem")).toHaveCount(2);
+    },
+  },
+  {
     name: "find talent, a subscription picked",
     user: "mikko",
     open: async (page) => {
@@ -547,7 +572,7 @@ async function removeKeyboardData(page: Page) {
     await page.request.delete(`/api/competences/me/${competence.id}`);
   }
   const subscriptions = await (await page.request.get("/api/subscriptions")).json();
-  for (const subscription of subscriptions.filter((s: any) => s.skillName === own(keyboardSubscription))) {
+  for (const subscription of subscriptions.filter((s: any) => s.conditions.some((c: any) => c.skillName === own(keyboardSubscription)))) {
     await page.request.delete(`/api/subscriptions/${subscription.id}`);
   }
 }

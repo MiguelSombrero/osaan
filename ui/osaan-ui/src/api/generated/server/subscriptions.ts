@@ -7,17 +7,41 @@
  */
 import { competenceMatchingFetch } from '../../../lib/service-clients';
 /**
- * Payload for creating a subscription
+ * A condition of a subscription: a catalog skill and the lowest rating that meets it
  */
-export interface CreateSubscriptionRequest {
+export interface ConditionDto {
+  /** Minimum competence rating (integer) */
+  minRating?: number;
+  /** Id of the catalog skill */
+  skillId?: string;
+  /** The skill's current name in the catalog */
+  skillName?: string;
+}
+
+/**
+ * A catalog skill and the lowest rating that meets the condition
+ */
+export interface ConditionRequest {
   /**
      * Minimum competence rating (1-5)
      * @minimum 1
      * @maximum 5
      */
-  rating?: number;
-  /** Id of the catalog skill to watch */
+  minRating?: number;
+  /** Id of the catalog skill */
   skillId: string;
+}
+
+/**
+ * Payload for creating a subscription
+ */
+export interface CreateSubscriptionRequest {
+  /**
+     * What a person must meet to match: one to five conditions on different skills
+     * @minItems 1
+     * @maxItems 5
+     */
+  conditions: ConditionRequest[];
 }
 
 /**
@@ -33,21 +57,17 @@ export interface ProblemDetail {
 }
 
 /**
- * Subscription to a skill and rating threshold for matching notifications
+ * Subscription to a search for people who meet all its conditions, for matching notifications
  */
 export interface SubscriptionDto {
+  /** The conditions a person must all meet, in the order they were made */
+  conditions?: ConditionDto[];
   /** Creation timestamp (UTC) */
   createdAt?: string;
   /** Email address for notifications, as the owner's token last carried it */
   email?: string;
   /** Unique subscription identifier */
   id?: string;
-  /** Minimum competence rating (integer) */
-  rating?: number;
-  /** Id of the catalog skill the subscription watches */
-  skillId?: string;
-  /** The skill's current name in the catalog */
-  skillName?: string;
   /** Keycloak subject (sub) of the owning user */
   userId?: string;
 }
@@ -81,7 +101,7 @@ export const getGetSubscriptionsUrl = () => {
 }
 
 /**
- * Returns the subscriptions owned by the authenticated user, with their skills' current names. The email in the user's token becomes the address of all the user's subscriptions.
+ * Returns the subscriptions owned by the authenticated user, with their conditions' skills' current names. The email in the user's token becomes the address of all the user's subscriptions.
  * @summary List own subscriptions
  */
 export const getSubscriptions = async ( options?: Parameters<typeof competenceMatchingFetch>[1]): Promise<SubscriptionDto[]> => {
@@ -106,7 +126,7 @@ export const getCreateSubscriptionUrl = () => {
 }
 
 /**
- * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
 export const createSubscription = async (createSubscriptionRequest: CreateSubscriptionRequest, options?: Parameters<typeof competenceMatchingFetch>[1]): Promise<SubscriptionDto> => {

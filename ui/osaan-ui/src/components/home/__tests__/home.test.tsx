@@ -44,9 +44,7 @@ const jari = {
 
 const javaSubscription = {
   id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
-  skillId: jari.skillId,
-  skillName: 'java',
-  rating: 4,
+  conditions: [{ skillId: jari.skillId, skillName: 'java', minRating: 4 }],
   email: 'mikko.virtanen@example.com',
   createdAt: '2026-01-01T00:00:00Z',
 };
@@ -109,10 +107,10 @@ describe('Home', () => {
     const kafkaSubscription = {
       ...javaSubscription,
       id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
-      skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9',
-      skillName: 'kafka',
-      rating: 3,
+      conditions: [{ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9', skillName: 'kafka', minRating: 3 }],
     };
+    const [javaCondition] = javaSubscription.conditions;
+    const [kafkaCondition] = kafkaSubscription.conditions;
     const searched: string[] = [];
     server.use(
       getGetSubscriptionsMockHandler([javaSubscription, kafkaSubscription]),
@@ -121,7 +119,7 @@ describe('Home', () => {
         searched.push(search);
         const first = match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1');
         return HttpResponse.json(
-          searchParams.get('condition')?.startsWith(javaSubscription.skillId) ? [first, match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2')] : [first]
+          searchParams.get('condition')?.startsWith(javaCondition.skillId) ? [first, match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2')] : [first]
         );
       })
     );
@@ -134,7 +132,7 @@ describe('Home', () => {
     expect(java).toHaveAttribute('href', `/manager?subscription=${javaSubscription.id}`);
     expect(kafka).toHaveAttribute('href', `/manager?subscription=${kafkaSubscription.id}`);
     expect(searched.sort()).toEqual(
-      [`?condition=${javaSubscription.skillId}%3A4`, `?condition=${kafkaSubscription.skillId}%3A3`].sort()
+      [`?condition=${javaCondition.skillId}%3A4`, `?condition=${kafkaCondition.skillId}%3A3`].sort()
     );
     // On a wide screen the updates are read first, as they are on the left
     expect(main().getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([

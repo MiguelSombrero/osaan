@@ -39,7 +39,7 @@ describe('useSubscriptions', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toHaveLength(1);
-    expect(result.current.data?.[0].skillName).toBe('Python');
+    expect(result.current.data?.[0].conditions?.[0].skillName).toBe('Python');
   });
 });
 
@@ -50,7 +50,7 @@ describe('useCreateSubscription', () => {
     server.use(
       getCreateSubscriptionMockHandler(async ({ request }) => {
         posted(await request.json());
-        return { ...mockSubscription, skillId: GO_ID, skillName: 'Go', rating: 4 };
+        return { ...mockSubscription, conditions: [{ skillId: GO_ID, skillName: 'Go', minRating: 4 }] };
       })
     );
 
@@ -60,11 +60,11 @@ describe('useCreateSubscription', () => {
     );
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
 
-    result.current.create.mutate({ skillId: GO_ID, rating: 4 });
+    result.current.create.mutate({ conditions: [{ skillId: GO_ID, minRating: 4 }] });
 
     await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
-    expect(result.current.create.data?.skillName).toBe('Go');
-    expect(posted).toHaveBeenCalledWith({ skillId: GO_ID, rating: 4 });
+    expect(result.current.create.data?.conditions?.[0].skillName).toBe('Go');
+    expect(posted).toHaveBeenCalledWith({ conditions: [{ skillId: GO_ID, minRating: 4 }] });
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });

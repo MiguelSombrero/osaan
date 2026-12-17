@@ -127,6 +127,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | A rated competence is published best effort after the save | An outbox | A missed email costs less than an outbox |
 | A deleted skill is cleaned up by `SkillDeletedEvent`; competence-profile also removes a left-over it finds | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
 | A subscription keeps its owner's email, written from their token | Resolving it when sending | Event handlers hold no token |
+| A rated event carries the person's skills after the change, so the matcher decides on several conditions from the event alone | The matcher calling the profile service; subscriptions living in the profile service | Event handlers hold no token; a service account is what dropped the recipient check |
 | An example message per event, tested on both sides | A test running both services | End to end is k3d's to cover |
 | k3d is the only full-stack runtime; Compose has infrastructure at k3d's versions | A full Compose deployment | It drifted and doubled upgrades |
 | ArgoCD owns every component, itself included; the script only bootstraps | CI deploying; the script installing | No cluster credentials in CI, one owner each |

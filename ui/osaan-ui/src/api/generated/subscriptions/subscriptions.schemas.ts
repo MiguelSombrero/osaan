@@ -6,20 +6,47 @@
  * OpenAPI spec version: 1.0.0
  */
 /**
- * Payload for creating a subscription
+ * A condition of a subscription: a catalog skill and the lowest rating that meets it
  */
-export interface CreateSubscriptionRequest {
+export interface ConditionDto {
+  /** Minimum competence rating (integer) */
+  minRating?: number;
+  /**
+     * Id of the catalog skill
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
+  skillId?: string;
+  /** The skill's current name in the catalog */
+  skillName?: string;
+}
+
+/**
+ * A catalog skill and the lowest rating that meets the condition
+ */
+export interface ConditionRequest {
   /**
      * Minimum competence rating (1-5)
      * @minimum 1
      * @maximum 5
      */
-  rating?: number;
+  minRating?: number;
   /**
-     * Id of the catalog skill to watch
+     * Id of the catalog skill
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
   skillId: string;
+}
+
+/**
+ * Payload for creating a subscription
+ */
+export interface CreateSubscriptionRequest {
+  /**
+     * What a person must meet to match: one to five conditions on different skills
+     * @minItems 1
+     * @maxItems 5
+     */
+  conditions: ConditionRequest[];
 }
 
 /**
@@ -35,9 +62,11 @@ export interface ProblemDetail {
 }
 
 /**
- * Subscription to a skill and rating threshold for matching notifications
+ * Subscription to a search for people who meet all its conditions, for matching notifications
  */
 export interface SubscriptionDto {
+  /** The conditions a person must all meet, in the order they were made */
+  conditions?: ConditionDto[];
   /** Creation timestamp (UTC) */
   createdAt?: string;
   /** Email address for notifications, as the owner's token last carried it */
@@ -47,15 +76,6 @@ export interface SubscriptionDto {
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
   id?: string;
-  /** Minimum competence rating (integer) */
-  rating?: number;
-  /**
-     * Id of the catalog skill the subscription watches
-     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-     */
-  skillId?: string;
-  /** The skill's current name in the catalog */
-  skillName?: string;
   /** Keycloak subject (sub) of the owning user */
   userId?: string;
 }

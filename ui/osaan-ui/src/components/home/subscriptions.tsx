@@ -16,7 +16,9 @@ const LEVELS = [1, 2, 3, 4, 5];
 /** How many people match a subscription now: the manager's own search, counted */
 function MatchCount({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation();
-  const { data, isError } = useSearchEmployees({ condition: [`${subscription.skillId}:${subscription.rating}`] });
+  const { data, isError } = useSearchEmployees({
+    condition: subscription.conditions.map((c) => `${c.skillId}:${c.minRating}`),
+  });
 
   // A count that could not be read is not a count of nobody
   if (isError) return <span className="ml-auto text-xs text-muted">{t('matchesUnknown')}</span>;
@@ -49,13 +51,19 @@ function Subscriptions() {
         {subscriptions.map((subscription) => (
           <li key={subscription.id} className="py-1">
             <Link href={`/manager?subscription=${subscription.id}`} className="-mx-2.5 flex min-h-11 flex-wrap items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-tint">
-              <span className="min-w-0 break-words font-medium">{subscription.skillName}</span>
-              <span aria-hidden="true" className="inline-flex shrink-0 gap-0.5">
-                {LEVELS.map((level) => (
-                  <RatingSegment key={level} level={level} rating={subscription.rating} />
+              <span className="flex min-w-0 flex-col gap-1">
+                {subscription.conditions.map((condition) => (
+                  <span key={condition.skillId} className="flex flex-wrap items-center gap-2.5">
+                    <span className="min-w-0 break-words font-medium">{condition.skillName}</span>
+                    <span aria-hidden="true" className="inline-flex shrink-0 gap-0.5">
+                      {LEVELS.map((level) => (
+                        <RatingSegment key={level} level={level} rating={condition.minRating} />
+                      ))}
+                    </span>
+                    <span className="sr-only">{t('atLeastLevel', { level: condition.minRating })},</span>
+                  </span>
                 ))}
               </span>
-              <span className="sr-only">{t('atLeastLevel', { level: subscription.rating })},</span>
               <MatchCount subscription={subscription} />
               <Icon name="next" className="h-4 w-4 text-brand" />
             </Link>
