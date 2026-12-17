@@ -13,21 +13,25 @@ none of the task's code before the choice. This runs inside
 
 1. **Read** [docs/design.md](../../../docs/design.md), the task file and the
    page as it runs today (`make preview`, then `make preview-stop`).
+   Find the closest existing pattern in the target UI. Check its components
+   and theme for the styles to reuse. Keep page-specific exceptions local.
 2. **Ask the PO for their preferences, and wait for the answer.** Do they
    have specific preferences for the design, or ideas for which direction
    to take (feel, layout, examples to follow, things to avoid)? Never pick
    the directions without asking.
-3. **Round one: three directions that differ in structure** (layout,
-   navigation, the order and weight of information), not only in colour,
-   built on the PO's answer: a direction the PO named is explored, and
-   where the PO has no preference, each direction says in one line why it
-   was picked. Each is one self-contained HTML file that:
-   - makes no external request: no remote font, script, style or image;
+3. **Round one: three directions.** Vary layout, navigation or the order
+   and emphasis of information. Keep typography, colour, spacing and
+   controls consistent across directions. If the task or PO explicitly
+   asks to explore the identity itself, vary the specified aspects instead.
+   Explore any direction the PO named. Where the PO has no preference,
+   explain each direction in one line. Each self-contained HTML file
+   - embeds the [local fonts](../../../ui/osaan-ui/src/app/fonts/) it uses
+     and makes no external requests,
    - uses the seed users and skills of the
-     [root README](../../../README.md#test-data) and Finnish text;
-   - is shown at 375 px and at 1280 px;
-   - lists the contrast ratio of every colour pair it uses, computed with
-     the WCAG formula, not judged by eye, and each meeting AA.
+     [root README](../../../README.md#test-data) and Finnish text,
+   - is shown at 375 px and at 1280 px, and
+   - lists the WCAG contrast ratio of every colour pair it uses.
+     Compute each ratio and verify it meets AA.
 4. **Publish them as private Artifacts** and give the PO the links. Where the
    harness has none, write them to `.design/` (gitignored) for the PO to open
    in a browser. They are never committed.
@@ -40,7 +44,9 @@ none of the task's code before the choice. This runs inside
 
    `scripts/check-tasks.mjs` refuses a task at `done` without the quote.
 6. **Build the chosen direction** through the rest of implement-task, the
-   test first. In the running app, at 375 and 1280 px, use it with the
+   test first. At 375 and 1280 px, compare the running page with the
+   chosen mockup and the guide. Check typography, spacing, controls and
+   feedback states before showing the page to the PO. Use it with the
    keyboard alone and check every row under
    [Checked by hand](../../../docs/design.md#checked-by-hand). The PR says
    how each was checked.
@@ -50,5 +56,7 @@ none of the task's code before the choice. This runs inside
    runs: the UI reloads by itself, a changed service needs
    `make preview-stop` and `make preview`. End it with `make preview-stop`
    once the PO has looked, as the cluster shares the machine's memory.
-8. **Update `docs/design.md`** with any standing intent the choice adds, never
-   with the directions not chosen.
+8. **Update `docs/design.md`** only when the choice adds standing intent.
+   Say when to use a pattern and link to its implementation. Keep token
+   values in the theme, exceptions under page-specific rules and rejected
+   directions out of the guide.

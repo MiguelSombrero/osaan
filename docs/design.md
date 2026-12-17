@@ -1,139 +1,167 @@
 # Design
 
-The standing design intent of Osaan's UIs, held against every page. It says
-what holds now: no rejected directions and no history. The
-[design-task skill](../.claude/skills/design-task/SKILL.md) orders how a page
-is designed.
-
 ## Standard
 
-**WCAG 2.2 AA is the minimum.** Where a choice of taste conflicts with it,
-the standard wins.
+**[WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) is the minimum for both UIs.**
+The [design-task skill](../.claude/skills/design-task/SKILL.md) covers the PO's
+choice and review. Raise changes to the identity with the PO.
+
+Use these defaults for new pages. Keep page-specific exceptions local.
+Follow the linked components for patterns and read values from the theme.
+Examples and utilities refer to the user UI. The admin redesign applies
+the identity through MUI.
 
 ## Identity
 
-Fresh and warm, minimal and professional: orange acts, plum backs it, and
-both stand out clearly, so the parts of a screen are told apart at a glance.
-
-- **Type:** Fraunces for headings (600, tight letter spacing), DM Sans for
-  everything else.
-- **Shape:** rounded cards with a soft shadow rather than a heavy border, pill
-  buttons, generous spacing.
-- **Frame:** the top bar, the page's title band and the footer are solid plum,
-  so they never blend into the page. What floats over the page, such as a save
-  bar or a phone's bottom bar, is white with a plum edge and a shadow.
-- **Ratings:** five segments or numbered buttons, filled up to the level in
-  that level's colour (ochre, orange, rose, violet, indigo), with the level's
-  name beside them. The number filled and the name tell the level; colour
-  only helps. A compact summary row may leave the name out: the five segments
-  still show the number filled, and a screen reader gets the level in words.
-- **Profile:** the person is the page: their avatar, name (the `h1`) and email in
-  the title band. Below it the roles, private to the user, sit in a tinted card
-  with a lock and the words "Vain sinä näet", and the competences, which any
-  signed-in user will see once profiles are public, in a white card with an eye
-  and "Näkyy kaikille kirjautuneille". What is private and what is public is
-  told by those words and icons, never by colour alone.
-- **Home:** a cover page. It greets, shows what is new and links to the pages
-  where things are done; nothing is added or changed on it.
-- **My skills:** your competences are a side panel beside the catalogue from
-  the tablet width up, and a sheet opened from the title band on a phone.
-  They are listed best first. A level shows under the pointer before it is
-  chosen; keyboard focus shows and changes nothing until Enter or Space. A
-  row re-rated with the pointer moves once the pointer leaves the list, so
-  that none moves under it; from the keyboard it moves at once, and focus
-  goes with it.
-- **Voice:** quiet. Short titles, labels and statuses are preferred to long
-  prose, and the page says what it does, not what it is for.
-- **Motion:** brief, and none under `prefers-reduced-motion`. Nothing moves
-  for longer than five seconds.
-
-## Colour tokens
-
-[`globals.css`](../ui/osaan-ui/src/app/globals.css) holds every colour of the
-user UI; components name a token by what it means, never by hue or value.
-
-| Token | Meaning |
-|---|---|
-| `background`, `surface`, `surface-tint` | The page, a card on it, a hovered or selected area |
-| `text`, `text-muted` | Body text, secondary text |
-| `action` | The main action, in orange |
-| `brand` | The backing plum: headings, the current selection |
-| `frame` | The top bar, title band, footer and home banner |
-| `accent` | Orange on the frame, where `action` would not stand out |
-| `success`, `error` | Outcome of an action, each with a soft background |
-| `border-control`, `line` | The edge of a control, a decorative divider |
-| `focus-ring`, `focus-ring-frame` | The keyboard focus outline, on the page and on the frame |
-| `rating-1` … `rating-5` | The five skill levels |
-
-Every pair of text or control colour and its background is listed in
-[`color-pairs.json`](../ui/osaan-ui/src/app/color-pairs.json) with its required
-ratio, and a test computes it. A new token or pairing is added there.
-
-## Widths
-
-- Every page is designed, built and tested at **375 px** and **1280 px**.
-- At **320 px** it reflows: the page never scrolls sideways (1.4.10). A wide
-  data table may scroll inside its own area.
-
-## Spacing
-
-The steps are Tailwind's (4 px each); a page uses only these between
-elements, so that the same relation has the same air on every page.
-
-| Between | Space |
-|---|---|
-| The lines of one text group, such as a title and its sub-line | 0.25 to 0.5 rem |
-| A heading and what it introduces | 0.75 rem |
-| One block of text and the next, or a text and the list or button after it | 1 rem |
-| A block of text and the button or link that acts on it | 1 rem, never less |
-| Rows of a list | each row at least 2.75 rem high, its text 0.25 rem from the row's edge |
-| The edge of a card and its content | 1.25 rem; 1.5 rem from the tablet width up |
-| Cards beside or under each other | 1 rem; 1.5 rem from the tablet width up |
-| One section of a page and the next | 2 rem |
-| The page's edge | `--page-x` |
-
-The space between siblings is the parent's `gap`, not a margin on each child,
-so that it neither doubles nor collapses.
+Fresh, warm, minimal and professional. Solid plum frames the work. Orange
+draws the eye to actions. White cards group related information on a warm
+background. Let spacing, type and alignment show what belongs together.
+Reuse the shell's Osaan wordmark with its orange dot.
 
 ## Layout
 
-- Every page has the same landmarks: header, navigation, main and footer,
-  and a link that skips to main. Where there is nowhere to go, as for a
-  visitor who is not signed in, there is no navigation.
-- From the tablet width up, the links and the user menu are in the top bar,
-  and the title band under it holds the page's name and its main action.
-- On a phone the links are in a bar at the bottom of the screen; its menu
-  button opens a sheet with every link, the user, the language and sign-out.
-- No bar sticks to the top of the screen; a side panel stays in view while
-  the page scrolls. The footer repeats the links.
-- One `h1` names the page, and heading levels are not skipped.
-- Find talent: the conditions are a list with one add field in the side
-  panel, results come as ranked rows with the best first, and the team is a
-  tray docked above the bottom bar, one entry per person, that closes when
-  the focus or a click leaves it. A subscription is a saved search: the
-  side panel lists them under the conditions, those with matches first,
-  and a picked one loads into the conditions and its matches are the
-  results. Subscribing works whether or not the search finds anyone, and
-  a notice says so at the top of the page for a while, without moving the focus. A subscription is not edited:
-  changed conditions are a new search.
-- Sign-in, failure and not-found pages are one centred card inside the shell:
-  an icon, the `h1`, one line on what happened and what to do, then the
-  actions. Going somewhere is a link and doing something is a button, never
-  one inside the other; on a phone each action fills the card's width.
-- Reading and focus order follow what is seen.
-- Nothing needs hover or dragging: every action works with a click, a tap
-  and the keyboard.
-- Colour is never the only way a state or a value is told.
-- Text enlarged to 200 % loses no content or function.
+- Start with [AppShell](../ui/osaan-ui/src/components/layout/app-shell.tsx).
+  It supplies the skip link, header, navigation, main and footer. Omit
+  navigation where there is nowhere to go. The footer repeats the links.
+- Put the page name, optional short subtitle and optional page action in
+  [PageHeader](../ui/osaan-ui/src/components/layout/page-header.tsx).
+  Align the band and content with the shell's centred `Container`
+  (`max-w-7xl`, `--page-x` gutters). Let the action wrap below a long title.
+- At tablet width (`md`, 48rem) and above, put links and the user menu in
+  the top bar. Keep side panels in view as the page scrolls. No top bar
+  sticks. On phones use bottom navigation with a sheet for all links,
+  account, language and sign-out. Stack content in reading order.
+- Group independent sections in cards. For items people compare, use rows
+  with aligned values and dividers inside one card. See
+  [profile](../ui/osaan-ui/src/components/profile/skills-card.tsx) and
+  [ranked results](../ui/osaan-ui/src/components/manager/result-list.tsx).
+
+## Typography
+
+One `h1` names the page. Choose heading levels by nesting, without skips.
+Choose size by role. A section, a summary card and a side panel can all
+have an `h2`. Use the theme's line heights and tight heading letter spacing.
+
+| Role | Default | User UI size |
+|---|---|---|
+| Page title on plum | Fraunces 600, frame text | `text-3xl md:text-4xl` |
+| Main section, e.g. profile | Fraunces 600, plum | `text-2xl` |
+| Summary card or results heading | Fraunces 600, plum | `text-xl` |
+| Side panel or dialog title | Fraunces 600, plum | `text-lg` |
+| Subheading | Fraunces 500, plum | `text-lg` |
+| Body and repeated row labels | DM Sans 400, 500 for emphasis | `text-base` |
+| Secondary text and control labels | DM Sans 400, 500 for actions | `text-sm` |
+| Compact metadata | DM Sans 400 | `text-xs` |
+
+Keep the larger welcome title on the landing page. Reserve DM Mono for
+the save summary and search indicator.
+
+## Colour tokens
+
+Use only theme tokens named by meaning. In the user UI, define colours in
+[globals.css](../ui/osaan-ui/src/app/globals.css) and register each pairing
+and its required contrast in [color-pairs.json](../ui/osaan-ui/src/app/color-pairs.json).
+Include interactive states.
+
+| Where | Use |
+|---|---|
+| Page and cards | `background`, `surface`, `text`, `text-muted` |
+| Top bar, title band, home banner and footer | `frame`, `frame-text`, `frame-hover` |
+| Main action on light surfaces / plum | `action` / `accent`, each with its own text and hover tokens |
+| Unavailable action | `disabled-text` on `disabled-bg` |
+| Heading or selection | `brand`. Hover and selection may use `surface-tint`. Mark selection with words, a check or a changed control too |
+| Outcome | `success` or `error` on its soft background, with text |
+| Control edge / decorative divider | `border-control` / `line` |
+| Focus | `focus-ring` on light surfaces, `focus-ring-frame` on plum. Use `on-surface` inside `on-frame` for a light menu |
+
+Never convey state or value by colour alone. For ratings use five segments
+or numbered buttons. Fill up to the level in its `rating-1` … `rating-5` colour
+(ochre, orange, rose, violet, indigo). Show the name alongside. Compact
+summaries may omit the visible name if the count and accessible name remain.
+
+## Spacing
+
+Follow the 4 px scale. Use the parent's `gap` between siblings.
+
+| Relationship | Space in rem |
+|---|---|
+| Title and sub-line | 0.25–0.5 |
+| Heading to content | 0.75 |
+| Text to next block, list or action | 1, never less before an action |
+| List row | Minimum height 2.75, vertical padding 0.25 |
+| Card padding | 1.25, from tablet 1.5 |
+| Between cards | 1, from tablet 1.5 |
+| Between page sections | 2 |
+
+## Controls and feedback
+
+- Use `rounded-card bg-surface shadow-card` for ordinary cards,
+  `rounded-field` for fields and pills for buttons. Reserve `shadow-lifted`
+  for overlays. Floating bars are white with a plum edge.
+- A link goes somewhere. A button acts. Never nest them. Use
+  [Button or buttonClasses](../ui/osaan-ui/src/components/ui/button.tsx).
+  Emphasise one action per group. On light surfaces use `primary`, with
+  `secondary` or `ghost` for alternatives. On plum use `accent` and `frame`.
+  Reserve `danger` for destructive actions.
+- “Tallenna profiili” in the [white save bar](../ui/osaan-ui/src/components/competences/selection-summary-bar.tsx)
+  is a primary button. “Hallitse osaamisiasi” in the [plum home band](../ui/osaan-ui/src/components/home/signed-in-home.tsx)
+  opens My skills, so it is an accent link.
+- Reuse the same [line icon](../ui/osaan-ui/src/components/layout/icon.tsx)
+  and verb for the same action. Hide decorative icons from assistive
+  technology. Name icon-only controls. Include the item in the accessible
+  name of a repeated action, e.g. “Poista Java”.
+- Keep the voice quiet. Use short titles and verb labels in Finnish and
+  English. Label fields explicitly. Place errors beside the field and
+  tell the user how to fix them. Preserve their input.
+- Keep feedback where the content belongs. In
+  [Find talent](../ui/osaan-ui/src/app/manager/page.tsx), the initial prompt
+  (“Lisää hakuehto ja hae”), loading (“Ladataan…”), zero matches
+  (“Työntekijöitä ei löytynyt”), failure with retry (“Yritä uudelleen”)
+  and results occupy the same area. Use `EmptyState` and `ErrorState`.
+- Prevent duplicate submissions while saving. Announce the outcome.
+  Keep motion brief, at most five seconds. Disable motion under
+  `prefers-reduced-motion: reduce`.
+
+## Page-specific rules
+
+- **Home** greets, shows news and links to work. All edits happen elsewhere.
+- **Profile** puts the avatar, name (`h1`) and email in the title band.
+  Private roles use a tinted card, lock and “Vain sinä näet”. Competences
+  use a white card, eye and “Näkyy kaikille kirjautuneille” for their
+  intended audience when profiles become public.
+- **My skills** lists competences best first in a side panel beside the
+  catalogue from tablet width up, in a sheet opened from the title band
+  on phones. Hover previews a rating. Focus alone changes nothing.
+  Enter or Space commits.
+  Reorder when the pointer leaves the list, or immediately for keyboard
+  changes with focus following the row.
+- **Find talent** puts conditions and one add field above subscriptions in
+  the side panel. List subscriptions with matches first. Picking one loads
+  its conditions and ranked results, best first. Changed conditions start
+  a new search and leave the saved one intact. Allow subscriptions even
+  with zero matches. Show a brief notice at the top and announce the
+  outcome without moving focus. Dock the team tray above bottom navigation,
+  one entry per person. Close it on focus or click outside.
+- **Sign-in, failure and not found** use [StatusPage](../ui/osaan-ui/src/components/status-page.tsx).
+  Centre one card in the shell with an icon, `h1`, one line explaining
+  what happened and what to do, then actions, full width on phones.
+
+## Widths
+
+Design, build and test at **375 and 1280 CSS px**. At **320 CSS px** the page
+reflows without horizontal scrolling. A table requiring two dimensions may
+scroll within its own area. Check long Finnish labels, names and email
+addresses where columns change.
 
 ## Checked by hand
 
-An axe scan does not settle these, so each designed page is checked for them
-in the running app, at both widths:
+Check the running page at both design widths alongside the axe scan.
 
-| Criterion | What to check |
+| Check | Passes when |
 |---|---|
-| Focus not obscured (2.4.11) | Tabbing through the page, no focused element is entirely hidden under the save bar, the team tray or the bottom bar |
-| Target size (2.5.8) | Each pointer target is at least 24 × 24 CSS px, or has that much room of its own |
-| Status messages (4.1.3) | Saving, errors, loading and result counts are announced without moving focus: the live region is there before its text |
-| Headings and landmarks | As under Layout, read from the accessibility tree, with repeated landmarks named apart |
+| Structure | The accessibility tree matches the headings and landmarks. Repeated landmarks have distinct names |
+| Operability | Reading and focus order match the layout. Click, tap and keyboard work without hover or dragging |
+| Focus (2.4.11) | Focus stays visible around fixed bars and trays. A modal contains focus and returns it to the opener or logical next control on close |
+| Targets (2.5.8) | Targets measure at least 24 × 24 CSS px or meet a [WCAG exception](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) |
+| Status (4.1.3) | Loading, counts, saves and errors are announced without taking focus. The live region exists before its text |
+| Text (1.4.4, 1.4.12) | Content and controls remain usable with text enlarged to 200% and with [user spacing overrides](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) |
