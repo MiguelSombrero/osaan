@@ -17,26 +17,25 @@ describe('GET /api/employees/search', () => {
     vi.mocked(fetchWithAuth).mockReset();
   });
 
-  it.each(['?minRating=3', '?skillName=%20%20&minRating=3'])(
-    'returns 400 and does not call the backend for %s',
-    async (query) => {
-      const response = await GET(getRequest(query));
-      expect(response.status).toBe(400);
-      const json = await response.json();
-      expect(json.title).toBe('Validation failed');
-      expect(fetchWithAuth).not.toHaveBeenCalled();
-    }
-  );
+  const JAVA = 'bbbbbbbb-0000-4000-8000-00000000000a';
+  const DOCKER = 'bbbbbbbb-0000-4000-8000-00000000000b';
 
-  it('forwards valid params to the backend', async () => {
+  it('returns 400 and does not call the backend for a rating of 6', async () => {
+    const response = await GET(getRequest(`?condition=${JAVA}:6`));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).title).toBe('Validation failed');
+    expect(fetchWithAuth).not.toHaveBeenCalled();
+  });
+
+  it('forwards every condition, not only the last, to the backend', async () => {
     vi.mocked(fetchWithAuth).mockResolvedValue([]);
-    const response = await GET(getRequest('?skillName=Rust&minRating=3'));
+    const response = await GET(getRequest(`?condition=${JAVA}:4&condition=${DOCKER}:3`));
 
     expect(response.status).toBe(200);
-    // The browser's minRating is the service's rating
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
-      '/v1/competences/search?skillName=Rust&rating=3',
+      `/v1/competences/search?condition=${JAVA}%3A4&condition=${DOCKER}%3A3`,
       expect.objectContaining({ accessToken: null })
     );
   });

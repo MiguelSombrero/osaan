@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.domain.reposi
 
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +26,11 @@ public interface CompetenceRepository {
 
     List<Competence> findBySkillId(UUID skillId);
 
-    List<Competence> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating);
+    /**
+     * Every competence of each person who meets all the conditions: a rating in each condition's skill of
+     * at least its minimum. A person who meets some but not all is left out.
+     */
+    List<Competence> findOfEmployeesMeeting(List<SkillCondition> conditions);
 
     /** Newest first, without the excluded employee's; a null excludes nobody. Ratings with no time are left out. */
     List<RatedCompetence> findLatestRated(UUID excludedEmployeeId, int limit);

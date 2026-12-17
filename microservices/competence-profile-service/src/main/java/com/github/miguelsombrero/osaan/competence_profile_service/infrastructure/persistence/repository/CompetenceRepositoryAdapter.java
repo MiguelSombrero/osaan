@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.mapper.DomainEntityCompetenceMapper;
@@ -67,8 +68,10 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     }
 
     @Override
-    public List<Competence> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating) {
-        return toDomain(repository.findBySkillIdAndRatingGreaterThanEqual(skillId, rating));
+    public List<Competence> findOfEmployeesMeeting(List<SkillCondition> conditions) {
+        UUID[] skillIds = conditions.stream().map(SkillCondition::skillId).toArray(UUID[]::new);
+        Integer[] minRatings = conditions.stream().map(SkillCondition::minRating).toArray(Integer[]::new);
+        return toDomain(repository.findOfEmployeesMeeting(skillIds, minRatings, conditions.size()));
     }
 
     @Override

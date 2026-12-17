@@ -51,7 +51,7 @@ const javaSubscription = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
-const match = (id: string) => ({ id, firstName: 'A', lastName: 'B', matchedSkills: [] });
+const match = (id: string) => ({ id, firstName: 'A', lastName: 'B', skills: [] });
 
 /** Answers the manager check; the promise resolves once the page has had the answer */
 function answerManagerAccess(isManager: boolean): () => Promise<void> {
@@ -106,7 +106,13 @@ describe('Home', () => {
   });
 
   it('shows a manager each subscription with how many match it, as a link to it in Find talent', async () => {
-    const kafkaSubscription = { ...javaSubscription, id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'kafka', rating: 3 };
+    const kafkaSubscription = {
+      ...javaSubscription,
+      id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
+      skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd9',
+      skillName: 'kafka',
+      rating: 3,
+    };
     const searched: string[] = [];
     server.use(
       getGetSubscriptionsMockHandler([javaSubscription, kafkaSubscription]),
@@ -115,7 +121,7 @@ describe('Home', () => {
         searched.push(search);
         const first = match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1');
         return HttpResponse.json(
-          searchParams.get('skillName') === 'java' ? [first, match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2')] : [first]
+          searchParams.get('condition')?.startsWith(javaSubscription.skillId) ? [first, match('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2')] : [first]
         );
       })
     );
@@ -127,7 +133,9 @@ describe('Home', () => {
 
     expect(java).toHaveAttribute('href', `/manager?subscription=${javaSubscription.id}`);
     expect(kafka).toHaveAttribute('href', `/manager?subscription=${kafkaSubscription.id}`);
-    expect(searched.sort()).toEqual(['?skillName=java&minRating=4', '?skillName=kafka&minRating=3']);
+    expect(searched.sort()).toEqual(
+      [`?condition=${javaSubscription.skillId}%3A4`, `?condition=${kafkaSubscription.skillId}%3A3`].sort()
+    );
     // On a wide screen the updates are read first, as they are on the left
     expect(main().getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Kollegoiden viimeisimmät päivitykset',

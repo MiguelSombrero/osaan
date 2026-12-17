@@ -4,10 +4,10 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface ManageCompetencesPort {
@@ -22,7 +22,12 @@ public interface ManageCompetencesPort {
 
     void removeCompetencesOfSkill(UUID skillId);
 
-    List<EmployeeSearchResult> searchBySkillAndRating(String skillName, Optional<Integer> minRating);
+    /**
+     * The people who meet every condition (one to five, each skill once, ratings 1 to 5), best score
+     * first: the score is the sum of their ratings in the conditions' skills, equal scores by surname
+     * and then first name. Throws IllegalArgumentException for conditions that break those rules.
+     */
+    List<EmployeeSearchResult> search(List<SkillCondition> conditions);
 
     /** The latest ratings of everyone but the caller, newest first. */
     List<RecentRating> getRecentRatings(AuthenticatedUser user);

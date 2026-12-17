@@ -10,6 +10,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
@@ -20,6 +21,8 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -28,6 +31,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +41,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
@@ -367,30 +372,143 @@ class CompetenceServiceTest {
         assertThrows(() -> service.updateCompetenceRating(user, missing, 5), ResourceNotFoundException.class);
     }
 
+    private static final UUID JAVA_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-00000000000a");
+    private static final UUID DOCKER_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-00000000000b");
+    private static final SkillCondition JAVA_4 = new SkillCondition(JAVA_ID, 4);
+    private static final SkillCondition DOCKER_4 = new SkillCondition(DOCKER_ID, 4);
+
     @Test
-    void searchBySkillAndRating_returnsEmployeesAtOrAboveTheRating() {
-        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
-        when(repository.findBySkillIdAndRatingGreaterThanEqual(SKILL_ID, 3))
-                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 4)));
-        when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
+    void search_equalScores_orderedBySurnameThenFirstName() {
+        Employee best = employeeNamed("Zed", "Zorn");
+        Employee abelAmy = employeeNamed("Amy", "Abel");
+        Employee abelZoe = employeeNamed("Zoe", "Abel");
+        Employee lowest = employeeNamed("Ann", "Aho");
+        when(repository.findOfEmployeesMeeting(List.of(JAVA_4, DOCKER_4))).thenReturn(List.of(
+                competence(abelZoe, JAVA_ID, 4), competence(abelZoe, DOCKER_ID, 4),
+                competence(lowest, JAVA_ID, 4), competence(lowest, DOCKER_ID, 4),
+                competence(best, JAVA_ID, 5), competence(best, DOCKER_ID, 5),
+                competence(abelAmy, JAVA_ID, 4), competence(abelAmy, DOCKER_ID, 4)));
+        when(integration.findSkillsByIds(Set.of(JAVA_ID, DOCKER_ID)))
+                .thenReturn(List.of(new Skill(JAVA_ID, "Java"), new Skill(DOCKER_ID, "Docker")));
+        when(integration.getEmployees(anyList())).thenReturn(List.of(abelZoe, lowest, best, abelAmy));
 
-        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.of(3));
+        List<EmployeeSearchResult> result = service.search(List.of(JAVA_4, DOCKER_4));
 
-        assertThat(result).containsExactly(new EmployeeSearchResult(
-                EMPLOYEE_ID, "John", "Doe", "john@example.com",
-                List.of(new EmployeeSearchResult.MatchedSkill(SKILL_ID, "Python", 4))));
+        assertThat(result).extracting(EmployeeSearchResult::firstName, EmployeeSearchResult::score)
+                .containsExactly(tuple("Zed", 10), tuple("Amy", 8), tuple("Zoe", 8), tuple("Ann", 8));
     }
 
-    // employee-service is not asked about an empty list of IDs
     @Test
-    void searchBySkillAndRating_nobodyHasTheSkill_doesNotCallEmployeeService() {
-        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
-        when(repository.findBySkillId(SKILL_ID)).thenReturn(List.of());
+    void search_equalScores_surnamesAreOrderedAsInFinnish() {
+        List<Employee> people = List.of(employeeNamed("Eero", "Äkkinen"), employeeNamed("Olli", "Zetterberg"),
+                employeeNamed("Sami", "von Bonsdorff"), employeeNamed("Vesa", "Virtanen"));
+        when(repository.findOfEmployeesMeeting(List.of(JAVA_4))).thenReturn(
+                people.stream().map(person -> competence(person, JAVA_ID, 4)).toList());
+        when(integration.findSkillsByIds(Set.of(JAVA_ID))).thenReturn(List.of(new Skill(JAVA_ID, "Java")));
+        when(integration.getEmployees(anyList())).thenReturn(people);
 
-        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.empty());
+        List<EmployeeSearchResult> result = service.search(List.of(JAVA_4));
 
-        assertThat(result).isEmpty();
+        assertThat(result).extracting(EmployeeSearchResult::lastName)
+                .containsExactly("Virtanen", "von Bonsdorff", "Zetterberg", "Äkkinen");
+    }
+
+    @Test
+    void search_personWithManySkills_showsTheConditionsFirstThenTheBestUpToTen() {
+        Employee person = employeeNamed("Ann", "Aho");
+        List<Competence> competences = new ArrayList<>(List.of(
+                competence(person, JAVA_ID, 4), competence(person, DOCKER_ID, 5)));
+        List<Skill> skills = new ArrayList<>(List.of(new Skill(JAVA_ID, "Java"), new Skill(DOCKER_ID, "Docker")));
+        // Ten other skills, three tied on rating 5, so that the cut after eight needs the name order
+        String[] others = {"Go", "Rust", "Ada", "Zig", "Lua", "C", "Perl", "Dart", "Elm", "Nim"};
+        int[] ratings = {5, 5, 5, 3, 3, 3, 2, 2, 1, 1};
+        for (int i = 0; i < others.length; i++) {
+            UUID id = UUID.randomUUID();
+            competences.add(competence(person, id, ratings[i]));
+            skills.add(new Skill(id, others[i]));
+        }
+        when(repository.findOfEmployeesMeeting(List.of(DOCKER_4, JAVA_4))).thenReturn(competences);
+        when(integration.findSkillsByIds(skills.stream().map(Skill::getId).collect(Collectors.toSet()))).thenReturn(skills);
+        when(integration.getEmployees(List.of(person.getId()))).thenReturn(List.of(person));
+
+        List<EmployeeSearchResult> result = service.search(List.of(DOCKER_4, JAVA_4));
+
+        assertThat(result.getFirst().score()).isEqualTo(9);
+        assertThat(result.getFirst().skills()).extracting(EmployeeSearchResult.RatedSkill::skillName)
+                .containsExactly("Docker", "Java", "Ada", "Go", "Rust", "C", "Lua", "Zig", "Dart", "Perl");
+    }
+
+    @Test
+    void search_otherSkillsRatedEqually_areOrderedByNameAsInFinnish() {
+        Employee person = employeeNamed("Ann", "Aho");
+        Skill zen = new Skill(UUID.randomUUID(), "Zen");
+        Skill aly = new Skill(UUID.randomUUID(), "Äly");
+        when(repository.findOfEmployeesMeeting(List.of(JAVA_4))).thenReturn(List.of(
+                competence(person, JAVA_ID, 4), competence(person, aly.getId(), 3), competence(person, zen.getId(), 3)));
+        when(integration.findSkillsByIds(Set.of(JAVA_ID, zen.getId(), aly.getId())))
+                .thenReturn(List.of(new Skill(JAVA_ID, "Java"), zen, aly));
+        when(integration.getEmployees(List.of(person.getId()))).thenReturn(List.of(person));
+
+        List<EmployeeSearchResult> result = service.search(List.of(JAVA_4));
+
+        assertThat(result.getFirst().skills()).extracting(EmployeeSearchResult.RatedSkill::skillName)
+                .containsExactly("Java", "Zen", "Äly");
+    }
+
+    @Test
+    void search_aConditionSkillTheCatalogNoLongerHas_findsNobody() {
+        Employee person = employeeNamed("Ann", "Aho");
+        when(repository.findOfEmployeesMeeting(List.of(JAVA_4, DOCKER_4)))
+                .thenReturn(List.of(competence(person, JAVA_ID, 4), competence(person, DOCKER_ID, 4)));
+        when(integration.findSkillsByIds(Set.of(JAVA_ID, DOCKER_ID))).thenReturn(List.of(new Skill(JAVA_ID, "Java")));
+
+        assertThat(service.search(List.of(JAVA_4, DOCKER_4))).isEmpty();
+
         verify(integration, never()).getEmployees(any());
+    }
+
+    @Test
+    void search_nobodyMeetsTheConditions_doesNotCallTheOtherServices() {
+        when(repository.findOfEmployeesMeeting(List.of(JAVA_4))).thenReturn(List.of());
+
+        assertThat(service.search(List.of(JAVA_4))).isEmpty();
+
+        verifyNoInteractions(integration);
+    }
+
+    @Test
+    void search_sixConditions_isRejected() {
+        List<SkillCondition> six = Stream.generate(UUID::randomUUID).limit(6)
+                .map(id -> new SkillCondition(id, 3)).toList();
+
+        assertThatThrownBy(() -> service.search(six)).isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(repository, integration);
+    }
+
+    @Test
+    void search_aSkillListedTwice_isRejected() {
+        assertThatThrownBy(() -> service.search(List.of(JAVA_4, new SkillCondition(JAVA_ID, 2))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(repository, integration);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 6})
+    void search_ratingOutsideOneToFive_isRejected(int rating) {
+        assertThatThrownBy(() -> service.search(List.of(new SkillCondition(JAVA_ID, rating))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(repository, integration);
+    }
+
+    private static Employee employeeNamed(String firstName, String lastName) {
+        return new Employee(UUID.randomUUID(), firstName, lastName, firstName + "@example.com", "kc-" + firstName);
+    }
+
+    private static Competence competence(Employee employee, UUID skillId, int rating) {
+        return new Competence(UUID.randomUUID(), employee.getId(), skillId, rating);
     }
 
     @Test
@@ -409,19 +527,6 @@ class CompetenceServiceTest {
         // Once before the save and once after it, not once per skill
         verify(integration, times(2)).findSkillsByIds(any());
         verify(integration, never()).findSkillById(any());
-    }
-
-    @Test
-    void searchBySkillAndRating_noRating_searchesEveryRating() {
-        when(integration.findSkillByName("python")).thenReturn(Optional.of(skill));
-        when(repository.findBySkillId(SKILL_ID))
-                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 1)));
-        when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
-
-        List<EmployeeSearchResult> result = service.searchBySkillAndRating("python", Optional.empty());
-
-        assertThat(result).hasSize(1);
-        verify(repository, never()).findBySkillIdAndRatingGreaterThanEqual(any(), anyInt());
     }
 
     @Test

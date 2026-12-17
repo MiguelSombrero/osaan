@@ -8,7 +8,7 @@ import type { SearchEmployeesParams } from '@/api/generated/competences/competen
 function useEmployeeSearch() {
   const [params, setParams] = useState<SearchEmployeesParams | null>(null);
 
-  const query = useSearchEmployees(params ?? { skillName: '', minRating: 1 }, {
+  const query = useSearchEmployees(params ?? { condition: [] }, {
     query: { enabled: !!params },
   });
 

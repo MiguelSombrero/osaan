@@ -91,27 +91,15 @@
           "lastName" : {
             "type" : "string"
           },
-          "matchedSkills" : {
-            "items" : {
-              "$ref" : "#/components/schemas/MatchedSkill"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
-      "MatchedSkill" : {
-        "properties" : {
-          "rating" : {
+          "score" : {
             "format" : "int32",
             "type" : "integer"
           },
-          "skillId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "skillName" : {
-            "type" : "string"
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RatedSkill"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -143,6 +131,22 @@
           }
         },
         "required" : [ "status", "title" ],
+        "type" : "object"
+      },
+      "RatedSkill" : {
+        "properties" : {
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RecentRating" : {
@@ -462,25 +466,22 @@
     },
     "/v1/competences/search" : {
       "get" : {
-        "description" : "Searches for employees with the exact skill and an optional minimum rating",
+        "description" : "Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills",
         "operationId" : "search",
         "parameters" : [ {
+          "description" : "One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5, as <skillId>:<minRating>. A skill appears once.",
           "in" : "query",
-          "name" : "skillName",
+          "name" : "condition",
           "required" : true,
           "schema" : {
-            "description" : "Exact skill name to search for (case-insensitive).",
-            "example" : "java",
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "rating",
-          "required" : false,
-          "schema" : {
-            "description" : "Minimum rating to filter competences (inclusive).",
-            "example" : 3,
-            "type" : "number"
+            "items" : {
+              "example" : "bbbbbbbb-0000-0000-0000-000000000001:4",
+              "pattern" : "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 1,
+            "type" : "array"
           }
         } ],
         "responses" : {

@@ -58,7 +58,7 @@ npm run build
 - `orval/mapping.ts` is the explicit mapping from service operations to the
   Next.js API routes the browser calls (`GET /v1/competences` is
   `GET /api/competences/me`: the signed-in user's own profile, taken from the session, so no employee id is in the path, the service search is
-  `GET /api/employees/search?minRating`, `GET /v1/employees/{keycloakId}` is
+  `GET /api/employees/search?condition=<skillId>:<minRating>` (one to five, repeated), `GET /v1/employees/{keycloakId}` is
   `GET /api/employees/me`: the handler takes the id from the token's `sub` and answers the record, or
   `null` before a first save made one, with the app's roles from the token). Only mapped operations are
   generated; to consume another, add a row and the route handler. It also

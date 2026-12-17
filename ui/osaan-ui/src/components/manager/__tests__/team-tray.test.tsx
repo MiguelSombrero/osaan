@@ -9,7 +9,7 @@ const person = (id: string, firstName: string, lastName: string, skills: [string
   firstName,
   lastName,
   email: `${id}@example.com`,
-  matchedSkills: skills.map(([skillName, rating]) => ({ skillId: skillName, skillName, rating })),
+  skills: skills.map(([skillName, rating]) => ({ skillId: skillName, skillName, rating })),
 });
 
 const aleksi = person('aleksi', 'Aleksi', 'Järvinen', [['Docker', 4], ['Java', 5]]);
@@ -38,7 +38,7 @@ describe('TeamTray', () => {
     expect(screen.getByRole('heading', { name: 'Aleksi Järvinen' })).toBeInTheDocument();
   });
 
-  it('shows one entry per person, with that person\'s skills best first', async () => {
+  it('shows one entry per person, with that person\'s skills as the service gave them', async () => {
     const user = userEvent.setup();
     renderWithProviders(<TeamTray team={[aleksi, emilia]} onRemove={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: /Tiimini/ }));
@@ -46,7 +46,7 @@ describe('TeamTray', () => {
     const entries = screen.getAllByRole('article');
     expect(entries).toHaveLength(2);
     const skills = within(entries[0]).getAllByRole('listitem').map((li) => li.textContent);
-    expect(skills).toEqual(['Java', 'Docker']);
+    expect(skills).toEqual(['Docker', 'Java']);
   });
 
   it('removes a person from the chip or from the open team, and keeps focus on the tray', async () => {
@@ -148,17 +148,6 @@ describe('TeamTray', () => {
     rerender(<TeamTray team={[aleksi, emilia]} onRemove={vi.fn()} />);
     await user.click(screen.getAllByRole('button', { name: 'Poista tiimistä: Aleksi Järvinen' })[0]);
     expect(screen.getByRole('button', { name: /Tiimini/ })).toHaveFocus();
-  });
-
-  it('lists a person\'s equally rated skills by name in Finnish order', async () => {
-    const user = userEvent.setup();
-    const tied = person('x', 'Eero', 'Äkkinen', [['Äly', 3], ['Zen', 3]]);
-    renderWithProviders(<TeamTray team={[tied]} onRemove={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: /Tiimini/ }));
-
-    const skills = within(screen.getByRole('article')).getAllByRole('listitem').map((li) => li.textContent);
-    expect(skills).toEqual(['Zen', 'Äly']);
-    expect(screen.getByRole('list', { name: 'Osaamiset' })).toBeInTheDocument();
   });
 
   it('stays open when one person goes and others are left', async () => {

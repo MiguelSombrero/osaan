@@ -8,6 +8,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
@@ -31,7 +32,6 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
@@ -61,9 +61,12 @@ class CompetenceControllerTest {
     private static final AuthenticatedUser USER =
             new AuthenticatedUser("john-subject", "John", "Doe", "john@example.com");
 
+    private static final UUID OTHER_SKILL_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
+
     private static final EmployeeSearchResult SEARCH_RESULT = new EmployeeSearchResult(
-            EMPLOYEE_ID, "John", "Doe", "john@example.com",
-            List.of(new EmployeeSearchResult.MatchedSkill(SKILL_ID, "Java", 3))
+            EMPLOYEE_ID, "John", "Doe", "john@example.com", 7,
+            List.of(new EmployeeSearchResult.RatedSkill(SKILL_ID, "Java", 3),
+                    new EmployeeSearchResult.RatedSkill(OTHER_SKILL_ID, "Docker", 4))
     );
 
     private static final String VALID_COMPETENCES = """
@@ -254,30 +257,34 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_skillNameAndRating_returns200WithMatchedSkillAndRating() throws Exception {
-        when(service.searchBySkillAndRating("Java", Optional.of(3))).thenReturn(List.of(SEARCH_RESULT));
+    void search_conditions_returns200WithScoreAndSkills() throws Exception {
+        when(service.search(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
+                .thenReturn(List.of(SEARCH_RESULT));
 
-        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "3"))
+        mockMvc.perform(get(COMPETENCES + "/search")
+                        .param("condition", SKILL_ID + ":3").param("condition", OTHER_SKILL_ID + ":4"))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"))
                 .andExpect(jsonPath("$[0].firstName").value("John"))
                 .andExpect(jsonPath("$[0].lastName").value("Doe"))
                 .andExpect(jsonPath("$[0].email").value("john@example.com"))
-                .andExpect(jsonPath("$[0].matchedSkills[0].skillName").value("Java"))
-                .andExpect(jsonPath("$[0].matchedSkills[0].rating").value(3));
+                .andExpect(jsonPath("$[0].score").value(7))
+                .andExpect(jsonPath("$[0].skills[0].skillName").value("Java"))
+                .andExpect(jsonPath("$[0].skills[0].rating").value(3));
     }
 
     @Test
-    void search_skillNameOnly_passesNoRatingToService() throws Exception {
-        when(service.searchBySkillAndRating("Python", Optional.empty())).thenReturn(List.of(SEARCH_RESULT));
+    void search_serviceRejectsTheConditions_returns400() throws Exception {
+        when(service.search(any())).thenThrow(new IllegalArgumentException("A skill is listed twice"));
 
-        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Python"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].matchedSkills[0].skillName").value("Java"));
+        mockMvc.perform(get(COMPETENCES + "/search")
+                        .param("condition", SKILL_ID + ":3").param("condition", SKILL_ID + ":4"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
     }
 
     @Test
-    void search_missingSkillName_returns400() throws Exception {
+    void search_noCondition_returns400() throws Exception {
         mockMvc.perform(get(COMPETENCES + "/search"))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
@@ -286,9 +293,10 @@ class CompetenceControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   "})
-    void search_blankSkillName_returns400(String name) throws Exception {
-        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", name))
+    @ValueSource(strings = {"bbbbbbbb-0000-0000-0000-000000000001", "java:3", "bbbbbbbb-0000-0000-0000-000000000001:6",
+            "bbbbbbbb-0000-0000-0000-000000000001:0", "bbbbbbbb-0000-0000-0000-000000000001:high"})
+    void search_malformedCondition_returns400(String condition) throws Exception {
+        mockMvc.perform(get(COMPETENCES + "/search").param("condition", condition))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 
@@ -296,8 +304,11 @@ class CompetenceControllerTest {
     }
 
     @Test
-    void search_nonNumericRating_returns400() throws Exception {
-        mockMvc.perform(get(COMPETENCES + "/search").param("skillName", "Java").param("rating", "high"))
+    void search_sixConditions_returns400() throws Exception {
+        String[] six = java.util.stream.IntStream.rangeClosed(1, 6)
+                .mapToObj(i -> "bbbbbbbb-0000-0000-0000-00000000010%d:3".formatted(i)).toArray(String[]::new);
+
+        mockMvc.perform(get(COMPETENCES + "/search").param("condition", six))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 

@@ -11,9 +11,6 @@ interface TeamTrayProps {
   onRemove: (employeeId: string) => void;
 }
 
-const bestSkillsFirst = (employee: EmployeeSearchResult) =>
-  [...employee.matchedSkills].sort((a, b) => b.rating - a.rating || a.skillName.localeCompare(b.skillName, 'fi'));
-
 function RemoveIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -101,7 +98,7 @@ function TeamTray({ team, onRemove }: TeamTrayProps) {
                       {removeButton(employee, 'grid size-8 shrink-0 place-items-center rounded-full hover:bg-tint')}
                     </div>
                     <ul aria-label={t('skills')} className="mt-3 space-y-1.5 border-t border-line pt-3">
-                      {bestSkillsFirst(employee).map((skill) => (
+                      {employee.skills.map((skill) => (
                         <li key={skill.skillId} className="flex items-center justify-between gap-3 text-sm font-sans">
                           <span className="truncate">{skill.skillName}</span>
                           <RatingBar rating={skill.rating} />

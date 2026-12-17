@@ -16,7 +16,7 @@ const LEVELS = [1, 2, 3, 4, 5];
 /** How many people match a subscription now: the manager's own search, counted */
 function MatchCount({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation();
-  const { data, isError } = useSearchEmployees({ skillName: subscription.skillName, minRating: subscription.rating });
+  const { data, isError } = useSearchEmployees({ condition: [`${subscription.skillId}:${subscription.rating}`] });
 
   // A count that could not be read is not a count of nobody
   if (isError) return <span className="ml-auto text-xs text-muted">{t('matchesUnknown')}</span>;

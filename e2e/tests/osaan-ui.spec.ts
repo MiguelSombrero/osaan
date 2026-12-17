@@ -331,6 +331,27 @@ test.describe("signed in as mikko", () => {
       await expect(page.getByText(name, { exact: true })).toHaveCount(0);
     }
   });
+
+  test("a manager finds who has several skills, the best sum of ratings first", async ({ page }) => {
+    await openSignedIn(page);
+    await page.getByRole("banner").getByRole("link", { name: findTalent }).click();
+
+    await page.getByPlaceholder(addSkill).fill("docker");
+    await page.getByRole("option", { name: "docker", exact: true }).click();
+    await page.getByRole("button", { name: rate(4) }).click();
+    await page.getByPlaceholder(addSkill).fill("kubernetes");
+    await page.getByRole("option", { name: "kubernetes", exact: true }).click();
+    await page.getByRole("button", { name: searchEmployees }).click();
+
+    // docker 4 and kubernetes 3 together: Timo's 5 and 5 beat Aleksi's 5 and 4, the two with 4 and 3
+    // go by surname, and Emilia, who has docker 4 but no kubernetes, is left out.
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+      "Timo Heikkinen",
+      "Aleksi Järvinen",
+      "Petri Leinonen",
+      "Jari Mäkinen",
+    ]);
+  });
 });
 
 test.describe("signed in as petri", () => {

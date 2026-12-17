@@ -1,6 +1,6 @@
 # Task 18: Search by several skills at once
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4, DW-9
 

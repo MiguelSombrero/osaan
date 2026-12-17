@@ -86,9 +86,9 @@
   "showTeam": "Show team",
   "hideTeam": "Hide team",
   "teamCountStatus": "{{count}} on the team",
-  "matchedSkills": "Matched skills",
   "noSearchResults": "No employees found",
-  "noSearchResultsDescription": "No employees with skill {{skillName}} and minimum rating {{minRating}}",
+  "noSearchResultsDescription": "No employees meet all the conditions: {{conditions}}",
+  "subscriptionNeedsOneCondition": "A subscription takes one condition for now.",
   "noSearchYet": "Add a condition and search",
   "myTeam": "My Team",
 

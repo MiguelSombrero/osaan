@@ -39,6 +39,7 @@ describe('ConditionsBox', () => {
         skills: [
           { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java' },
           { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', name: 'JavaScript' },
+          ...['Docker', 'Go', 'Rust', 'Ada'].map((name, i) => ({ id: `dddddddd-dddd-4ddd-8ddd-dddddddddd${i}0`, name })),
         ],
       })
     );
@@ -74,11 +75,34 @@ describe('ConditionsBox', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('Edistynyt tai parempi');
     await user.click(search());
 
-    expect(onSearch).toHaveBeenCalledWith({
-      skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4',
-      skillName: 'JavaScript',
-      minRating: 4,
-    });
+    expect(onSearch).toHaveBeenCalledWith([
+      { skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', skillName: 'JavaScript', minRating: 4 },
+    ]);
+  });
+
+  it('searches with every condition in the box, in the order they were added', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box />);
+
+    await addSkill(user, 'jav', 'JavaScript');
+    await addSkill(user, 'doc', 'Docker');
+    await user.click(search());
+
+    expect(onSearch).toHaveBeenCalledWith([
+      expect.objectContaining({ skillName: 'JavaScript', minRating: 3 }),
+      expect.objectContaining({ skillName: 'Docker', minRating: 3 }),
+    ]);
+  });
+
+  it('keeps a skill chosen again as the one condition it is', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box />);
+
+    await addSkill(user, 'jav', 'Java');
+    await addSkill(user, 'jav', 'Java');
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(subscribe()).toBeEnabled();
   });
 
   it('subscribes to the conditions in the box, without searching them', async () => {
@@ -121,18 +145,49 @@ describe('ConditionsBox', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent(/Asiantuntija$/);
   });
 
-  it('takes one condition until the search takes more, and gives the field back when it is removed', async () => {
+  it('takes five conditions and no more, and gives the field back when one is removed', async () => {
     const user = userEvent.setup();
     renderWithProviders(<Box />);
 
-    await addSkill(user, 'jav', 'Java');
+    for (const [typed, option] of [['jav', 'Java'], ['doc', 'Docker'], ['go', 'Go'], ['rus', 'Rust'], ['ad', 'Ada']]) {
+      expect(addField()).toBeInTheDocument();
+      await addSkill(user, typed, option);
+    }
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(addField()).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Poista ehto: Java' }));
+    await user.click(screen.getByRole('button', { name: 'Poista ehto: Ada' }));
 
     expect(addField()).toBeInTheDocument();
     expect(addField()).toHaveFocus();
+  });
+
+  it('cannot search once the last condition is removed', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box />);
+    await addSkill(user, 'jav', 'Java');
+
+    await user.click(screen.getByRole('button', { name: 'Poista ehto: Java' }));
+
     expect(search()).toBeDisabled();
+  });
+
+  it('makes a subscription wait while the box holds several conditions, and says why', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Box />);
+    await addSkill(user, 'jav', 'Java');
+    expect(screen.queryByText('Tilaus koskee toistaiseksi vain yhtä hakuehtoa.')).not.toBeInTheDocument();
+
+    await addSkill(user, 'doc', 'Docker');
+
+    expect(subscribe()).toBeDisabled();
+    expect(subscribe()).toHaveAccessibleDescription('Tilaus koskee toistaiseksi vain yhtä hakuehtoa.');
+    expect(search()).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Poista ehto: Docker' }));
+
+    expect(subscribe()).toBeEnabled();
+    expect(screen.queryByText('Tilaus koskee toistaiseksi vain yhtä hakuehtoa.')).not.toBeInTheDocument();
   });
 
   it('refuses a skill that was typed but not chosen from the catalogue', async () => {

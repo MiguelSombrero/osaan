@@ -27,7 +27,7 @@ describe('a generated function and its MSW handler use the same Next.js API URL'
     ['GET /api/skills', skills.getGetSkillsUrl(), skillsMsw.getGetSkillsMockHandler()],
     ['GET /api/subscriptions', subscriptions.getGetSubscriptionsUrl(), subscriptionsMsw.getGetSubscriptionsMockHandler()],
     ['POST /api/subscriptions', subscriptions.getCreateSubscriptionUrl(), subscriptionsMsw.getCreateSubscriptionMockHandler()],
-    ['GET /api/employees/search', competences.getSearchEmployeesUrl({ skillName: 'x', minRating: 1 }).split('?')[0], competencesMsw.getSearchEmployeesMockHandler()],
+    ['GET /api/employees/search', competences.getSearchEmployeesUrl({ condition: [`${ID}:1`] }).split('?')[0], competencesMsw.getSearchEmployeesMockHandler()],
   ])('%s', (_name, url, handler) => {
     expect(pathOf(handler)).toBe(url);
   });
@@ -56,7 +56,7 @@ describe('generated response schemas accept what the real services send', () => 
 
   it('absent optional fields', () => {
     for (const schema of [GetProfileResponse, GetSkillsResponse]) expect(schema.safeParse({}).success).toBe(true);
-    expect(SearchEmployeesResponse.safeParse([{ id: ID }, { matchedSkills: [{}] }]).success).toBe(true);
+    expect(SearchEmployeesResponse.safeParse([{ id: ID }, { skills: [{}] }]).success).toBe(true);
     expect(GetSubscriptionsResponse.safeParse([{}]).success).toBe(true);
   });
 

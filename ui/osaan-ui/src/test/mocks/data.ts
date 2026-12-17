@@ -24,14 +24,14 @@ export const mockEmployeeSearchResults = [
     firstName: 'Jane',
     lastName: 'Smith',
     email: 'jane@example.com',
-    matchedSkills: [],
+    skills: [],
   },
   {
     id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
     firstName: 'Bob',
     lastName: 'Jones',
     email: 'bob@example.com',
-    matchedSkills: [],
+    skills: [],
   },
 ] satisfies EmployeeSearchResult[];
 

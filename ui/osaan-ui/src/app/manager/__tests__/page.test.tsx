@@ -31,6 +31,7 @@ vi.mock('next/navigation', () => ({
 
 const JAVA = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2';
 const CUCUMBER = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd5';
+const RUST = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd6';
 const subscription = (id: string, skillId: string, skillName: string, rating: number): SubscriptionDto => ({
   id,
   skillId,
@@ -49,15 +50,17 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
   firstName,
   lastName,
   email: `${id}@example.com`,
-  matchedSkills: [{ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', skillName: 'Java', rating }],
+  skills: [{ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', skillName: 'Java', rating }],
 });
 
-const found = [person('anna', 'Anna', 'Korhonen', 4), person('aleksi', 'Aleksi', 'Järvinen', 5)];
+// The service answers best first
+const found = [person('aleksi', 'Aleksi', 'Järvinen', 5), person('anna', 'Anna', 'Korhonen', 4)];
 
 async function choose(user: ReturnType<typeof userEvent.setup>, typed: string, option: string, level: number) {
   await user.type(screen.getByRole('combobox', { name: 'Lisää osaaminen' }), typed);
   await user.click(await screen.findByRole('option', { name: option }));
-  await user.click(screen.getByRole('button', { name: new RegExp(`^${level} — `) }));
+  const levels = screen.getByRole('group', { name: `Vähimmäistaso: ${option}` });
+  await user.click(within(levels).getByRole('button', { name: new RegExp(`^${level} — `) }));
 }
 
 async function search(user: ReturnType<typeof userEvent.setup>, level = 4) {
@@ -84,13 +87,14 @@ describe('ManagerPage', () => {
         skills: [
           { id: JAVA, name: 'Java' },
           { id: CUCUMBER, name: 'Cucumber' },
+          { id: RUST, name: 'Rust' },
         ],
       }),
       // Nobody has Cucumber
       getSearchEmployeesMockHandler(({ request }) => {
-        const params = Object.fromEntries(new URL(request.url).searchParams);
-        requested(params);
-        return params.skillName === 'Java' ? found : [];
+        const conditions = new URL(request.url).searchParams.getAll('condition');
+        requested(conditions);
+        return conditions.some((c) => c.startsWith(JAVA)) ? found : [];
       }),
       getGetSubscriptionsMockHandler(() => stored),
       getCreateSubscriptionMockHandler(async ({ request }) => {
@@ -118,14 +122,14 @@ describe('ManagerPage', () => {
     expect(screen.getByRole('button', { name: 'Tilaa haku' })).toBeDisabled();
   });
 
-  it('searches the chosen skill and level, and lists the best first with the count announced', async () => {
+  it('searches the chosen skill and level, and lists the people as the service ranked them with the count announced', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ManagerPage />);
 
     await search(user);
 
     expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
-    expect(requested).toHaveBeenCalledWith({ skillName: 'Java', minRating: '4' });
+    expect(requested).toHaveBeenCalledWith([`${JAVA}:4`]);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Aleksi Järvinen',
       'Anna Korhonen',
@@ -175,8 +179,35 @@ describe('ManagerPage', () => {
     await search(user);
 
     expect(await screen.findByText('Työntekijöitä ei löytynyt')).toBeInTheDocument();
-    expect(screen.getByText('Ei työntekijöitä osaamisella Java ja vähimmäistasolla 4')).toBeInTheDocument();
+    expect(screen.getByText('Ei työntekijöitä, jotka täyttävät kaikki hakuehdot: Java 4+')).toBeInTheDocument();
     expect(screen.queryByText('Lisää hakuehto ja hae')).not.toBeInTheDocument();
+  });
+
+  it('searches by several conditions at once, says what none could meet, and makes a subscription wait', async () => {
+    const user = userEvent.setup();
+    server.use(getSearchEmployeesMockHandler([]));
+    renderWithProviders(<ManagerPage />);
+
+    await choose(user, 'jav', 'Java', 4);
+    await choose(user, 'rus', 'Rust', 3);
+    expect(screen.getByRole('button', { name: 'Tilaa haku' })).toBeDisabled();
+    expect(screen.getByText('Tilaus koskee toistaiseksi vain yhtä hakuehtoa.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hae työntekijöitä' }));
+
+    expect(await screen.findByText('Ei työntekijöitä, jotka täyttävät kaikki hakuehdot: Java 4+, Rust 3+')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Hakuehdot.*Muokkaa/ })).toHaveTextContent(/Java · Edistynyt tai parempi, Rust · Osaava tai parempi/);
+  });
+
+  it('sends every condition to the service', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ManagerPage />);
+
+    await choose(user, 'jav', 'Java', 4);
+    await choose(user, 'rus', 'Rust', 3);
+    await user.click(screen.getByRole('button', { name: 'Hae työntekijöitä' }));
+
+    await screen.findByText('2 osaajaa löytyi, parhaat ensin');
+    expect(requested).toHaveBeenCalledWith([`${JAVA}:4`, `${RUST}:3`]);
   });
 
   it('says the search failed, and tries again on request', async () => {
@@ -423,7 +454,7 @@ describe('ManagerPage', () => {
       stored = [javaFour, cucumberFour];
       server.use(
         http.get('*/api/employees/search', async ({ request }) => {
-          if (new URL(request.url).searchParams.get('skillName') === 'Cucumber') {
+          if (new URL(request.url).searchParams.get('condition')?.startsWith(CUCUMBER)) {
             return HttpResponse.json({ title: 'Internal Server Error', status: 500 }, { status: 500, headers: { 'Content-Type': 'application/problem+json' } });
           }
           await delay(100);

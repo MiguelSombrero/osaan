@@ -32,7 +32,7 @@ const icon = (paths: React.ReactNode) => (
 
 export default function ManagerPage() {
   const { t } = useTranslation();
-  const { data: found, isLoading, error, search, hasSearched, params, refetch } = useEmployeeSearch();
+  const { data: found, isLoading, error, search, hasSearched, refetch } = useEmployeeSearch();
   const subscriptionsQuery = useSubscriptions();
   const createSubscription = useCreateSubscription();
   const deleteSubscription = useDeleteSubscription();
@@ -42,7 +42,7 @@ export default function ManagerPage() {
   );
   // The conditions in the box, and the ones last searched, which the results are for
   const [conditions, setConditions] = useState<Condition[]>([]);
-  const [searched, setSearched] = useState<Condition | null>(null);
+  const [searched, setSearched] = useState<Condition[] | null>(null);
   const [notice, showNotice] = useTransient<{ text: string; failed: boolean }>();
   const data = found && toEmployeeSearchResults(found);
   const [team, setTeam] = useState<EmployeeSearchResult[]>([]);
@@ -62,18 +62,22 @@ export default function ManagerPage() {
   const removeEmployee = (employeeId: string) => setTeam((prev) => prev.filter((member) => member.id !== employeeId));
 
   const levelName = (rating: number) => t(`rating${rating}`, { defaultValue: String(rating) });
-  const summary = params
-    ? `${params.skillName} · ${params.minRating < 5 ? t('ratingOrHigher', { level: levelName(params.minRating) }) : levelName(params.minRating)}`
+  const summary = searched
+    ? searched
+        .map((c) => `${c.skillName} · ${c.minRating < 5 ? t('ratingOrHigher', { level: levelName(c.minRating) }) : levelName(c.minRating)}`)
+        .join(', ')
     : t('noConditions');
 
   const subscriptionOf = (condition: Condition | undefined) =>
     condition && subscriptions.find((s) => s.skillId === condition.skillId && s.rating === condition.minRating);
-  const subscribed = !!subscriptionOf(conditions[0]);
-  const active = subscriptionOf(searched ?? undefined);
+  // A subscription holds one condition, so several are never one
+  const onlyCondition = (list: Condition[] | null) => (list?.length === 1 ? list[0] : undefined);
+  const subscribed = !!subscriptionOf(onlyCondition(conditions));
+  const active = subscriptionOf(onlyCondition(searched));
 
-  const runSearch = (condition: Condition) => {
-    setSearched(condition);
-    search({ skillName: condition.skillName, minRating: condition.minRating });
+  const runSearch = (list: Condition[]) => {
+    setSearched(list);
+    search({ condition: list.map((c) => `${c.skillId}:${c.minRating}`) });
     setConditionsOpen(false);
     setSubscriptionsOpen(false);
   };
@@ -81,7 +85,7 @@ export default function ManagerPage() {
   const load = (subscription: Subscription) => {
     const condition = { skillId: subscription.skillId, skillName: subscription.skillName, minRating: subscription.rating as Rating };
     setConditions([condition]);
-    runSearch(condition);
+    runSearch([condition]);
   };
 
   // ?subscription= opens Find talent with that subscription loaded; an id that is not the manager's is ignored
@@ -230,8 +234,10 @@ export default function ManagerPage() {
                 <EmptyState
                   title={t('noSearchResults')}
                   description={
-                    params
-                      ? t('noSearchResultsDescription', { skillName: params.skillName, minRating: params.minRating })
+                    searched
+                      ? t('noSearchResultsDescription', {
+                          conditions: searched.map((c) => searchName(c.skillName, c.minRating)).join(', '),
+                        })
                       : undefined
                   }
                   icon={icon(

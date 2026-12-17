@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -114,17 +115,6 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findBySkillIdAndRatingGreaterThanEqual_includesTheRatingItself() {
-        UUID skillId = UUID.randomUUID();
-        repository.save(new Competence(null, UUID.randomUUID(), skillId, 2));
-        Competence exact = repository.save(new Competence(null, UUID.randomUUID(), skillId, 3));
-        Competence above = repository.save(new Competence(null, UUID.randomUUID(), skillId, 4));
-
-        assertThat(repository.findBySkillIdAndRatingGreaterThanEqual(skillId, 3))
-                .containsExactlyInAnyOrder(exact, above);
-    }
-
-    @Test
     void deleteBySkillId_removesThatSkillOnly() {
         UUID skillId = UUID.randomUUID();
         UUID employeeId = UUID.randomUUID();
@@ -181,4 +171,34 @@ class CompetenceRepositoryIT {
                 .doesNotContainNull();
     }
 
+
+    @Test
+    void findOfEmployeesMeeting_severalConditions_returnsEveryCompetenceOfExactlyThoseWhoMeetAll() {
+        UUID java = UUID.randomUUID();
+        UUID docker = UUID.randomUUID();
+        UUID go = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        UUID meetsAll = UUID.randomUUID();
+        UUID meetsAllJustAtTheMinimums = UUID.randomUUID();
+        UUID lacksOne = UUID.randomUUID();
+        UUID oneTooLow = UUID.randomUUID();
+        repository.saveAll(List.of(
+                new Competence(null, meetsAll, java, 5), new Competence(null, meetsAll, docker, 4),
+                new Competence(null, meetsAll, go, 3), new Competence(null, meetsAll, other, 1),
+                new Competence(null, meetsAllJustAtTheMinimums, java, 4), new Competence(null, meetsAllJustAtTheMinimums, docker, 4),
+                new Competence(null, meetsAllJustAtTheMinimums, go, 3),
+                new Competence(null, lacksOne, java, 5), new Competence(null, lacksOne, docker, 5),
+                new Competence(null, oneTooLow, java, 5), new Competence(null, oneTooLow, docker, 3),
+                new Competence(null, oneTooLow, go, 5)));
+
+        List<Competence> found = repository.findOfEmployeesMeeting(List.of(
+                new SkillCondition(java, 4), new SkillCondition(docker, 4), new SkillCondition(go, 3)));
+
+        assertThat(found).extracting(Competence::getEmployeeId, Competence::getSkillId, Competence::getRating)
+                .containsExactlyInAnyOrder(
+                        tuple(meetsAll, java, 5), tuple(meetsAll, docker, 4), tuple(meetsAll, go, 3),
+                        tuple(meetsAll, other, 1),
+                        tuple(meetsAllJustAtTheMinimums, java, 4), tuple(meetsAllJustAtTheMinimums, docker, 4),
+                        tuple(meetsAllJustAtTheMinimums, go, 3));
+    }
 }
