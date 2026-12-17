@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders, screen, userEvent } from '@/test/renderWithProviders';
+import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import type { EmployeeSearchResult } from '@/types/api';
 import { ResultList } from '../result-list';
 
@@ -8,7 +8,7 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
   firstName,
   lastName,
   email: `${id}@example.com`,
-  matchedSkills: [{ skillId: 'java', skillName: 'Java', rating }],
+  skills: [{ skillId: 'java', skillName: 'Java', rating }],
 });
 
 const results = [
@@ -21,10 +21,10 @@ const results = [
 const names = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
 
 describe('ResultList', () => {
-  it('lists the best first, and equal levels by surname', () => {
+  it('lists the people in the order the service gave, numbered from one', () => {
     renderWithProviders(<ResultList results={results} team={[]} onToggle={vi.fn()} />);
 
-    expect(names()).toEqual(['Aleksi Järvinen', 'Petri Leinonen', 'Jari Mäkinen', 'Anna Korhonen']);
+    expect(names()).toEqual(['Anna Korhonen', 'Aleksi Järvinen', 'Petri Leinonen', 'Jari Mäkinen']);
     expect(screen.getAllByText(/^\d$/).map((rank) => rank.textContent)).toEqual(['1', '2', '3', '4']);
   });
 
@@ -54,18 +54,17 @@ describe('ResultList', () => {
     expect(screen.getAllByText('Lisää tiimiin')).toHaveLength(2);
   });
 
-  it('puts surnames in Finnish order, where ä comes after z', () => {
-    const tied = [person('a', 'Eero', 'Äkkinen', 4), person('b', 'Olli', 'Zetterberg', 4)];
-    renderWithProviders(<ResultList results={tied} team={[]} onToggle={vi.fn()} />);
+  it('lists each person\'s skills as the service gave them', () => {
+    const both: EmployeeSearchResult = {
+      ...person('a', 'Eero', 'Äkkinen', 4),
+      skills: [
+        { skillId: 'docker', skillName: 'Docker', rating: 2 },
+        { skillId: 'java', skillName: 'Java', rating: 5 },
+      ],
+    };
+    renderWithProviders(<ResultList results={[both]} team={[]} onToggle={vi.fn()} />);
 
-    expect(names()).toEqual(['Olli Zetterberg', 'Eero Äkkinen']);
-    expect(screen.getAllByRole('list', { name: 'Täsmäävät osaamiset' })).toHaveLength(2);
-  });
-
-  it('puts first names in Finnish order when the surname is the same too', () => {
-    const same = [person('a', 'Äiti', 'Virtanen', 4), person('b', 'Zacharias', 'Virtanen', 4)];
-    renderWithProviders(<ResultList results={same} team={[]} onToggle={vi.fn()} />);
-
-    expect(names()).toEqual(['Zacharias Virtanen', 'Äiti Virtanen']);
+    const skills = within(screen.getByRole('list', { name: 'Osaamiset' })).getAllByRole('listitem');
+    expect(skills.map((skill) => skill.textContent)).toEqual([expect.stringContaining('Docker'), expect.stringContaining('Java')]);
   });
 });

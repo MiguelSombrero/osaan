@@ -3,7 +3,7 @@ import type {
   CompetenceDetail,
   EmployeeSearchResult as GeneratedEmployeeSearchResult,
   RecentRating as GeneratedRecentRating,
-  MatchedSkill as GeneratedMatchedSkill,
+  RatedSkill as GeneratedRatedSkill,
 } from '@/api/generated/competences/competences.schemas';
 import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
@@ -20,11 +20,11 @@ export type RecentRating = Complete<
   'employeeId' | 'firstName' | 'lastName' | 'skillId' | 'skillName' | 'rating' | 'ratedAt'
 >;
 export type Subscription = Complete<SubscriptionDto, 'id' | 'skillId' | 'skillName' | 'rating' | 'createdAt'>;
-type MatchedSkill = Complete<GeneratedMatchedSkill, 'skillId' | 'skillName' | 'rating'>;
+type RatedSkill = Complete<GeneratedRatedSkill, 'skillId' | 'skillName' | 'rating'>;
 export type EmployeeSearchResult = Omit<
   Complete<GeneratedEmployeeSearchResult, 'id' | 'firstName' | 'lastName'>,
-  'matchedSkills'
-> & { matchedSkills: MatchedSkill[] };
+  'skills'
+> & { skills: RatedSkill[] };
 
 const has = <T extends object, K extends keyof T>(item: T, ...keys: K[]) =>
   keys.every((key) => item[key] !== undefined && item[key] !== null);
@@ -40,7 +40,7 @@ export const isRecentRating = (rating: GeneratedRecentRating): rating is RecentR
 export const isSubscription = (subscription: SubscriptionDto): subscription is Subscription =>
   has(subscription, 'id', 'skillId', 'skillName', 'rating', 'createdAt');
 
-/** The search results that have an id and a name, with their complete matched skills. */
+/** The search results that have an id and a name, with their complete skills, in the order the service gave. */
 export function toEmployeeSearchResults(results: GeneratedEmployeeSearchResult[] | undefined): EmployeeSearchResult[] {
   return (results ?? []).flatMap((result) =>
     has(result, 'id', 'firstName', 'lastName')
@@ -50,7 +50,7 @@ export function toEmployeeSearchResults(results: GeneratedEmployeeSearchResult[]
             id: result.id!,
             firstName: result.firstName!,
             lastName: result.lastName!,
-            matchedSkills: (result.matchedSkills ?? []).filter((skill): skill is MatchedSkill =>
+            skills: (result.skills ?? []).filter((skill): skill is RatedSkill =>
               has(skill, 'skillId', 'skillName', 'rating')
             ),
           },

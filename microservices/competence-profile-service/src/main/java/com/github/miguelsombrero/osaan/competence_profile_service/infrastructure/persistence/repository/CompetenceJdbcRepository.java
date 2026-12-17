@@ -20,7 +20,17 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
 
     void deleteBySkillId(UUID skillId);
 
-    List<CompetenceEntity> findBySkillIdAndRatingGreaterThanEqual(UUID skillId, int rating);
+    /** The two arrays are the conditions side by side: the skill of each and its minimum rating. */
+    @Query("""
+            SELECT * FROM competences WHERE employee_id IN (
+                SELECT c.employee_id FROM competences c
+                JOIN unnest(:skillIds, :minRatings) AS wanted(skill_id, min_rating)
+                  ON c.skill_id = wanted.skill_id AND c.rating >= wanted.min_rating
+                GROUP BY c.employee_id
+                HAVING count(*) = :conditionCount)""")
+    List<CompetenceEntity> findOfEmployeesMeeting(
+            @Param("skillIds") UUID[] skillIds, @Param("minRatings") Integer[] minRatings,
+            @Param("conditionCount") int conditionCount);
 
     @Query("""
             SELECT employee_id, skill_id, rating, rated_at FROM competences

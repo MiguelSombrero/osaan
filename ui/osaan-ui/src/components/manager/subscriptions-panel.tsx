@@ -33,7 +33,7 @@ interface SubscriptionsPanelProps {
 /** How many people match each subscription now: one search each, the cache shared with the results */
 function useMatchCounts(subscriptions: Subscription[]) {
   return useQueries({
-    queries: subscriptions.map((s) => getSearchEmployeesQueryOptions({ skillName: s.skillName, minRating: s.rating })),
+    queries: subscriptions.map((s) => getSearchEmployeesQueryOptions({ condition: [`${s.skillId}:${s.rating}`] })),
     combine: (results) => results.map((r) => ({ count: r.data?.length, failed: r.isError })),
   });
 }

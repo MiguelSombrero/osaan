@@ -9,10 +9,6 @@ interface Route {
   path: string;
   /** Names the generated function and hook, when the service's operationId would not fit. */
   operationId?: string;
-  /** Query parameters the browser names differently from the service: service name to browser name. */
-  renameQuery?: Record<string, string>;
-  /** Query parameters the browser always sends, though the service treats them as optional. */
-  requireQuery?: string[];
   /**
    * The browser's request body is stricter than the service's: a copy of the body schema without
    * the properties the BFF fills in (`omit`) and with the ones the browser must send (`require`).
@@ -70,8 +66,6 @@ export const MAPPING = {
     search: {
       path: '/api/employees/search',
       operationId: 'searchEmployees',
-      renameQuery: { rating: 'minRating' },
-      requireQuery: ['minRating'],
       errors: [400, 404],
     },
   },
@@ -165,14 +159,7 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
 function browserOperation(operation: Json, route: Route, schemas: Record<string, Json>) {
   // A path parameter the browser's path does not have is the BFF's to fill in from the session
   const inBrowserPath = (parameter: Json) => parameter.in !== 'path' || route.path.includes(`{${parameter.name}}`);
-  const parameters = ((operation.parameters as Json[] | undefined) ?? []).filter(inBrowserPath).map((parameter) => {
-    if (parameter.in !== 'query') return parameter;
-    const name = route.renameQuery?.[parameter.name as string] ?? (parameter.name as string);
-    const schema = { ...(parameter.schema as Json) };
-    // The service declares `rating` as any number, and takes an integer from 1 to 5.
-    if (name === 'minRating') Object.assign(schema, { type: 'integer', format: 'int32', minimum: 1, maximum: 5 });
-    return { ...parameter, name, required: route.requireQuery?.includes(name) || parameter.required === true, schema };
-  });
+  const parameters = ((operation.parameters as Json[] | undefined) ?? []).filter(inBrowserPath);
 
   const responses: Record<string, unknown> = {};
   for (const [status, response] of Object.entries(operation.responses as Json)) {

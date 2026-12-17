@@ -7,10 +7,12 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -18,14 +20,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -35,6 +37,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class CompetenceController {
 
+    private static final String CONDITION_PATTERN = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$";
     private static final String UNAVAILABLE = "employee-service or skill-catalog-service did not answer in time";
 
     private final ManageCompetencesPort service;
@@ -102,14 +105,20 @@ class CompetenceController {
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
-    @Operation(summary = "Search Competences", description = "Searches for employees with the exact skill and an optional minimum rating")
+    @Operation(summary = "Search Competences", description = "Finds the employees who meet every condition, "
+            + "best score first. A person's score is the sum of their ratings in the conditions' skills")
     public List<EmployeeSearchResult> search(
-            @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "string", example = "java",
-                    description = "Exact skill name to search for (case-insensitive)."))
-            @RequestParam @NotBlank String skillName,
-            @Parameter(in = ParameterIn.QUERY, schema = @Schema(type = "number", example = "3",
-                    description = "Minimum rating to filter competences (inclusive)."))
-            @RequestParam(required = false) Integer rating) {
-        return service.searchBySkillAndRating(skillName, Optional.ofNullable(rating));
+            @Parameter(in = ParameterIn.QUERY, required = true,
+                    array = @ArraySchema(minItems = 1, maxItems = 5, schema = @Schema(type = "string",
+                            pattern = CONDITION_PATTERN, example = "bbbbbbbb-0000-0000-0000-000000000001:4")),
+                    description = "One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5,"
+                            + " as <skillId>:<minRating>. A skill appears once.")
+            @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
+        return service.search(conditions.stream().map(CompetenceController::toCondition).toList());
+    }
+
+    private static SkillCondition toCondition(String condition) {
+        String[] parts = condition.split(":");
+        return new SkillCondition(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
     }
 }

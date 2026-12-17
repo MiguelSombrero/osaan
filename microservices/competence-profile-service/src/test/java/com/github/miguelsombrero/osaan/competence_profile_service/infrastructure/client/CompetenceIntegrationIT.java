@@ -30,8 +30,6 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +40,7 @@ import java.util.stream.Stream;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -60,7 +59,6 @@ class CompetenceIntegrationIT {
     private static final StubHttpServer SERVICES = new StubHttpServer();
     private static final String SEARCH = "/v1/competences/search";
     private static final String EXPORT = "openapi/competence-profile.json";
-    private static final String LOOKUP = "/v1/skills/by-name";
 
     private static final UUID EMPLOYEE_ID = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID SKILL_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
@@ -183,55 +181,27 @@ class CompetenceIntegrationIT {
         assertThat(SERVICES.requests()).isEmpty();
     }
 
+    // The whole way: the query on PostgreSQL, the catalog's names and the employees, as the manager sees them
     @Test
-    void findSkillByName_encodesTheNameOnce() {
-        SERVICES.stub("GET", LOOKUP + "?name=C%2B%2B%20%26%20UX", 200, skillJson(SKILL_ID, "C++ & UX"));
+    void search_twoConditions_returnsWhoMeetsBothBestFirstWithTheirSkills() throws Exception {
+        UUID both = UUID.randomUUID();
+        UUID onlyOne = UUID.randomUUID();
+        Skill java = new Skill(UUID.randomUUID(), "Java");
+        Skill docker = new Skill(UUID.randomUUID(), "Docker");
+        Skill go = new Skill(UUID.randomUUID(), "Go");
+        competences.saveAll(List.of(
+                new Competence(null, both, java.getId(), 4), new Competence(null, both, docker.getId(), 5),
+                new Competence(null, both, go.getId(), 3), new Competence(null, onlyOne, java.getId(), 5)));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(java, docker, go)));
+        SERVICES.stub("GET", "/v1/employees?employeeIds=" + both, 200, employeesJson(both));
 
-        assertThat(client.findSkillByName("C++ & UX")).contains(new Skill(SKILL_ID, "C++ & UX"));
-    }
-
-    @Test
-    void search_exactNameBeyondFirstPage_returnsOnlyItsEmployees() throws Exception {
-        UUID rEmployee = UUID.randomUUID();
-        UUID angularEmployee = UUID.randomUUID();
-        Skill r = new Skill(UUID.randomUUID(), "r");
-        Skill angular = new Skill(UUID.randomUUID(), "angular");
-        competences.save(new Competence(null, rEmployee, r.getId(), 5));
-        competences.save(new Competence(null, angularEmployee, angular.getId(), 4));
-
-        List<Skill> matches = new ArrayList<>(List.of(angular, r));
-        for (int i = 1; i <= 20; i++) {
-            matches.add(new Skill(UUID.randomUUID(), "framework " + i));
-        }
-        SERVICES.stub("GET", "/v1/skills?query=r", 200, firstPageJson(matches));
-        SERVICES.stub("GET", LOOKUP + "?name=r", 200, skillJson(r.getId(), r.getName()));
-        SERVICES.stub("GET", "/v1/employees?employeeIds=" + rEmployee, 200, employeesJson(rEmployee));
-        SERVICES.stub("GET", "/v1/employees?employeeIds=" + angularEmployee, 200, employeesJson(angularEmployee));
-
-        mockMvc.perform(get(SEARCH).param("skillName", "r").param("rating", "3"))
+        mockMvc.perform(get(SEARCH).param("condition", java.getId() + ":4").param("condition", docker.getId() + ":4"))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, SEARCH))
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(rEmployee.toString()))
-                .andExpect(jsonPath("$[0].matchedSkills[0].skillId").value(r.getId().toString()))
-                .andExpect(jsonPath("$[0].matchedSkills[0].rating").value(5));
-    }
-
-    @Test
-    void search_unknownNameWithPartialMatches_returnsNoEmployees() throws Exception {
-        UUID employeeId = UUID.randomUUID();
-        Skill angular = new Skill(UUID.randomUUID(), "angular");
-        competences.save(new Competence(null, employeeId, angular.getId(), 4));
-        SERVICES.stub("GET", "/v1/skills?query=angu", 200, firstPageJson(List.of(angular)));
-        SERVICES.stub("GET", LOOKUP + "?name=angu", 404, "{}");
-        SERVICES.stub("GET", "/v1/employees?employeeIds=" + employeeId, 200, employeesJson(employeeId));
-
-        mockMvc.perform(get(SEARCH).param("skillName", "angu"))
-                .andExpect(status().isOk())
-                .andExpect(matchesExport(EXPORT, SEARCH))
-                .andExpect(jsonPath("$").isEmpty());
-
-        assertThat(SERVICES.requests()).noneMatch(request -> request.rawPath().equals("/v1/employees"));
+                .andExpect(jsonPath("$[0].id").value(both.toString()))
+                .andExpect(jsonPath("$[0].score").value(9))
+                .andExpect(jsonPath("$[0].skills[*].skillName", contains("Java", "Docker", "Go")));
     }
 
     @Test
@@ -294,17 +264,5 @@ class CompetenceIntegrationIT {
                 {"skills":[%s],"page":0,"size":100,"totalElements":%d,"totalPages":1,"first":true,"last":true}
                 """.formatted(skills.stream().map(skill -> skillJson(skill.getId(), skill.getName()))
                 .collect(Collectors.joining(",")), skills.size());
-    }
-
-    private static String firstPageJson(List<Skill> matches) {
-        List<String> skills = matches.stream()
-                .sorted(Comparator.comparing(Skill::getName))
-                .limit(20)
-                .map(skill -> skillJson(skill.getId(), skill.getName()))
-                .toList();
-        return """
-                {"skills":[%s],"page":0,"size":20,"totalElements":%d,"totalPages":%d,"first":true,"last":%b}
-                """.formatted(String.join(",", skills), matches.size(),
-                        Math.ceilDiv(matches.size(), 20), matches.size() <= 20);
     }
 }

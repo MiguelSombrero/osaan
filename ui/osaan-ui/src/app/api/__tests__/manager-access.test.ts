@@ -22,7 +22,7 @@ function tokenWithRole(role: string) {
 }
 
 function searchRequest() {
-  return new NextRequest('http://localhost/api/employees/search?skillName=Rust&minRating=3');
+  return new NextRequest('http://localhost/api/employees/search?condition=bbbbbbbb-0000-4000-8000-00000000000a:3');
 }
 
 describe('manager-only BFF routes', () => {
@@ -63,7 +63,7 @@ describe('manager-only BFF routes', () => {
     expect(response.status).toBe(200);
     expect(fetchWithAuth).toHaveBeenCalledWith(
       expect.any(String),
-      '/v1/competences/search?skillName=Rust&rating=3',
+      '/v1/competences/search?condition=bbbbbbbb-0000-4000-8000-00000000000a%3A3',
       expect.objectContaining({ accessToken: token })
     );
   });

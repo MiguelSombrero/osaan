@@ -6,19 +6,7 @@ import { Button } from '@/components/ui/button';
 import { RatingBar } from '@/components/ui/rating-bar';
 import type { EmployeeSearchResult } from '@/types/api';
 
-const score = (employee: EmployeeSearchResult) =>
-  employee.matchedSkills.reduce((sum, skill) => sum + skill.rating, 0);
-
-/** Best first, the sum of the matched ratings deciding; equal sums by surname, then first name */
-function bestFirst(results: EmployeeSearchResult[]): EmployeeSearchResult[] {
-  return [...results].sort(
-    (a, b) =>
-      score(b) - score(a) ||
-      a.lastName.localeCompare(b.lastName, 'fi') ||
-      a.firstName.localeCompare(b.firstName, 'fi')
-  );
-}
-
+/** The people in the order the service gave: best score first */
 interface ResultListProps {
   results: EmployeeSearchResult[];
   team: EmployeeSearchResult[];
@@ -30,7 +18,7 @@ function ResultList({ results, team, onToggle }: ResultListProps) {
 
   return (
     <ol className="overflow-hidden rounded-card bg-surface shadow-card">
-      {bestFirst(results).map((employee, index) => {
+      {results.map((employee, index) => {
         const inTeam = team.some((member) => member.id === employee.id);
         const name = `${employee.firstName} ${employee.lastName}`;
         return (
@@ -58,8 +46,8 @@ function ResultList({ results, team, onToggle }: ResultListProps) {
             >
               {t(inTeam ? 'removeFromTeam' : 'addToTeam')}
             </Button>
-            <ul aria-label={t('matchedSkills')} className="col-start-2 row-start-2 flex min-w-0 flex-col gap-1.5 md:col-start-auto md:row-start-auto">
-              {employee.matchedSkills.map((skill) => (
+            <ul aria-label={t('skills')} className="col-start-2 row-start-2 flex min-w-0 flex-col gap-1.5 md:col-start-auto md:row-start-auto">
+              {employee.skills.map((skill) => (
                 <li key={skill.skillId} className="flex flex-wrap items-center gap-x-2 text-sm font-sans">
                   <span className="min-w-[4.5rem] font-medium text-foreground">{skill.skillName}</span>
                   <RatingBar rating={skill.rating} />
@@ -74,4 +62,4 @@ function ResultList({ results, team, onToggle }: ResultListProps) {
   );
 }
 
-export { ResultList, bestFirst };
+export { ResultList };

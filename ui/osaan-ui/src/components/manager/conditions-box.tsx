@@ -9,8 +9,8 @@ import { RatingSegment } from '@/components/ui/rating-bar';
 import type { Rating } from '@/types/rating';
 import { SkillCombobox } from './skill-combobox';
 
-/** How many skills one search takes: today's endpoint looks for a single one */
-const MAX_CONDITIONS = 1;
+/** How many skills one search takes, as the service does */
+const MAX_CONDITIONS = 5;
 const LEVELS: Rating[] = [1, 2, 3, 4, 5];
 const DEFAULT_LEVEL: Rating = 3;
 
@@ -24,9 +24,9 @@ interface ConditionsBoxProps {
   /** The page owns the conditions, so that a subscription can be loaded into the box */
   conditions: Condition[];
   onChange: (conditions: Condition[]) => void;
-  onSearch: (condition: Condition) => void;
+  onSearch: (conditions: Condition[]) => void;
   onSubscribe: (condition: Condition) => void;
-  /** The conditions are a subscription already */
+  /** The conditions are a subscription already: one condition, which a subscription holds for now */
   subscribed?: boolean;
   isLoading?: boolean;
   isSubscribing?: boolean;
@@ -44,6 +44,7 @@ function ConditionsBox({
   const { t } = useTranslation();
   const fieldId = useId();
   const errorId = useId();
+  const noteId = useId();
   const [text, setText] = useState('');
   const [typedWithoutChoosing, setTypedWithoutChoosing] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -69,7 +70,10 @@ function ConditionsBox({
     rating < 5 ? t('ratingOrHigher', { level: levelName(rating) }) : levelName(rating);
 
   const add = (skill: { id: string; name: string }) => {
-    onChange([...conditions, { skillId: skill.id, skillName: skill.name, minRating: DEFAULT_LEVEL }]);
+    // A skill is one condition: choosing it again leads to its level
+    if (!conditions.some((c) => c.skillId === skill.id)) {
+      onChange([...conditions, { skillId: skill.id, skillName: skill.name, minRating: DEFAULT_LEVEL }]);
+    }
     setText('');
     setTypedWithoutChoosing(false);
     focusLevelOf.current = skill.id;
@@ -83,7 +87,9 @@ function ConditionsBox({
     focusField.current = true;
   };
 
+  // A subscription holds one condition for now
   const [condition] = conditions;
+  const severalConditions = conditions.length > 1;
 
   const showError = typedWithoutChoosing && text.trim() !== '';
 
@@ -168,7 +174,7 @@ function ConditionsBox({
           size="md"
           disabled={!condition}
           loading={isLoading}
-          onClick={() => condition && onSearch(condition)}
+          onClick={() => condition && onSearch(conditions)}
         >
           {t('searchEmployees')}
         </Button>
@@ -177,7 +183,8 @@ function ConditionsBox({
           type="button"
           variant="secondary"
           size="md"
-          disabled={!condition}
+          disabled={!condition || severalConditions}
+          aria-describedby={severalConditions ? noteId : undefined}
           aria-disabled={subscribed || isSubscribing ? true : undefined}
           onClick={() => {
             if (condition && !subscribed && !isSubscribing) onSubscribe(condition);
@@ -188,6 +195,11 @@ function ConditionsBox({
           {t(subscribed ? 'subscribed' : 'subscribeSearch')}
         </Button>
       </div>
+      {severalConditions && (
+        <p id={noteId} className="mt-2 text-sm text-muted font-sans">
+          {t('subscriptionNeedsOneCondition')}
+        </p>
+      )}
     </div>
   );
 }

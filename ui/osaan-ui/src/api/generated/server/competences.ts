@@ -36,7 +36,7 @@ export interface CompetenceProfile {
   employee?: Employee;
 }
 
-export interface MatchedSkill {
+export interface RatedSkill {
   rating?: number;
   skillId?: string;
   skillName?: string;
@@ -47,7 +47,8 @@ export interface EmployeeSearchResult {
   firstName?: string;
   id?: string;
   lastName?: string;
-  matchedSkills?: MatchedSkill[];
+  score?: number;
+  skills?: RatedSkill[];
 }
 
 /**
@@ -81,10 +82,13 @@ export interface UpdateRatingRequest {
 }
 
 export type SearchParams = {
-  /** Exact skill name to search for (case-insensitive). */
-  skillName: string;
-  /** Minimum rating to filter competences (inclusive). */
-  rating?: number;
+  /**
+   * One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5, as <skillId>:<minRating>. A skill appears once.
+   * @minItems 1
+   * @maxItems 5
+   * @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$
+   */
+  condition: string[];
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -186,10 +190,16 @@ export const getSearchUrl = (params: SearchParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["condition"];
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
     }
+
+
   });
 
   const stringifiedParams = normalizedParams.toString();
@@ -198,7 +208,7 @@ export const getSearchUrl = (params: SearchParams,) => {
 }
 
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export const search = async (params: SearchParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeSearchResult[]> => {

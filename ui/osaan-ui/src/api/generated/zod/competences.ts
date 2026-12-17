@@ -85,21 +85,21 @@ export const GetRecentRatingsResponse = zod.array(GetRecentRatingsResponseItem)
 
 
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
-export const searchEmployeesQueryMinRatingMin = 1;
-export const searchEmployeesQueryMinRatingMax = 5;
+export const searchEmployeesQueryConditionItemRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$');
+export const searchEmployeesQueryConditionMin = 1;
+export const searchEmployeesQueryConditionMax = 5;
 
 
 
 export const SearchEmployeesQueryParams = zod.object({
-  "skillName": zod.coerce.string(),
-  "minRating": zod.coerce.number().int().min(searchEmployeesQueryMinRatingMin).max(searchEmployeesQueryMinRatingMax)
+  "condition": zod.array(zod.coerce.string().regex(searchEmployeesQueryConditionItemRegExp)).min(searchEmployeesQueryConditionMin).max(searchEmployeesQueryConditionMax).describe('One to five conditions, each a catalogue skill\'s id and a minimum rating from 1 to 5, as <skillId>:<minRating>. A skill appears once.')
 })
 
 export const searchEmployeesResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-export const searchEmployeesResponseMatchedSkillsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const searchEmployeesResponseSkillsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const SearchEmployeesResponseItem = zod.object({
@@ -107,9 +107,10 @@ export const SearchEmployeesResponseItem = zod.object({
   "firstName": zod.string().optional(),
   "id": zod.string().regex(searchEmployeesResponseIdRegExp).optional(),
   "lastName": zod.string().optional(),
-  "matchedSkills": zod.array(zod.object({
+  "score": zod.int().optional(),
+  "skills": zod.array(zod.object({
   "rating": zod.int().optional(),
-  "skillId": zod.string().regex(searchEmployeesResponseMatchedSkillsItemSkillIdRegExp).optional(),
+  "skillId": zod.string().regex(searchEmployeesResponseSkillsItemSkillIdRegExp).optional(),
   "skillName": zod.string().optional()
 })).optional()
 })

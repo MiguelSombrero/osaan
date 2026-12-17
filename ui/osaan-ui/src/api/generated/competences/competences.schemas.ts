@@ -40,7 +40,7 @@ export interface CompetenceProfile {
   employee?: Employee | null;
 }
 
-export interface MatchedSkill {
+export interface RatedSkill {
   rating?: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId?: string;
@@ -53,7 +53,8 @@ export interface EmployeeSearchResult {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
   lastName?: string;
-  matchedSkills?: MatchedSkill[];
+  score?: number;
+  skills?: RatedSkill[];
 }
 
 /**
@@ -118,13 +119,12 @@ export interface UpdateCompetenceRatingRequest {
 }
 
 export type SearchEmployeesParams = {
-  /** Exact skill name to search for (case-insensitive). */
-  skillName: string;
   /**
-   * Minimum rating to filter competences (inclusive).
-   * @minimum 1
-   * @maximum 5
+   * One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5, as <skillId>:<minRating>. A skill appears once.
+   * @minItems 1
+   * @maxItems 5
+   * @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$
    */
-  minRating: number;
+  condition: string[];
 };
 

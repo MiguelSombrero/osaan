@@ -66,7 +66,8 @@ class CompetenceSearchEmployeeServiceDownIT {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         circuitBreaker = circuitBreakers.circuitBreaker("competence");
         circuitBreaker.reset();
-        SKILL_CATALOG.stub("GET", "/v1/skills/by-name", 200, "{\"id\":\"%s\",\"name\":\"java\"}".formatted(SKILL_ID));
+        SKILL_CATALOG.stub("GET", "/v1/skills/by-ids", 200,
+                "{\"skills\":[{\"id\":\"%s\",\"name\":\"java\"}]}".formatted(SKILL_ID));
         repository.save(new Competence(null, UUID.randomUUID(), SKILL_ID, 4));
     }
 
@@ -84,7 +85,7 @@ class CompetenceSearchEmployeeServiceDownIT {
     }
 
     private ResultActions search() throws Exception {
-        return mockMvc.perform(get(SEARCH).param("skillName", "java").with(manager()));
+        return mockMvc.perform(get(SEARCH).param("condition", SKILL_ID + ":3").with(manager()));
     }
 
     private static RequestPostProcessor manager() {

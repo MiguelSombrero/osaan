@@ -92,11 +92,6 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
         return skills;
     }
 
-    @Override
-    public Optional<Skill> findSkillByName(String name) {
-        return getCatalogSkill("/v1/skills/by-name?name={name}", name);
-    }
-
     private Optional<Skill> getCatalogSkill(String path, Object uriVariable) {
         try {
             Skill skill = client.get()

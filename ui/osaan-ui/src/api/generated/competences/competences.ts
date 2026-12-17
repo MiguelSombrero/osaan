@@ -386,10 +386,16 @@ export const getSearchEmployeesUrl = (params: SearchEmployeesParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["condition"];
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
     }
+
+
   });
 
   const stringifiedParams = normalizedParams.toString();
@@ -398,7 +404,7 @@ export const getSearchEmployeesUrl = (params: SearchEmployeesParams,) => {
 }
 
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export const searchEmployees = async (params: SearchEmployeesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeSearchResult[]> => {
@@ -446,7 +452,7 @@ export type SearchEmployeesQueryError = ErrorType<BffProblem>
 
 
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
@@ -460,7 +466,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
@@ -474,7 +480,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(
@@ -482,7 +488,7 @@ export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmplo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Searches for employees with the exact skill and an optional minimum rating
+ * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
 export function useSearchEmployees<TData = Awaited<ReturnType<typeof searchEmployees>>, TError = ErrorType<BffProblem>>(

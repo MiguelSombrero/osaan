@@ -86,9 +86,9 @@
   "showTeam": "Näytä tiimi",
   "hideTeam": "Piilota tiimi",
   "teamCountStatus": "Tiimissä on {{count}} henkilöä",
-  "matchedSkills": "Täsmäävät osaamiset",
   "noSearchResults": "Työntekijöitä ei löytynyt",
-  "noSearchResultsDescription": "Ei työntekijöitä osaamisella {{skillName}} ja vähimmäistasolla {{minRating}}",
+  "noSearchResultsDescription": "Ei työntekijöitä, jotka täyttävät kaikki hakuehdot: {{conditions}}",
+  "subscriptionNeedsOneCondition": "Tilaus koskee toistaiseksi vain yhtä hakuehtoa.",
   "noSearchYet": "Lisää hakuehto ja hae",
   "myTeam": "Tiimini",
 

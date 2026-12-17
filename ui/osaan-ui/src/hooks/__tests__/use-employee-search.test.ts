@@ -6,6 +6,9 @@ import { mockEmployeeSearchResults } from '@/test/mocks/data';
 import { server } from '@/test/mocks/server';
 import { getSearchEmployeesMockHandler } from '@/api/generated/competences/competences.msw';
 
+const JAVA = 'bbbbbbbb-0000-4000-8000-00000000000a';
+const DOCKER = 'bbbbbbbb-0000-4000-8000-00000000000b';
+
 describe('useEmployeeSearch', () => {
   it('does not fetch before search is called', () => {
     const { result } = renderHook(() => useEmployeeSearch(), { wrapper: Providers });
@@ -15,7 +18,7 @@ describe('useEmployeeSearch', () => {
     expect(result.current.hasSearched).toBe(false);
   });
 
-  it('searches by skill name and minimum rating when search is called', async () => {
+  it('searches by every condition when search is called', async () => {
     let requested: URL | undefined;
     server.use(
       getSearchEmployeesMockHandler(({ request }) => {
@@ -26,7 +29,7 @@ describe('useEmployeeSearch', () => {
     const { result } = renderHook(() => useEmployeeSearch(), { wrapper: Providers });
 
     act(() => {
-      result.current.search({ skillName: 'Java', minRating: 3 });
+      result.current.search({ condition: [`${JAVA}:3`, `${DOCKER}:4`] });
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -34,6 +37,6 @@ describe('useEmployeeSearch', () => {
     expect(result.current.hasSearched).toBe(true);
     expect(result.current.data).toHaveLength(mockEmployeeSearchResults.length);
     expect(result.current.data![0].firstName).toBe('Jane');
-    expect(Object.fromEntries(requested!.searchParams)).toEqual({ skillName: 'Java', minRating: '3' });
+    expect(requested!.searchParams.getAll('condition')).toEqual([`${JAVA}:3`, `${DOCKER}:4`]);
   });
 });

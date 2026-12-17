@@ -318,6 +318,18 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: "find talent, several conditions",
+    user: "mikko",
+    open: async (page) => {
+      await visit(page, "/manager");
+      await chooseJava(page, 3);
+      await page.getByPlaceholder(addSkill).fill("docker");
+      await page.getByRole("option", { name: "docker", exact: true }).click();
+      // Before searching: on a phone the box folds once there are results
+      await expect(page.getByText(/(takes one condition for now|vain yhtä hakuehtoa)/i)).toBeVisible();
+    },
+  },
+  {
     name: "find talent, results and team",
     user: "mikko",
     open: async (page) => {
