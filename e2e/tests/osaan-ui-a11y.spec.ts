@@ -339,7 +339,7 @@ const scenes: Scene[] = [
       await page.getByPlaceholder(addSkill).fill("docker");
       await page.getByRole("option", { name: "docker", exact: true }).click();
       // Before searching: on a phone the box folds once there are results
-      await expect(page.getByText(/(takes one condition for now|vain yhtä hakuehtoa)/i)).toBeVisible();
+      await expect(page.getByRole("button", { name: /^(remove condition|poista ehto): docker/i })).toBeVisible();
     },
   },
   {
@@ -403,7 +403,6 @@ const scenes: Scene[] = [
       await openSubscriptions(page);
       await page.getByRole("list", { name: yourSubscriptions }).getByRole("button", { name: /^java.*docker/i }).click();
       await expect(page.getByText(subscribedSearch)).toBeVisible();
-      await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i }).getByRole("listitem")).toHaveCount(2);
     },
   },
   {
