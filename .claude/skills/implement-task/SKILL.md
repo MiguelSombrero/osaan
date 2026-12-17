@@ -38,6 +38,16 @@ this orders them.
 6. **Run what you changed.** The relevant suites, then `make verify`, green.
    Never pipe long output to `tail`, which hides the command's exit code:
    write it to a file in the scratchpad and read that.
+   - Run the cheap gate that watches what you changed before the full run, which takes minutes
+     to tell you the same: `node scripts/check-architecture-doc.mjs` after a Key decisions row,
+     `node scripts/check-tasks.mjs` after a task file or table edit,
+     `node scripts/check-markdown-links.mjs` after a doc edit.
+   - Start `make verify`, `make mutation` and `make cluster-verify` with `run_in_background`
+     and end the turn or do independent work; never poll them with `sleep`, as each poll is a
+     model turn that re-reads the whole context.
+   - Keep the context small: read a large file by range, and send build and test output to
+     a file, reading only the failing lines. A context that fills forces a compaction mid-task.
+
    When the change touches Java or `osaan-ui` / `osaan-admin-ui` frontend
    code, run `make mutation` too. It is report-only, so it never turns
    green: each surviving mutant in the changed code is killed by a better
@@ -47,7 +57,11 @@ this orders them.
    a change that lies in one app's source (its lockfile or `pom.xml`
    included, its Dockerfile not) prints that no cluster is needed and touches
    nothing; anything else deploys to k3d (an ArgoCD app change also verifies
-   with ArgoCD pointed at the branch). A code-only change relies on its tests
+   with ArgoCD pointed at the branch). A run takes 6 to 10 minutes, so first
+   search `e2e/` (the accessibility spec included) for the text, labels,
+   routes and i18n keys the change removed or renamed, and fix those. Never
+   pass `COMPONENTS=` for a change that spans apps: the apps left out run
+   dev's images, which do not know the new API. A code-only change relies on its tests
    before merge and on the dev Testkube runs after it: **fix a failed dev run
    forward at once.** A UI change is used in a browser; a backend
    change is called on its endpoint. Report what you saw, not what you
