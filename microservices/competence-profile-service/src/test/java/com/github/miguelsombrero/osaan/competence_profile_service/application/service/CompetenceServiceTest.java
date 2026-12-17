@@ -494,6 +494,18 @@ class CompetenceServiceTest {
         verifyNoInteractions(repository, integration);
     }
 
+    // The edges of what is allowed: five conditions, and the lowest and highest minimum ratings
+    @Test
+    void search_fiveConditionsAtTheEdgeRatings_areAccepted() {
+        List<SkillCondition> five = List.of(
+                new SkillCondition(UUID.randomUUID(), 1), new SkillCondition(UUID.randomUUID(), 5),
+                new SkillCondition(UUID.randomUUID(), 3), new SkillCondition(UUID.randomUUID(), 2),
+                new SkillCondition(UUID.randomUUID(), 4));
+        when(repository.findOfEmployeesMeeting(five)).thenReturn(List.of());
+
+        assertThat(service.search(five)).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {0, 6})
     void search_ratingOutsideOneToFive_isRejected(int rating) {
