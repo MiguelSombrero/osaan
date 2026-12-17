@@ -1,6 +1,6 @@
 # Task 18: Search by several skills at once
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-4, DW-9
 
@@ -65,21 +65,21 @@ The PO split this off task 07, 2026-12-15: "Split the task."
 
 ## Acceptance criteria
 
-- [ ] An automated test shows a person who meets only one of two conditions
+- [x] An automated test shows a person who meets only one of two conditions
       is not returned, a person who meets both is, the order is the sum of
       the ratings with equal scores by surname and then first name, the ten
       skills hold the conditions' skills first, and six conditions, a
       repeated skill and a rating of 6 are 400, with `./mvnw test` in
       `microservices`.
-- [ ] A repository test on PostgreSQL shows the query returns exactly the
+- [x] A repository test on PostgreSQL shows the query returns exactly the
       people who meet every condition, with `./mvnw verify` in
       `microservices`.
-- [ ] `src/components/manager/__tests__/` and the BFF route's tests pass,
+- [x] `src/components/manager/__tests__/` and the BFF route's tests pass,
       updated: the box holds five conditions and not six, the search sends
       the conditions, and "Tilaa haku" is disabled with its line while the
       box holds two, with `npm test` in `ui/osaan-ui`.
-- [ ] The e2e test of Find talent searches by two skills and shows the
+- [x] The e2e test of Find talent searches by two skills and shows the
       person who has both first, with `make cluster-verify`.
-- [ ] The accessibility gate passes for Find talent with several
+- [x] The accessibility gate passes for Find talent with several
       conditions in the box, in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

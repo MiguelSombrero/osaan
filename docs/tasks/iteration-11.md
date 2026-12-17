@@ -115,7 +115,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [15](iteration-11/15-staging-rehearsal-data-safety.md) | Protect staging data during rehearsal | dropped |
 | [16](iteration-11/16-staging-rehearsal-interruption.md) | Restore staging after a rehearsal is interrupted or fails | done |
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
-| [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | in-progress |
+| [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | done |
 | [19](iteration-11/19-remove-subscriptions-page.md) | Remove the Subscriptions page | done |
 | [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | refined |
 
