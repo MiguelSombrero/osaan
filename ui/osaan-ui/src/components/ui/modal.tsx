@@ -8,6 +8,8 @@ import { Button } from './button';
 interface ModalProps {
   open: boolean;
   onClose: () => void;
+  /** False while something is under way that closing would cut short: Escape, the backdrop and the close button then do nothing */
+  dismissible?: boolean;
   title: string;
   description?: string;
   children?: React.ReactNode;
@@ -16,7 +18,7 @@ interface ModalProps {
   bodyClassName?: string;
 }
 
-function Modal({ open, onClose, title, description, children, footer, className, bodyClassName }: ModalProps) {
+function Modal({ open, onClose, dismissible = true, title, description, children, footer, className, bodyClassName }: ModalProps) {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -55,8 +57,12 @@ function Modal({ open, onClose, title, description, children, footer, className,
         'open:animate-in',
         className
       )}
+      // Escape closes a modal dialog unless this event is cancelled
+      onCancel={(e) => {
+        if (!dismissible) e.preventDefault();
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (dismissible && e.target === dialogRef.current) onClose();
       }}
     >
       <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-line">
@@ -71,6 +77,7 @@ function Modal({ open, onClose, title, description, children, footer, className,
           size="sm"
           className="ml-4 shrink-0 -mr-1 -mt-0.5"
           onClick={onClose}
+          disabled={!dismissible}
           aria-label={t('closeDialog')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
