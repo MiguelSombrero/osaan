@@ -40,7 +40,7 @@ export default function TopBar() {
   return (
     <AppBar position="static">
       <Toolbar>
-        <Typography variant="h6" component="div">
+        <Typography variant="h6" component="div" sx={{ color: 'inherit' }}>
           Osaan Admin
         </Typography>
         <Box sx={{ flex: 1 }} />
