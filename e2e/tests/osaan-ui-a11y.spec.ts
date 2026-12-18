@@ -1,5 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
+import { expectNoViolations } from "./support/a11y";
+import { expectFocusInSight, tabTo } from "./support/keyboard";
 import {
   accountMenu,
   authFile,
@@ -12,8 +13,6 @@ import {
 
 // The accessibility gate: WCAG 2.2 AA on every page of osaan-ui. A new page or state is added to
 // `scenes`. No axe rule is turned off and no element excluded without the PO's approval.
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
 const searchSkills = /^(search skills…|hae osaamisia…)$/i;
 const addSkill = /^(add a skill…|lisää osaaminen…)$/i;
 const saveProfile = /^(save profile|tallenna profiili)$/i;
@@ -510,10 +509,7 @@ for (const user of [null, "mikko", "petri"] as User[]) {
           await page.setViewportSize({ width, height: 800 });
           await scene.open(page);
 
-          const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-          expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-          // axe does not report a button inside a link, which gives one control two tab stops
-          await expect(page.locator("a button, button a, a a, button button")).toHaveCount(0);
+          await expectNoViolations(page);
         });
       }
 
@@ -525,39 +521,6 @@ for (const user of [null, "mikko", "petri"] as User[]) {
       });
     }
   });
-}
-
-// The focused element must be in sight: not entirely under the save bar or another layer.
-// Polled, as a browser may still be scrolling to it.
-async function expectFocusInSight(page: Page) {
-  const hidden = () =>
-    page.evaluate(() => {
-      const focused = document.activeElement as HTMLElement | null;
-      // Also skipped: the overlay `next dev` adds on a local preview, which no built app has
-      if (!focused || focused === document.body || focused.localName === "nextjs-portal") return null;
-      const box = focused.getBoundingClientRect();
-      const points = [0.5, 0.05, 0.95].flatMap((x) =>
-        [0.5, 0.1, 0.9].map((y) => [box.left + box.width * x, box.top + box.height * y]),
-      );
-      const seen = points.some(([x, y]) => {
-        const top = document.elementFromPoint(x, y);
-        return !!top && (focused === top || focused.contains(top) || !!focused.closest("label")?.contains(top));
-      });
-      if (seen && getComputedStyle(focused).opacity !== "0") return null;
-      return `${focused.outerHTML.slice(0, 100)} at ${Math.round(box.top)} of ${window.innerHeight}`;
-    });
-  await expect.poll(hidden, { message: "the focused element is in sight", timeout: 3_000 }).toBeNull();
-}
-
-/** Presses Tab, or Shift+Tab, until `target` has focus, checking every element focused on the way */
-async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab") {
-  await expect(target.first()).toBeAttached();
-  for (let presses = 0; presses < 300; presses++) {
-    await page.keyboard.press(key);
-    await expectFocusInSight(page);
-    if (await target.and(page.locator(":focus")).count()) return;
-  }
-  throw new Error(`${key} never reached ${target}`);
 }
 
 // Each browser project writes data of its own, on a user whose data no other test compares

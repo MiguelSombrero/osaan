@@ -16,6 +16,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { useIsAdmin } from '@/hooks/useAuth';
+import { useNavCollapsed } from '@/hooks/useNavCollapsed';
 
 const drawerWidth = 260;
 
@@ -25,7 +26,14 @@ const navItemSx: SxProps<Theme> = {
   mb: 0.5,
 };
 
-export default function LeftNav() {
+interface LeftNavProps {
+  /** Whether the collapsed navigation is open: the drawer on a screen too narrow for a permanent one */
+  open?: boolean;
+  onClose?: () => void;
+}
+
+export default function LeftNav({ open = false, onClose }: LeftNavProps) {
+  const collapsed = useNavCollapsed();
   const location = useLocation();
   const { t } = useTranslation();
   const isAdmin = useIsAdmin();
@@ -34,10 +42,12 @@ export default function LeftNav() {
 
   return (
     <Drawer
-      variant="permanent"
+      variant={collapsed ? 'temporary' : 'permanent'}
       anchor="left"
+      open={collapsed ? open : undefined}
+      onClose={onClose}
       sx={{
-        width: drawerWidth,
+        width: collapsed ? undefined : drawerWidth,
         flexShrink: 0,
         '& .MuiDrawer-paper': {
           width: drawerWidth,
@@ -67,6 +77,7 @@ export default function LeftNav() {
                   to="/skills"
                   aria-current={isSelected('/skills') ? 'page' : undefined}
                   selected={isSelected('/skills')}
+                  onClick={onClose}
                   sx={navItemSx}
                 >
                   <ListItemIcon sx={{ minWidth: 40, color: 'secondary.main' }}>

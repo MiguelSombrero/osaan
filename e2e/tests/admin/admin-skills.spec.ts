@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { logout, removeTestSkills, signIn, testSkillPrefix } from "../support/admin";
 
 // The admin UI starts in Finnish and can be switched to English, so every text
 // match accepts both.
@@ -6,41 +7,10 @@ const skillName = /^(skill name|osaamisen nimi)$/i;
 const add = /^(add|lisää)$/i;
 const remove = /^(delete|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
-const logout = /^(logout|kirjaudu ulos)$/i;
 const skills = /^(skills|osaamiset)$/i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
 const changeLanguage = /^(change language|vaihda kieli)$/i;
-
-// Every skill a test creates starts with this, so that a later run can remove
-// what a failed one left in the shared database.
-const testSkillPrefix = "e2e-admin-";
-
-async function signIn(page: Page, user: string) {
-  await page.goto("/skills");
-  const username = page.locator("input#username");
-  await expect(username).toBeVisible({ timeout: 30_000 });
-  // Seeded user: the username is also the password.
-  await username.fill(user);
-  await page.locator("input#password").fill(user);
-  await page.locator("#kc-login").click();
-
-  await expect(page).toHaveURL(/\/skills$/, { timeout: 30_000 });
-  await expect(page.getByRole("button", { name: logout })).toBeVisible();
-}
-
-// Through the admin UI's own API, with the signed-in session's cookie.
-async function removeTestSkills(page: Page) {
-  const response = await page.request.get("/api/v1/skills", {
-    params: { query: testSkillPrefix, size: 100 },
-  });
-  expect(response.status(), "list the test skills").toBe(200);
-  const found: { skills: { id: string; name: string }[] } = await response.json();
-  for (const skill of found.skills) {
-    const deleted = await page.request.delete(`/api/v1/admin/skills/${skill.id}`);
-    expect(deleted.status(), `delete ${skill.name}`).toBe(204);
-  }
-}
 
 test.describe("as an admin", () => {
   test.beforeEach(async ({ page }) => {
