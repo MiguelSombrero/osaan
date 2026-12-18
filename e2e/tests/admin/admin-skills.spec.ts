@@ -126,7 +126,7 @@ test.describe("with reduced motion", () => {
       (window as unknown as { runningAnimations: string[] }).runningAnimations = running;
       const look = () => {
         for (const animation of document.getAnimations()) {
-          if (animation.playState === "running" || animation.playState === "pending") {
+          if (animation.playState === "running" || animation.pending) {
             const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
             running.push(`${animation.constructor.name} on ${target?.tagName}.${target?.className}`);
           }

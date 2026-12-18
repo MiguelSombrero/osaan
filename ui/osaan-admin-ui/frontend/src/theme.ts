@@ -278,6 +278,8 @@ const theme = createTheme({
           boxShadow: 'none',
           borderRadius: 0,
           '& *:focus-visible': { outlineColor: t.focusRingFrame },
+          // Light text on a light hover tint would vanish
+          '& .MuiButton-root:hover, & .MuiIconButton-root:hover': { backgroundColor: t.frameHover },
         },
       },
     },
