@@ -1,6 +1,6 @@
 # Task 24: Verify notifications from the current e2e run
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-10
 
@@ -31,9 +31,9 @@ failure. The subject check can also be met by an older message.
 
 ## Acceptance criteria
 
-- [ ] With matching historical mail already present, the test identifies
+- [x] With matching historical mail already present, the test identifies
       the current run's message and fails when that message is absent.
       Run the notification case with `npx playwright test` in `e2e/`
       against the cluster.
-- [ ] The user UI Testkube suite passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] The user UI Testkube suite passes in `make cluster-verify`.
+- [x] `make verify` is green.
