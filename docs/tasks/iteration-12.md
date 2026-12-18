@@ -86,7 +86,7 @@ task for removing "employees" page that is not used for anything."
 | [01](iteration-12/01-remove-employees-page.md) | Remove the employees page | done |
 | [02](iteration-12/02-admin-ui-preview.md) | The admin UI on `make preview` | done |
 | [03](iteration-12/03-visual-identity.md) | Visual identity and an accessible theme | done |
-| [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | refined |
+| [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | in-progress |
 | [05](iteration-12/05-app-shell.md) | App shell | refined |
 | [06](iteration-12/06-skills.md) | Skills | refined |
 | [07](iteration-12/07-sign-in-error-and-not-found-pages.md) | Sign-in failure, error and not-found pages | refined |
