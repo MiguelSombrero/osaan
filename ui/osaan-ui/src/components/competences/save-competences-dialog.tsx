@@ -28,6 +28,7 @@ function SaveCompetencesDialog({
     <Modal
       open={open}
       onClose={onClose}
+      dismissible={!isSaving}
       title={t('confirmSave')}
       description={t('confirmSaveDescription')}
       footer={

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  getCreateCompetencesMockHandler,
   getCreateCompetencesMockHandler503,
   getDeleteCompetenceMockHandler,
   getGetProfileMockHandler,
@@ -35,7 +36,15 @@ HTMLDialogElement.prototype.showModal = function showModal() {
 };
 HTMLDialogElement.prototype.close = function close() {
   this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
 };
+
+// What a browser does for Escape: a cancelable `cancel`, then, unless it was cancelled, a close
+function pressEscape(dialog: HTMLElement) {
+  const cancel = new Event('cancel', { cancelable: true });
+  dialog.dispatchEvent(cancel);
+  if (!cancel.defaultPrevented) (dialog as HTMLDialogElement).close();
+}
 
 const catalogueOf = (name: string) =>
   getGetSkillsMockHandler({
@@ -151,6 +160,64 @@ describe('CompetencesPage', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Palvelu ei ole juuri nyt käytettävissä. Yritä hetken kuluttua uudelleen.'
     );
+  });
+
+  it('keeps the save dialog open, and the selection as it was, until the save ends', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    let finishSave: () => void = () => {};
+    const saveEnds = new Promise<void>((resolve) => {
+      finishSave = resolve;
+    });
+    server.use(
+      catalogueOf('Zig'),
+      getCreateCompetencesMockHandler(async () => {
+        await saveEnds;
+        return [];
+      })
+    );
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
+    await within(dialog).findByRole('button', { name: 'Tallennetaan…' });
+
+    pressEscape(dialog);
+    await user.click(dialog);
+    await user.click(within(dialog).getByRole('button', { name: 'Sulje ikkuna' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(within(dialog).getByText('Zig')).toBeInTheDocument();
+
+    finishSave();
+
+    expect(await screen.findByText('Profiili tallennettu')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the selection when the save fails, and the dialog open with the reason', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    server.use(
+      catalogueOf('Zig'),
+      getCreateCompetencesMockHandler503({ title: 'Service Unavailable', status: 503 })
+    );
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
+    await within(dialog).findByRole('alert');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    pressEscape(dialog);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Zig' })).toBeChecked();
   });
 
   it('says the selection was saved, and empties it', async () => {
