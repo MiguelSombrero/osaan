@@ -1,6 +1,6 @@
 # Task 24: Verify notifications from the current e2e run
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-10
 
