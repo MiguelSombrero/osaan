@@ -218,6 +218,8 @@ const heading = (size: string, weight: number, line: string) => ({
 
 const theme = createTheme({
   palette,
+  // osaan-ui's `md` (48 rem, docs/design.md): where the navigation leaves its drawer for the page
+  breakpoints: { values: { xs: 0, sm: 600, md: 768, lg: 1200, xl: 1536 } },
   // Every step is a multiple of osaan-ui's 4 px scale, so spacing stays MUI's default
   shape: { borderRadius: 10 },
   typography: {
@@ -382,7 +384,10 @@ const theme = createTheme({
     MuiListItemButton: {
       styleOverrides: {
         root: {
-          '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: t.brandSoft, color: t.brand },
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+            backgroundColor: t.brandSoft,
+            color: t.brand,
+          },
           '&.Mui-selected .MuiListItemIcon-root': { color: t.brand },
         },
       },
@@ -390,7 +395,10 @@ const theme = createTheme({
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: t.brandSoft, color: t.brand },
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+            backgroundColor: t.brandSoft,
+            color: t.brand,
+          },
         },
       },
     },

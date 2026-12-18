@@ -1,125 +1,81 @@
 import MenuIcon from '@mui/icons-material/Menu';
-import { login, logout, useAuth, useIsAdmin } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useAuth';
 import { useNavCollapsed } from '@/hooks/useNavCollapsed';
-import {
-  AppBar,
-  Box,
-  Button,
-  IconButton,
-  Menu,
-  MenuItem,
-  Toolbar,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import React, { useState } from 'react';
+import { AppBar, Box, IconButton, Toolbar, type Theme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import UserMenu from './UserMenu';
 
 interface TopBarProps {
   /** Opens the navigation where it is collapsed; the button shows only there */
   onMenuClick?: () => void;
+  navOpen?: boolean;
 }
 
-export default function TopBar({ onMenuClick }: TopBarProps) {
-  const { data } = useAuth();
+export default function TopBar({ onMenuClick, navOpen = false }: TopBarProps) {
   const collapsed = useNavCollapsed();
   const isAdmin = useIsAdmin();
-  const { i18n } = useTranslation();
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const loggedIn = !!data?.authenticated;
-  const authDisabled = data?.authDisabled;
-
-  const currentLanguage = i18n.language || 'fi';
-  const currentFlag = currentLanguage.startsWith('en') ? '🇬🇧' : '🇫🇮';
   const { t } = useTranslation();
 
-  const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
-  const changeLanguage = (lang: string) => {
-    i18n.changeLanguage(lang);
-    handleClose();
-  };
+  const wordmark = (
+    <span>
+      Osaan
+      <Box component="span" aria-hidden="true" sx={{ color: 'accent.main' }}>
+        .
+      </Box>{' '}
+      <Box
+        component="span"
+        sx={theme => ({
+          fontFamily: theme.typography.fontFamily,
+          fontSize: '0.8rem',
+          fontWeight: 500,
+          ml: 0.75,
+          letterSpacing: 0,
+        })}
+      >
+        Ylläpito
+      </Box>
+    </span>
+  );
+  const wordmarkSx = (theme: Theme) => ({
+    fontFamily: theme.typography.h1.fontFamily,
+    fontSize: '1.3rem',
+    fontWeight: 600,
+    letterSpacing: '-0.02em',
+    color: 'inherit',
+    textDecoration: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    minHeight: 44,
+  });
 
   return (
-    <AppBar position="static">
-      <Toolbar>
+    <AppBar position="static" component="header">
+      <Toolbar disableGutters variant="dense" sx={{ minHeight: 48, px: 2, gap: 1 }}>
         {/* The navigation has nothing for anyone but an admin */}
         {onMenuClick && collapsed && isAdmin && (
           <IconButton
             color="inherit"
             edge="start"
             aria-label={t('openMenu')}
+            aria-expanded={navOpen}
             onClick={onMenuClick}
-            sx={{ mr: 1 }}
+            sx={{ width: 44, height: 44 }}
           >
             <MenuIcon />
           </IconButton>
         )}
-        <Typography variant="h6" component="div" sx={{ color: 'inherit' }}>
-          Osaan Admin
-        </Typography>
-        <Box sx={{ flex: 1 }} />
-
-        <Tooltip title={t('changeLanguage')}>
-          <IconButton
-            size="large"
-            aria-label={t('changeLanguage')}
-            aria-controls="menu-appbar"
-            aria-haspopup="true"
-            onClick={handleMenu}
-            color="inherit"
-          >
-            <span aria-hidden="true" style={{ fontSize: '1.5rem' }}>
-              {currentFlag}
-            </span>
-          </IconButton>
-        </Tooltip>
-        <Menu
-          id="menu-appbar"
-          anchorEl={anchorEl}
-          anchorOrigin={{
-            vertical: 'top',
-            horizontal: 'right',
-          }}
-          keepMounted
-          transformOrigin={{
-            vertical: 'top',
-            horizontal: 'right',
-          }}
-          open={Boolean(anchorEl)}
-          onClose={handleClose}
-        >
-          <MenuItem onClick={() => changeLanguage('fi')}>
-            <span aria-hidden="true" style={{ marginRight: '8px', fontSize: '1.2rem' }}>
-              🇫🇮
-            </span>
-            {t('fi')}
-          </MenuItem>
-          <MenuItem onClick={() => changeLanguage('en')}>
-            <span aria-hidden="true" style={{ marginRight: '8px', fontSize: '1.2rem' }}>
-              🇬🇧
-            </span>
-            {t('en')}
-          </MenuItem>
-        </Menu>
-
-        {/* No button until /api/user says who is signed in: a signed-in user never sees the sign-in
-            button flash, nor one offered while the session cannot be checked */}
-        {!data || authDisabled ? null : loggedIn ? (
-          <Button color="inherit" onClick={logout}>
-            {t('logout')}
-          </Button>
+        {isAdmin ? (
+          <Box component={Link} to="/" sx={wordmarkSx}>
+            {wordmark}
+          </Box>
         ) : (
-          <Button color="inherit" onClick={login}>
-            {t('login')}
-          </Button>
+          <Box component="span" sx={wordmarkSx}>
+            {wordmark}
+          </Box>
         )}
+        <Box sx={{ flex: 1 }} />
+        <UserMenu />
       </Toolbar>
     </AppBar>
   );

@@ -40,5 +40,11 @@
   "validation": {
     "skillNameRequired": "Skill name is required",
     "skillNameMaxLength": "Skill name must not exceed 50 characters"
-  }
+  },
+  "skillsDescription": "Manage the skills that employees pick for their profiles.",
+  "skipToContent": "Skip to content",
+  "mainNavigation": "Main menu",
+  "closeMenu": "Close menu",
+  "userMenu": "User menu",
+  "language": "Language"
 }

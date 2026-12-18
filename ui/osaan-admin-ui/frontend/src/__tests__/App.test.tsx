@@ -14,6 +14,7 @@ describe('App routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Osaamiset' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Osaamiset' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText(/^Hallitse osaamisia/)).toBeInTheDocument();
   });
 
   it('keeps the navigation on the page, with no menu button, on a wide screen', async () => {
@@ -31,6 +32,10 @@ describe('App routing', () => {
     renderWithProviders(<App />, { initialRoute: '/no-such-page' });
 
     expect(await screen.findByRole('heading', { name: 'Sivua ei löytynyt' })).toBeInTheDocument();
+    expect(screen.getByText('Etsimääsi sivua ei ole olemassa.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Osaamiset' });
+    expect(link).toHaveAttribute('href', '/skills');
+    expect(link).not.toHaveAttribute('aria-current');
   });
 
   it('shows a user without the ADMIN role the 404 page on every route and no navigation', async () => {
@@ -39,7 +44,35 @@ describe('App routing', () => {
     renderWithProviders(<App />, { initialRoute: '/skills' });
 
     expect(await screen.findByRole('heading', { name: 'Sivua ei löytynyt' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument();
+  });
+
+  it('puts the page in landmarks, with a skip link to the main content before everything else', async () => {
+    server.use(authHandler(mockAdminUser));
+    const user = userEvent.setup();
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+    await screen.findByRole('heading', { level: 1, name: 'Osaamiset' });
+
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Päävalikko' })).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(main).toContainElement(screen.getByRole('heading', { level: 1 }));
+
+    await user.tab();
+    const skip = screen.getByRole('link', { name: 'Siirry sisältöön' });
+    expect(skip).toHaveFocus();
+    expect(skip).toHaveAttribute('href', `#${main.id}`);
+    expect(main).toHaveAttribute('tabindex', '-1');
+
+    await user.keyboard('{Enter}');
+    expect(main).toHaveFocus();
+    // The browser's own jump to #main would put a hash in the address: the click is handled instead
+    const notHandled = skip.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true })
+    );
+    expect(notHandled).toBe(false);
   });
 
   it("shows MUI's own texts in the chosen language", async () => {
@@ -50,8 +83,8 @@ describe('App routing', () => {
 
     expect(await screen.findByText('Rivejä per sivu:')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Vaihda kieli' }));
-    await user.click(screen.getByRole('menuitem', { name: 'English' }));
+    await user.click(await screen.findByRole('button', { name: 'Käyttäjävalikko: Admin User' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'English' }));
 
     expect(await screen.findByText('Rows per page:')).toBeInTheDocument();
   });
@@ -82,11 +115,27 @@ describe('App navigation on a narrow screen', () => {
     expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Avaa valikko' }));
+    await user.click(await screen.findByRole('button', { name: 'Sulje valikko' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument()
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Avaa valikko' }));
     await user.click(await screen.findByRole('link', { name: 'Osaamiset' }));
 
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument()
     );
+  });
+
+  it('keeps the user menu in the top bar, whose button the drawer does not hide', async () => {
+    server.use(authHandler(mockAdminUser), ...skillsBackedBy(mockSkills));
+    const user = userEvent.setup();
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+    await user.click(await screen.findByRole('button', { name: 'Käyttäjävalikko: Admin User' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Kirjaudu ulos' })).toBeInTheDocument();
   });
 
   it('offers a user without the ADMIN role no menu, as there is nothing in it', async () => {

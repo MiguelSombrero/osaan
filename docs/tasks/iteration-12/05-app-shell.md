@@ -1,6 +1,6 @@
 # Task 05: App shell
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5
@@ -67,15 +67,15 @@ rather than a language.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] A component test proves the user menu shows the signed-in admin's
+- [x] The PO chose a direction, quoted here. PO, 2026-12-18: "A, side navigation"
+- [x] A component test proves the user menu shows the signed-in admin's
       name and offers sign-out, and that a user without the ADMIN role
       sees no navigation. It runs with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] An e2e test at the narrow width reaches the skip link, the
+- [x] An e2e test at the narrow width reaches the skip link, the
       language choice and sign-out with the keyboard only. It passes in
       `make cluster-verify`.
-- [ ] The accessibility gate passes for every page in the new shell.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The accessibility gate passes for every page in the new shell.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
