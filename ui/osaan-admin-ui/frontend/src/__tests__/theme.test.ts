@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { colorPairs, themeFor, tokens } from '@/theme';
 
@@ -28,6 +28,15 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+// Found by walking up, as Stryker runs the tests from a copy a few folders deeper
+function osaanUiCss(): string {
+  for (let dir = import.meta.dirname; dir !== dirname(dir); dir = dirname(dir)) {
+    const css = join(dir, 'ui/osaan-ui/src/app/globals.css');
+    if (existsSync(css)) return css;
+  }
+  throw new Error("osaan-ui's globals.css not found above the tests");
+}
+
 describe('theme colour pairs', () => {
   it('every declared pair meets its WCAG contrast ratio', () => {
     const failures = colorPairs
@@ -44,10 +53,7 @@ describe('theme colour pairs', () => {
 
 describe('theme tokens', () => {
   it('have the values osaan-ui declares for the same names', () => {
-    const css = readFileSync(
-      join(import.meta.dirname, '../../../../osaan-ui/src/app/globals.css'),
-      'utf8'
-    );
+    const css = readFileSync(osaanUiCss(), 'utf8');
     const root = css.match(/^:root\s*\{([^}]*)\}/m)?.[1] ?? '';
     const osaanUi = Object.fromEntries(
       [...root.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-f]{6})\s*;/gi)].map(([, name, value]) => [
