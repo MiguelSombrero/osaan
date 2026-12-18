@@ -8,7 +8,6 @@ const remove = /^(delete|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
 const logout = /^(logout|kirjaudu ulos)$/i;
 const skills = /^(skills|osaamiset)$/i;
-const employees = /^(employees|työntekijät)$/i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
 const changeLanguage = /^(change language|vaihda kieli)$/i;
@@ -109,9 +108,8 @@ test("a user without the admin role sees the 404 page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
   // Nothing of the admin UI shows, and no page of it is a route for this user
   await expect(page.getByRole("link", { name: skills })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: employees })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: skillName })).toHaveCount(0);
-  await page.goto("/employees");
+  await page.goto("/skills");
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
 
   // The backend answers 404 too, so the 404 page is not only the SPA's doing

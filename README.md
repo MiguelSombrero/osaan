@@ -9,7 +9,7 @@ Osaan is a knowledge management system built on a microservice landscape. Projec
 ## Start here
 
 - [Microservices](microservices/README.md) for local run, test and build commands.
-- [Osaan Admin UI](ui/osaan-admin-ui/README.md) to manage skills and employees.
+- [Osaan Admin UI](ui/osaan-admin-ui/README.md) to manage skills.
 - [Osaan UI](ui/osaan-ui/README.md) for competence profiles and subscriptions.
 - [End-to-end and smoke tests](e2e/README.md) for Playwright and Testkube.
 - [Architecture and deployment](docs/architecture.md) and the [modernization roadmap](docs/tasks/README.md).

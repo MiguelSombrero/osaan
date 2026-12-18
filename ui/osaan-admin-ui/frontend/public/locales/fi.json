@@ -1,6 +1,5 @@
 {
   "skills": "Osaamiset",
-  "employees": "Työntekijät",
   "skillName": "Osaamisen nimi",
   "add": "Lisää",
   "delete": "Poista",
@@ -18,7 +17,6 @@
   },
   "search": "Hae",
   "changeLanguage": "Vaihda kieli",
-  "employeesNotImplemented": "Työntekijöiden näkymä ei ole vielä valmis.",
   "errorBoundary": {
     "title": "Jokin meni vikaan",
     "text": "Yritä uudelleen. Jos virhe toistuu, lataa sivu uudelleen."

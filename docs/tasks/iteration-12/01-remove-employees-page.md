@@ -1,6 +1,6 @@
 # Task 01: Remove the employees page
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-1
 
@@ -46,10 +46,10 @@ one page the admin UI has.
 
 ## Acceptance criteria
 
-- [ ] `App.test.tsx`, without the employees test, still proves that an
+- [x] `App.test.tsx`, without the employees test, still proves that an
       unknown address shows the 404 page and that a non-admin sees it on
       every route. It runs with `npm test` in `ui/osaan-admin-ui/frontend`.
       No test is added to check that the page stays removed: the
       unknown-address test already covers `/employees`.
-- [ ] The admin e2e suite passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] The admin e2e suite passes in `make cluster-verify`.
+- [x] `make verify` is green.
