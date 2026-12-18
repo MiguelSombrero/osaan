@@ -20,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Holds a controller's actual response against the committed export of its service: the status
- * is declared, the media type is the declared one and the body fits the declared schema.
+ * is declared, the media type is the declared one and the body fits the declared schema: types,
+ * required and nullable fields, minimum and maximum, and the uuid and date-time formats.
  */
 public final class ExportedContract {
 
