@@ -14,6 +14,7 @@ describe('App routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Osaamiset' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Osaamiset' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText(/^Hallitse osaamisia/)).toBeInTheDocument();
   });
 
   it('keeps the navigation on the page, with no menu button, on a wide screen', async () => {
@@ -31,6 +32,10 @@ describe('App routing', () => {
     renderWithProviders(<App />, { initialRoute: '/no-such-page' });
 
     expect(await screen.findByRole('heading', { name: 'Sivua ei löytynyt' })).toBeInTheDocument();
+    expect(screen.getByText('Etsimääsi sivua ei ole olemassa.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Osaamiset' });
+    expect(link).toHaveAttribute('href', '/skills');
+    expect(link).not.toHaveAttribute('aria-current');
   });
 
   it('shows a user without the ADMIN role the 404 page on every route and no navigation', async () => {
@@ -60,6 +65,14 @@ describe('App routing', () => {
     expect(skip).toHaveFocus();
     expect(skip).toHaveAttribute('href', `#${main.id}`);
     expect(main).toHaveAttribute('tabindex', '-1');
+
+    await user.keyboard('{Enter}');
+    expect(main).toHaveFocus();
+    // The browser's own jump to #main would put a hash in the address: the click is handled instead
+    const notHandled = skip.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true })
+    );
+    expect(notHandled).toBe(false);
   });
 
   it("shows MUI's own texts in the chosen language", async () => {
@@ -100,6 +113,12 @@ describe('App navigation on a narrow screen', () => {
 
     await screen.findByRole('heading', { name: 'Osaamiset' });
     expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Avaa valikko' }));
+    await user.click(await screen.findByRole('button', { name: 'Sulje valikko' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument()
+    );
 
     await user.click(screen.getByRole('button', { name: 'Avaa valikko' }));
     await user.click(await screen.findByRole('link', { name: 'Osaamiset' }));
