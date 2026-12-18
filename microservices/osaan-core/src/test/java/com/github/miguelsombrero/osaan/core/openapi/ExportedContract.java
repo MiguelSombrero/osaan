@@ -61,7 +61,8 @@ public final class ExportedContract {
 
     // The part of JSON Schema that these exports use. A value is null only where the schema says so:
     // a type list with "null", or an alternative of type null. A required field must be present.
-    // Formats other than uuid and date-time, and keywords not listed here, are not checked.
+    // A oneOf holds when any alternative fits. Formats other than uuid and date-time, and keywords not
+    // listed here (lengths, item counts, patterns), are not checked.
     private static List<String> violations(JsonNode document, JsonNode schema, JsonNode value, String where) {
         if (schema.has("$ref")) {
             String name = schema.path("$ref").asString().replace("#/components/schemas/", "");
