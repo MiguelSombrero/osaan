@@ -1,6 +1,6 @@
 # Task 04: An accessibility gate
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-4
 
@@ -68,13 +68,13 @@ AA without anyone noticing.
 
 ## Acceptance criteria
 
-- [ ] The axe spec passes for every page and state above, and fails on a
+- [x] The axe spec passes for every page and state above, and fails on a
       planted fault (a button without a name) before it is removed: run
       with `npx playwright test --config playwright.admin.config.ts` in
       `e2e/` against the cluster, and in `make cluster-verify`.
-- [ ] The keyboard spec completes every flow above without a mouse, and
+- [x] The keyboard spec completes every flow above without a mouse, and
       fails when the focused element has no visible indicator. It passes
       in `make cluster-verify`.
-- [ ] The reflow check fails on today's permanent drawer at 320 px and
+- [x] The reflow check fails on today's permanent drawer at 320 px and
       passes after this task's fix, in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

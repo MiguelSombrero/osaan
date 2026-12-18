@@ -16,6 +16,7 @@
     "text": "The page you are looking for does not exist."
   },
   "search": "Search",
+  "openMenu": "Open menu",
   "changeLanguage": "Change language",
   "errorBoundary": {
     "title": "Something went wrong",

@@ -1,0 +1,108 @@
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { logout, removeTestSkills, signIn, testSkillPrefix } from "../support/admin";
+import { expectFocusIndicator, tabTo } from "../support/keyboard";
+
+// Only Tab, Shift+Tab, Enter, Space, Escape and the arrow keys: no mouse. At every element the
+// focus lands on, it is in sight and has an indicator.
+const skillName = /^(skill name|osaamisen nimi)$/i;
+const add = /^(add|lisää)$/i;
+const remove = /^(delete|poista)$/i;
+const cancel = /^(cancel|peruuta)$/i;
+const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
+const changeLanguage = /^(change language|vaihda kieli)$/i;
+const nextPage = /^(go to next page|mene seuraavalle sivulle)$/i;
+const rowsPerPage = /^(rows per page|rivejä per sivu)/i;
+
+const tab = (page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab") =>
+  tabTo(page, target, key, expectFocusIndicator);
+
+test.describe("keyboard only, as anna", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, "anna");
+    // What an earlier run that failed left behind. Not after the test: it signs out.
+    await removeTestSkills(page);
+  });
+
+  test("add a skill, find it, sort and page the list, delete it, change the language and sign out", async ({
+    page,
+  }) => {
+    test.slow();
+    const name = `${testSkillPrefix}${Date.now()}`;
+    const field = page.getByRole("textbox", { name: skillName });
+    const row = page.getByRole("row").filter({ hasText: name });
+    const found = await page.request.get("/api/v1/skills", { params: { size: 1 } });
+    expect((await found.json()).totalElements, "skills enough for a second page of ten").toBeGreaterThan(11);
+    await expect(page.getByRole("button", { name: remove }).first()).toBeVisible();
+
+    await tab(page, field);
+    await page.keyboard.type(name);
+    await tab(page, page.getByRole("button", { name: add }));
+    await page.keyboard.press("Enter");
+    // The form empties only once the skill is created
+    await expect(field).toHaveValue("");
+
+    // The form's field is the search too
+    await tab(page, field, "Shift+Tab");
+    await page.keyboard.type(name);
+    await expect(row).toHaveCount(1);
+    await expect(page.getByRole("row")).toHaveCount(2);
+
+    // Sort and page the whole list: ten to a page by the arrow keys, then the next page by Space
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await expect(page.getByRole("row").nth(2)).toBeVisible();
+    const firstSkill = () => page.getByRole("row").nth(1).getByRole("cell").first();
+    const before = await firstSkill().textContent();
+    await tab(page, page.getByRole("button", { name: skillName }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/order=desc/);
+    await expect(firstSkill()).not.toHaveText(before!);
+    await tab(page, page.getByRole("combobox", { name: rowsPerPage }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.keyboard.press("ArrowUp");
+    await expectFocusIndicator(page);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/size=10/);
+    await tab(page, page.getByRole("button", { name: nextPage }));
+    await page.keyboard.press("Space");
+    await expect(page).toHaveURL(/page=1/);
+
+    // Back to the new skill, and delete it after cancelling once
+    await tab(page, field, "Shift+Tab");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type(name);
+    await expect(row).toHaveCount(1);
+    const trash = row.getByRole("button", { name: remove });
+    await tab(page, trash);
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(name);
+    await tab(page, dialog.getByRole("button", { name: cancel }));
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+    // The focus is back where it was, rather than on the page
+    await expect(trash).toBeFocused();
+    await page.keyboard.press("Enter");
+    await tab(page, dialog.getByRole("button", { name: remove }));
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+
+    // Back at the top of the page: the language, then sign out
+    await tab(page, page.getByRole("button", { name: changeLanguage }), "Shift+Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await expectFocusIndicator(page);
+    await expect(page.getByRole("menuitem", { name: "English" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await tab(page, page.getByRole("button", { name: logout }));
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
+  });
+});

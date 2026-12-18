@@ -14,7 +14,7 @@ them after a killed run.
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
 | `staging-smoke` | HTTP reachability of staging's hosts (`osaan.staging.test`, `admin.staging.test`, `mail.staging.test`) and its realm at Keycloak | `osaan-staging`, once per promotion or rollback |
 | `osaan-ui-e2e` | In the user UI, in Chromium, Firefox and WebKit: Keycloak sign-in and sign-out, skill search, a saved competence and subscription, a manager's employee search, and the accessibility gate below | `osaan-dev` |
-| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers | `osaan-dev` |
+| `osaan-admin-ui-e2e` | In the admin UI, in Chromium: an admin creates, finds and deletes a skill; a user without the role is refused the skills page; the page and its script come compressed, with the security and cache headers; and the accessibility gate below | `osaan-dev` |
 
 The user UI limits sign-in requests per client address (Better Auth's 3 per
 10 seconds), and the runner is one address. The suite signs in `mikko` and
@@ -31,6 +31,13 @@ AA, 375 and 1280 px) and a reflow check at 320 px of every page and its main
 states, in Chromium, and the main flows by keyboard alone in all three browsers.
 A new page or state goes in its `scenes`; turning a rule off or excluding an
 element needs the product owner's approval. The keyboard flows write as `anna`.
+
+The admin UI has the same gate, in Chromium only: `tests/admin/admin-a11y.spec.ts` scans every
+page and state (`scenes`) at 1280 and 375 px and checks the reflow at 320 px, and
+`tests/admin/admin-keyboard.spec.ts` runs the skill flows by keyboard alone, failing when the
+focused element is out of sight or looks the same focused or not. Both share the helpers in
+`tests/support/` with the user UI's gate. A scene loads once and is resized, as the admin backend
+allows a user 120 requests a minute.
 
 Both UI suites write to the shared dev database, and each run removes what an
 earlier, interrupted run of it left behind:

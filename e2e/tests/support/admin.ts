@@ -1,0 +1,33 @@
+import { expect, type Page } from "@playwright/test";
+
+export const logout = /^(logout|kirjaudu ulos)$/i;
+
+// Every skill a test creates starts with this, so that a later run can remove
+// what a failed one left in the shared database.
+export const testSkillPrefix = "e2e-admin-";
+
+export async function signIn(page: Page, user: string) {
+  await page.goto("/skills");
+  const username = page.locator("input#username");
+  await expect(username).toBeVisible({ timeout: 30_000 });
+  // Seeded user: the username is also the password.
+  await username.fill(user);
+  await page.locator("input#password").fill(user);
+  await page.locator("#kc-login").click();
+
+  await expect(page).toHaveURL(/\/skills$/, { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: logout })).toBeVisible();
+}
+
+// Through the admin UI's own API, with the signed-in session's cookie.
+export async function removeTestSkills(page: Page) {
+  const response = await page.request.get("/api/v1/skills", {
+    params: { query: testSkillPrefix, size: 100 },
+  });
+  expect(response.status(), "list the test skills").toBe(200);
+  const found: { skills: { id: string; name: string }[] } = await response.json();
+  for (const skill of found.skills) {
+    const deleted = await page.request.delete(`/api/v1/admin/skills/${skill.id}`);
+    expect(deleted.status(), `delete ${skill.name}`).toBe(204);
+  }
+}
