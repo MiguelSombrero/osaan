@@ -8,10 +8,16 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.JsonSchema;
+import io.swagger.v3.oas.models.media.Schema;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Configuration
 @SecurityScheme(
@@ -54,7 +60,16 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("competence-profile")
                 .pathsToMatch("/v1/competences/**")
+                .addOpenApiCustomizer(openApi -> allowNullEmployee(openApi.getComponents().getSchemas()))
                 .build();
+    }
+
+    // A user who has not saved a competence has no employee record yet: GET /v1/competences answers
+    // "employee": null. An annotation on the record's component would write "type": "null" beside the $ref.
+    private static void allowNullEmployee(Map<String, Schema> schemas) {
+        Schema<?> employee = (Schema<?>) schemas.get("CompetenceProfile").getProperties().get("employee");
+        schemas.get("CompetenceProfile").getProperties().put("employee",
+                new JsonSchema().oneOf(List.of(employee, new JsonSchema().types(Set.of("null")))));
     }
 
     @Bean

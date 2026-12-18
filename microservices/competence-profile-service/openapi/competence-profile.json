@@ -50,7 +50,11 @@
             "type" : "array"
           },
           "employee" : {
-            "$ref" : "#/components/schemas/Employee"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Employee"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
         "type" : "object"
