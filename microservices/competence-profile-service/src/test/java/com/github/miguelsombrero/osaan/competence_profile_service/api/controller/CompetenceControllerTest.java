@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
@@ -176,6 +177,17 @@ class CompetenceControllerTest {
                 .andExpect(jsonPath("$.competences[0].id").value(COMPETENCE_ID.toString()))
                 .andExpect(jsonPath("$.competences[0].skillName").value("Java"))
                 .andExpect(jsonPath("$.competences[0].rating").value(4));
+    }
+
+    @Test
+    void getProfile_noEmployeeRecord_returnsNullEmployeeAndNoCompetences() throws Exception {
+        when(service.getProfile(USER)).thenReturn(new CompetenceProfile(null, List.of()));
+
+        mockMvc.perform(get(COMPETENCES))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES))
+                .andExpect(jsonPath("$.employee").value(nullValue()))
+                .andExpect(jsonPath("$.competences").isEmpty());
     }
 
     @Test

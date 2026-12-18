@@ -149,7 +149,6 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
     const missing = Object.keys(routes).filter((id) => !mapped.has(id));
     if (missing.length > 0) throw new Error(`orval/mapping.ts maps operations the ${key} spec does not have: ${missing.join(', ')}`);
 
-    allowNullEmployee(schemas);
     const view = { paths, components: { schemas } };
     // No `security`: the browser sends its session cookie, the BFF adds the bearer token.
     return { ...spec, ...(anyId(view) as typeof view) } as unknown as Parameters<InputTransformerFn>[0];
@@ -216,12 +215,4 @@ function anyId<T>(node: T): T {
     copy.pattern = ANY_ID_PATTERN;
   }
   return copy as T;
-}
-
-// GET /v1/competences answers "employee": null for a user with no employee record, though the
-// spec does not declare it nullable.
-function allowNullEmployee(schemas: Record<string, Json>) {
-  const profile = schemas.CompetenceProfile;
-  const employee = (profile?.properties as Json | undefined)?.employee;
-  if (employee) (profile.properties as Json).employee = { oneOf: [employee, { type: 'null' }] };
 }

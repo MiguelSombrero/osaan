@@ -33,7 +33,7 @@ export interface Employee {
 
 export interface CompetenceProfile {
   competences?: CompetenceDetail[];
-  employee?: Employee;
+  employee?: Employee | null;
 }
 
 export interface RatedSkill {
