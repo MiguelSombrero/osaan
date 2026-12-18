@@ -1,4 +1,6 @@
-import { login, logout, useAuth } from '@/hooks/useAuth';
+import MenuIcon from '@mui/icons-material/Menu';
+import { login, logout, useAuth, useIsAdmin } from '@/hooks/useAuth';
+import { useNavCollapsed } from '@/hooks/useNavCollapsed';
 import {
   AppBar,
   Box,
@@ -13,8 +15,15 @@ import {
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function TopBar() {
+interface TopBarProps {
+  /** Opens the navigation where it is collapsed; the button shows only there */
+  onMenuClick?: () => void;
+}
+
+export default function TopBar({ onMenuClick }: TopBarProps) {
   const { data } = useAuth();
+  const collapsed = useNavCollapsed();
+  const isAdmin = useIsAdmin();
   const { i18n } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const loggedIn = !!data?.authenticated;
@@ -40,6 +49,18 @@ export default function TopBar() {
   return (
     <AppBar position="static">
       <Toolbar>
+        {/* The navigation has nothing for anyone but an admin */}
+        {onMenuClick && collapsed && isAdmin && (
+          <IconButton
+            color="inherit"
+            edge="start"
+            aria-label={t('openMenu')}
+            onClick={onMenuClick}
+            sx={{ mr: 1 }}
+          >
+            <MenuIcon />
+          </IconButton>
+        )}
         <Typography variant="h6" component="div" sx={{ color: 'inherit' }}>
           Osaan Admin
         </Typography>

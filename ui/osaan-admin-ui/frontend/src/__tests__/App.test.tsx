@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { renderWithProviders, screen, userEvent } from '@/test/utils/renderWithProviders';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderWithProviders, screen, userEvent, waitFor } from '@/test/utils/renderWithProviders';
 import { authHandler } from '@/test/mocks/handlers';
 import { server } from '@/test/mocks/server';
 import { mockAdminUser, mockRegularUser, mockSkills, skillsBackedBy } from '@/test/mocks/data';
+import i18n from '@/test/i18n';
 import App from '../App';
 
 describe('App routing', () => {
@@ -44,5 +45,35 @@ describe('App routing', () => {
     await user.click(screen.getByRole('menuitem', { name: 'English' }));
 
     expect(await screen.findByText('Rows per page:')).toBeInTheDocument();
+  });
+});
+
+describe('App navigation on a narrow screen', () => {
+  // The test above leaves the shared i18n in English
+  beforeEach(() => i18n.changeLanguage('fi'));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the navigation in a drawer that its button opens and a choice closes', async () => {
+    // Every query for a width below a breakpoint matches
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    server.use(authHandler(mockAdminUser), ...skillsBackedBy(mockSkills));
+    const user = userEvent.setup();
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+
+    await screen.findByRole('heading', { name: 'Osaamiset' });
+    expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Avaa valikko' }));
+    await user.click(await screen.findByRole('link', { name: 'Osaamiset' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument()
+    );
   });
 });
