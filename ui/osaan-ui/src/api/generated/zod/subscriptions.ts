@@ -8,53 +8,62 @@
 import * as zod from 'zod';
 
 /**
- * Returns the subscriptions owned by the authenticated user, with their skills' current names. The email in the user's token becomes the address of all the user's subscriptions.
+ * Returns the subscriptions owned by the authenticated user, with their conditions' skills' current names. The email in the user's token becomes the address of all the user's subscriptions.
  * @summary List own subscriptions
  */
+export const getSubscriptionsResponseConditionsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const getSubscriptionsResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-export const getSubscriptionsResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const GetSubscriptionsResponseItem = zod.object({
+  "conditions": zod.array(zod.object({
+  "minRating": zod.int().optional().describe('Minimum competence rating (integer)'),
+  "skillId": zod.string().regex(getSubscriptionsResponseConditionsItemSkillIdRegExp).optional().describe('Id of the catalog skill'),
+  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog')
+}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).optional().describe('The conditions a person must all meet, in the order they were made'),
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
   "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
   "id": zod.string().regex(getSubscriptionsResponseIdRegExp).optional().describe('Unique subscription identifier'),
-  "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skillId": zod.string().regex(getSubscriptionsResponseSkillIdRegExp).optional().describe('Id of the catalog skill the subscription watches'),
-  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
-}).describe('Subscription to a skill and rating threshold for matching notifications')
+}).describe('Subscription to a search for people who meet all its conditions, for matching notifications')
 export const GetSubscriptionsResponse = zod.array(GetSubscriptionsResponseItem)
 
 
 /**
- * Registers interest in a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
+ * Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
-export const createSubscriptionBodyRatingMin = 1;
-export const createSubscriptionBodyRatingMax = 5;
+export const createSubscriptionBodyConditionsItemMinRatingMin = 1;
+export const createSubscriptionBodyConditionsItemMinRatingMax = 5;
 
-export const createSubscriptionBodySkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const createSubscriptionBodyConditionsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const createSubscriptionBodyConditionsMin = 1;
+export const createSubscriptionBodyConditionsMax = 5;
+
 
 
 export const CreateSubscriptionBody = zod.object({
-  "rating": zod.int().min(createSubscriptionBodyRatingMin).max(createSubscriptionBodyRatingMax).optional().describe('Minimum competence rating (1-5)'),
-  "skillId": zod.string().regex(createSubscriptionBodySkillIdRegExp).describe('Id of the catalog skill to watch')
+  "conditions": zod.array(zod.object({
+  "minRating": zod.int().min(createSubscriptionBodyConditionsItemMinRatingMin).max(createSubscriptionBodyConditionsItemMinRatingMax).optional().describe('Minimum competence rating (1-5)'),
+  "skillId": zod.string().regex(createSubscriptionBodyConditionsItemSkillIdRegExp).describe('Id of the catalog skill')
+}).describe('A catalog skill and the lowest rating that meets the condition')).min(createSubscriptionBodyConditionsMin).max(createSubscriptionBodyConditionsMax).describe('What a person must meet to match: one to five conditions on different skills')
 }).describe('Payload for creating a subscription')
 
+export const createSubscriptionResponseConditionsItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const createSubscriptionResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-export const createSubscriptionResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
 
 export const CreateSubscriptionResponse = zod.object({
+  "conditions": zod.array(zod.object({
+  "minRating": zod.int().optional().describe('Minimum competence rating (integer)'),
+  "skillId": zod.string().regex(createSubscriptionResponseConditionsItemSkillIdRegExp).optional().describe('Id of the catalog skill'),
+  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog')
+}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).optional().describe('The conditions a person must all meet, in the order they were made'),
   "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
   "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
   "id": zod.string().regex(createSubscriptionResponseIdRegExp).optional().describe('Unique subscription identifier'),
-  "rating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skillId": zod.string().regex(createSubscriptionResponseSkillIdRegExp).optional().describe('Id of the catalog skill the subscription watches'),
-  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog'),
   "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
-}).describe('Subscription to a skill and rating threshold for matching notifications')
+}).describe('Subscription to a search for people who meet all its conditions, for matching notifications')
 
 
 /**

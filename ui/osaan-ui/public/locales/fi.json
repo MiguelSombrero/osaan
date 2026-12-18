@@ -88,7 +88,6 @@
   "teamCountStatus": "Tiimissä on {{count}} henkilöä",
   "noSearchResults": "Työntekijöitä ei löytynyt",
   "noSearchResultsDescription": "Ei työntekijöitä, jotka täyttävät kaikki hakuehdot: {{conditions}}",
-  "subscriptionNeedsOneCondition": "Tilaus koskee toistaiseksi vain yhtä hakuehtoa.",
   "noSearchYet": "Lisää hakuehto ja hae",
   "myTeam": "Tiimini",
 

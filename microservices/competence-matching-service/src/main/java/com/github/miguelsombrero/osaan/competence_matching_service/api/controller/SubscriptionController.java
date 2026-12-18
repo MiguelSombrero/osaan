@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.api.dto.Creat
 import com.github.miguelsombrero.osaan.competence_matching_service.api.dto.SubscriptionDto;
 import com.github.miguelsombrero.osaan.competence_matching_service.api.mapper.ApiDomainSubscriptionMapper;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,7 +42,7 @@ public class SubscriptionController {
     @GetMapping
     @ApiResponse(responseCode = "200", description = "OK")
     @Operation(summary = "List own subscriptions",
-            description = "Returns the subscriptions owned by the authenticated user, with their skills' current names."
+            description = "Returns the subscriptions owned by the authenticated user, with their conditions' skills' current names."
                     + " The email in the user's token becomes the address of all the user's subscriptions.")
     public List<SubscriptionDto> getSubscriptions(@AuthenticationPrincipal Jwt jwt) {
         return manageSubscriptionsPort.getSubscriptions(jwt.getSubject(), jwt.getClaimAsString("email")).stream()
@@ -51,9 +52,9 @@ public class SubscriptionController {
 
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
-    @ApiResponse(responseCode = "400", description = "Bad Request, or the catalog has no skill with that id")
+    @ApiResponse(responseCode = "400", description = "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or a skill the catalog does not have")
     @Operation(summary = "Create subscription",
-            description = "Registers interest in a catalog skill at a minimum rating. " +
+            description = "Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. " +
                     "Owner and recipient email are derived from the authenticated user.")
     public ResponseEntity<SubscriptionDto> createSubscription(
             @AuthenticationPrincipal Jwt jwt,
@@ -62,8 +63,9 @@ public class SubscriptionController {
         SubscriptionDetail created = manageSubscriptionsPort.createSubscription(
                 jwt.getSubject(),
                 jwt.getClaimAsString("email"),
-                request.skillId(),
-                request.rating()
+                request.conditions().stream()
+                        .map(c -> new SubscriptionCondition(c.skillId(), c.minRating()))
+                        .toList()
         );
         SubscriptionDto dto = mapper.domainToApi(created);
         URI location = URI.create("/v1/subscriptions/" + dto.getId());

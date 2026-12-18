@@ -68,12 +68,17 @@ export default function ManagerPage() {
         .join(', ')
     : t('noConditions');
 
-  const subscriptionOf = (condition: Condition | undefined) =>
-    condition && subscriptions.find((s) => s.skillId === condition.skillId && s.rating === condition.minRating);
-  // A subscription holds one condition, so several are never one
-  const onlyCondition = (list: Condition[] | null) => (list?.length === 1 ? list[0] : undefined);
-  const subscribed = !!subscriptionOf(onlyCondition(conditions));
-  const active = subscriptionOf(onlyCondition(searched));
+  // A search is a subscription when the subscription has the same skills at the same minimums, in any order
+  const subscriptionOf = (list: Condition[] | null) =>
+    list &&
+    list.length > 0 &&
+    subscriptions.find(
+      (s) =>
+        s.conditions.length === list.length &&
+        list.every((c) => s.conditions.some((o) => o.skillId === c.skillId && o.minRating === c.minRating))
+    );
+  const subscribed = !!subscriptionOf(conditions);
+  const active = subscriptionOf(searched) || undefined;
 
   const runSearch = (list: Condition[]) => {
     setSearched(list);
@@ -83,9 +88,13 @@ export default function ManagerPage() {
   };
 
   const load = (subscription: Subscription) => {
-    const condition = { skillId: subscription.skillId, skillName: subscription.skillName, minRating: subscription.rating as Rating };
-    setConditions([condition]);
-    runSearch([condition]);
+    const loaded = subscription.conditions.map((c) => ({
+      skillId: c.skillId,
+      skillName: c.skillName,
+      minRating: c.minRating as Rating,
+    }));
+    setConditions(loaded);
+    runSearch(loaded);
   };
 
   // ?subscription= opens Find talent with that subscription loaded; an id that is not the manager's is ignored
@@ -99,10 +108,12 @@ export default function ManagerPage() {
     }
   });
 
-  const subscribe = async (condition: Condition) => {
-    const name = searchName(condition.skillName, condition.minRating);
+  const subscribe = async (list: Condition[]) => {
+    const name = searchName(list);
     try {
-      await createSubscription.mutateAsync({ skillId: condition.skillId, rating: condition.minRating });
+      await createSubscription.mutateAsync({
+        conditions: list.map((c) => ({ skillId: c.skillId, minRating: c.minRating })),
+      });
       showNotice({ text: t('subscriptionAdded', { name }), failed: false }, 6000);
     } catch {
       showNotice({ text: t('subscriptionAddFailed'), failed: true }, 6000);
@@ -110,7 +121,7 @@ export default function ManagerPage() {
   };
 
   const unsubscribe = async (subscription: Subscription) => {
-    const name = searchName(subscription.skillName, subscription.rating);
+    const name = searchName(subscription.conditions);
     try {
       await deleteSubscription.mutateAsync(subscription.id);
       showNotice({ text: t('subscriptionRemoved', { name }), failed: false }, 3000);
@@ -168,7 +179,7 @@ export default function ManagerPage() {
                 conditions={conditions}
                 onChange={setConditions}
                 onSearch={runSearch}
-                onSubscribe={(condition) => void subscribe(condition)}
+                onSubscribe={(list) => void subscribe(list)}
                 subscribed={subscribed}
                 isLoading={isLoading}
                 isSubscribing={createSubscription.isPending}
@@ -236,7 +247,7 @@ export default function ManagerPage() {
                   description={
                     searched
                       ? t('noSearchResultsDescription', {
-                          conditions: searched.map((c) => searchName(c.skillName, c.minRating)).join(', '),
+                          conditions: searchName(searched),
                         })
                       : undefined
                   }

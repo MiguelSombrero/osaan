@@ -1,6 +1,6 @@
 # Task 20: Subscriptions with several conditions
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [11](../iteration-11.md)
 - **Covers:** DW-9
 
@@ -81,19 +81,19 @@ task".
 
 ## Acceptance criteria
 
-- [ ] An automated test shows a rating change that makes a person meet all
+- [x] An automated test shows a rating change that makes a person meet all
       of two conditions mails the owner once, one that leaves a condition
       unmet mails nobody, a change to another skill mails nobody, a person
       who already met them is not mailed again, one request that rates both
       skills mails once, and the owner is not mailed about themselves, with
       `./mvnw test` in `microservices`.
-- [ ] One set of cases runs against both the search and the matcher and
+- [x] One set of cases runs against both the search and the matcher and
       gives the same people, with `./mvnw verify` in `microservices`.
-- [ ] A subscription made before the migration is read back with its one
+- [x] A subscription made before the migration is read back with its one
       condition, and deleting a skill removes a two-condition subscription
       that has it, with `./mvnw verify` in `microservices`.
-- [ ] The e2e test of Find talent subscribes to a search by two skills and
+- [x] The e2e test of Find talent subscribes to a search by two skills and
       receives one mail naming both conditions, with `make cluster-verify`.
-- [ ] The accessibility gate passes for Find talent with a subscription of
+- [x] The accessibility gate passes for Find talent with a subscription of
       several conditions, in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

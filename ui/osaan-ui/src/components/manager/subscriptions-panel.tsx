@@ -10,9 +10,9 @@ import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import type { Subscription } from '@/types/api';
 
-/** "Java 4+": the search a subscription is, as one short name */
-function searchName(skillName: string, rating: number) {
-  return `${skillName} ${rating}${rating < 5 ? '+' : ''}`;
+/** "Java 4+, Docker 3+": the search a subscription is, as one short name */
+function searchName(conditions: { skillName: string; minRating: number }[]) {
+  return conditions.map((c) => `${c.skillName} ${c.minRating}${c.minRating < 5 ? '+' : ''}`).join(', ');
 }
 
 interface SubscriptionsPanelProps {
@@ -33,7 +33,9 @@ interface SubscriptionsPanelProps {
 /** How many people match each subscription now: one search each, the cache shared with the results */
 function useMatchCounts(subscriptions: Subscription[]) {
   return useQueries({
-    queries: subscriptions.map((s) => getSearchEmployeesQueryOptions({ condition: [`${s.skillId}:${s.rating}`] })),
+    queries: subscriptions.map((s) =>
+      getSearchEmployeesQueryOptions({ condition: s.conditions.map((c) => `${c.skillId}:${c.minRating}`) })
+    ),
     combine: (results) => results.map((r) => ({ count: r.data?.length, failed: r.isError })),
   });
 }
@@ -132,7 +134,7 @@ function SubscriptionsPanel({
           <ul aria-labelledby={headingId}>
             {rows.map(({ subscription, count: matches, failed }) => {
               const active = subscription.id === activeId;
-              const name = searchName(subscription.skillName, subscription.rating);
+              const name = searchName(subscription.conditions);
               return (
                 <li
                   key={subscription.id}
@@ -148,18 +150,24 @@ function SubscriptionsPanel({
                     onClick={() => onPick(subscription)}
                     className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-2 py-1.5 text-left font-sans hover:bg-tint"
                   >
-                    <span className="truncate font-semibold text-foreground">{subscription.skillName}</span>
-                    <span className="row-span-2 col-start-2 row-start-1 whitespace-nowrap text-xs text-muted">
+                    <span className="min-w-0 space-y-1">
+                      {subscription.conditions.map((condition) => (
+                        <span key={condition.skillId} className="block">
+                          <span className="block truncate font-semibold text-foreground">{condition.skillName}</span>
+                          <span className="block text-xs text-muted">
+                            {condition.minRating < 5
+                              ? t('ratingOrHigher', { level: levelName(condition.minRating) })
+                              : levelName(condition.minRating)}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-muted">
                       {failed
                         ? t('matchesUnknown')
                         : matches === undefined
                           ? ''
                           : t(matches === 1 ? 'matchCountSingle' : 'matchCount', { count: matches })}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {subscription.rating < 5
-                        ? t('ratingOrHigher', { level: levelName(subscription.rating) })
-                        : levelName(subscription.rating)}
                     </span>
                   </button>
                   <button

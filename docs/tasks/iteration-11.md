@@ -117,7 +117,7 @@ The PO decided on 2026-12-11, after the agent's analysis:
 | [17](iteration-11/17-safe-auth-account-repair.md) | Document safe repair of stale seed accounts | dropped |
 | [18](iteration-11/18-multi-skill-search.md) | Search by several skills at once | done |
 | [19](iteration-11/19-remove-subscriptions-page.md) | Remove the Subscriptions page | done |
-| [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | refined |
+| [20](iteration-11/20-multi-condition-subscriptions.md) | Subscriptions with several conditions | done |
 
 The design tasks run in order from 01 to 10. The PO dropped the separate
 Subscriptions page on 2026-12-15 ("I want to drop Subscriptions page and add

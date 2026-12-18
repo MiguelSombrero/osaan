@@ -37,7 +37,7 @@ describe('manager-only BFF routes', () => {
     ['subscription list', () => listSubscriptions(new NextRequest('http://localhost/api/subscriptions'))],
     ['subscription create', () => createSubscription(new NextRequest('http://localhost/api/subscriptions', {
       method: 'POST',
-      body: JSON.stringify({ skill: 'Rust', rating: 3 }),
+      body: JSON.stringify({ conditions: [{ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', minRating: 3 }] }),
     }))],
     ['subscription delete', () => deleteSubscription(
       new NextRequest('http://localhost/api/subscriptions/' + subscriptionId, { method: 'DELETE' }),

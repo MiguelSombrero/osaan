@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.MatchedSubscription;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -15,6 +16,7 @@ import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.messaging.Message;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +31,9 @@ class NotificationQueueAdapterTest {
 
     private static final CompetenceRatedEvent EVENT =
             new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3);
+                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3, null);
+    private static final List<MatchedSubscription> MATCHES =
+            List.of(new MatchedSubscription(List.of(new MatchedSubscription.MetCondition("Python", 3, 3))));
 
     @Mock
     private StreamBridge streamBridge;
@@ -47,19 +51,19 @@ class NotificationQueueAdapterTest {
     void queueNotification_publishesTheRecipientAndTheEvent() {
         brokerAnswers(true);
 
-        adapter.queueNotification("a@example.com", EVENT);
+        adapter.queueNotification("a@example.com", EVENT, MATCHES);
 
         ArgumentCaptor<Message<NotificationMessage>> published = ArgumentCaptor.captor();
         verify(streamBridge).send(eq(NotificationQueueAdapter.BINDING), published.capture());
         assertThat(published.getValue().getPayload())
-                .isEqualTo(new NotificationMessage("a@example.com", EVENT));
+                .isEqualTo(new NotificationMessage("a@example.com", EVENT, MATCHES));
     }
 
     @Test
     void queueNotification_brokerRejectsTheMessage_throws() {
         brokerAnswers(false);
 
-        assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT))
+        assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT, MATCHES))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("rejected");
     }
@@ -68,7 +72,7 @@ class NotificationQueueAdapterTest {
     void queueNotification_messageNotSent_throws() {
         when(streamBridge.send(eq(NotificationQueueAdapter.BINDING), any())).thenReturn(false);
 
-        assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT))
+        assertThatThrownBy(() -> adapter.queueNotification("a@example.com", EVENT, MATCHES))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not sent");
     }

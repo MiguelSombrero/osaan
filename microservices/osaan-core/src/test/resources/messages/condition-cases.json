@@ -1,0 +1,56 @@
+[
+  {
+    "name": "one condition met exactly",
+    "conditions": [{"skill": "java", "minRating": 4}],
+    "ratings": {"java": 4},
+    "meets": true
+  },
+  {
+    "name": "one condition one below",
+    "conditions": [{"skill": "java", "minRating": 4}],
+    "ratings": {"java": 3},
+    "meets": false
+  },
+  {
+    "name": "a skill the person lacks",
+    "conditions": [{"skill": "java", "minRating": 1}],
+    "ratings": {"docker": 5},
+    "meets": false
+  },
+  {
+    "name": "two conditions both met",
+    "conditions": [{"skill": "java", "minRating": 4}, {"skill": "docker", "minRating": 3}],
+    "ratings": {"java": 5, "docker": 3, "sql": 1},
+    "meets": true
+  },
+  {
+    "name": "two conditions, only the first met",
+    "conditions": [{"skill": "java", "minRating": 4}, {"skill": "docker", "minRating": 3}],
+    "ratings": {"java": 5, "docker": 2},
+    "meets": false
+  },
+  {
+    "name": "two conditions, the second skill missing",
+    "conditions": [{"skill": "java", "minRating": 4}, {"skill": "docker", "minRating": 3}],
+    "ratings": {"java": 5},
+    "meets": false
+  },
+  {
+    "name": "five conditions all at the edge ratings",
+    "conditions": [
+      {"skill": "a", "minRating": 1}, {"skill": "b", "minRating": 5}, {"skill": "c", "minRating": 3},
+      {"skill": "d", "minRating": 2}, {"skill": "e", "minRating": 4}
+    ],
+    "ratings": {"a": 1, "b": 5, "c": 3, "d": 2, "e": 4},
+    "meets": true
+  },
+  {
+    "name": "five conditions, the last one short",
+    "conditions": [
+      {"skill": "a", "minRating": 1}, {"skill": "b", "minRating": 5}, {"skill": "c", "minRating": 3},
+      {"skill": "d", "minRating": 2}, {"skill": "e", "minRating": 4}
+    ],
+    "ratings": {"a": 5, "b": 5, "c": 5, "d": 5, "e": 3},
+    "meets": false
+  }
+]

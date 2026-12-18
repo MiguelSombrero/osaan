@@ -28,7 +28,7 @@ class CompetenceEventProducerTest {
 
     private static final CompetenceRatedEvent EVENT = new CompetenceRatedEvent(
             UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "John", "Doe", "john@example.com",
-            UUID.randomUUID(), "Python", null, 3);
+            UUID.randomUUID(), "Python", null, 3, null);
 
     @Mock
     private StreamBridge streamBridge;

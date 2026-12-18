@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_matching_service.api.controll
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
@@ -43,6 +45,7 @@ class SubscriptionLocalSecurityTest {
     private static final String MIKKO = "a1b2c3d4-0002-4000-a000-000000000002";
     private static final String MIKKOS_EMAIL = "mikko.virtanen@example.com";
     private static final UUID SKILL_ID = UUID.fromString("e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
+    private static final List<SubscriptionCondition> CONDITIONS = List.of(new SubscriptionCondition(SKILL_ID, 3));
 
     @MockitoBean
     private ManageSubscriptionsPort manageSubscriptionsPort;
@@ -69,16 +72,17 @@ class SubscriptionLocalSecurityTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void createSubscription_localProfile_savesForTheSeededUser(boolean sendsBearer) throws Exception {
-        when(manageSubscriptionsPort.createSubscription(MIKKO, MIKKOS_EMAIL, SKILL_ID, 3))
+        when(manageSubscriptionsPort.createSubscription(MIKKO, MIKKOS_EMAIL, CONDITIONS))
                 .thenReturn(new SubscriptionDetail(
-                        new Subscription(ID, MIKKO, MIKKOS_EMAIL, SKILL_ID, 3, Instant.parse("2026-06-19T10:00:00Z")), "Python"));
+                        new Subscription(ID, MIKKO, MIKKOS_EMAIL, CONDITIONS, Instant.parse("2026-06-19T10:00:00Z")),
+                        List.of(new SubscriptionDetail.Condition(SKILL_ID, "Python", 3))));
 
         mockMvc.perform(withBearer(post(SUBSCRIPTIONS), sendsBearer)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"skillId\":\"" + SKILL_ID + "\",\"rating\":3}"))
+                        .content("{\"conditions\":[{\"skillId\":\"" + SKILL_ID + "\",\"minRating\":3}]}"))
                 .andExpect(status().isCreated());
 
-        verify(manageSubscriptionsPort).createSubscription(MIKKO, MIKKOS_EMAIL, SKILL_ID, 3);
+        verify(manageSubscriptionsPort).createSubscription(MIKKO, MIKKOS_EMAIL, CONDITIONS);
         verifyNoInteractions(jwtDecoder);
     }
 

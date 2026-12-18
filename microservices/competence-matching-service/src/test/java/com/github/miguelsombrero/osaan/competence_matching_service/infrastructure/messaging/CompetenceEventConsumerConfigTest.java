@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.infrastructure.messaging;
 
+import com.github.miguelsombrero.osaan.competence_matching_service.application.model.MatchedSubscription;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.NotificationPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ProcessCompetenceRatedPort;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.support.MessageBuilder;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -50,7 +52,9 @@ class CompetenceEventConsumerConfigTest {
     private CompetenceEventConsumerConfig consumerConfig;
 
     private static final CompetenceRatedEvent EVENT = new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3);
+                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3, null);
+    private static final List<MatchedSubscription> MATCHES =
+            List.of(new MatchedSubscription(List.of(new MatchedSubscription.MetCondition("Python", 3, 3))));
 
     @BeforeEach
     void startSpan() {
@@ -84,9 +88,9 @@ class CompetenceEventConsumerConfigTest {
     @Test
     void skillNotification_sendsTheEventToTheRecipient_andEndsSpan() {
         consumerConfig.skillNotification()
-                .accept(MessageBuilder.withPayload(new NotificationMessage("a@example.com", EVENT)).build());
+                .accept(MessageBuilder.withPayload(new NotificationMessage("a@example.com", EVENT, MATCHES)).build());
 
-        verify(notificationPort).sendNotification("a@example.com", EVENT);
+        verify(notificationPort).sendNotification("a@example.com", EVENT, MATCHES);
         verify(span).end();
         verifyNoMoreInteractions(span);
     }

@@ -9,7 +9,14 @@ public interface SubscriptionRepository {
     List<Subscription> findByUserId(String userId);
     Subscription save(Subscription subscription);
     int deleteByIdAndUserId(UUID id, String userId);
-    List<Subscription> findBySkillIdAndRatingLessThanEqual(UUID skillId, int rating);
+
+    /**
+     * The subscriptions with a condition on the skill whose minimum is above the previous rating and
+     * at most the new one: the ones a change from the one to the other can have newly met.
+     */
+    List<Subscription> findWithConditionReachedBy(UUID skillId, int previousRating, int rating);
+
+    /** Removes every subscription with a condition on the skill, whole, and returns how many. */
     int deleteBySkillId(UUID skillId);
     void updateEmailByUserId(String userId, String email);
 }

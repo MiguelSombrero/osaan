@@ -5,7 +5,7 @@ import type {
   RecentRating as GeneratedRecentRating,
   RatedSkill as GeneratedRatedSkill,
 } from '@/api/generated/competences/competences.schemas';
-import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
+import type { ConditionDto, SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
 // The services' specs leave every response field optional, although the services always send
 // the ones the screens show. These types are the generated ones with those fields required, and
@@ -19,7 +19,10 @@ export type RecentRating = Complete<
   GeneratedRecentRating,
   'employeeId' | 'firstName' | 'lastName' | 'skillId' | 'skillName' | 'rating' | 'ratedAt'
 >;
-export type Subscription = Complete<SubscriptionDto, 'id' | 'skillId' | 'skillName' | 'rating' | 'createdAt'>;
+export type SubscriptionCondition = Complete<ConditionDto, 'skillId' | 'skillName' | 'minRating'>;
+export type Subscription = Omit<Complete<SubscriptionDto, 'id' | 'createdAt'>, 'conditions'> & {
+  conditions: SubscriptionCondition[];
+};
 type RatedSkill = Complete<GeneratedRatedSkill, 'skillId' | 'skillName' | 'rating'>;
 export type EmployeeSearchResult = Omit<
   Complete<GeneratedEmployeeSearchResult, 'id' | 'firstName' | 'lastName'>,
@@ -37,8 +40,13 @@ export const isCompetence = (competence: CompetenceDetail): competence is Compet
 export const isRecentRating = (rating: GeneratedRecentRating): rating is RecentRating =>
   has(rating, 'employeeId', 'firstName', 'lastName', 'skillId', 'skillName', 'rating', 'ratedAt');
 
+const isCondition = (condition: ConditionDto): condition is SubscriptionCondition =>
+  has(condition, 'skillId', 'skillName', 'minRating');
+
 export const isSubscription = (subscription: SubscriptionDto): subscription is Subscription =>
-  has(subscription, 'id', 'skillId', 'skillName', 'rating', 'createdAt');
+  has(subscription, 'id', 'createdAt') &&
+  !!subscription.conditions?.length &&
+  subscription.conditions.every(isCondition);
 
 /** The search results that have an id and a name, with their complete skills, in the order the service gave. */
 export function toEmployeeSearchResults(results: GeneratedEmployeeSearchResult[] | undefined): EmployeeSearchResult[] {

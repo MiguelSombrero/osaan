@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_matching_service.infrastructu
 import com.github.miguelsombrero.osaan.competence_matching_service.RabbitMqTestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_matching_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
+import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.SubscriptionCondition;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.event.SkillDeletedEventExample;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,6 +70,9 @@ class SkillDeletedEventConsumerIT {
         subscribe("anna", DELETED_SKILL_ID);
         subscribe("mikko", DELETED_SKILL_ID);
         Subscription annasOther = subscribe("anna", otherSkillId);
+        subscriptions.save(new Subscription(null, "jari", "jari@example.com",
+                List.of(new SubscriptionCondition(otherSkillId, 3), new SubscriptionCondition(DELETED_SKILL_ID, 2)),
+                Instant.now()));
 
         publish(EXAMPLE.payloadBytes());
         publish(EXAMPLE.payloadBytes());
@@ -91,7 +95,8 @@ class SkillDeletedEventConsumerIT {
     }
 
     private Subscription subscribe(String user, UUID skillId) {
-        return subscriptions.save(new Subscription(null, user, user + "@example.com", skillId, 3, Instant.now()));
+        return subscriptions.save(new Subscription(null, user, user + "@example.com",
+                List.of(new SubscriptionCondition(skillId, 3)), Instant.now()));
     }
 
     // As the producer sends it: to the destination's exchange, with the example's headers

@@ -76,7 +76,6 @@ class CompetenceServiceTest {
         skill = new Skill(SKILL_ID, "Python");
 
         lenient().when(integration.getEmployeeByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(employee));
-        lenient().when(integration.findSkillById(SKILL_ID)).thenReturn(Optional.of(skill));
         lenient().when(integration.findSkillsByIds(Set.of(SKILL_ID))).thenReturn(List.of(skill));
     }
 
@@ -155,6 +154,67 @@ class CompetenceServiceTest {
 
         assertThat(publishedEvent().previousRating()).isEqualTo(2);
         assertThat(publishedEvent().rating()).isEqualTo(5);
+    }
+
+    @Test
+    void saveCompetences_event_listsTheEmployeesSkillsOnceTheChangeIsApplied() {
+        UUID javaId = UUID.randomUUID();
+        UUID gone = UUID.randomUUID();
+        UUID existingId = UUID.randomUUID();
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, javaId, gone)))
+                .thenReturn(List.of(skill, new Skill(javaId, "Java")));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(
+                new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 2),
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, javaId, 4),
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, gone, 5)));
+        when(repository.saveAll(anyList())).thenReturn(List.of(new Competence(existingId, EMPLOYEE_ID, SKILL_ID, 5)));
+
+        service.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 5)));
+
+        // The skill the catalog no longer has is not the employee's any more
+        assertThat(publishedEvent().skills()).containsExactly(
+                new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4),
+                new CompetenceRatedEvent.RatedSkill(SKILL_ID, "Python", 5));
+    }
+
+    @Test
+    void saveCompetences_severalSkillsInOneRequest_eachEventListsTheChangesUpToItAndNotAfter() {
+        UUID javaId = UUID.randomUUID();
+        UUID dockerId = UUID.randomUUID();
+        when(integration.findSkillsByIds(Set.of(javaId, dockerId)))
+                .thenReturn(List.of(new Skill(javaId, "Java"), new Skill(dockerId, "Docker")));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
+        when(repository.saveAll(anyList())).thenReturn(List.of(
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, javaId, 4),
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, dockerId, 3)));
+
+        service.saveCompetences(user, List.of(
+                new Competence(null, null, javaId, 4), new Competence(null, null, dockerId, 3)));
+
+        ArgumentCaptor<CompetenceRatedEvent> events = ArgumentCaptor.captor();
+        verify(producer, times(2)).publishCompetenceRated(events.capture());
+        assertThat(events.getAllValues().get(0).skills())
+                .containsExactly(new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4));
+        assertThat(events.getAllValues().get(1).skills()).containsExactly(
+                new CompetenceRatedEvent.RatedSkill(dockerId, "Docker", 3),
+                new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4));
+    }
+
+    @Test
+    void updateCompetenceRating_event_listsTheEmployeesSkillsOnceTheChangeIsApplied() {
+        UUID javaId = UUID.randomUUID();
+        Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 2);
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, javaId))).thenReturn(List.of(skill, new Skill(javaId, "Java")));
+        when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(List.of(own, new Competence(UUID.randomUUID(), EMPLOYEE_ID, javaId, 4)));
+        when(repository.save(own)).thenReturn(own);
+
+        service.updateCompetenceRating(user, own.getId(), 5);
+
+        assertThat(publishedEvent().skills()).containsExactly(
+                new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4),
+                new CompetenceRatedEvent.RatedSkill(SKILL_ID, "Python", 5));
     }
 
     @Test
@@ -248,7 +308,8 @@ class CompetenceServiceTest {
                 List.of(new Competence(null, null, SKILL_ID, 3), new Competence(null, null, missingSkillId, 3))))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verifyNoInteractions(repository, producer);
+        verify(repository, never()).saveAll(anyList());
+        verifyNoInteractions(producer);
     }
 
     @Test
@@ -303,6 +364,7 @@ class CompetenceServiceTest {
     void updateCompetenceRating_savesNewRatingOnOwnCompetence() {
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
         when(repository.save(own)).thenReturn(own);
 
         Competence updated = service.updateCompetenceRating(user, own.getId(), 5);
@@ -315,6 +377,7 @@ class CompetenceServiceTest {
     void updateCompetenceRating_changedRating_publishesThePreviousAndTheNewRating() {
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 2);
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
         when(repository.save(own)).thenReturn(own);
 
         service.updateCompetenceRating(user, own.getId(), 5);
@@ -343,8 +406,9 @@ class CompetenceServiceTest {
     void updateCompetenceRating_skillGone_removesTheCompetenceAndReportsNotFound() {
         UUID deletedSkillId = UUID.randomUUID();
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, deletedSkillId, 2);
-        when(integration.findSkillById(deletedSkillId)).thenReturn(Optional.empty());
+        when(integration.findSkillsByIds(Set.of(deletedSkillId))).thenReturn(List.of());
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
 
         assertThatThrownBy(() -> service.updateCompetenceRating(user, own.getId(), 5))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -538,7 +602,6 @@ class CompetenceServiceTest {
         verify(repository, never()).findByEmployeeIdAndSkillId(any(), any());
         // Once before the save and once after it, not once per skill
         verify(integration, times(2)).findSkillsByIds(any());
-        verify(integration, never()).findSkillById(any());
     }
 
     @Test

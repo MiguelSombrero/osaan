@@ -88,7 +88,6 @@
   "teamCountStatus": "{{count}} on the team",
   "noSearchResults": "No employees found",
   "noSearchResultsDescription": "No employees meet all the conditions: {{conditions}}",
-  "subscriptionNeedsOneCondition": "A subscription takes one condition for now.",
   "noSearchYet": "Add a condition and search",
   "myTeam": "My Team",
 

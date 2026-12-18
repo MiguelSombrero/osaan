@@ -11,7 +11,14 @@ import java.util.UUID;
 
 public interface SubscriptionJdbcRepository extends ListCrudRepository<SubscriptionEntity, UUID> {
 
-    List<SubscriptionEntity> findBySkillIdAndRatingLessThanEqual(UUID skillId, int rating);
+    @Query("""
+            SELECT * FROM subscriptions s WHERE EXISTS (
+                SELECT 1 FROM subscription_conditions c
+                WHERE c.subscription_id = s.id AND c.skill_id = :skillId
+                  AND c.min_rating > :previousRating AND c.min_rating <= :rating)
+            """)
+    List<SubscriptionEntity> findWithConditionReachedBy(
+            @Param("skillId") UUID skillId, @Param("previousRating") int previousRating, @Param("rating") int rating);
 
     List<SubscriptionEntity> findByUserIdOrderByCreatedAtDesc(String userId);
 
@@ -20,7 +27,7 @@ public interface SubscriptionJdbcRepository extends ListCrudRepository<Subscript
     int deleteByIdAndUserId(@Param("id") UUID id, @Param("userId") String userId);
 
     @Modifying
-    @Query("DELETE FROM subscriptions WHERE skill_id = :skillId")
+    @Query("DELETE FROM subscriptions WHERE id IN (SELECT subscription_id FROM subscription_conditions WHERE skill_id = :skillId)")
     int deleteBySkillId(@Param("skillId") UUID skillId);
 
     @Modifying

@@ -92,9 +92,11 @@ async function removeCompetence(page: Requester, skill: string) {
 
 interface Subscription {
   id: string;
-  skillName: string;
-  rating: number;
+  conditions: { skillName: string; minRating: number }[];
 }
+
+const hasSkill = (subscription: Subscription, skill: string) =>
+  subscription.conditions.some((c) => c.skillName === skill);
 
 async function subscriptions(page: Requester): Promise<Subscription[]> {
   const response = await page.request.get("/api/subscriptions");
@@ -106,13 +108,13 @@ async function subscriptions(page: Requester): Promise<Subscription[]> {
 // Every subscription that no test created.
 async function otherSubscriptions(page: Requester) {
   const testSkills = Object.values(testSubscriptionSkills);
-  return (await subscriptions(page)).filter((s) => !testSkills.includes(s.skillName));
+  return (await subscriptions(page)).filter((s) => !testSkills.some((skill) => hasSkill(s, skill)));
 }
 
 async function removeSubscriptions(page: Requester, skill: string) {
-  for (const found of (await subscriptions(page)).filter((s) => s.skillName === skill)) {
+  for (const found of (await subscriptions(page)).filter((s) => hasSkill(s, skill))) {
     const deleted = await page.request.delete(`/api/subscriptions/${found.id}`);
-    expect(deleted.status(), `delete the ${found.skillName} subscription`).toBe(204);
+    expect(deleted.status(), `delete the ${skill} subscription`).toBe(204);
   }
 }
 
@@ -263,7 +265,7 @@ test.describe("signed in as mikko", () => {
       const before = await otherSubscriptions(page);
       const found = await (await page.request.get(`/api/skills?query=${skill}`)).json();
       const skillId: string = found.skills.find((s: { name: string }) => s.name === skill).id;
-      const created = await page.request.post("/api/subscriptions", { data: { skillId, rating: 4 } });
+      const created = await page.request.post("/api/subscriptions", { data: { conditions: [{ skillId, minRating: 4 }] } });
       expect(created.status(), "subscribe").toBe(201);
       const { id } = await created.json();
 
@@ -436,7 +438,7 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
   });
   const mailsAboutTheSkill = async () => {
     const found = await mail.get(
-      `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} subject:${skill}`)}`
+      `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} ${skill}`)}`
     );
     expect(found.status(), "search the mail").toBe(200);
     const body: { messages: { Subject: string }[] } = await found.json();
@@ -445,7 +447,7 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
   const clean = async () => {
     await removeCompetence({ request: petri }, skill);
     await removeCompetence({ request: mikko }, skill);
-    for (const found of (await subscriptions({ request: mikko })).filter((s) => s.skillName === skill)) {
+    for (const found of (await subscriptions({ request: mikko })).filter((s) => hasSkill(s, skill))) {
       await mikko.delete(`/api/subscriptions/${found.id}`);
     }
   };
@@ -458,7 +460,9 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     const before = (await mailsAboutTheSkill()).length;
 
     // Mikko wants a petri-level skill: advanced or higher
-    const subscribed = await mikko.post("/api/subscriptions", { data: { skillId, rating: 4 } });
+    const subscribed = await mikko.post("/api/subscriptions", {
+      data: { conditions: [{ skillId, minRating: 4 }] },
+    });
     expect(subscribed.status(), "subscribe").toBe(201);
 
     // New competence, below his minimum
@@ -477,9 +481,90 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     await new Promise((resolve) => setTimeout(resolve, 5_000));
     const subjects = await mailsAboutTheSkill();
     expect(subjects, "no mail but the one").toHaveLength(before + 1);
-    expect(subjects).toContain(`Petri Leinonen is rated 4 in ${skill}`);
+    expect(subjects).toContain("Petri Leinonen now meets your subscription");
   } finally {
     await clean();
     await Promise.all([petri.dispose(), mikko.dispose(), mail.dispose()]);
   }
+});
+
+// Two skills no profile has, so that the subscription is met by this test's own ratings alone
+const subscribedSkillPairs: Record<string, [string, string]> = {
+  chromium: ["swift", "svelte"],
+  firefox: ["angular", "php"],
+  webkit: ["nginx", "mysql"],
+};
+
+test.describe("a subscription of several conditions", () => {
+  test.use({ storageState: authFile("mikko") });
+
+  test("a manager subscribes to a search by two skills and is mailed once, with both conditions, when one request meets them", async ({
+    page,
+    playwright,
+  }) => {
+    const [first, second] = subscribedSkillPairs[test.info().project.name];
+    const baseURL = process.env.BASE_URL ?? "https://osaan.dev.test";
+    const petri = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: authFile("petri") });
+    const mail = await playwright.request.newContext({
+      baseURL: mailGateway,
+      extraHTTPHeaders: { Host: "mail.dev.test" },
+    });
+    const mailsAboutTheSkills = async () => {
+      const found = await mail.get(
+        `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} ${first} ${second}`)}`
+      );
+      expect(found.status(), "search the mail").toBe(200);
+      const body: { messages: { ID: string; Subject: string }[] } = await found.json();
+      return body.messages;
+    };
+    const clean = async () => {
+      await removeCompetence({ request: petri }, first);
+      await removeCompetence({ request: petri }, second);
+      await removeSubscriptions(page, first);
+      await removeSubscriptions(page, second);
+    };
+
+    try {
+      await openSignedIn(page);
+      await clean();
+      const skillId = async (skill: string): Promise<string> => {
+        const found = await (await petri.get(`/api/skills?query=${skill}`)).json();
+        return found.skills.find((s: { name: string }) => s.name === skill).id;
+      };
+      const before = (await mailsAboutTheSkills()).length;
+
+      await page.goto("/manager");
+      await page.getByPlaceholder(addSkillCondition).fill(first);
+      await page.getByRole("option", { name: first, exact: true }).click();
+      await page.getByRole("button", { name: rate(4) }).click();
+      await page.getByPlaceholder(addSkillCondition).fill(second);
+      await page.getByRole("option", { name: second, exact: true }).click();
+      await page.getByRole("button", { name: subscribeSearch }).click();
+      const added = page.getByRole("status").filter({ hasText: subscriptionAdded });
+      await expect(added).toContainText(`${first} 4+`);
+      await expect(added).toContainText(`${second} 3+`);
+
+      // One request rates both: the one mail, whichever of the two events the matcher handles first
+      const rated = await petri.post("/api/competences/me", {
+        data: [
+          { skillId: await skillId(first), rating: 4 },
+          { skillId: await skillId(second), rating: 3 },
+        ],
+      });
+      expect(rated.status(), "rate both skills").toBe(201);
+      await expect
+        .poll(async () => (await mailsAboutTheSkills()).length, { message: "the mail to mikko" })
+        .toBe(before + 1);
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      const mails = await mailsAboutTheSkills();
+      expect(mails, "no mail but the one").toHaveLength(before + 1);
+
+      const text: { Text: string } = await (await mail.get(`/api/v1/message/${mails[0].ID}`)).json();
+      expect(text.Text).toContain(`${first}, at least 4: rated 4`);
+      expect(text.Text).toContain(`${second}, at least 3: rated 3`);
+    } finally {
+      await clean();
+      await Promise.all([petri.dispose(), mail.dispose()]);
+    }
+  });
 });
