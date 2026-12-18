@@ -1,6 +1,6 @@
 # Task 02: The admin UI on `make preview`
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-2
 
