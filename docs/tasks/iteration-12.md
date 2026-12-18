@@ -106,7 +106,7 @@ task for removing "employees" page that is not used for anything."
 | [21](iteration-12/21-staging-and-gateway-trace-logs.md) | Include staging and gateway logs in traces | done |
 | [22](iteration-12/22-staging-image-rescans.md) | Rescan pinned staging images | dropped |
 | [23](iteration-12/23-openapi-response-validation.md) | Verify OpenAPI response constraints in service tests | done |
-| [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | refined |
+| [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | done |
 | [25](iteration-12/25-modern-web-guidance-trial.md) | A trial of Chrome's Modern Web Guidance | refined |
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the

@@ -1,5 +1,13 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import {
+  deleteMail,
+  mailClient,
+  mailsTo,
+  managerMail,
+  newMailsTo,
+  sendHistoricalMail,
+} from "./support/mail";
+import {
   authFile,
   signIn,
   signInButton,
@@ -418,10 +426,7 @@ test.describe("signed in as petri", () => {
   });
 });
 
-// Mailpit, through the gateway as in the smoke test. From the Mac: MAIL_GW_HTTP=http://localhost:9080
-const mailGateway =
-  process.env.MAIL_GW_HTTP ?? "http://istio-ingressgateway.istio-system.svc.cluster.local";
-const managerMail = "mikko.virtanen@example.com";
+const matchSubject = "Petri Leinonen now meets your subscription";
 
 test("a rating that newly meets a subscription's minimum mails its subscriber once, and never its owner", async ({
   playwright,
@@ -432,19 +437,10 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: authFile(user) });
   const petri = await signedIn("petri");
   const mikko = await signedIn("mikko");
-  const mail = await playwright.request.newContext({
-    baseURL: mailGateway,
-    extraHTTPHeaders: { Host: "mail.dev.test" },
-  });
-  const mailsAboutTheSkill = async () => {
-    const found = await mail.get(
-      `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} ${skill}`)}`
-    );
-    expect(found.status(), "search the mail").toBe(200);
-    const body: { messages: { Subject: string }[] } = await found.json();
-    return body.messages.map((message) => message.Subject);
-  };
+  const mail = await mailClient(playwright);
+  let historical: string | undefined;
   const clean = async () => {
+    await deleteMail(mail, ...(historical ? [historical] : []));
     await removeCompetence({ request: petri }, skill);
     await removeCompetence({ request: mikko }, skill);
     for (const found of (await subscriptions({ request: mikko })).filter((s) => hasSkill(s, skill))) {
@@ -457,7 +453,9 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     const skills = await (await petri.get(`/api/skills?query=${skill}`)).json();
     const skillId: string = skills.skills.find((s: { name: string }) => s.name === skill).id;
     const rated = (rating: number) => ({ data: [{ skillId, rating }] });
-    const before = (await mailsAboutTheSkill()).length;
+    historical = await sendHistoricalMail(mail, managerMail, matchSubject, `Historical mail about ${skill}`);
+    const known = new Set((await mailsTo(mail, managerMail, skill)).map((message) => message.ID));
+    const newMails = () => newMailsTo(mail, known, managerMail, skill);
 
     // Mikko wants a petri-level skill: advanced or higher
     const subscribed = await mikko.post("/api/subscriptions", {
@@ -471,17 +469,16 @@ test("a rating that newly meets a subscription's minimum mails its subscriber on
     const [competence] = (await competences({ request: petri })).filter((c) => c.skillName === skill);
     const raised = await petri.patch(`/api/competences/me/${competence.id}`, { data: { rating: 4 } });
     expect(raised.status(), "raise the rating").toBe(200);
-    await expect
-      .poll(async () => (await mailsAboutTheSkill()).length, { message: "the mail to mikko" })
-      .toBe(before + 1);
+    await expect.poll(async () => (await newMails()).length, { message: "the mail to mikko" }).toBe(1);
+    const [delivered] = await newMails();
+    expect(delivered.Subject).toBe(matchSubject);
+    expect(delivered.To.map((to) => to.Address)).toEqual([managerMail]);
 
     // Saved again unchanged, and his own competence meeting his own minimum: no mail
     expect((await petri.post("/api/competences/me", rated(4))).status()).toBe(201);
     expect((await mikko.post("/api/competences/me", rated(5))).status()).toBe(201);
     await new Promise((resolve) => setTimeout(resolve, 5_000));
-    const subjects = await mailsAboutTheSkill();
-    expect(subjects, "no mail but the one").toHaveLength(before + 1);
-    expect(subjects).toContain("Petri Leinonen now meets your subscription");
+    expect((await newMails()).map((message) => message.ID), "no mail but the one").toEqual([delivered.ID]);
   } finally {
     await clean();
     await Promise.all([petri.dispose(), mikko.dispose(), mail.dispose()]);
@@ -505,19 +502,10 @@ test.describe("a subscription of several conditions", () => {
     const [first, second] = subscribedSkillPairs[test.info().project.name];
     const baseURL = process.env.BASE_URL ?? "https://osaan.dev.test";
     const petri = await playwright.request.newContext({ baseURL, ignoreHTTPSErrors: true, storageState: authFile("petri") });
-    const mail = await playwright.request.newContext({
-      baseURL: mailGateway,
-      extraHTTPHeaders: { Host: "mail.dev.test" },
-    });
-    const mailsAboutTheSkills = async () => {
-      const found = await mail.get(
-        `/api/v1/search?limit=200&query=${encodeURIComponent(`to:${managerMail} ${first} ${second}`)}`
-      );
-      expect(found.status(), "search the mail").toBe(200);
-      const body: { messages: { ID: string; Subject: string }[] } = await found.json();
-      return body.messages;
-    };
+    const mail = await mailClient(playwright);
+    let historical: string | undefined;
     const clean = async () => {
+      await deleteMail(mail, ...(historical ? [historical] : []));
       await removeCompetence({ request: petri }, first);
       await removeCompetence({ request: petri }, second);
       await removeSubscriptions(page, first);
@@ -531,7 +519,14 @@ test.describe("a subscription of several conditions", () => {
         const found = await (await petri.get(`/api/skills?query=${skill}`)).json();
         return found.skills.find((s: { name: string }) => s.name === skill).id;
       };
-      const before = (await mailsAboutTheSkills()).length;
+      historical = await sendHistoricalMail(
+        mail,
+        managerMail,
+        matchSubject,
+        `Historical mail about ${first} and ${second}`
+      );
+      const known = new Set((await mailsTo(mail, managerMail, first, second)).map((message) => message.ID));
+      const newMails = () => newMailsTo(mail, known, managerMail, first, second);
 
       await page.goto("/manager");
       await page.getByPlaceholder(addSkillCondition).fill(first);
@@ -552,12 +547,12 @@ test.describe("a subscription of several conditions", () => {
         ],
       });
       expect(rated.status(), "rate both skills").toBe(201);
-      await expect
-        .poll(async () => (await mailsAboutTheSkills()).length, { message: "the mail to mikko" })
-        .toBe(before + 1);
+      await expect.poll(async () => (await newMails()).length, { message: "the mail to mikko" }).toBe(1);
       await new Promise((resolve) => setTimeout(resolve, 5_000));
-      const mails = await mailsAboutTheSkills();
-      expect(mails, "no mail but the one").toHaveLength(before + 1);
+      const mails = await newMails();
+      expect(mails, "no mail but the one").toHaveLength(1);
+      expect(mails[0].Subject).toBe(matchSubject);
+      expect(mails[0].To.map((to) => to.Address)).toEqual([managerMail]);
 
       const text: { Text: string } = await (await mail.get(`/api/v1/message/${mails[0].ID}`)).json();
       expect(text.Text).toContain(`${first}, at least 4: rated 4`);
