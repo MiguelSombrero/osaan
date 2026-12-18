@@ -67,7 +67,7 @@ rather than a language.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-18: "A, side navigation"
 - [ ] A component test proves the user menu shows the signed-in admin's
       name and offers sign-out, and that a user without the ADMIN role
       sees no navigation. It runs with `npm test` in
