@@ -81,8 +81,10 @@ The PO decided on 2026-12-11, after the agent's analysis:
   separate Subscriptions page does not exist.
 - **DW-5:** A signed-in user reaches their profile from the user menu and
   sees the name, email and roles Osaan holds for them.
-- **DW-6:** No HTTP response of osaan-ui carries a Keycloak token: the
-  auth route serves only the endpoints osaan-ui uses.
+- **DW-6:** No HTTP response of osaan-ui carries a Keycloak access or
+  refresh token, and the auth route serves only the endpoints osaan-ui
+  uses. Sign-out alone hands the browser the ID token, as the
+  `id_token_hint` of Keycloak's logout URL.
 - **DW-7:** Staging runs the apps its release names, whatever `dev`'s
   `apps.json` says. The promotion and rollback check rejects a digest of
   another release, an inventory that differs from the tag's and a tag
@@ -143,3 +145,56 @@ Not taken up:
   the light identity has settled, if the PO wants it.
 - **Keycloak's sign-in page:** its theme is Keycloak's own, outside
   osaan-ui.
+
+## Closing notes
+
+The `Done when` criteria were checked on `dev` (`3c528f23`, task 20's merge)
+on 2026-12-18, against the running cluster. `make cluster-status` passed:
+every ArgoCD Application Synced and Healthy, dev's five services and
+osaan-ui running that commit's images. The `osaan-ui-e2e` workflow, which
+the image update triggered, passed on it (execution 47). Every task PR of
+the iteration passed `verify-passed` before it merged; `make verify` was
+not run again at this commit.
+
+- **Seen running, in `osaan-ui-e2e` on `3c528f23`:**
+  - DW-3: the axe scans of every scene, signed out, as `mikko` and as
+    `petri`, at 375 and 1280 px, the 320 px reflow and the keyboard-only
+    runs.
+  - DW-4: no `subscriptions` page is left in `src/app`; Find talent holds
+    the subscriptions.
+  - DW-5: the profile is reached from the user menu and shows name, email,
+    roles and competences.
+  - DW-6: the session cookie carries no Keycloak token, and the sign-out
+    flow works.
+  - DW-9: a manager's search by several skills lists the best sum first,
+    and a subscription of two conditions mails its owner once when one
+    request meets both.
+- **Shown by a task's PR only:** `scripts/check-tasks.mjs` rejecting a
+  design task without the PO's named choice, and `docs/design.md` (DW-1,
+  task 01); the colour-pair test failing when a pair drops below AA, and
+  the reduced-motion rule (DW-2, task 02); the token-boundary test, which
+  fails on the old route (DW-6, task 11); the promotion and rollback check
+  rejecting another release's digest, a different inventory and a tag
+  without staging's values (DW-7, task 13); the rehearsal restoring what
+  it changed after an interruption, and keeping the dump (DW-8, task 16).
+  DW-7 and DW-8 concern the rehearsal on the PO's machine; staging itself
+  still runs `v2026.12.2`, and `staging-smoke` last ran on 2026-12-12.
+- **DW-6's wording changed** at close-out: sign-out sends the browser to
+  Keycloak's logout URL with the ID token as `id_token_hint`. The PO,
+  2026-12-13, accepted it if it opens no vulnerability; on the local stack
+  all four services and `userinfo` answered 401 to that token.
+
+The findings the tasks left:
+
+- The staging rehearsal gap and the smaller memory-budget gap (task 13).
+  Dropped by the PO, 2026-12-13 ("Yes, drop it"): they matter only when a
+  service is added to or removed from `dev` ahead of staging, none is
+  planned, and whoever adds one fixes it then.
+- Tasks 12, 14, 15 and 17 were dropped or merged during refinement; each
+  file says why.
+- The Kustomize cache in `scripts/memory-budget.mjs` is written in place
+  (task 06's PR session noticed it). It has never been seen to fail.
+  Proposed to drop; awaiting the PO.
+- Task 02 left skipped heading levels, missing landmarks on the sign-in
+  error page and unannounced search results and notices to tasks 04 to 10.
+  The axe gate passes on every scene, so none is left that it can see.
