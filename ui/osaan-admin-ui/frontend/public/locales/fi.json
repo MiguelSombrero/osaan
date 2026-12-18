@@ -40,5 +40,11 @@
   "validation": {
     "skillNameRequired": "Osaamisen nimi on pakollinen",
     "skillNameMaxLength": "Osaamisen nimi saa olla enintään 50 merkkiä"
-  }
+  },
+  "skillsDescription": "Hallitse osaamisia, joita työntekijät valitsevat profiileihinsa.",
+  "skipToContent": "Siirry sisältöön",
+  "mainNavigation": "Päävalikko",
+  "closeMenu": "Sulje valikko",
+  "userMenu": "Käyttäjävalikko",
+  "language": "Kieli"
 }

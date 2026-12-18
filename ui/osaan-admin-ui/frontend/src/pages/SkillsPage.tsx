@@ -1,5 +1,6 @@
-import { Box, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '../components/PageHeader';
 import SkillForm from '../skill/components/SkillForm';
 import { SkillList } from '../skill/components/SkillList';
 
@@ -7,22 +8,9 @@ export default function SkillsPage() {
   const { t } = useTranslation();
 
   return (
-    <Container maxWidth="md" sx={{ py: 5 }}>
-      <Box sx={{ mb: 5, textAlign: 'center' }}>
-        <Typography variant="h1" gutterBottom>
-          {t('skills')}
-        </Typography>
-        <Typography
-          variant="subtitle1"
-          sx={{
-            color: 'text.secondary',
-            maxWidth: 600,
-            mx: 'auto',
-          }}
-        ></Typography>
-      </Box>
-
-      <Stack spacing={4}>
+    <>
+      <PageHeader title={t('skills')} description={t('skillsDescription')} />
+      <Stack spacing={3}>
         <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
           <SkillForm />
         </Paper>
@@ -31,6 +19,6 @@ export default function SkillsPage() {
           <SkillList />
         </Box>
       </Stack>
-    </Container>
+    </>
   );
 }

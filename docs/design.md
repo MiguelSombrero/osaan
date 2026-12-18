@@ -112,6 +112,19 @@ follows osaan-ui's `globals.css`: change both or the test fails.
 | `control.border` | The edge of a field or button | `border-control` |
 | `divider` | A decorative line only | `line` |
 
+The shell is [AppShell](../ui/osaan-admin-ui/frontend/src/components/AppShell.tsx):
+a skip link, a thin plum top bar with the Osaan wordmark and "Ylläpito", a
+white left navigation and the page in `main`, which the skip link focuses.
+Below `md` (768 px) the navigation is a drawer that the bar's menu button
+opens, not a bottom bar. Its right edge is one menu with the admin's name,
+the language choice and sign-in or sign-out, never a profile (the admin UI
+has none). Until `/api/user` has answered, and while it answers an error, the
+menu offers the language alone. A user without the ADMIN role gets no
+navigation at all. Every page opens with
+[PageHeader](../ui/osaan-admin-ui/frontend/src/components/PageHeader.tsx): the one `h1`, a
+short description and the page's main action, which wraps below a long title
+and fills the width on a phone.
+
 Motion follows osaan-ui. Under `prefers-reduced-motion: reduce` the theme
 stops every animation and transition, MUI's fades included; MUI's ripples are off, so a state is a solid colour. A
 spinner turns three times (4.2 s, under WCAG 2.2.2's five seconds) and then

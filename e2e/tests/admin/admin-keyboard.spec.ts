@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { logout, removeTestSkills, signIn, testSkillPrefix } from "../support/admin";
+import { logout, removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 import { expectFocusIndicator, tabTo } from "../support/keyboard";
 
 // Only Tab, Shift+Tab, Enter, Space, Escape and the arrow keys: no mouse. At every element the
@@ -9,7 +9,6 @@ const add = /^(add|lisää)$/i;
 const remove = /^(delete|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
-const changeLanguage = /^(change language|vaihda kieli)$/i;
 const nextPage = /^(go to next page|mene seuraavalle sivulle)$/i;
 const rowsPerPage = /^(rows per page|rivejä per sivu)/i;
 
@@ -91,16 +90,25 @@ test.describe("keyboard only, as anna", () => {
     await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
-    // Back at the top of the page: the language, then sign out
-    await tab(page, page.getByRole("button", { name: changeLanguage }), "Shift+Tab");
+    // Back at the top of the page: the user menu holds the language and sign-out
+    const menuButton = page.getByRole("button", { name: userMenu });
+    await tab(page, menuButton, "Shift+Tab");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeVisible();
+    // The menu opens on the language in use; the arrow keys reach the other
+    await expect(page.getByRole("menuitemradio", { name: "Suomi" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expectFocusIndicator(page);
-    await expect(page.getByRole("menuitem", { name: "English" })).toBeFocused();
+    await expect(page.getByRole("menuitemradio", { name: "English" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await tab(page, page.getByRole("button", { name: logout }));
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    // The focus is back on the button, which Enter opens again on the new language
+    await expect(menuButton).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await expectFocusIndicator(page);
+    await expect(page.getByRole("menuitem", { name: logout })).toBeFocused();
     await page.keyboard.press("Enter");
 
     await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "../support/admin";
+import { signIn, userMenu } from "../support/admin";
 import { expectNoViolations } from "../support/a11y";
 
 // The accessibility gate: WCAG 2.2 AA on every page of the admin UI. A new page or state is added
@@ -12,6 +12,8 @@ const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const signInFailed = /(sign-in failed|kirjautuminen epäonnistui)/i;
 const skillExists = /(skill already exists|osaaminen on jo olemassa)/i;
 
+const openNavigation = /^(open menu|avaa valikko)$/i;
+
 type User = "anna" | "liisa" | null;
 
 interface Scene {
@@ -19,6 +21,8 @@ interface Scene {
   user: User;
   /** Opens the state and waits until it is shown, so that no spinner is scanned in its place */
   open: (page: Page) => Promise<void>;
+  /** The widths it is scanned at, the first one also where it is opened. Both design widths unless the state exists at one */
+  widths?: number[];
 }
 
 // The table has its rows and no request is still running behind them
@@ -61,6 +65,26 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: "skills, user menu open",
+    user: "anna",
+    open: async (page) => {
+      await openSkills(page);
+      await page.getByRole("button", { name: userMenu }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  },
+  {
+    // Only a narrow screen has the drawer: there the navigation is beside the page
+    name: "skills, navigation drawer open",
+    user: "anna",
+    widths: [375],
+    open: async (page) => {
+      await openSkills(page);
+      await page.getByRole("button", { name: openNavigation }).click();
+      await expect(page.getByRole("navigation")).toBeVisible();
+    },
+  },
+  {
     name: "no such page, a user without the role",
     user: "liisa",
     open: async (page) => {
@@ -91,10 +115,11 @@ for (const scene of scenes) {
   test(scene.name, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (scene.user) await signIn(page, scene.user);
-    await page.setViewportSize({ width: 1280, height: 800 });
+    const widths = scene.widths ?? [1280, 375];
+    await page.setViewportSize({ width: widths[0], height: 800 });
     await scene.open(page);
 
-    for (const width of [1280, 375]) {
+    for (const width of widths) {
       await test.step(`passes the axe scan at ${width} px`, async () => {
         await page.setViewportSize({ width, height: 800 });
         await expectNoViolations(page);

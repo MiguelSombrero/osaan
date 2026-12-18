@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { logout, removeTestSkills, signIn, testSkillPrefix } from "../support/admin";
+import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 
 // The admin UI starts in Finnish and can be switched to English, so every text
 // match accepts both.
@@ -10,7 +10,6 @@ const cancel = /^(cancel|peruuta)$/i;
 const skills = /^(skills|osaamiset)$/i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
-const changeLanguage = /^(change language|vaihda kieli)$/i;
 
 test.describe("as an admin", () => {
   test.beforeEach(async ({ page }) => {
@@ -23,8 +22,8 @@ test.describe("as an admin", () => {
   });
 
   test("the chosen language survives a reload", async ({ page }) => {
-    await page.getByRole("button", { name: changeLanguage }).click();
-    await page.getByRole("menuitem", { name: "English" }).click();
+    await page.getByRole("button", { name: userMenu }).click();
+    await page.getByRole("menuitemradio", { name: "English" }).click();
     await expect(page.getByRole("link", { name: "Skills" })).toBeVisible();
 
     await page.reload();
