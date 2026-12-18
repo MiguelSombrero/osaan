@@ -16,6 +16,15 @@ describe('App routing', () => {
     expect(screen.getByRole('link', { name: 'Osaamiset' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('keeps the navigation on the page, with no menu button, on a wide screen', async () => {
+    server.use(authHandler(mockAdminUser));
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+
+    expect(await screen.findByRole('link', { name: 'Osaamiset' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Avaa valikko' })).not.toBeInTheDocument();
+  });
+
   it('shows the 404 page for a path that is no route', async () => {
     server.use(authHandler(mockAdminUser));
 
@@ -49,11 +58,11 @@ describe('App routing', () => {
 });
 
 describe('App navigation on a narrow screen', () => {
-  // The test above leaves the shared i18n in English
-  beforeEach(() => i18n.changeLanguage('fi'));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('keeps the navigation in a drawer that its button opens and a choice closes', async () => {
+  beforeEach(async () => {
+    // The test above leaves the shared i18n in English
+    await i18n.changeLanguage('fi');
     // Every query for a width below a breakpoint matches
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('max-width'),
@@ -61,6 +70,9 @@ describe('App navigation on a narrow screen', () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
+  });
+
+  it('keeps the navigation in a drawer that its button opens and a choice closes', async () => {
     server.use(authHandler(mockAdminUser), ...skillsBackedBy(mockSkills));
     const user = userEvent.setup();
 
@@ -75,5 +87,14 @@ describe('App navigation on a narrow screen', () => {
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument()
     );
+  });
+
+  it('offers a user without the ADMIN role no menu, as there is nothing in it', async () => {
+    server.use(authHandler(mockRegularUser));
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+
+    await screen.findByRole('heading', { name: 'Sivua ei löytynyt' });
+    expect(screen.queryByRole('button', { name: 'Avaa valikko' })).not.toBeInTheDocument();
   });
 });
