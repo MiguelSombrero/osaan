@@ -384,7 +384,10 @@ const theme = createTheme({
     MuiListItemButton: {
       styleOverrides: {
         root: {
-          '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: t.brandSoft, color: t.brand },
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+            backgroundColor: t.brandSoft,
+            color: t.brand,
+          },
           '&.Mui-selected .MuiListItemIcon-root': { color: t.brand },
         },
       },
@@ -392,7 +395,10 @@ const theme = createTheme({
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: t.brandSoft, color: t.brand },
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+            backgroundColor: t.brandSoft,
+            color: t.brand,
+          },
         },
       },
     },

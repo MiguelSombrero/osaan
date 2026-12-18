@@ -26,7 +26,9 @@ export function AppShell({ children }: PropsWithChildren) {
         sx={{
           position: 'absolute',
           left: 12,
-          top: -64,
+          top: 8,
+          // Off the top whatever the text size, until it has the focus
+          transform: 'translateY(calc(-100% - 8px))',
           zIndex: 'tooltip',
           px: 2.25,
           py: 1.25,
@@ -37,7 +39,7 @@ export function AppShell({ children }: PropsWithChildren) {
           textDecoration: 'none',
           // The ring needs a plum halo on the plum bar it sits over
           '&:focus-visible': {
-            top: 8,
+            transform: 'none',
             outlineColor: 'frame.contrastText',
             boxShadow: theme => `0 0 0 4px ${theme.palette.frame.main}`,
           },

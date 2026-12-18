@@ -24,7 +24,7 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
       <Box sx={{ minWidth: 0, flex: '1 1 20rem' }}>
         <Typography variant="h1">{title}</Typography>
         {description && (
-          <Typography variant="subtitle1" sx={{ mt: 0.75, maxWidth: '60ch' }}>
+          <Typography variant="subtitle1" component="p" sx={{ mt: 0.75, maxWidth: '60ch' }}>
             {description}
           </Typography>
         )}

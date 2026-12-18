@@ -59,6 +59,9 @@ export default function UserMenu() {
         {name ? (
           <Box
             aria-hidden="true"
+            // Drawn, not text: the button's name would otherwise have to start with the initials
+            // to contain what is visible (WCAG 2.5.3)
+            data-initials={initials(name)}
             sx={{
               width: 32,
               height: 32,
@@ -70,10 +73,9 @@ export default function UserMenu() {
               color: 'accent.contrastText',
               fontSize: '0.75rem',
               fontWeight: 700,
+              '&::before': { content: 'attr(data-initials)' },
             }}
-          >
-            {initials(name)}
-          </Box>
+          />
         ) : (
           <LanguageIcon aria-hidden="true" />
         )}

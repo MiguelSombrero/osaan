@@ -18,7 +18,7 @@ export default function TopBar({ onMenuClick, navOpen = false }: TopBarProps) {
   const { t } = useTranslation();
 
   const wordmark = (
-    <>
+    <span>
       Osaan
       <Box component="span" aria-hidden="true" sx={{ color: 'accent.main' }}>
         .
@@ -35,7 +35,7 @@ export default function TopBar({ onMenuClick, navOpen = false }: TopBarProps) {
       >
         Ylläpito
       </Box>
-    </>
+    </span>
   );
   const wordmarkSx = (theme: Theme) => ({
     fontFamily: theme.typography.h1.fontFamily,
@@ -45,10 +45,8 @@ export default function TopBar({ onMenuClick, navOpen = false }: TopBarProps) {
     color: 'inherit',
     textDecoration: 'none',
     display: 'flex',
-    alignItems: 'baseline',
+    alignItems: 'center',
     minHeight: 44,
-    alignSelf: 'center',
-    lineHeight: '44px',
   });
 
   return (

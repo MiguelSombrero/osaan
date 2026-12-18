@@ -7,6 +7,8 @@ describe('PageHeader', () => {
     render(<PageHeader title="Osaamiset" description="Hallitse osaamisia." />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Osaamiset' })).toBeInTheDocument();
+    // MUI's subtitle1 is an h6 unless told otherwise: the description is text, not a heading
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByText('Hallitse osaamisia.')).toBeInTheDocument();
   });
 
