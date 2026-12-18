@@ -193,8 +193,8 @@ The findings the tasks left:
 - Tasks 12, 14, 15 and 17 were dropped or merged during refinement; each
   file says why.
 - The Kustomize cache in `scripts/memory-budget.mjs` is written in place
-  (task 06's PR session noticed it). It has never been seen to fail.
-  Proposed to drop; awaiting the PO.
+  (task 06's PR session noticed it). Dropped by the PO, 2026-12-18 ("Drop
+  it"): it has never been seen to fail.
 - Task 02 left skipped heading levels, missing landmarks on the sign-in
   error page and unannounced search results and notices to tasks 04 to 10.
   The axe gate passes on every scene, so none is left that it can see.
