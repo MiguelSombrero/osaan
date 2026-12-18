@@ -1,6 +1,6 @@
 # Task 23: Verify OpenAPI response constraints in service tests
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-10
 
