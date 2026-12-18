@@ -12,7 +12,8 @@ none of the task's code before the choice. This runs inside
 ## Procedure
 
 1. **Read** [docs/design.md](../../../docs/design.md), the task file and the
-   page as it runs today (`make preview`, then `make preview-stop`).
+   page as it runs today (`make preview`, or `make preview APP=osaan-admin-ui`
+   for the admin UI, then `make preview-stop`).
    Find the closest existing pattern in the target UI. Check its components
    and theme for the styles to reuse. Keep page-specific exceptions local.
 2. **Ask the PO for their preferences, and wait for the answer.** Do they
@@ -51,10 +52,12 @@ none of the task's code before the choice. This runs inside
    [Checked by hand](../../../docs/design.md#checked-by-hand). The PR says
    how each was checked.
 7. **The PO looks at the built page before the PR opens.** Run
-   `make preview`, and give the PO the page's `localhost:3000` address and a
-   seeded account to sign in with. Make the changes the PO asks for while it
-   runs: the UI reloads by itself, a changed service needs
-   `make preview-stop` and `make preview`. End it with `make preview-stop`
+   `make preview` (the admin UI: `make preview APP=osaan-admin-ui`), and give
+   the PO the page's address (`localhost:3000`, the admin UI's
+   `localhost:5173`) and a seeded account to sign in with (`anna` for the
+   admin UI). Make the changes the PO asks for while it runs: the UI reloads
+   by itself, a changed service or admin backend needs `make preview-stop`
+   and the same start again. End it with `make preview-stop`
    once the PO has looked, as the cluster shares the machine's memory.
 8. **Update `docs/design.md`** only when the choice adds standing intent.
    Say when to use a pattern and link to its implementation. Keep token

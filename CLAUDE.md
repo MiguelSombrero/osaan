@@ -101,7 +101,7 @@ make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<mer
 make mutation                   # surviving mutants in the code this branch changed, report-only (PIT, Stryker); BASE=<ref>, TESTS=<PIT test glob>
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
-make preview | preview-stop       # this worktree's whole stack on localhost:3000, sign-in on; one per machine
+make preview [APP=osaan-admin-ui] | preview-stop  # this worktree's stack, sign-in on, one per machine: osaan-ui :3000, or the admin UI alone :5173
 make setup-cluster | delete-cluster   # k3d cluster osaan-dev + ArgoCD (which installs the rest) | its removal
 ```
 
