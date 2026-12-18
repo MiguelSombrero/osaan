@@ -80,7 +80,7 @@ test.describe("keyboard only, as anna", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(name);
     await tab(page, dialog.getByRole("button", { name: cancel }));
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(row).toHaveCount(1);
     // The focus is back where it was, rather than on the page
