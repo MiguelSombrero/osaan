@@ -1,7 +1,7 @@
 # Osaan Admin UI
 
-Admins manage skills and employees in a React frontend backed by an Express
-proxy. See the [architecture](../../docs/architecture.md) for the system layout.
+Admins manage skills in a React frontend backed by an Express proxy.
+See the [architecture](../../docs/architecture.md) for the system layout.
 
 ## Run locally
 
