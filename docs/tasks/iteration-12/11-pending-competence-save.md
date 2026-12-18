@@ -1,6 +1,6 @@
 # Task 11: Keep the save dialog open while it saves
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-6
 
