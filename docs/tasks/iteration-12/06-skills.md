@@ -50,6 +50,16 @@ profile. It grew from MUI defaults:
   no count: the API serves none. A direction that needs one writes it as
   a new task, as the iteration decided. Settled at refinement,
   2026-12-12.
+- **Direction from [task 03](03-visual-identity.md)'s rounds** (PO,
+  2026-12-18: "I like the skill search and list as it is now in option C,
+  use that. Only thing I want prototyping in skill list is the pagination.
+  I want clear previous and next buttons: aim for clarity and accessibility."):
+  the page title, one card with the field and "Lisää", and one card with
+  the table (brand-soft header, 56 px rows). Pagination is a named
+  "Edellinen" button, "Sivu 2 / 6" and a named "Seuraava" button, each at
+  least 44 px tall, with "Rivejä sivulla" as a labelled selector and the
+  range ("11–20 / 54"); an unavailable button is greyed, not hidden. Task 06's
+  mockups start from it and still show the PO alternatives.
 - The widths, the criteria axe cannot see, the look at the built page on
   [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
   follow [task 04's constraints](04-accessibility-gate.md#constraints)

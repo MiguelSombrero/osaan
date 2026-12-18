@@ -23,25 +23,6 @@ const navItemSx: SxProps<Theme> = {
   mx: 1,
   borderRadius: 1,
   mb: 0.5,
-  // A ring, because the selected item's colours leave MUI's focus shading unreadable
-  '&.Mui-focusVisible': {
-    outline: '3px solid',
-    outlineColor: 'secondary.main',
-  },
-  '&.Mui-selected': {
-    backgroundColor: 'primary.main',
-    color: 'primary.contrastText',
-    // MUI's own selected-and-focused background is pale, under white text
-    '&.Mui-focusVisible': {
-      backgroundColor: 'primary.main',
-    },
-    '&:hover': {
-      backgroundColor: 'primary.dark',
-    },
-    '& .MuiListItemIcon-root': {
-      color: 'inherit',
-    },
-  },
 };
 
 export default function LeftNav() {
@@ -68,14 +49,9 @@ export default function LeftNav() {
       }}
     >
       <Toolbar>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, color: 'primary.main', py: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, color: 'secondary.main', py: 1 }}>
           <AdminPanelSettingsIcon fontSize="large" />
-          <Typography
-            variant="h6"
-            noWrap
-            component="span"
-            sx={{ fontWeight: 700, fontFamily: 'Merriweather' }}
-          >
+          <Typography variant="h6" noWrap component="span" sx={{ fontWeight: 600 }}>
             Osaan Admin
           </Typography>
         </Box>
@@ -93,9 +69,7 @@ export default function LeftNav() {
                   selected={isSelected('/skills')}
                   sx={navItemSx}
                 >
-                  <ListItemIcon
-                    sx={{ minWidth: 40, color: isSelected('/skills') ? 'inherit' : 'primary.main' }}
-                  >
+                  <ListItemIcon sx={{ minWidth: 40, color: 'secondary.main' }}>
                     <SchoolIcon />
                   </ListItemIcon>
                   <ListItemText

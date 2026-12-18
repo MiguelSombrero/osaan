@@ -88,11 +88,6 @@ export default function SkillForm() {
                 field.onChange(e);
                 updateSearch(e.target.value);
               }}
-              slotProps={{
-                formHelperText: {
-                  sx: { color: 'error.main' },
-                },
-              }}
             />
           )}
         />
@@ -102,7 +97,7 @@ export default function SkillForm() {
           size="large"
           disabled={create.isPending || !!errors.name}
           startIcon={<AddIcon />}
-          sx={{ height: 56, px: 4, whiteSpace: 'nowrap' }}
+          sx={{ height: 48, whiteSpace: 'nowrap' }}
         >
           {t('add')}
         </Button>

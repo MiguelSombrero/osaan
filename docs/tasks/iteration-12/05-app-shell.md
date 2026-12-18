@@ -45,6 +45,17 @@ rather than a language.
   the email beside the name, and whether there is a footer are for the
   directions to show and the PO to choose; at least one direction has no
   side navigation. Settled at refinement, 2026-12-12.
+- **Direction from [task 03](03-visual-identity.md)'s rounds** (PO,
+  2026-12-18, "C2 with P1 but minor change: top bar language selection, log
+  in/out just like in Osaan UI, so behind the dropdown. No profile selection
+  since there is no profile in Admin UI."): a thin plum top bar and a white
+  left navigation. The top bar's right edge is one menu button, as in
+  osaan-ui's user menu: the admin's name, the language choice and sign-out
+  behind it, no profile entry. The top bar carries the Osaan wordmark with
+  its orange dot and "Ylläpito" beside it, and the navigation no longer
+  repeats it or keeps the admin-panel icon (PO, 2026-12-18, asked whether
+  both come in this task: "You may proceed if these come later"). Task 05's
+  mockups start from it and still show the PO alternatives.
 - The widths, the criteria axe cannot see, the look at the built page on
   [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
   follow [task 04's constraints](04-accessibility-gate.md#constraints)

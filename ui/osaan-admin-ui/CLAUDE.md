@@ -26,7 +26,7 @@ cd ui/osaan-admin-ui/backend && npm run lint
 - Every route sits behind `RequireAdmin`: a signed-in user without the ADMIN role sees `NotFoundPage`, the page an unknown route shows, because the backend answers them 404 (below)
 - No create or delete without invalidating `getGetSkillsQueryKey()`: it prefixes every skills list query
 - TanStack Query for server state; UI state lives in the URL (React Router search params, see `useSkillSearchParams`) and component state
-- MUI + Emotion for components; theme in `src/theme.ts`
+- MUI + Emotion for components; theme in `src/theme.ts`, osaan-ui's identity by role ([docs/design.md](../../docs/design.md#admin-ui)). No colour outside it: a component names a role (`primary`, `text.secondary`), and `colours.test.ts` fails on a hex/`rgb()` colour or a MUI colour import. A new colour pairing goes in `colorPairs` beside the palette
 - i18next for all UI text (`src/i18n.ts`)
 - MSW mocks the API in development (`npm run dev:mock`) with the generated handlers' random Faker data
 

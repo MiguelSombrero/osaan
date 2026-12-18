@@ -8,8 +8,8 @@ choice and review. Raise changes to the identity with the PO.
 
 Use these defaults for new pages. Keep page-specific exceptions local.
 Follow the linked components for patterns and read values from the theme.
-Examples and utilities refer to the user UI. The admin redesign applies
-the identity through MUI.
+Examples and utilities refer to the user UI. The admin UI applies the
+identity through its MUI theme ([Admin UI](#admin-ui)).
 
 ## Identity
 
@@ -78,6 +78,44 @@ Never convey state or value by colour alone. For ratings use five segments
 or numbered buttons. Fill up to the level in its `rating-1` … `rating-5` colour
 (ochre, orange, rose, violet, indigo). Show the name alongside. Compact
 summaries may omit the visible name if the count and accessible name remain.
+
+## Admin UI
+
+The admin UI keeps MUI and takes osaan-ui's identity in
+[theme.ts](../ui/osaan-admin-ui/frontend/src/theme.ts): the same token
+values, Fraunces and DM Sans from the same font files, and osaan-ui's
+sizes (headings follow the Typography table, rounded cards of 1.125 rem,
+pill buttons, fields with a 3:1 edge). It looks like one product with the
+user UI, laid out as an admin tool: a title, a card with the add field and a
+card with the table, 56 px rows under a soft plum header. Spacing stays MUI's
+8 px step, every value of which is on the 4 px scale.
+
+Components never set a colour. They name a theme role (`color="primary"`,
+`sx={{ color: 'text.secondary' }}`); `colours.test.ts` fails on a hex,
+`rgb()` or `hsl()` colour or a MUI colour import anywhere in `src/` but
+`theme.ts`. A new colour pairing is declared in `colorPairs` beside the
+palette, and `theme.test.ts` computes each pair's WCAG ratio. A token's value
+follows osaan-ui's `globals.css`: change both or the test fails.
+
+| Role | Means | osaan-ui token |
+|---|---|---|
+| `primary` | The main action, links, text buttons, in orange | `action`, `action-text`, `action-hover` |
+| `secondary` | The backing colour, plum: headings, the current selection. `light` is the soft tint behind a selection or table header | `brand`, `brand-text`, `brand-soft` |
+| `error`, `success` | An outcome; `light` is its soft background | `error`, `success`, `*-soft` |
+| `warning`, `info` | A notice, plum on its tint. There is no amber | `brand` on `brand-soft` |
+| `text.primary`, `text.secondary`, `text.disabled` | Text, muted text, an unavailable control's text | `text`, `text-muted`, `disabled-text` |
+| `background.default`, `paper`, `tint` | The page, a card, a hovered row or menu item | `background`, `surface`, `surface-tint` |
+| `action.hover`, `selected`, `disabledBackground` | A control's states | `surface-tint`, `brand-soft`, `disabled-bg` |
+| `frame` | The plum bar with its text, `hover` and the `focus` ring that shows on it | `frame`, `frame-text`, `frame-hover`, `focus-ring-frame` |
+| `accent` | The orange that stands out on the frame | `accent`, `accent-text`, `accent-hover` |
+| `focus.main` | The focus ring on light surfaces: 2 px, offset 2 px, on every control | `focus-ring` |
+| `control.border` | The edge of a field or button | `border-control` |
+| `divider` | A decorative line only | `line` |
+
+Motion follows osaan-ui. Under `prefers-reduced-motion: reduce` the theme
+stops every animation and transition, MUI's fades included; MUI's ripples are off, so a state is a solid colour. A
+spinner turns three times (4.2 s, under WCAG 2.2.2's five seconds) and then
+rests as an arc; under reduced motion it is that arc from the start.
 
 ## Spacing
 

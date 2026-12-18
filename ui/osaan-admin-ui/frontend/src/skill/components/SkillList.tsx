@@ -84,7 +84,7 @@ export const SkillList: React.FC = () => {
   return (
     <>
       {remove.error && <ApiErrorAlert error={remove.error} onClose={() => remove.reset()} />}
-      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+      <TableContainer component={Paper}>
         <Table aria-busy={isPlaceholderData}>
           <TableHead>
             <TableRow>
@@ -96,7 +96,7 @@ export const SkillList: React.FC = () => {
               <TableCell align="right">{t('delete')}</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody sx={{ opacity: isPlaceholderData ? 0.5 : 1 }}>
+          <TableBody sx={{ opacity: isPlaceholderData ? 0.7 : 1 }}>
             {skills.map(s => (
               <TableRow key={s.id} hover>
                 <TableCell>
@@ -106,7 +106,7 @@ export const SkillList: React.FC = () => {
                         width: 8,
                         height: 8,
                         borderRadius: '50%',
-                        bgcolor: 'secondary.main',
+                        bgcolor: 'primary.main',
                         display: 'inline-block',
                       }}
                     />
