@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// `make preview`: this checkout's whole stack on localhost, for the PO to look at
-// a built page. `make preview-stop` removes it.
+// `make preview`: this checkout's stack on localhost, for the PO to look at a built
+// page: osaan-ui with all four services, or `make preview APP=osaan-admin-ui` with
+// skill-catalog-service alone. `make preview-stop` removes it.
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -240,60 +241,42 @@ function jar(root, service) {
 
 const mtime = (path) => (existsSync(path) ? statSync(path).mtimeMs : null);
 
-export function previewPlan(root = ROOT) {
-  const compose = readFileSync(join(root, 'docker-compose.yaml'), 'utf8');
-  const realm = JSON.parse(readFileSync(join(root, 'keycloak', 'realms', 'osaan-realm.json'), 'utf8'));
+const issuer = 'http://localhost:8080/realms/osaan';
+const password = 'osaan_pass';
+const PREVIEWABLE = ['osaan-ui', 'osaan-admin-ui'];
+
+const serviceProcess = (root, { name, ports: [, management] }) => ({
+  name,
+  cmd: 'java',
+  args: ['-jar', jar(root, name), '--spring.profiles.active=local', '--server.address=127.0.0.1', '--management.server.address=127.0.0.1'],
+  cwd: root,
+  env: { APP_AUTH_DISABLED: 'false', ISSUER_URI: issuer, POSTGRES_PASSWORD: password },
+  url: `http://127.0.0.1:${management}/actuator/health`,
+});
+
+const mavenPackage = (root, services) => ({
+  cmd: './mvnw',
+  args: ['-B', '-q', '--no-transfer-progress', '-pl', services.map((s) => s.name).join(','), '-am', 'clean', 'package', '-DskipTests'],
+  cwd: join(root, 'microservices'),
+});
+
+// An npm install for each directory whose node_modules is missing or older than its lockfile.
+function npmCi(...dirs) {
+  return dirs
+    .filter((dir) => needsNpmCi({ ci: false, installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')), lockfileAt: mtime(join(dir, 'package-lock.json')) }))
+    .map((cwd) => ({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd }));
+}
+
+function osaanUi(root, realm) {
   const uiDir = join(root, appNamed('osaan-ui').source);
   const services = SERVICE_APPS.map(({ name }) => ({ name, ports: SERVICE_PORTS[name] }));
-  const issuer = 'http://localhost:8080/realms/osaan';
-  const password = 'osaan_pass';
-
-  const prepare = [
-    {
-      cmd: './mvnw',
-      args: ['-B', '-q', '--no-transfer-progress', '-pl', services.map((s) => s.name).join(','), '-am', 'clean', 'package', '-DskipTests'],
-      cwd: join(root, 'microservices'),
-    },
-  ];
-  const installedAt = mtime(join(uiDir, 'node_modules', '.package-lock.json'));
-  if (needsNpmCi({ ci: false, installedAt, lockfileAt: mtime(join(uiDir, 'package-lock.json')) })) {
-    prepare.push({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd: uiDir });
-  }
-
   return {
-    root,
-    ports: [
-      { port: 3000, what: 'osaan-ui' },
-      ...services.flatMap(({ name, ports: [port, management] }) => [
-        { port, what: name },
-        { port: management, what: `${name}'s management port` },
-      ]),
-      ...[...compose.matchAll(/"127\.0\.0\.1:(\d+):\d+"/g)].map((m) => ({ port: Number(m[1]), what: 'Compose' })),
-    ],
-    containers: [...compose.matchAll(/container_name: (\S+)/g)].map((m) => m[1]),
-    prepare,
-    waits: [
-      // Over TCP: the server that initialises a new database listens only on a socket.
-      { name: 'PostgreSQL', compose: ['exec', '-T', 'osaan-db', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'] },
-      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity'] },
-      { name: 'Keycloak', url: issuer.replace('localhost', '127.0.0.1') },
-    ],
-    // After prepare, which builds the jars.
+    services,
+    ports: [{ port: 3000, what: 'osaan-ui' }],
+    prepare: [mavenPackage(root, services), ...npmCi(uiDir)],
+    address: 'http://localhost:3000',
     processes: () => [
-      ...services.map(({ name, ports: [, management] }) => ({
-        name,
-        cmd: 'java',
-        args: [
-          '-jar',
-          jar(root, name),
-          '--spring.profiles.active=local',
-          '--server.address=127.0.0.1',
-          '--management.server.address=127.0.0.1',
-        ],
-        cwd: root,
-        env: { APP_AUTH_DISABLED: 'false', ISSUER_URI: issuer, POSTGRES_PASSWORD: password },
-        url: `http://127.0.0.1:${management}/actuator/health`,
-      })),
+      ...services.map((service) => serviceProcess(root, service)),
       {
         name: 'osaan-ui',
         cmd: join(uiDir, 'node_modules', '.bin', 'next'),
@@ -332,23 +315,108 @@ export function previewPlan(root = ROOT) {
   };
 }
 
-async function main(command) {
+// The admin backend takes port 3000, which osaan-ui's preview takes too: one preview runs at a time.
+function osaanAdminUi(root, realm) {
+  const frontendDir = join(root, appNamed('osaan-admin-ui').source);
+  const backendDir = join(root, appNamed('osaan-admin-backend').source);
+  const services = [{ name: 'skill-catalog-service', ports: SERVICE_PORTS['skill-catalog-service'] }];
+  return {
+    services,
+    ports: [
+      { port: 3000, what: 'osaan-admin-ui backend' },
+      { port: 5173, what: 'osaan-admin-ui' },
+    ],
+    prepare: [mavenPackage(root, services), ...npmCi(backendDir, frontendDir)],
+    address: 'http://localhost:5173',
+    processes: () => [
+      ...services.map((service) => serviceProcess(root, service)),
+      {
+        name: 'osaan-admin-backend',
+        cmd: process.execPath,
+        args: ['src/index.js'],
+        cwd: backendDir,
+        // Set here so that .env.development in the checkout changes nothing.
+        env: {
+          NODE_ENV: 'development',
+          PORT: '3000',
+          BASE_URL: 'http://localhost:3000',
+          LOGIN_REDIRECT_URL: 'http://localhost:5173/',
+          TARGET_API: 'http://127.0.0.1:8092',
+          SESSION_SECRET: randomBytes(32).toString('base64'),
+          KEYCLOAK_ENABLED: 'true',
+          KEYCLOAK_ISSUER_BASE_URL: issuer,
+          KEYCLOAK_BACKCHANNEL_URL: '',
+          KEYCLOAK_CLIENT_ID: 'osaan-admin-ui',
+          KEYCLOAK_CLIENT_SECRET: realm.clients.find((c) => c.clientId === 'osaan-admin-ui').secret,
+          REDIS_ENABLED: 'true',
+          REDIS_HOST: 'localhost',
+          REDIS_PORT: '6379',
+          REDIS_USERNAME: '',
+          REDIS_PASSWORD: '',
+        },
+        url: 'http://127.0.0.1:3000/health',
+      },
+      {
+        name: 'osaan-admin-ui',
+        cmd: join(frontendDir, 'node_modules', '.bin', 'vite'),
+        args: ['--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+        cwd: frontendDir,
+        // BACKEND_URL also stops Vite from opening a browser of its own.
+        env: { BACKEND_URL: 'http://127.0.0.1:3000' },
+        url: 'http://127.0.0.1:5173/',
+      },
+    ],
+  };
+}
+
+export function previewPlan(root = ROOT, app = 'osaan-ui') {
+  if (!PREVIEWABLE.includes(app)) throw new Error(`cannot preview "${app}"; one of ${PREVIEWABLE.join(', ')}`);
+  const compose = readFileSync(join(root, 'docker-compose.yaml'), 'utf8');
+  const realm = JSON.parse(readFileSync(join(root, 'keycloak', 'realms', 'osaan-realm.json'), 'utf8'));
+  const { services, ports, prepare, address, processes } = (app === 'osaan-ui' ? osaanUi : osaanAdminUi)(root, realm);
+
+  return {
+    root,
+    address,
+    ports: [
+      ...ports,
+      ...services.flatMap(({ name, ports: [port, management] }) => [
+        { port, what: name },
+        { port: management, what: `${name}'s management port` },
+      ]),
+      ...[...compose.matchAll(/"127\.0\.0\.1:(\d+):\d+"/g)].map((m) => ({ port: Number(m[1]), what: 'Compose' })),
+    ],
+    containers: [...compose.matchAll(/container_name: (\S+)/g)].map((m) => m[1]),
+    prepare,
+    waits: [
+      // Over TCP: the server that initialises a new database listens only on a socket.
+      { name: 'PostgreSQL', compose: ['exec', '-T', 'osaan-db', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'] },
+      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity'] },
+      { name: 'Keycloak', url: issuer.replace('localhost', '127.0.0.1') },
+    ],
+    // After prepare, which builds the jars.
+    processes,
+  };
+}
+
+async function main(command, app) {
   const log = (message) => console.log(`preview: ${message}`);
   if (command === 'stop') {
     log((await stop({ log })) ? 'stopped' : 'nothing to stop');
     return 0;
   }
-  if (command !== 'start') throw new Error('usage: node scripts/preview.mjs start|stop');
+  if (command !== 'start') throw new Error('usage: node scripts/preview.mjs start [osaan-ui|osaan-admin-ui] | stop');
   const interrupt = new AbortController();
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => interrupt.abort(new Error(`interrupted by ${name}`)));
-  await start({ plan: previewPlan(), signal: interrupt.signal, log });
-  log('ready at http://localhost:3000, sign in with a seeded account (README, Test data)');
+  const plan = previewPlan(ROOT, app || undefined);
+  await start({ plan, signal: interrupt.signal, log });
+  log(`ready at ${plan.address}, sign in with a seeded account (README, Test data)`);
   log(`logs in ${STATE_DIR}; stop it with \`make preview-stop\``);
   return 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main(process.argv[2]).then(
+  main(process.argv[2], process.argv[3]).then(
     (code) => process.exit(code),
     (err) => {
       console.error(`preview: ${err.message}`);

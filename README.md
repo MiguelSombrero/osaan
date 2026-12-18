@@ -53,6 +53,16 @@ sign-in on, and returns once [localhost:3000](http://localhost:3000) is up.
 Sign in with a [seeded account](#test-data). `make preview-stop` stops it and
 removes its data, from any checkout; `make up`'s data is not touched.
 
+```bash
+make preview APP=osaan-admin-ui
+```
+
+serves the admin UI instead, alone, as its Express backend takes port 3000
+too: skill-catalog-service, the backend with its sessions in the Compose
+Valkey, and Vite's dev server at [localhost:5173](http://localhost:5173).
+Sign in as `anna`. A change to the frontend shows at once; one to the
+backend or the service needs `make preview-stop` and a new start.
+
 One preview runs at a time, as the ports are fixed: it refuses to start while
 one is taken, or while `make up`'s containers exist (`make down`). Logs are in
 `~/.osaan/preview/`.

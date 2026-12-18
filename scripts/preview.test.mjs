@@ -6,7 +6,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PREVIEW_PROJECT, start, stop } from './preview.mjs';
+import { fileURLToPath } from 'node:url';
+import { PREVIEW_PROJECT, previewPlan, start, stop } from './preview.mjs';
 
 const node = (name, script, ...args) => ({ name, cmd: process.execPath, args: ['-e', script, ...args] });
 const IDLE = 'setInterval(() => {}, 1000)';
@@ -55,12 +56,16 @@ async function until(condition) {
   assert.ok(condition(), 'timed out');
 }
 
-function listening(t) {
+function listening(t, port = 0) {
   return new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => resolve(server.address().port));
+    const server = createServer().listen(port, '127.0.0.1', () => resolve(server.address().port));
+    // A port held already is as taken as one this test holds.
+    server.on('error', () => resolve(port));
     t.after(() => server.close());
   });
 }
+
+const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 
 const plan = (dir, overrides) => ({
   root: dir,
@@ -166,4 +171,16 @@ test('a preview recorded while this one was building is neither overwritten nor 
   );
   assert.deepEqual(calls, ['mvnw']);
   assert.equal(readFileSync(join(dir, 'state.json'), 'utf8'), other);
+});
+
+test('the admin preview refuses a taken Vite port, names it and runs nothing', async (t) => {
+  const { calls, run } = commands();
+  const admin = previewPlan(ROOT, 'osaan-admin-ui');
+  const vite = await listening(t, 5173);
+  await assert.rejects(start({ plan: admin, stateDir: sandbox(t), run }), new RegExp(`port ${vite} \\(osaan-admin-ui\\) is taken`));
+  assert.deepEqual(calls, []);
+});
+
+test('an app the preview does not serve is refused', () => {
+  assert.throws(() => previewPlan(ROOT, 'employee-service'), /osaan-ui, osaan-admin-ui/);
 });

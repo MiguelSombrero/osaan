@@ -61,9 +61,10 @@ clean:
 
 restart: down up
 
-# This checkout's whole stack on localhost:3000, signed in; one per machine.
+# This checkout's stack on localhost, signed in; one per machine. osaan-ui
+# (all four services) on :3000 by default, APP=osaan-admin-ui on :5173.
 preview:
-	@node scripts/preview.mjs start
+	@node scripts/preview.mjs start $(APP)
 
 preview-stop:
 	@node scripts/preview.mjs stop
