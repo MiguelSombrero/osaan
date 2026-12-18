@@ -1,6 +1,6 @@
 # Task 05: App shell
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5
