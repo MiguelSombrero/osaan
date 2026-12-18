@@ -1,0 +1,16 @@
+/* The files osaan-ui serves (ui/osaan-ui/src/app/fonts), with its weights, so both UIs set the same type */
+@font-face {
+  font-family: 'Fraunces';
+  src: url('./fraunces.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('./dm-sans.woff2') format('woff2');
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+}

@@ -102,6 +102,54 @@ test.describe("as an admin", () => {
   });
 });
 
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, "anna");
+    await removeTestSkills(page);
+  });
+
+  test.afterEach(async ({ page }) => {
+    await removeTestSkills(page);
+  });
+
+  test("nothing runs an animation or a transition while a skill is deleted", async ({ page }) => {
+    const name = `${testSkillPrefix}${Date.now()}`;
+    const created = await page.request.post("/api/v1/admin/skills", { data: { name } });
+    expect(created.status(), "create the skill").toBe(201);
+
+    // Looks at every frame from the page's start: the loading spinner, the dialog opening
+    // and closing, the row leaving.
+    await page.addInitScript(() => {
+      const running: string[] = [];
+      (window as unknown as { runningAnimations: string[] }).runningAnimations = running;
+      const look = () => {
+        for (const animation of document.getAnimations()) {
+          if (animation.playState === "running" || animation.pending) {
+            const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
+            running.push(`${animation.constructor.name} on ${target?.tagName}.${target?.className}`);
+          }
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto("/skills");
+    await page.getByRole("textbox", { name: skillName }).fill(name);
+    const row = page.getByRole("row").filter({ hasText: name });
+
+    await row.getByRole("button", { name: remove }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(name);
+    await dialog.getByRole("button", { name: remove }).click();
+    await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+
+    expect(await page.evaluate(() => (window as unknown as { runningAnimations: string[] }).runningAnimations)).toEqual([]);
+  });
+});
+
 test("a user without the admin role sees the 404 page", async ({ page }) => {
   await signIn(page, "liisa");
 

@@ -1,6 +1,6 @@
 # Task 03: Visual identity and an accessible theme
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-3, DW-5
@@ -71,22 +71,35 @@ page tasks after this one build on the identity.
   follow [task 04's constraints](04-accessibility-gate.md#constraints)
   and [iteration 11 task 01's](../iteration-11/01-design-task-skill.md#constraints).
 
+- **The direction, from two rounds of mockups** (the PO's words are in the
+  first criterion). Round one (A compact, B balanced, C strong and roomy):
+  PO, 2026-12-18: "I like the skill search and list as it is now in option C,
+  use that." So this task takes C's look: Fraunces and DM Sans at osaan-ui's
+  scale, 56 px rows, a brand-soft table header, white cards on the warm
+  page, the orange action. Round two varied the shell and the pagination:
+  A's thin plum top bar and white left navigation around C's search and
+  list, and pagination as named "Edellinen" and "Seuraava" buttons with
+  "Sivu 2 / 6" between them (P1). The shell's structure and the
+  pagination are [task 05](05-app-shell.md)'s and
+  [task 06](06-skills.md)'s, which carry that direction in their
+  constraints; this task builds only the theme they sit on.
+
 ## Open questions
 
 **None.**
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] A Vitest test computes the contrast of every declared pair in the
+- [x] The PO chose a direction, quoted here. PO, 2026-12-18: "C2 with P1 but minor change: top bar language selection, log in/out just like in Osaan UI, so behind the dropdown. No profile selection since there is no profile in Admin UI. You can proceed to implementation with this"
+- [x] A Vitest test computes the contrast of every declared pair in the
       theme and fails when one falls below its required ratio. It fails on
       today's theme (the focus ring at 1.97:1). It runs with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] A test fails on a hex, `rgb()` or `rgba()` colour, or a MUI colour
+- [x] A test fails on a hex, `rgb()` or `rgba()` colour, or a MUI colour
       import, in `src/` outside `src/theme.ts` and the generated client,
       shown failing on a planted colour before it is removed. It runs with
       `npm test` in `ui/osaan-admin-ui/frontend`.
-- [ ] An e2e test with `prefers-reduced-motion: reduce` emulated finds no
+- [x] An e2e test with `prefers-reduced-motion: reduce` emulated finds no
       running animation or transition on Skills while a skill is deleted.
       It passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

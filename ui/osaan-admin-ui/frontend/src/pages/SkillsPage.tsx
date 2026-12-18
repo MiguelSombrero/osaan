@@ -9,7 +9,7 @@ export default function SkillsPage() {
   return (
     <Container maxWidth="md" sx={{ py: 5 }}>
       <Box sx={{ mb: 5, textAlign: 'center' }}>
-        <Typography variant="h3" component="h1" gutterBottom>
+        <Typography variant="h1" gutterBottom>
           {t('skills')}
         </Typography>
         <Typography
@@ -19,20 +19,11 @@ export default function SkillsPage() {
             maxWidth: 600,
             mx: 'auto',
           }}
-        >
-        </Typography>
+        ></Typography>
       </Box>
 
       <Stack spacing={4}>
-        <Paper
-          elevation={0}
-          sx={{
-            p: 4,
-            border: '1px solid',
-            borderColor: 'divider',
-            backgroundColor: 'background.paper',
-          }}
-        >
+        <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
           <SkillForm />
         </Paper>
 
