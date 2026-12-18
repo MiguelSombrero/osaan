@@ -51,8 +51,11 @@ rather than a language.
   since there is no profile in Admin UI."): a thin plum top bar and a white
   left navigation. The top bar's right edge is one menu button, as in
   osaan-ui's user menu: the admin's name, the language choice and sign-out
-  behind it, no profile entry. Task 05's mockups start from it and still
-  show the PO alternatives.
+  behind it, no profile entry. The top bar carries the Osaan wordmark with
+  its orange dot and "Ylläpito" beside it, and the navigation no longer
+  repeats it or keeps the admin-panel icon (PO, 2026-12-18, asked whether
+  both come in this task: "You may proceed if these come later"). Task 05's
+  mockups start from it and still show the PO alternatives.
 - The widths, the criteria axe cannot see, the look at the built page on
   [task 02](02-admin-ui-preview.md)'s preview and the recorded choice
   follow [task 04's constraints](04-accessibility-gate.md#constraints)
