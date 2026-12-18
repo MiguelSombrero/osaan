@@ -1,6 +1,6 @@
 # Task 03: Visual identity and an accessible theme
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-3, DW-5
@@ -91,15 +91,15 @@ page tasks after this one build on the identity.
 ## Acceptance criteria
 
 - [x] The PO chose a direction, quoted here. PO, 2026-12-18: "C2 with P1 but minor change: top bar language selection, log in/out just like in Osaan UI, so behind the dropdown. No profile selection since there is no profile in Admin UI. You can proceed to implementation with this"
-- [ ] A Vitest test computes the contrast of every declared pair in the
+- [x] A Vitest test computes the contrast of every declared pair in the
       theme and fails when one falls below its required ratio. It fails on
       today's theme (the focus ring at 1.97:1). It runs with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] A test fails on a hex, `rgb()` or `rgba()` colour, or a MUI colour
+- [x] A test fails on a hex, `rgb()` or `rgba()` colour, or a MUI colour
       import, in `src/` outside `src/theme.ts` and the generated client,
       shown failing on a planted colour before it is removed. It runs with
       `npm test` in `ui/osaan-admin-ui/frontend`.
-- [ ] An e2e test with `prefers-reduced-motion: reduce` emulated finds no
+- [x] An e2e test with `prefers-reduced-motion: reduce` emulated finds no
       running animation or transition on Skills while a skill is deleted.
       It passes in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
