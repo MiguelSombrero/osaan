@@ -1,5 +1,4 @@
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-import PeopleIcon from '@mui/icons-material/People';
 import SchoolIcon from '@mui/icons-material/School';
 import {
   Box,
@@ -101,28 +100,6 @@ export default function LeftNav() {
                   </ListItemIcon>
                   <ListItemText
                     primary={t('skills')}
-                    slotProps={{ primary: { sx: { fontWeight: 500 } } }}
-                  />
-                </ListItemButton>
-              </ListItem>
-              <ListItem disablePadding>
-                <ListItemButton
-                  component={Link}
-                  to="/employees"
-                  aria-current={isSelected('/employees') ? 'page' : undefined}
-                  selected={isSelected('/employees')}
-                  sx={navItemSx}
-                >
-                  <ListItemIcon
-                    sx={{
-                      minWidth: 40,
-                      color: isSelected('/employees') ? 'inherit' : 'primary.main',
-                    }}
-                  >
-                    <PeopleIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={t('employees')}
                     slotProps={{ primary: { sx: { fontWeight: 500 } } }}
                   />
                 </ListItemButton>

@@ -1,6 +1,5 @@
 {
   "skills": "Skills",
-  "employees": "Employees",
   "skillName": "Skill name",
   "add": "Add",
   "delete": "Delete",
@@ -18,7 +17,6 @@
   },
   "search": "Search",
   "changeLanguage": "Change language",
-  "employeesNotImplemented": "The employee view is not ready yet.",
   "errorBoundary": {
     "title": "Something went wrong",
     "text": "Try again. If the error repeats, reload the page."

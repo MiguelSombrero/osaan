@@ -15,24 +15,6 @@ describe('App routing', () => {
     expect(screen.getByRole('link', { name: 'Osaamiset' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('navigates to the employees page from the left navigation', async () => {
-    server.use(authHandler(mockAdminUser));
-    const user = userEvent.setup();
-
-    renderWithProviders(<App />, { initialRoute: '/skills' });
-
-    const employees = await screen.findByRole('link', { name: 'Työntekijät' });
-    // A real link: it can be opened in a new tab
-    expect(employees).toHaveAttribute('href', '/employees');
-    await user.click(employees);
-
-    expect(
-      await screen.findByText('Työntekijöiden näkymä ei ole vielä valmis.')
-    ).toBeInTheDocument();
-    expect(employees).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('heading', { name: 'Osaamiset' })).not.toBeInTheDocument();
-  });
-
   it('shows the 404 page for a path that is no route', async () => {
     server.use(authHandler(mockAdminUser));
 
@@ -44,14 +26,10 @@ describe('App routing', () => {
   it('shows a user without the ADMIN role the 404 page on every route and no navigation', async () => {
     server.use(authHandler(mockRegularUser));
 
-    renderWithProviders(<App />, { initialRoute: '/employees' });
+    renderWithProviders(<App />, { initialRoute: '/skills' });
 
     expect(await screen.findByRole('heading', { name: 'Sivua ei löytynyt' })).toBeInTheDocument();
-    expect(
-      screen.queryByText('Työntekijöiden näkymä ei ole vielä valmis.')
-    ).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Osaamiset' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Työntekijät' })).not.toBeInTheDocument();
   });
 
   it("shows MUI's own texts in the chosen language", async () => {
