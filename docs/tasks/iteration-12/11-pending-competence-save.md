@@ -1,6 +1,6 @@
 # Task 11: Keep the save dialog open while it saves
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-6
 
@@ -36,9 +36,9 @@ request started included.
 
 ## Acceptance criteria
 
-- [ ] A component test delays the save response and proves that Escape,
+- [x] A component test delays the save response and proves that Escape,
       the backdrop and the close button leave the dialog open and the
       selection unchanged until the save ends, and that a failed save keeps
       the selection. It fails on today's code. It runs with `npm test` in
       `ui/osaan-ui`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

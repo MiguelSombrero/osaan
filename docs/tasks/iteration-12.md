@@ -93,7 +93,7 @@ task for removing "employees" page that is not used for anything."
 | [08](iteration-12/08-private-ui-state.md) | Reset private UI state when the session changes | dropped |
 | [09](iteration-12/09-session-scoped-keycloak-logout.md) | Keep Keycloak logout scoped to the browser session | dropped |
 | [10](iteration-12/10-secret-apply-metadata.md) | Keep secret values out of Kubernetes apply metadata | dropped |
-| [11](iteration-12/11-pending-competence-save.md) | Keep the save dialog open while it saves | in-progress |
+| [11](iteration-12/11-pending-competence-save.md) | Keep the save dialog open while it saves | done |
 | [12](iteration-12/12-bounded-manager-search.md) | Bound manager employee searches | dropped |
 | [13](iteration-12/13-atomic-rating-transitions.md) | Publish ratings from committed transitions | dropped |
 | [14](iteration-12/14-subscription-catalog-lookups.md) | Batch subscription catalog lookups and reconcile deleted skills | dropped |
