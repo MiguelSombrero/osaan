@@ -84,7 +84,7 @@ task for removing "employees" page that is not used for anything."
 | ID | Task | Status |
 |---|---|---|
 | [01](iteration-12/01-remove-employees-page.md) | Remove the employees page | refined |
-| [02](iteration-12/02-admin-ui-preview.md) | The admin UI on `make preview` | in-progress |
+| [02](iteration-12/02-admin-ui-preview.md) | The admin UI on `make preview` | done |
 | [03](iteration-12/03-visual-identity.md) | Visual identity and an accessible theme | refined |
 | [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | refined |
 | [05](iteration-12/05-app-shell.md) | App shell | refined |

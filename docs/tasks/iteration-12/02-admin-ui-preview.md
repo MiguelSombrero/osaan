@@ -1,6 +1,6 @@
 # Task 02: The admin UI on `make preview`
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-2
 
@@ -51,11 +51,11 @@ iteration needs the preview, so it comes before them.
 
 ## Acceptance criteria
 
-- [ ] The preview script's tests prove the admin preview refuses a taken
+- [x] The preview script's tests prove the admin preview refuses a taken
       port and names it, and that the stop removes only what the start
       began. They run with `node --test` on the script's test file.
-- [ ] `make preview APP=osaan-admin-ui` (the argument may differ) from
+- [x] `make preview APP=osaan-admin-ui` (the argument may differ) from
       this task's worktree serves `localhost:5173`, where `anna` signs in
       and adds a skill, and `make preview-stop` leaves no container,
       process or volume behind.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
