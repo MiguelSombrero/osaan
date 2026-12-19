@@ -1,6 +1,6 @@
 # Task 06: Skills
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5
@@ -71,16 +71,16 @@ profile. It grew from MUI defaults:
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
-- [ ] The e2e test `a skill can be created, found with the search and
+- [x] The PO chose a direction, quoted here. PO, 2026-12-19: "Direction 1" (message under the field: one shared field with "Lisää", every outcome in one spot under it, the table and the Edellinen / Sivu 2 / 6 / Seuraava pagination as in C).
+- [x] The e2e test `a skill can be created, found with the search and
       deleted` passes, updated to the new layout, in
       `make cluster-verify`.
-- [ ] The component tests in `src/skill/components/__tests__/` and
+- [x] The component tests in `src/skill/components/__tests__/` and
       `src/pages/__tests__/` prove the status messages after a create and
       a delete and the delete button's name. They run with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] The accessibility gate passes for Skills in every state it scans,
+- [x] The accessibility gate passes for Skills in every state it scans,
       and the keyboard run's skill flows pass.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

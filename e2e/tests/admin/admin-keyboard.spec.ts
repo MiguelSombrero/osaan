@@ -5,12 +5,13 @@ import { expectFocusIndicator, tabTo } from "../support/keyboard";
 // Only Tab, Shift+Tab, Enter, Space, Escape and the arrow keys: no mouse. At every element the
 // focus lands on, it is in sight and has an indicator.
 const skillName = /^(skill name|osaamisen nimi)$/i;
+const searchField = /^(search or add a skill|hae tai lisää osaaminen)$/i;
 const add = /^(add|lisää)$/i;
-const remove = /^(delete|poista)$/i;
+const remove = /^(delete|poista) /i;
 const cancel = /^(cancel|peruuta)$/i;
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
-const nextPage = /^(go to next page|mene seuraavalle sivulle)$/i;
-const rowsPerPage = /^(rows per page|rivejä per sivu)/i;
+const nextPage = /^(next|seuraava)$/i;
+const rowsPerPage = /^(rows per page|rivejä sivulla)$/i;
 
 const tab = (page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab") =>
   tabTo(page, target, key, expectFocusIndicator);
@@ -28,7 +29,7 @@ test.describe("keyboard only, as anna", () => {
   }) => {
     test.slow();
     const name = `${testSkillPrefix}${Date.now()}`;
-    const field = page.getByRole("textbox", { name: skillName });
+    const field = page.getByRole("textbox", { name: searchField });
     const row = page.getByRole("row").filter({ hasText: name });
     const found = await page.request.get("/api/v1/skills", { params: { size: 1 } });
     expect((await found.json()).totalElements, "skills enough for a second page of ten").toBeGreaterThan(11);
@@ -57,16 +58,14 @@ test.describe("keyboard only, as anna", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/order=desc/);
     await expect(firstSkill()).not.toHaveText(before!);
+    // The page size is a select: the arrow keys change it, and the list follows
     await tab(page, page.getByRole("combobox", { name: rowsPerPage }));
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("listbox")).toBeVisible();
     await page.keyboard.press("ArrowUp");
-    await expectFocusIndicator(page);
-    await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/size=10/);
     await tab(page, page.getByRole("button", { name: nextPage }));
     await page.keyboard.press("Space");
     await expect(page).toHaveURL(/page=1/);
+    await expect(page.getByText(/^(page|sivu) 2 \//i)).toBeVisible();
 
     // Back to the new skill, and delete it after cancelling once
     await tab(page, field, "Shift+Tab");
