@@ -58,7 +58,7 @@ text inside the shell:
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-19: "Direction A" (osaan-ui's StatusPage: one centred card with an icon, the title, one message and the actions; preference before round one: "Follow osaan-ui's StatusPage").
 - [ ] Component tests prove what an admin and a non-admin each see on the
       not-found page, and that the sign-in failure offers sign-in without
       starting it. They run with `npm test` in
