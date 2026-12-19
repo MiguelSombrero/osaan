@@ -125,6 +125,15 @@ navigation at all. Every page opens with
 short description and the page's main action, which wraps below a long title
 and fills the width on a phone.
 
+Sign-in failure, a failed session check, an error and not found use
+[StatusPage](../ui/osaan-admin-ui/frontend/src/components/StatusPage.tsx), osaan-ui's
+status page in MUI: one centred card inside the shell, as the Page-specific rules
+below say. A link that goes to another address is a link (sign-in, sign-out, back to
+Skills); an action in place is a button (retry, reload). A page's error is caught
+inside the shell, so the top bar and sign-out stay; only an error in the shell itself
+shows the card alone. A user without the ADMIN role gets sign-out only and no word
+of the admin UI, the top bar's "Ylläpito" included.
+
 The page's content is one column of at most 960 px, centred in `main`. On Skills
 one field is both the search and the add; a create's and a delete's outcome
 shows in one status area under it, a refused name at the field, and a failed
