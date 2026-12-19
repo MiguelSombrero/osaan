@@ -50,6 +50,10 @@ describe('RequireAdmin', () => {
 
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Sivua ei löytynyt' })).not.toBeInTheDocument();
+    // Not the failure page either: nothing has failed, the redirect is on its way
+    expect(
+      screen.queryByRole('heading', { name: 'Kirjautuminen epäonnistui' })
+    ).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/api/login'));
   });
 
@@ -87,6 +91,7 @@ describe('RequireAdmin', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Kirjautumista ei voitu tarkistaa' })
     ).toBeVisible();
+    expect(screen.getByText(/^Yhteys palveluun ei toiminut/)).toBeVisible();
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
 
     server.use(authHandler(mockAdminUser));

@@ -5,7 +5,6 @@ import { StatusPage } from './StatusPage';
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
   /** The error is cleared when this changes: the page it came from is no longer the one shown */
   resetKey?: string;
   /** Outside the shell: the page is its own main landmark, and a reload is offered too */
@@ -79,10 +78,6 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback;
-      }
-
       return <ErrorFallback onRetry={this.handleReset} standalone={!!this.props.standalone} />;
     }
 

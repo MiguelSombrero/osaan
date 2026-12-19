@@ -23,6 +23,9 @@ describe('NotFoundPage', () => {
       '/skills'
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Sivua ei löytynyt' })).toBeVisible();
+    expect(
+      screen.getByText('Tällä osoitteella ei ole sivua. Tarkista osoite tai palaa Osaamisiin.')
+    ).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Kirjaudu ulos' })).not.toBeInTheDocument();
   });
 
@@ -38,6 +41,7 @@ describe('NotFoundPage', () => {
     await screen.findByText('answered');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sivua ei löytynyt' })).toBeVisible();
+    expect(screen.getByText('Etsimääsi sivua ei ole olemassa.')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Kirjaudu ulos' })).toHaveAttribute(
       'href',
       '/api/logout'

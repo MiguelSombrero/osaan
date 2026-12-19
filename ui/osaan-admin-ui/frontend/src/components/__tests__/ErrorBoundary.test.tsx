@@ -23,8 +23,29 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Jokin meni vikaan' })).toBeVisible();
+    expect(screen.getByText(/^Sivun näyttäminen epäonnistui\./)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Yritä uudelleen' })).toBeInTheDocument();
     expect(screen.queryByText(/Cannot read properties/)).not.toBeInTheDocument();
+  });
+
+  // Only retry, or leaving the page, brings the children back: a re-render must not
+  it('keeps showing the error while the key stays the same', () => {
+    healed.value = false;
+    const { rerender } = renderWithProviders(
+      <ErrorBoundary resetKey="a">
+        <Flaky />
+      </ErrorBoundary>
+    );
+
+    healed.value = true;
+    rerender(
+      <ErrorBoundary resetKey="a">
+        <Flaky />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole('heading', { name: 'Jokin meni vikaan' })).toBeVisible();
+    expect(screen.queryByText('Page is back')).not.toBeInTheDocument();
   });
 
   it('shows the page again when retry is pressed and the cause has passed', async () => {
