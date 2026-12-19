@@ -110,72 +110,82 @@ export const SkillList: React.FC = () => {
 
   return (
     <>
-      <TableContainer component={Paper}>
-        <Table aria-busy={isPlaceholderData} aria-label={t('skills')}>
-          <TableHead>
-            <TableRow>
-              <TableCell sortDirection={order}>
-                <TableSortLabel active direction={order} onClick={toggleSort} ref={sortButton}>
-                  {t('skillName')}
-                </TableSortLabel>
-              </TableCell>
-              <TableCell align="right">
-                <Box component="span" sx={visuallyHidden}>
-                  {t('actions')}
-                </Box>
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody sx={{ opacity: isPlaceholderData ? 0.7 : 1 }}>
-            {skills.map(s => (
-              <TableRow key={s.id} hover>
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Box
-                      aria-hidden="true"
-                      sx={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        bgcolor: 'primary.main',
-                        display: 'inline-block',
-                      }}
-                    />
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontWeight: 500,
-                        color: 'text.primary',
-                      }}
-                    >
-                      {s.name}
-                    </Typography>
+      <Paper sx={{ overflow: 'hidden' }}>
+        {/* A table that does not fit scrolls in its own area, the pagination below it stays put */}
+        <TableContainer>
+          <Table aria-busy={isPlaceholderData} aria-label={t('skills')}>
+            <TableHead>
+              <TableRow>
+                <TableCell sortDirection={order}>
+                  <TableSortLabel
+                    active
+                    direction={order}
+                    onClick={toggleSort}
+                    ref={sortButton}
+                    sx={{ minHeight: 44 }}
+                  >
+                    {t('skillName')}
+                  </TableSortLabel>
+                </TableCell>
+                {/* Relative: the hidden text stays inside the table's own scrolling area */}
+                <TableCell align="right" sx={{ position: 'relative' }}>
+                  <Box component="span" sx={visuallyHidden}>
+                    {t('actions')}
                   </Box>
                 </TableCell>
-                <TableCell align="right">
-                  <IconButton
-                    onClick={() => {
-                      setSkillToDelete(s);
-                      setConfirmOpen(true);
-                    }}
-                    color="default"
-                    sx={{ width: 44, height: 44 }}
-                    aria-label={t('deleteNamed', { name: s.name })}
-                  >
-                    <DeleteIcon />
-                  </IconButton>
-                </TableCell>
               </TableRow>
-            ))}
-            {skills.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={2} align="center">
-                  {t('noMatch')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody sx={{ opacity: isPlaceholderData ? 0.7 : 1 }}>
+              {skills.map(s => (
+                <TableRow key={s.id} hover>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box
+                        aria-hidden="true"
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          bgcolor: 'primary.main',
+                          display: 'inline-block',
+                        }}
+                      />
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          fontWeight: 500,
+                          color: 'text.primary',
+                        }}
+                      >
+                        {s.name}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      onClick={() => {
+                        setSkillToDelete(s);
+                        setConfirmOpen(true);
+                      }}
+                      color="default"
+                      sx={{ width: 44, height: 44 }}
+                      aria-label={t('deleteNamed', { name: s.name })}
+                    >
+                      <DeleteIcon />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {skills.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={2} align="center">
+                    {t('noMatch')}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
         <SkillPagination
           total={totalElements}
           // The count shown may be the previous search's, with fewer pages
@@ -184,7 +194,7 @@ export const SkillList: React.FC = () => {
           onPageChange={updatePage}
           onSizeChange={updateSize}
         />
-      </TableContainer>
+      </Paper>
       <Dialog
         open={confirmOpen}
         onClose={() => !remove.isPending && setConfirmOpen(false)}

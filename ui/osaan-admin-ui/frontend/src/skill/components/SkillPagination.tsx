@@ -38,6 +38,8 @@ export function SkillPagination({
     onClick: () => available && onPageChange(target),
     sx: {
       minHeight: 44,
+      flex: 'none',
+      whiteSpace: 'nowrap',
       '&[aria-disabled=true]': {
         backgroundColor: 'action.disabledBackground',
         color: 'text.disabled',
@@ -50,6 +52,7 @@ export function SkillPagination({
   return (
     <Box
       sx={{
+        position: 'relative',
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
@@ -66,6 +69,7 @@ export function SkillPagination({
         sx={{
           display: 'flex',
           alignItems: 'center',
+          flexWrap: 'wrap',
           justifyContent: { xs: 'space-between', md: 'flex-start' },
           gap: 2.5,
           width: { xs: '100%', md: 'auto' },
@@ -81,7 +85,7 @@ export function SkillPagination({
             value={size}
             onChange={event => onSizeChange(Number(event.target.value))}
             inputProps={{ id: selectId }}
-            sx={{ minWidth: 64, '& .MuiInputBase-input': { py: '10px' } }}
+            sx={{ minWidth: '4.5rem', '& .MuiInputBase-input': { py: '11px' } }}
           >
             {PAGE_SIZES.map(option => (
               <option key={option} value={option}>
@@ -91,7 +95,12 @@ export function SkillPagination({
           </Select>
         </Box>
         {/* The visible range repeats what the announcement says */}
-        <Typography variant="body2" color="inherit" aria-hidden="true">
+        <Typography
+          variant="body2"
+          color="inherit"
+          aria-hidden="true"
+          sx={{ whiteSpace: 'nowrap' }}
+        >
           {t('pagination.range', range)}
         </Typography>
         <Box
@@ -112,6 +121,7 @@ export function SkillPagination({
         sx={{
           display: 'flex',
           alignItems: 'center',
+          flexWrap: 'wrap',
           justifyContent: { xs: 'space-between', md: 'flex-start' },
           gap: 1.5,
           width: { xs: '100%', md: 'auto' },

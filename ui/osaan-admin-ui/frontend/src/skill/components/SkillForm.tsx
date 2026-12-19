@@ -130,7 +130,7 @@ export default function SkillForm() {
         size="large"
         disabled={create.isPending || !!nameError}
         startIcon={<AddIcon />}
-        sx={{ gridArea: 'button', height: 48, whiteSpace: 'nowrap' }}
+        sx={{ gridArea: 'button', minHeight: 48, whiteSpace: 'nowrap' }}
       >
         {t('add')}
       </Button>
