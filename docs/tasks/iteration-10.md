@@ -194,8 +194,14 @@ before and after, and the PO's decision.
   mutants led to a better test in 3 of the 10 PRs (#241, #244, #245: their
   commits say so), above the bar of 1 in 5. **Kept** (PO, 2026-12-16: "Keep
   it").
-- **Task 06** (criteria verifier): window open, the next 10 task PRs merged
-  after this PR. Metric: FAILs that led to a fix (confirmed), disputed FAILs
-  (false), and criteria defects the PO finds that the verifier missed. **Keep
-  if** there is at least 1 confirmed finding per 5 PRs, and fewer false FAILs
-  than confirmed ones.
+- **Task 06** (criteria verifier; `make process-metrics BETTERMENT=b781137b`,
+  #247): the next 10 task PRs were #248 #249 #251 #257 #255 #256 #259 #258
+  #261 #260, and none carries a verifier table, so the keep rule (at least 1
+  confirmed finding per 5 PRs, fewer false FAILs than confirmed ones) has no
+  data. The sessions loaded `implement-task` from the root checkout, which
+  sat on a branch from before this task and so had no verifier step; it now
+  stays on `dev`. Failed `Verify` runs per PR 0.13 → 0.00, commits after the
+  PR opened 0.74 → 0.00, which says nothing about the verifier. **Kept**
+  without a second window (PO, 2026-12-19: "I want to keep task 06 verifier.
+  I don't want to wait another 10 tasks."). Later PR bodies carry the table,
+  and may be read afterwards for its findings.
