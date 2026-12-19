@@ -99,6 +99,8 @@ const scenes: Scene[] = [
       expect(created.status(), "create the skill").toBe(201);
       await page.goto("/skills");
       await page.getByRole("textbox", { name: searchField }).fill(name);
+      // The search is debounced: until it has answered, every skill has its button
+      await expect(page.getByRole("button", { name: remove })).toHaveCount(1);
       await page.getByRole("button", { name: remove }).click();
       await page.getByRole("dialog").getByRole("button", { name: remove }).click();
       await expect(page.getByRole("status").filter({ hasText: deleted })).toBeVisible();
