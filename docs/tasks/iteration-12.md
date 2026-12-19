@@ -88,7 +88,7 @@ task for removing "employees" page that is not used for anything."
 | [03](iteration-12/03-visual-identity.md) | Visual identity and an accessible theme | done |
 | [04](iteration-12/04-accessibility-gate.md) | An accessibility gate | done |
 | [05](iteration-12/05-app-shell.md) | App shell | done |
-| [06](iteration-12/06-skills.md) | Skills | in-progress |
+| [06](iteration-12/06-skills.md) | Skills | done |
 | [07](iteration-12/07-sign-in-error-and-not-found-pages.md) | Sign-in failure, error and not-found pages | refined |
 | [08](iteration-12/08-private-ui-state.md) | Reset private UI state when the session changes | dropped |
 | [09](iteration-12/09-session-scoped-keycloak-logout.md) | Keep Keycloak logout scoped to the browser session | dropped |
