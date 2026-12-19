@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs at session start (.claude/settings.json, .codex/hooks.json). A worktree
-// goes only when a PR merged exactly its HEAD; any doubt keeps it.
+// goes only when a PR merged exactly its HEAD; any doubt keeps it. With
+// --sync-root (Claude Code only) it also keeps the root checkout current.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, readlinkSync, realpathSync, statfsSync } from 'node:fs';
 import { basename, dirname, join, sep } from 'node:path';
@@ -140,8 +141,43 @@ function lowDiskWarning(path) {
 
 const branchName = (ref) => ref?.replace(/^refs\/heads\//, '');
 
+// Claude Code loads the project's skills and agents from the root checkout,
+// whichever worktree the session works in, so a stale root means a stale
+// process. It moves a clean dev to origin/dev by fast-forward and otherwise
+// changes nothing: it never switches the PO's branch. Codex loads them from
+// its own worktree, so only the Claude Code hook asks for this.
+export function syncRoot({ root = ROOT, dryRun = false } = {}) {
+  const tail = ' Skills, agents and hooks load from the root checkout and may be stale: tell the PO.';
+  const warn = (text) => ({ warning: `The root checkout ${text}.${tail}` });
+  const listed = git(root, 'worktree', 'list', '--porcelain');
+  if (listed === null) return warn('could not be found, so it was not checked');
+  const main = parseWorktrees(listed)[0];
+  const branch = branchName(main.branch);
+  if (!branch) return warn('is on a detached HEAD, not on dev, so it was not moved to origin/dev');
+  if (branch !== 'dev') return warn(`is on branch "${branch}", not "dev", so it was not moved to origin/dev`);
+
+  const head = git(main.path, 'rev-parse', 'HEAD')?.trim();
+  const origin = git(main.path, 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/dev')?.trim();
+  if (!head || !origin) return warn('could not be compared with origin/dev');
+  if (head === origin) return {};
+  if (git(main.path, 'merge-base', '--is-ancestor', head, origin) === null) {
+    return warn('has branch "dev" with commits origin/dev lacks, so it cannot be fast-forwarded and was left alone');
+  }
+  const dirty = git(main.path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=no');
+  if (dirty === null || dirty !== '') {
+    return warn('has uncommitted changes to tracked files, so branch "dev" was not moved to origin/dev');
+  }
+  const count = Number(git(main.path, 'rev-list', '--count', `${head}..${origin}`)) || 0;
+  if (!dryRun && git(main.path, 'merge', '--ff-only', '--quiet', origin) === null) {
+    return warn('could not fast-forward branch "dev" to origin/dev (an untracked file may be in the way), so it was left alone');
+  }
+  const short = (sha) => sha.slice(0, 8);
+  return { updated: true, from: short(head), to: short(origin), count };
+}
+
 function main(args) {
   const dryRun = args.includes('--dry-run');
+  const rootSync = args.includes('--sync-root');
   const hook = args.includes('--hook');
   let sessionCwd;
   if (hook) {
@@ -155,6 +191,12 @@ function main(args) {
   const { error, decisions = [] } = plan({ sessionCwd });
   if (!dryRun) execute(decisions);
   const disk = lowDiskWarning(ROOT);
+  const sync = rootSync ? syncRoot({ dryRun }) : {};
+  const moved = sync.updated
+    ? `${dryRun ? 'would fast-forward' : 'fast-forwarded'} the root checkout from ${sync.from} to ${sync.to} (${sync.count} commit${sync.count === 1 ? '' : 's'}); ` +
+      'a skill list this session already read may be from before, a session started now has the new one'
+    : null;
+  const stale = sync.warning ?? null;
 
   if (hook) {
     const removed = decisions.filter((d) => d.outcome === 'removed').map((d) => d.name);
@@ -162,9 +204,12 @@ function main(args) {
     if (error) lines.push(`prune-worktrees: ${error}`);
     if (removed.length > 0) lines.push(`prune-worktrees: removed ${removed.length} merged worktree${removed.length === 1 ? '' : 's'}: ${removed.join(', ')}`);
     if (disk) lines.push(`prune-worktrees: ${disk}`);
+    if (moved) lines.push(`prune-worktrees: ${moved}`);
+    if (stale) lines.push(`prune-worktrees: ${stale}`);
     if (lines.length === 0) return;
     const output = { systemMessage: lines.join('\n') };
-    if (disk) output.hookSpecificOutput = { hookEventName: 'SessionStart', additionalContext: disk };
+    const context = [disk, stale].filter(Boolean);
+    if (context.length > 0) output.hookSpecificOutput = { hookEventName: 'SessionStart', additionalContext: context.join('\n') };
     process.stdout.write(JSON.stringify(output));
     return;
   }
@@ -178,6 +223,8 @@ function main(args) {
     else console.log(`kept ${d.name}: ${d.outcome}`);
   }
   if (disk) console.log(disk);
+  if (moved) console.log(moved);
+  if (stale) console.log(stale);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

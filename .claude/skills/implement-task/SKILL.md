@@ -112,6 +112,11 @@ this orders them.
     its check showed, the verifier's table with each FAIL's outcome, each
     surviving mutant of `make mutation` that was justified instead of killed,
     and anything skipped with the reason. Never merge.
+    The table goes under the template's `## Criteria verifier` heading, one
+    PASS, FAIL or UNVERIFIABLE row per acceptance criterion: the `Verify`
+    job `task-status` reads the PR's current body and fails a PR that sets a
+    task to `done` without it. If it fails, fix the body and re-run the failed
+    job by hand (`gh run rerun --failed <run id>`); no push is needed.
     Never write the body without
     [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
     `gh pr create --body` does not apply it.
