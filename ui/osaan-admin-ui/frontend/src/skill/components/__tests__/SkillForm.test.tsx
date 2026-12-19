@@ -15,6 +15,7 @@ import {
   getCreateSkillMockHandler500,
 } from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
+import { useGetSkills } from '@/api/generated/skills/skills';
 
 // The form posts its outcomes to the page's one status area, rendered here beside it
 const SkillForm = () => (
@@ -108,6 +109,37 @@ describe('SkillForm', () => {
 
     await waitFor(() => expect(input).toHaveValue(''));
     expect(posted).toHaveBeenCalledWith({ name: 'React' });
+  });
+
+  it('empties the field after a create, also when the page was opened with a search', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />, { initialRoute: '/?search=Python' });
+    const input = await screen.findByDisplayValue('Python');
+
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
+
+  // A list that does not depend on the URL's search: only the create's invalidation refreshes it
+  it('refreshes every skills list, not only the one for the typed search', async () => {
+    const OtherList = () => {
+      const { data } = useGetSkills({});
+      return <p>{data?.skills?.map(skill => skill.name).join(', ') || 'none'}</p>;
+    };
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <SkillForm />
+        <OtherList />
+      </>
+    );
+    await screen.findByText('none');
+
+    await user.type(screen.getByLabelText(fieldName), 'Kotlin');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    expect(await screen.findByText('Kotlin')).toBeInTheDocument();
   });
 
   it('syncs initial search term from URL to input', async () => {

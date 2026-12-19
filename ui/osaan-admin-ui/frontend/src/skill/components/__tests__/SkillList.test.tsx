@@ -97,6 +97,8 @@ describe('SkillList', () => {
     expect(
       await screen.findByText('Ei vastaavia osaamisia', {}, { timeout: 2000 })
     ).toBeInTheDocument();
+    expect(screen.getByText('Näytetään 0–0 / 0')).toBeInTheDocument();
+    expect(screen.getByText('Sivu 1 / 1')).toBeInTheDocument();
   });
 
   it('displays filtered skills when search matches', async () => {
@@ -266,6 +268,9 @@ describe('SkillList', () => {
     );
 
     renderWithProviders(<SkillList />);
+    // Not before: a list that just loaded keeps the focus where the admin has it
+    await screen.findByRole('button', { name: 'Poista React' });
+    expect(screen.getByRole('button', { name: 'Osaamisen nimi' })).not.toHaveFocus();
     const dialog = await openDeleteDialog(user, 'React');
     await user.click(confirmButton(dialog, 'React'));
 
@@ -319,6 +324,25 @@ describe('SkillList', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(deleted).toEqual([]);
     expect(rowNames()).toEqual(['React']);
+  });
+
+  it('keeps the dialog open while the delete runs, whatever is pressed', async () => {
+    const user = userEvent.setup();
+    let answer!: () => void;
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    server.use(
+      getDeleteSkillMockHandler(async () => void (await answered)),
+      ...skillsBackedBy([{ id: '1', name: 'React' }])
+    );
+
+    renderWithProviders(<SkillList />);
+    const dialog = await openDeleteDialog(user, 'React');
+    await user.click(confirmButton(dialog, 'React'));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    answer();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('sends one delete when the confirmation is clicked twice', async () => {
