@@ -146,7 +146,7 @@ No new reporting step is required by these drafts.
 | [13](iteration-10/13-failure-diagnostics.md) | Diagnose failed verification runs from their own evidence | needs-refinement |
 | [14](iteration-10/14-relevant-failure-context.md) | Show relevant failure guidance before an agent hits the problem | needs-refinement |
 | [15](iteration-10/15-troubleshooting-skill.md) | Trial a troubleshooting skill only if diagnostic gaps remain | needs-refinement |
-| [16](iteration-10/16-process-changes-reach-sessions.md) | Process changes reach sessions, and a required step is checked | in-progress |
+| [16](iteration-10/16-process-changes-reach-sessions.md) | Process changes reach sessions, and a required step is checked | done |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
