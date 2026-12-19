@@ -1,7 +1,7 @@
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
-import PowerOffIcon from '@mui/icons-material/PowerOff';
-import SearchIcon from '@mui/icons-material/Search';
-import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import PowerOffIcon from '@mui/icons-material/PowerOffOutlined';
+import SearchIcon from '@mui/icons-material/SearchOutlined';
+import VpnKeyIcon from '@mui/icons-material/VpnKeyOutlined';
 import { Box, Paper, Typography } from '@mui/material';
 import { useId, type ReactNode } from 'react';
 
