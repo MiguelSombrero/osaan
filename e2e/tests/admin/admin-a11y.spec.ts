@@ -169,7 +169,8 @@ const scenes: Scene[] = [
         }),
       );
       await page.goto("/skills");
-      await expect(page.getByRole("heading", { name: sessionCheckFailed })).toBeVisible();
+      // The app retries a failed query with a growing delay (about 7 s) before it gives up
+      await expect(page.getByRole("heading", { name: sessionCheckFailed })).toBeVisible({ timeout: 20_000 });
     },
   },
 ];
