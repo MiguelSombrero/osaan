@@ -113,7 +113,7 @@ export default function SkillForm() {
             error={!!fieldError}
             sx={{ gridArea: 'field' }}
             slotProps={{
-              htmlInput: { id: fieldId, 'aria-describedby': helpId },
+              htmlInput: { id: fieldId, 'aria-describedby': fieldError ? helpId : undefined },
             }}
             onChange={e => {
               field.onChange(e);
@@ -135,21 +135,19 @@ export default function SkillForm() {
         {t('add')}
       </Button>
       {/* The refusal is put into the page, so it is announced, and the field is described by it */}
-      <FormHelperText
-        id={helpId}
-        error={!!fieldError}
-        role={fieldError ? 'alert' : undefined}
-        sx={{ gridArea: 'help', m: 0, fontSize: '0.875rem', lineHeight: '1.25rem' }}
-      >
-        {fieldError ? (
+      {fieldError && (
+        <FormHelperText
+          id={helpId}
+          error
+          role="alert"
+          sx={{ gridArea: 'help', m: 0, fontSize: '0.875rem', lineHeight: '1.25rem' }}
+        >
           <Box component="span" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <ErrorOutlinedIcon fontSize="small" aria-hidden="true" />
             {fieldError}
           </Box>
-        ) : (
-          t('skillSearchHint')
-        )}
-      </FormHelperText>
+        </FormHelperText>
+      )}
     </Box>
   );
 }

@@ -49,7 +49,6 @@
   "userMenu": "Käyttäjävalikko",
   "language": "Kieli",
   "skillSearch": "Hae tai lisää osaaminen",
-  "skillSearchHint": "Kirjoita nimi: lista suodattuu. Uusi osaaminen lisätään Lisää-painikkeella.",
   "skillAdded": "Osaaminen “{{name}}” lisättiin.",
   "skillDeleted": "Osaaminen “{{name}}” poistettiin kaikilta profiileilta.",
   "skillAddFailed": "Osaamisen “{{name}}” lisäys epäonnistui.",

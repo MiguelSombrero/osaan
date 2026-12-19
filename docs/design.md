@@ -125,6 +125,14 @@ navigation at all. Every page opens with
 short description and the page's main action, which wraps below a long title
 and fills the width on a phone.
 
+The page's content is one column of at most 960 px, centred in `main`. On Skills
+one field is both the search and the add; a create's and a delete's outcome
+shows in one status area under it, a refused name at the field, and a failed
+request names the skill. A delete button is named after its skill. A list
+pages with named "Edellinen" and "Seuraava" buttons (at least 44 px, greyed and
+`aria-disabled` when unavailable, so the focus is kept), "Sivu 2 / 6" and a
+labelled "Rivejä sivulla" selector.
+
 Motion follows osaan-ui. Under `prefers-reduced-motion: reduce` the theme
 stops every animation and transition, MUI's fades included; MUI's ripples are off, so a state is a solid colour. A
 spinner turns three times (4.2 s, under WCAG 2.2.2's five seconds) and then

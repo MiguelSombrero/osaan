@@ -49,7 +49,6 @@
   "userMenu": "User menu",
   "language": "Language",
   "skillSearch": "Search or add a skill",
-  "skillSearchHint": "Type a name: the list narrows. Add a new skill with the Add button.",
   "skillAdded": "The skill “{{name}}” was added.",
   "skillDeleted": "The skill “{{name}}” was removed from every profile.",
   "skillAddFailed": "Adding the skill “{{name}}” failed.",
