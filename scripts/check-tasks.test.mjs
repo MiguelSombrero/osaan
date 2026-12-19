@@ -401,6 +401,14 @@ test('the header row, a placeholder in an HTML comment and a verdict word in oth
   assert.equal(verifierTableErrors(two, prBody(section)).length, 1);
 });
 
+test('rows between two comments count, and rows after an unterminated comment, which GitHub hides, do not', () => {
+  const rows = '| 1 | a | PASS | x |\n| 2 | b | PASS | y |';
+  const between = `## ${VERIFIER_SECTION}\n\n<!-- one -->\n${rows}\n<!-- two -->`;
+  assert.deepEqual(verifierTableErrors(two, prBody(between)), []);
+  const unterminated = `## ${VERIFIER_SECTION}\n\n| 1 | a | PASS | x |\n<!-- never closed\n| 2 | b | PASS | y |`;
+  assert.equal(verifierTableErrors(two, prBody(unterminated)).length, 1);
+});
+
 test('a table in another section does not count', () => {
   const body = `${prBody(null)}\n## Notes\n\n${verdictTable(2)}\n`;
   assert.equal(verifierTableErrors(two, body).length, 1);

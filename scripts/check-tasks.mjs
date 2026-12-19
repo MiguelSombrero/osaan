@@ -209,12 +209,26 @@ export function tasksSetToDone(root, changedFiles, baseText) {
     });
 }
 
+// What GitHub renders: a comment that is never closed hides the rest.
+function withoutHtmlComments(text) {
+  let kept = '';
+  let rest = text;
+  for (;;) {
+    const open = rest.indexOf('<!--');
+    if (open === -1) return kept + rest;
+    kept += rest.slice(0, open);
+    const close = rest.indexOf('-->', open + 4);
+    if (close === -1) return kept;
+    rest = rest.slice(close + 3);
+  }
+}
+
 // One verdict row (a table row with a cell that is exactly PASS, FAIL or
 // UNVERIFIABLE) per criterion, under the section's heading. It shows that the
 // table is there, not that the verifier ran.
 export function verifierTableErrors(tasks, body) {
   if (tasks.length === 0) return [];
-  const section = sectionsOf((body ?? '').replaceAll('\r\n', '\n').replace(/<!--[\s\S]*?-->/g, ''))
+  const section = sectionsOf(withoutHtmlComments((body ?? '').replaceAll('\r\n', '\n')))
     .find((s) => s.name === VERIFIER_SECTION);
   const rows = (section?.body ?? '').split('\n').filter((line) => {
     const cells = line.trim().startsWith('|') ? line.split('|').map((cell) => cell.trim()) : [];
