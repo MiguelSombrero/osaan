@@ -9,7 +9,11 @@ const searchField = /^(search or add a skill|hae tai lisää osaaminen)$/i;
 const add = /^(add|lisää)$/i;
 const remove = /^(delete|poista) /i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
-const signInFailed = /(sign-in failed|kirjautuminen epäonnistui)/i;
+const signInFailed = /^(sign-in failed|kirjautuminen epäonnistui)$/i;
+const sessionCheckFailed = /^(could not check your sign-in|kirjautumista ei voitu tarkistaa)$/i;
+const signInLink = /^(login|kirjaudu sisään)$/i;
+const backToSkills = /^(back to skills|takaisin osaamisiin)$/i;
+const signOutLink = /^(logout|kirjaudu ulos)$/i;
 const nameRequired = /(skill name is required|osaamisen nimi on pakollinen)/i;
 const added = /(was added|lisättiin)/i;
 const deleted = /(removed from every profile|poistettiin kaikilta profiileilta)/i;
@@ -132,6 +136,7 @@ const scenes: Scene[] = [
     user: "liisa",
     open: async (page) => {
       await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
+      await expect(page.getByRole("link", { name: signOutLink })).toBeVisible();
     },
   },
   {
@@ -140,6 +145,7 @@ const scenes: Scene[] = [
     open: async (page) => {
       await page.goto("/no-such-page");
       await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
+      await expect(page.getByRole("link", { name: backToSkills })).toBeVisible();
     },
   },
   {
@@ -147,7 +153,23 @@ const scenes: Scene[] = [
     user: null,
     open: async (page) => {
       await page.goto("/skills?signin=failed");
-      await expect(page.getByRole("alert").filter({ hasText: signInFailed })).toBeVisible();
+      await expect(page.getByRole("heading", { name: signInFailed })).toBeVisible();
+      await expect(page.getByRole("link", { name: signInLink })).toBeVisible();
+    },
+  },
+  {
+    name: "session check failed",
+    user: null,
+    open: async (page) => {
+      await page.route("**/api/user", (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: "application/problem+json",
+          body: JSON.stringify({ type: "about:blank", title: "Internal Server Error", status: 500 }),
+        }),
+      );
+      await page.goto("/skills");
+      await expect(page.getByRole("heading", { name: sessionCheckFailed })).toBeVisible();
     },
   },
 ];

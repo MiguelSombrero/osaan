@@ -113,3 +113,15 @@ test.describe("keyboard only, as anna", () => {
     await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
   });
 });
+
+test.describe("keyboard only, as liisa", () => {
+  test("the 404 page's sign-out link is reached with Tab and signs out with Enter", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, "liisa");
+
+    await tab(page, page.getByRole("link", { name: logout }));
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
+  });
+});
