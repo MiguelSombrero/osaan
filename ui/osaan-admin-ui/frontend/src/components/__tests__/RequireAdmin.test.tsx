@@ -66,6 +66,7 @@ describe('RequireAdmin', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Kirjautuminen epäonnistui' })
     ).toBeVisible();
+    expect(screen.getByText(/^Kirjautumista ei saatu valmiiksi\./)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Kirjaudu sisään' })).toHaveAttribute(
       'href',
       '/api/login'
