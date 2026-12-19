@@ -1,15 +1,18 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn, userMenu } from "../support/admin";
+import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 import { expectNoViolations } from "../support/a11y";
 
 // The accessibility gate: WCAG 2.2 AA on every page of the admin UI. A new page or state is added
 // to `scenes`. No axe rule is turned off and no element excluded without the PO's approval.
 const noMatch = /^(no matching skills|ei vastaavia osaamisia)$/i;
-const skillName = /^(skill name|osaamisen nimi)$/i;
+const searchField = /^(search or add a skill|hae tai lisää osaaminen)$/i;
 const add = /^(add|lisää)$/i;
-const remove = /^(delete|poista)$/i;
+const remove = /^(delete|poista) /i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
 const signInFailed = /(sign-in failed|kirjautuminen epäonnistui)/i;
+const nameRequired = /(skill name is required|osaamisen nimi on pakollinen)/i;
+const added = /(was added|lisättiin)/i;
+const deleted = /(removed from every profile|poistettiin kaikilta profiileilta)/i;
 const skillExists = /(skill already exists|osaaminen on jo olemassa)/i;
 
 const openNavigation = /^(open menu|avaa valikko)$/i;
@@ -21,6 +24,8 @@ interface Scene {
   user: User;
   /** Opens the state and waits until it is shown, so that no spinner is scanned in its place */
   open: (page: Page) => Promise<void>;
+  /** Removes what `open` created, so that the shared database is as it was */
+  cleanup?: boolean;
   /** The widths it is scanned at, the first one also where it is opened. Both design widths unless the state exists at one */
   widths?: number[];
 }
@@ -39,7 +44,7 @@ const scenes: Scene[] = [
     user: "anna",
     open: async (page) => {
       await openSkills(page);
-      await page.getByRole("textbox", { name: skillName }).fill("no-such-skill-anywhere");
+      await page.getByRole("textbox", { name: searchField }).fill("no-such-skill-anywhere");
       await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
       await expect(page.getByRole("table")).toHaveAttribute("aria-busy", "false");
     },
@@ -59,9 +64,45 @@ const scenes: Scene[] = [
     open: async (page) => {
       await openSkills(page);
       const existing = (await page.getByRole("row").nth(1).getByRole("cell").first().textContent())!;
-      await page.getByRole("textbox", { name: skillName }).fill(existing);
+      await page.getByRole("textbox", { name: searchField }).fill(existing);
       await page.getByRole("button", { name: add }).click();
       await expect(page.getByRole("alert").filter({ hasText: skillExists })).toBeVisible();
+    },
+  },
+  {
+    name: "skills, an empty name is refused",
+    user: "anna",
+    open: async (page) => {
+      await openSkills(page);
+      await page.getByRole("button", { name: add }).click();
+      await expect(page.getByRole("alert").filter({ hasText: nameRequired })).toBeVisible();
+    },
+  },
+  {
+    name: "skills, a skill was added",
+    user: "anna",
+    cleanup: true,
+    open: async (page) => {
+      await openSkills(page);
+      await page.getByRole("textbox", { name: searchField }).fill(`${testSkillPrefix}${Date.now()}`);
+      await page.getByRole("button", { name: add }).click();
+      await expect(page.getByRole("status").filter({ hasText: added })).toBeVisible();
+    },
+  },
+  {
+    name: "skills, a skill was deleted",
+    user: "anna",
+    cleanup: true,
+    open: async (page) => {
+      const name = `${testSkillPrefix}${Date.now()}`;
+      const created = await page.request.post("/api/v1/admin/skills", { data: { name } });
+      expect(created.status(), "create the skill").toBe(201);
+      await page.goto("/skills");
+      await page.getByRole("textbox", { name: searchField }).fill(name);
+      await page.getByRole("button", { name: remove }).click();
+      await page.getByRole("dialog").getByRole("button", { name: remove }).click();
+      await expect(page.getByRole("status").filter({ hasText: deleted })).toBeVisible();
+      await expect(page.getByRole("table")).toHaveAttribute("aria-busy", "false");
     },
   },
   {
@@ -117,18 +158,22 @@ for (const scene of scenes) {
     if (scene.user) await signIn(page, scene.user);
     const widths = scene.widths ?? [1280, 375];
     await page.setViewportSize({ width: widths[0], height: 800 });
-    await scene.open(page);
+    try {
+      await scene.open(page);
 
-    for (const width of widths) {
-      await test.step(`passes the axe scan at ${width} px`, async () => {
-        await page.setViewportSize({ width, height: 800 });
-        await expectNoViolations(page);
+      for (const width of widths) {
+        await test.step(`passes the axe scan at ${width} px`, async () => {
+          await page.setViewportSize({ width, height: 800 });
+          await expectNoViolations(page);
+        });
+      }
+
+      await test.step("reflows at 320 px", async () => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
       });
+    } finally {
+      if (scene.cleanup) await removeTestSkills(page);
     }
-
-    await test.step("reflows at 320 px", async () => {
-      await page.setViewportSize({ width: 320, height: 800 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    });
   });
 }

@@ -75,18 +75,18 @@ describe('App routing', () => {
     expect(notHandled).toBe(false);
   });
 
-  it("shows MUI's own texts in the chosen language", async () => {
+  it('shows the page in the chosen language', async () => {
     server.use(authHandler(mockAdminUser), ...skillsBackedBy(mockSkills));
     const user = userEvent.setup();
 
     renderWithProviders(<App />, { initialRoute: '/skills' });
 
-    expect(await screen.findByText('Rivejä per sivu:')).toBeInTheDocument();
+    expect(await screen.findByText('Rivejä sivulla')).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: 'Käyttäjävalikko: Admin User' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'English' }));
 
-    expect(await screen.findByText('Rows per page:')).toBeInTheDocument();
+    expect(await screen.findByText('Rows per page')).toBeInTheDocument();
   });
 });
 

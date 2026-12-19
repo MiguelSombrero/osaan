@@ -9,7 +9,8 @@
   "retry": "Try again",
   "deleteSkill": {
     "title": "Delete skill?",
-    "message": "The skill \"{{name}}\" will be removed from every profile. This cannot be undone."
+    "message": "The skill “{{name}}” will be removed from every profile. This cannot be undone.",
+    "confirm": "Delete “{{name}}”"
   },
   "pageNotFound": {
     "title": "Page not found",
@@ -46,5 +47,22 @@
   "mainNavigation": "Main menu",
   "closeMenu": "Close menu",
   "userMenu": "User menu",
-  "language": "Language"
+  "language": "Language",
+  "skillSearch": "Search or add a skill",
+  "skillSearchHint": "Type a name: the list narrows. Add a new skill with the Add button.",
+  "skillAdded": "The skill “{{name}}” was added.",
+  "skillDeleted": "The skill “{{name}}” was removed from every profile.",
+  "skillAddFailed": "Adding the skill “{{name}}” failed.",
+  "skillDeleteFailed": "Deleting the skill “{{name}}” failed.",
+  "deleteNamed": "Delete {{name}}",
+  "actions": "Actions",
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "rowsPerPage": "Rows per page",
+    "page": "Page {{page}} / {{pages}}",
+    "range": "{{from}}–{{to}} / {{total}}",
+    "showing": "Showing {{from}}–{{to}} / {{total}}"
+  },
+  "skillSearchPlaceholder": "e.g. Kotlin"
 }

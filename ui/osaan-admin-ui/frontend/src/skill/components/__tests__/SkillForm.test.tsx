@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
-import SkillForm from '../SkillForm';
+import Form from '../SkillForm';
+import { SkillNotice, SkillNoticeProvider } from '../SkillNotice';
 import { server } from '@/test/mocks/server';
 import { skillsBackedBy } from '@/test/mocks/data';
 import { problemBody, problemResponse } from '@/test/mocks/problem';
@@ -15,31 +16,50 @@ import {
 } from '@/api/generated/admin-skills/admin-skills.msw';
 import { http, HttpResponse } from 'msw/http';
 
+// The form posts its outcomes to the page's one status area, rendered here beside it
+const SkillForm = () => (
+  <SkillNoticeProvider>
+    <Form />
+    <SkillNotice />
+  </SkillNoticeProvider>
+);
+
+const fieldName = 'Hae tai lisää osaaminen';
+
 describe('SkillForm', () => {
   beforeEach(() => {
     server.use(...skillsBackedBy([]));
   });
 
-  it('shows error when skill name is empty and field is touched', async () => {
+  // The field is the search too: emptying it to see every skill again is not a mistake
+  it('does not scold an admin who clears the search, but refuses an empty name when Lisää is pressed', async () => {
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
-    const input = screen.getByLabelText('Osaamisen nimi');
+    const input = screen.getByLabelText(fieldName);
 
     await user.type(input, 'test');
     await user.clear(input);
     await user.tab();
+    expect(screen.queryByText('Osaamisen nimi on pakollinen')).not.toBeInTheDocument();
 
-    expect(await screen.findByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Osaamisen nimi on pakollinen');
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription('Osaamisen nimi on pakollinen');
   });
 
-  it('refuses a name of only spaces', async () => {
+  it('refuses a name of only spaces when Lisää is pressed', async () => {
+    const posted = vi.fn();
+    server.use(getCreateSkillMockHandler(() => void posted()));
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
 
-    await user.type(screen.getByLabelText('Osaamisen nimi'), '   ');
+    await user.type(screen.getByLabelText(fieldName), '   ');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
 
     expect(await screen.findByText('Osaamisen nimi on pakollinen')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /lisää/i })).toBeDisabled();
+    expect(posted).not.toHaveBeenCalled();
   });
 
   it('counts the name as it is saved: 51 characters are refused, 50 between spaces accepted', async () => {
@@ -53,7 +73,7 @@ describe('SkillForm', () => {
     );
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
-    const input = screen.getByLabelText('Osaamisen nimi');
+    const input = screen.getByLabelText(fieldName);
     const button = screen.getByRole('button', { name: /lisää/i });
 
     // Paste: typing 50 characters one by one is slow
@@ -81,7 +101,7 @@ describe('SkillForm', () => {
     );
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
-    const input = screen.getByLabelText('Osaamisen nimi');
+    const input = screen.getByLabelText(fieldName);
 
     await user.type(input, '  React  ');
     await user.click(screen.getByRole('button', { name: /lisää/i }));
@@ -95,26 +115,73 @@ describe('SkillForm', () => {
       initialRoute: '/?search=Python&page=0&size=20&order=asc',
     });
 
-    expect(await screen.findByDisplayValue('Python')).toBe(screen.getByLabelText('Osaamisen nimi'));
+    expect(await screen.findByDisplayValue('Python')).toBe(screen.getByLabelText(fieldName));
   });
 
-  it('allows dismissing error alert', async () => {
+  it('announces the created skill in the status area that was there before', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    await user.type(screen.getByLabelText(fieldName), '  Kotlin ');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    await waitFor(() => expect(status).toHaveTextContent('Osaaminen “Kotlin” lisättiin.'));
+  });
+
+  it('takes the message away when the admin types again', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText(fieldName);
+    await user.type(input, 'Kotlin');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('lisättiin'));
+
+    await user.type(input, 'S');
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('shows a refused name at the field, which the field is described by, and keeps the input', async () => {
+    server.use(getCreateSkillMockHandler409(problemBody(409)));
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText(fieldName);
+
+    await user.type(input, 'Kotlin');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Osaaminen on jo olemassa.');
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription('Osaaminen on jo olemassa.');
+    expect(input).toHaveValue('Kotlin');
+
+    await user.type(input, 'S');
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('says which skill could not be added, away from the field, when the request fails', async () => {
     server.use(getCreateSkillMockHandler500(problemBody(500)));
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
+    const input = screen.getByLabelText(fieldName);
 
-    await user.type(screen.getByLabelText('Osaamisen nimi'), 'Test');
+    await user.type(input, 'Test');
     await user.click(screen.getByRole('button', { name: /lisää/i }));
-    await user.click(within(await screen.findByRole('alert')).getByRole('button'));
 
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Osaamisen “Test” lisäys epäonnistui.');
+    expect(alert).toHaveTextContent('Palvelinvirhe. Yritä myöhemmin uudelleen.');
+    expect(input).toBeValid();
+    expect(input).toHaveValue('Test');
   });
 
   describe('alert texts', () => {
     async function submit(name: string) {
       const user = userEvent.setup();
       renderWithProviders(<SkillForm />);
-      await user.type(screen.getByLabelText('Osaamisen nimi'), name);
+      await user.type(screen.getByLabelText(fieldName), name);
       await user.click(screen.getByRole('button', { name: /lisää/i }));
       return screen.findByRole('alert');
     }

@@ -7,6 +7,8 @@ interface ApiErrorAlertProps {
   error: ApiError | null;
   /** For a status that means something particular to the call that failed */
   messageKey?: string;
+  /** What was being done, as the title, when the message alone would not say */
+  context?: string;
   onClose?: () => void;
 }
 
@@ -24,7 +26,7 @@ function getErrorMessageKey(error: ApiError): string {
   return 'error.generic';
 }
 
-export function ApiErrorAlert({ error, messageKey, onClose }: ApiErrorAlertProps) {
+export function ApiErrorAlert({ error, messageKey, context, onClose }: ApiErrorAlertProps) {
   const { t } = useTranslation();
 
   if (!error) return null;
@@ -33,7 +35,14 @@ export function ApiErrorAlert({ error, messageKey, onClose }: ApiErrorAlertProps
 
   return (
     <Alert severity={severity} onClose={onClose} sx={{ mb: 2 }}>
-      <AlertTitle>{t(messageKey ?? getErrorMessageKey(error))}</AlertTitle>
+      {context ? (
+        <>
+          <AlertTitle>{context}</AlertTitle>
+          {t(messageKey ?? getErrorMessageKey(error))}
+        </>
+      ) : (
+        <AlertTitle>{t(messageKey ?? getErrorMessageKey(error))}</AlertTitle>
+      )}
     </Alert>
   );
 }

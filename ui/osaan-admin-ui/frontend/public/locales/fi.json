@@ -9,7 +9,8 @@
   "retry": "Yritä uudelleen",
   "deleteSkill": {
     "title": "Poistetaanko osaaminen?",
-    "message": "Osaaminen \"{{name}}\" poistetaan kaikilta profiileilta. Toimintoa ei voi perua."
+    "message": "Osaaminen “{{name}}” poistetaan kaikilta profiileilta. Toimintoa ei voi perua.",
+    "confirm": "Poista “{{name}}”"
   },
   "pageNotFound": {
     "title": "Sivua ei löytynyt",
@@ -46,5 +47,22 @@
   "mainNavigation": "Päävalikko",
   "closeMenu": "Sulje valikko",
   "userMenu": "Käyttäjävalikko",
-  "language": "Kieli"
+  "language": "Kieli",
+  "skillSearch": "Hae tai lisää osaaminen",
+  "skillSearchHint": "Kirjoita nimi: lista suodattuu. Uusi osaaminen lisätään Lisää-painikkeella.",
+  "skillAdded": "Osaaminen “{{name}}” lisättiin.",
+  "skillDeleted": "Osaaminen “{{name}}” poistettiin kaikilta profiileilta.",
+  "skillAddFailed": "Osaamisen “{{name}}” lisäys epäonnistui.",
+  "skillDeleteFailed": "Osaamisen “{{name}}” poisto epäonnistui.",
+  "deleteNamed": "Poista {{name}}",
+  "actions": "Toiminnot",
+  "pagination": {
+    "previous": "Edellinen",
+    "next": "Seuraava",
+    "rowsPerPage": "Rivejä sivulla",
+    "page": "Sivu {{page}} / {{pages}}",
+    "range": "{{from}}–{{to}} / {{total}}",
+    "showing": "Näytetään {{from}}–{{to}} / {{total}}"
+  },
+  "skillSearchPlaceholder": "esim. Kotlin"
 }

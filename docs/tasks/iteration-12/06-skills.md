@@ -71,7 +71,7 @@ profile. It grew from MUI defaults:
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here.
+- [x] The PO chose a direction, quoted here. PO, 2026-12-19: "Direction 1" (message under the field: one shared field with "Lisää", every outcome in one spot under it, the table and the Edellinen / Sivu 2 / 6 / Seuraava pagination as in C).
 - [ ] The e2e test `a skill can be created, found with the search and
       deleted` passes, updated to the new layout, in
       `make cluster-verify`.
