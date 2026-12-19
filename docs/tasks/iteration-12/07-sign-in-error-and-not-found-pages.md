@@ -1,6 +1,6 @@
 # Task 07: Sign-in failure, error and not-found pages
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-5
@@ -59,14 +59,14 @@ text inside the shell:
 ## Acceptance criteria
 
 - [x] The PO chose a direction, quoted here. PO, 2026-12-19: "Direction A" (osaan-ui's StatusPage: one centred card with an icon, the title, one message and the actions; preference before round one: "Follow osaan-ui's StatusPage").
-- [ ] Component tests prove what an admin and a non-admin each see on the
+- [x] Component tests prove what an admin and a non-admin each see on the
       not-found page, and that the sign-in failure offers sign-in without
       starting it. They run with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] The e2e test `a user without the admin role sees the 404 page`
+- [x] The e2e test `a user without the admin role sees the 404 page`
       finds the new page's heading, and passes in `make cluster-verify`.
-- [ ] The accessibility gate scans the sign-in failure and the not-found
+- [x] The accessibility gate scans the sign-in failure and the not-found
       page, and passes.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
