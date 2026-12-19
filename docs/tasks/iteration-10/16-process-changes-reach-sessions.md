@@ -1,6 +1,6 @@
 # Task 16: Process changes reach sessions, and a required step is checked
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-5, DW-9
 

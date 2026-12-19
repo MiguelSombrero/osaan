@@ -24,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/prune-worktrees.mjs\" --hook",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/prune-worktrees.mjs\" --hook --sync-root",
             "timeout": 120
           }
         ]
