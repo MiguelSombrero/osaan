@@ -122,6 +122,10 @@ No new reporting step is required by these drafts.
 - **DW-8:** Both agent harnesses take part in the targeted guidance trial.
   Results show which hints helped and whether a further troubleshooting
   skill was tried or dropped, with the reason.
+- **DW-9:** A change to a skill, an agent or a hook reaches every Claude Code
+  session, and a required step's output is checked in the PR. The root
+  checkout sessions load skills from stays on `dev`, or the session is told
+  it is stale, and a task PR without the verifier's table fails `Verify`.
 
 ## Tasks
 
@@ -142,6 +146,7 @@ No new reporting step is required by these drafts.
 | [13](iteration-10/13-failure-diagnostics.md) | Diagnose failed verification runs from their own evidence | needs-refinement |
 | [14](iteration-10/14-relevant-failure-context.md) | Show relevant failure guidance before an agent hits the problem | needs-refinement |
 | [15](iteration-10/15-troubleshooting-skill.md) | Trial a troubleshooting skill only if diagnostic gaps remain | needs-refinement |
+| [16](iteration-10/16-process-changes-reach-sessions.md) | Process changes reach sessions, and a required step is checked | refined |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
@@ -155,6 +160,8 @@ window and its decision. Task 09 extends task 03 to Codex and follows
 task 08, whose `.codex/hooks.json` it adds to; like task 03, it has no
 window.
 
+Task 16 comes before task 10 (PO, 2026-12-19: "Before task 10"): it needs
+no window, and from its merge every task PR carries the verifier's table.
 Tasks 10 and 11 each prove a reproducible failure on their branch and
 need no window. Each of tasks 12–14 has its own window of ten product PRs.
 Decide each trial before starting the next. Task 15 runs only if the
@@ -187,8 +194,14 @@ before and after, and the PO's decision.
   mutants led to a better test in 3 of the 10 PRs (#241, #244, #245: their
   commits say so), above the bar of 1 in 5. **Kept** (PO, 2026-12-16: "Keep
   it").
-- **Task 06** (criteria verifier): window open, the next 10 task PRs merged
-  after this PR. Metric: FAILs that led to a fix (confirmed), disputed FAILs
-  (false), and criteria defects the PO finds that the verifier missed. **Keep
-  if** there is at least 1 confirmed finding per 5 PRs, and fewer false FAILs
-  than confirmed ones.
+- **Task 06** (criteria verifier; `make process-metrics BETTERMENT=b781137b`,
+  #247): the next 10 task PRs were #248 #249 #251 #257 #255 #256 #259 #258
+  #261 #260, and none carries a verifier table, so the keep rule (at least 1
+  confirmed finding per 5 PRs, fewer false FAILs than confirmed ones) has no
+  data. The sessions loaded `implement-task` from the root checkout, which
+  sat on a branch from before this task and so had no verifier step; it now
+  stays on `dev`. Failed `Verify` runs per PR 0.13 → 0.00, commits after the
+  PR opened 0.74 → 0.00, which says nothing about the verifier. **Kept**
+  without a second window (PO, 2026-12-19: "I want to keep task 06 verifier.
+  I don't want to wait another 10 tasks."). Later PR bodies carry the table,
+  and may be read afterwards for its findings.
