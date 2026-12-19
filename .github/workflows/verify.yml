@@ -87,6 +87,10 @@ jobs:
     name: task-status
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # Reads the pull request's body; the job's own permissions replace the workflow's.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +98,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - run: node scripts/check-tasks.mjs --pr "origin/${{ github.base_ref }}"
+      # The body is fetched when the job runs: a re-run keeps the original event's
+      # payload, so it would see the body as it was when the run began.
+      - run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.body // ""' > "${RUNNER_TEMP}/pr-body.md"
+          node scripts/check-tasks.mjs --pr "origin/${BASE_REF}" --body-file "${RUNNER_TEMP}/pr-body.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
 
   # Not in `make verify`, which does not need Trivy and its database.
   vulnerabilities:
