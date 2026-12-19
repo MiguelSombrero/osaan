@@ -119,8 +119,10 @@ export const SkillList: React.FC = () => {
                   {t('skillName')}
                 </TableSortLabel>
               </TableCell>
-              <TableCell align="right" sx={visuallyHidden}>
-                {t('actions')}
+              <TableCell align="right">
+                <Box component="span" sx={visuallyHidden}>
+                  {t('actions')}
+                </Box>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -222,8 +224,8 @@ export const SkillList: React.FC = () => {
 // A column header only a screen reader needs
 const visuallyHidden = {
   position: 'absolute',
-  width: 1,
-  height: 1,
+  width: '1px',
+  height: '1px',
   p: 0,
   overflow: 'hidden',
   clipPath: 'inset(50%)',
