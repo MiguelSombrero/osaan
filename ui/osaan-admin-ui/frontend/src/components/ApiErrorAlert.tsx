@@ -5,11 +5,8 @@ import type { AlertSeverity } from '../types';
 
 interface ApiErrorAlertProps {
   error: ApiError | null;
-  /** For a status that means something particular to the call that failed */
-  messageKey?: string;
   /** What was being done, as the title, when the message alone would not say */
   context?: string;
-  onClose?: () => void;
 }
 
 function getErrorMessageKey(error: ApiError): string {
@@ -26,7 +23,7 @@ function getErrorMessageKey(error: ApiError): string {
   return 'error.generic';
 }
 
-export function ApiErrorAlert({ error, messageKey, context, onClose }: ApiErrorAlertProps) {
+export function ApiErrorAlert({ error, context }: ApiErrorAlertProps) {
   const { t } = useTranslation();
 
   if (!error) return null;
@@ -34,14 +31,14 @@ export function ApiErrorAlert({ error, messageKey, context, onClose }: ApiErrorA
   const severity: AlertSeverity = error.isServerError ? 'error' : 'warning';
 
   return (
-    <Alert severity={severity} onClose={onClose} sx={{ mb: 2 }}>
+    <Alert severity={severity} sx={{ mb: 2 }}>
       {context ? (
         <>
           <AlertTitle>{context}</AlertTitle>
-          {t(messageKey ?? getErrorMessageKey(error))}
+          {t(getErrorMessageKey(error))}
         </>
       ) : (
-        <AlertTitle>{t(messageKey ?? getErrorMessageKey(error))}</AlertTitle>
+        <AlertTitle>{t(getErrorMessageKey(error))}</AlertTitle>
       )}
     </Alert>
   );
