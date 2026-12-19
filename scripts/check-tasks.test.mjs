@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkTasks, tasksLeftInProgress } from './check-tasks.mjs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkTasks, tasksLeftInProgress, tasksSetToDone, verifierTableErrors, VERIFIER_SECTION } from './check-tasks.mjs';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function taskFile({
   id = '01',
@@ -336,4 +342,176 @@ test('a pull request that leaves a task in-progress fails', () => {
 
 test('a pull request that leaves its tasks done, refined or needs-refinement passes', () => {
   assert.deepEqual(leftInProgress(['done', 'refined', 'needs-refinement']), []);
+});
+
+// The verifier's table, in the PR body: one verdict row per acceptance criterion.
+const verdictTable = (rows) => [
+  '| # | Criterion (first words) | Verdict | Evidence |',
+  '|---|---|---|---|',
+  ...Array.from({ length: rows }, (_, i) => `| ${i + 1} | criterion ${i + 1} | PASS | \`npm test\` passed |`),
+].join('\n');
+
+const prBody = (verifierSection) => [
+  '## Summary', '', '- Did the thing.', '',
+  ...(verifierSection === null ? [] : [verifierSection, '']),
+  '## Verification', '', '- `make verify`: green', '',
+].join('\n');
+
+const two = [{ file: 'docs/tasks/iteration-0/01-thing.md', criteria: 2 }];
+
+test('a body with the verifier section and one row per criterion passes', () => {
+  assert.deepEqual(verifierTableErrors(two, prBody(`## ${VERIFIER_SECTION}\n\n${verdictTable(2)}`)), []);
+});
+
+test('FAIL and UNVERIFIABLE are verdicts too, bold or not, and the body may use CRLF', () => {
+  const table = [
+    '| # | Criterion | Verdict | Evidence |', '|---|---|---|---|',
+    '| 1 | a | **FAIL** | fixed in abc1234 |', '| 2 | b | UNVERIFIABLE | needs the cluster |',
+  ].join('\n');
+  const body = prBody(`## ${VERIFIER_SECTION}\n\n${table}`).replaceAll('\n', '\r\n');
+  assert.deepEqual(verifierTableErrors(two, body), []);
+});
+
+test('a body without the section fails, and the message names the section and the task', () => {
+  const [error, ...rest] = verifierTableErrors(two, prBody(null));
+  assert.equal(rest.length, 0);
+  assert.match(error, /01-thing\.md/);
+  assert.match(error, new RegExp(`## ${VERIFIER_SECTION}`));
+});
+
+test('an empty body fails', () => {
+  assert.equal(verifierTableErrors(two, '').length, 1);
+  assert.equal(verifierTableErrors(two, null).length, 1);
+});
+
+test('a body with fewer verdict rows than criteria fails', () => {
+  const errors = verifierTableErrors(two, prBody(`## ${VERIFIER_SECTION}\n\n${verdictTable(1)}`));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /1 of 2/);
+});
+
+test('the header row, a placeholder in an HTML comment and a verdict word in other text are not rows', () => {
+  const section = [
+    `## ${VERIFIER_SECTION}`, '',
+    '<!-- | 1 | first words | PASS | the file and line | -->', '',
+    'Everything should PASS or FAIL or be UNVERIFIABLE.', '',
+    '| # | Criterion | Verdict | Evidence |', '|---|---|---|---|',
+    '| 1 | a | see PASS above | evidence |',
+  ].join('\n');
+  assert.equal(verifierTableErrors(two, prBody(section)).length, 1);
+});
+
+test('rows between two comments count, and rows after an unterminated comment, which GitHub hides, do not', () => {
+  const rows = '| 1 | a | PASS | x |\n| 2 | b | PASS | y |';
+  const between = `## ${VERIFIER_SECTION}\n\n<!-- one -->\n${rows}\n<!-- two -->`;
+  assert.deepEqual(verifierTableErrors(two, prBody(between)), []);
+  const unterminated = `## ${VERIFIER_SECTION}\n\n| 1 | a | PASS | x |\n<!-- never closed\n| 2 | b | PASS | y |`;
+  assert.equal(verifierTableErrors(two, prBody(unterminated)).length, 1);
+});
+
+test('a table in another section does not count', () => {
+  const body = `${prBody(null)}\n## Notes\n\n${verdictTable(2)}\n`;
+  assert.equal(verifierTableErrors(two, body).length, 1);
+});
+
+test('several tasks set to done need a row for every criterion of all of them', () => {
+  const tasks = [...two, { file: 'docs/tasks/iteration-0/02-other.md', criteria: 3 }];
+  assert.equal(verifierTableErrors(tasks, prBody(`## ${VERIFIER_SECTION}\n\n${verdictTable(4)}`)).length, 1);
+  assert.deepEqual(verifierTableErrors(tasks, prBody(`## ${VERIFIER_SECTION}\n\n${verdictTable(5)}`)), []);
+});
+
+test('no task set to done asks for nothing, whatever the body says', () => {
+  assert.deepEqual(verifierTableErrors([], ''), []);
+});
+
+// What a pull request does to a task file: the base's text, then the head's.
+function setToDone(before, after, extraFiles = []) {
+  const root = mkdtempSync(join(tmpdir(), 'check-tasks-'));
+  const dir = join(root, 'docs', 'tasks', 'iteration-0');
+  mkdirSync(dir, { recursive: true });
+  const file = 'docs/tasks/iteration-0/01-thing.md';
+  writeFileSync(join(root, file), after);
+  try {
+    return tasksSetToDone(root, [file, ...extraFiles], () => before);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const criteria3 = '- [x] `npm test` covers a\n- [x] b\n- [x] c';
+
+test('a task that goes from in-progress, or is added, as done is counted with its criteria', () => {
+  const done = taskFile({ status: 'done', criteria: criteria3 });
+  assert.deepEqual(setToDone(taskFile({ status: 'in-progress', criteria: criteria3 }), done), [{ file: 'docs/tasks/iteration-0/01-thing.md', criteria: 3 }]);
+  assert.deepEqual(setToDone(null, done), [{ file: 'docs/tasks/iteration-0/01-thing.md', criteria: 3 }]);
+});
+
+test('a task that only moves to refined, stays in-progress or was already done is not asked for a table', () => {
+  assert.deepEqual(setToDone(taskFile({ status: 'needs-refinement' }), taskFile({ status: 'refined' })), []);
+  assert.deepEqual(setToDone(taskFile({ status: 'refined' }), taskFile({ status: 'in-progress' })), []);
+  assert.deepEqual(setToDone(taskFile({ status: 'done' }), taskFile({ status: 'done', criteria: criteria3 })), []);
+  assert.deepEqual(setToDone(null, taskFile({ status: 'done' }), ['README.md', 'docs/tasks/iteration-0.md']).length, 1);
+});
+
+// The command the Verify workflow runs, in a throwaway repository.
+function prCheck({ before, after, body }) {
+  const root = mkdtempSync(join(tmpdir(), 'check-tasks-pr-'));
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@e', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@e' } });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  try {
+    mkdirSync(join(root, 'scripts'));
+    writeFileSync(join(root, 'scripts', 'check-tasks.mjs'), readFileSync(join(REPO, 'scripts', 'check-tasks.mjs')));
+    mkdirSync(join(root, 'docs', 'tasks', 'iteration-0'), { recursive: true });
+    const task = join(root, 'docs', 'tasks', 'iteration-0', '01-thing.md');
+    git('init', '--quiet', '-b', 'dev');
+    writeFileSync(task, before);
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'base');
+    git('switch', '--quiet', '-c', 'work');
+    writeFileSync(task, after);
+    git('commit', '--quiet', '-a', '-m', 'done');
+    const args = ['scripts/check-tasks.mjs', '--pr', 'dev'];
+    if (body !== undefined) {
+      writeFileSync(join(root, 'body.md'), body);
+      args.push('--body-file', 'body.md');
+    }
+    return spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const pr = (body) => prCheck({
+  before: taskFile({ status: 'in-progress', criteria: criteria3 }),
+  after: taskFile({ status: 'done', criteria: criteria3 }),
+  body,
+});
+
+test('--pr with --body-file fails a PR that sets a task to done without the table, and passes with it', () => {
+  const failing = pr(prBody(null));
+  assert.equal(failing.status, 1);
+  assert.match(failing.stderr, /01-thing\.md/);
+  assert.equal(pr(prBody(`## ${VERIFIER_SECTION}\n\n${verdictTable(3)}`)).status, 0);
+});
+
+test('--pr without --body-file fails a PR that sets a task to done, so a workflow cannot skip the body', () => {
+  const result = pr(undefined);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /--body-file/);
+});
+
+test('--pr passes without a body when no task goes to done', () => {
+  const result = prCheck({ before: taskFile({ status: 'needs-refinement' }), after: taskFile({ status: 'refined' }) });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+// The heading the check reads is the one the people and agents who write the body are told.
+test('the PR template and implement-task name the section the check reads', () => {
+  const heading = `## ${VERIFIER_SECTION}`;
+  const template = readFileSync(join(REPO, '.github', 'PULL_REQUEST_TEMPLATE.md'), 'utf8');
+  assert.ok(template.split('\n').includes(heading), `the template has no "${heading}" heading`);
+  const skill = readFileSync(join(REPO, '.claude', 'skills', 'implement-task', 'SKILL.md'), 'utf8');
+  assert.ok(skill.includes(`\`${heading}\``), `implement-task does not name \`${heading}\``);
 });

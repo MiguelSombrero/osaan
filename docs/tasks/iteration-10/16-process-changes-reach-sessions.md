@@ -1,6 +1,6 @@
 # Task 16: Process changes reach sessions, and a required step is checked
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-5, DW-9
 
@@ -70,19 +70,19 @@ Two gaps, both still open:
 
 ## Acceptance criteria
 
-- [ ] A test builds a throwaway root checkout and `origin`: on `dev`, behind
+- [x] A test builds a throwaway root checkout and `origin`: on `dev`, behind
       and clean, the hook's function moves it to `origin/dev`; on a feature
       branch, or on `dev` with a commit `origin/dev` lacks, it changes
       nothing and returns a warning that names the branch. The warning
       reaches the hook's message and its added context. It fails today. It
       runs with `node --test scripts/prune-worktrees.test.mjs`.
-- [ ] A test of the body check: a body for a task that goes to `done` passes
+- [x] A test of the body check: a body for a task that goes to `done` passes
       with the section and one row per criterion, and fails without the
       section or with fewer rows; a PR that only moves a task to `refined`
       is not asked for it. It fails today. It runs with
       `node --test scripts/check-tasks.test.mjs`.
-- [ ] The section name the check reads is the one in the PR template and in
+- [x] The section name the check reads is the one in the PR template and in
       `implement-task`; a test fails when the template drops it.
-- [ ] Run on the bodies of PRs #257 and #260 (merged without a table), the
+- [x] Run on the bodies of PRs #257 and #260 (merged without a table), the
       check fails; the PR says what it printed.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
