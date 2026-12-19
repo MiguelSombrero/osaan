@@ -369,9 +369,6 @@ const theme = createTheme({
     MuiTableRow: {
       styleOverrides: { root: { '& > td': { height: 56 } } },
     },
-    MuiTablePagination: {
-      styleOverrides: { root: { color: t.textMuted } },
-    },
     MuiDrawer: {
       styleOverrides: { paper: { borderRadius: 0 } },
     },
@@ -425,5 +422,5 @@ const theme = createTheme({
   },
 });
 
-/** The theme with MUI's own texts (table pagination, close buttons) in the given language. */
+/** The theme with MUI's own texts (close buttons) in the given language. */
 export const themeFor = (language: string) => createTheme(theme, language === 'en' ? enUS : fiFI);

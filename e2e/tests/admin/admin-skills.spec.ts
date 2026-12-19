@@ -3,9 +3,10 @@ import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/
 
 // The admin UI starts in Finnish and can be switched to English, so every text
 // match accepts both.
-const skillName = /^(skill name|osaamisen nimi)$/i;
+const searchField = /^(search or add a skill|hae tai lisää osaaminen)$/i;
 const add = /^(add|lisää)$/i;
-const remove = /^(delete|poista)$/i;
+// A row's button and the confirmation both name the skill: "Poista Java", "Poista “Java”"
+const remove = /^(delete|poista) /i;
 const cancel = /^(cancel|peruuta)$/i;
 const skills = /^(skills|osaamiset)$/i;
 const pageNotFound = /^(page not found|sivua ei löytynyt)$/i;
@@ -30,7 +31,7 @@ test.describe("as an admin", () => {
     await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // MUI's own texts follow the choice
-    await expect(page.getByText("Rows per page:")).toBeVisible();
+    await expect(page.getByText("Rows per page")).toBeVisible();
   });
 
   test("a skill can be created, found with the search and deleted", async ({ page }) => {
@@ -38,12 +39,13 @@ test.describe("as an admin", () => {
     await page.goto("/skills");
     await expect(page.getByRole("link", { name: skills })).toBeVisible();
     await expect(page.getByRole("heading", { name: skills })).toBeVisible();
-    const field = page.getByRole("textbox", { name: skillName });
+    const field = page.getByRole("textbox", { name: searchField });
 
     await field.fill(name);
     await page.getByRole("button", { name: add }).click();
-    // The form empties only once the skill is created.
+    // The form empties only once the skill is created, and the status area says so.
     await expect(field).toHaveValue("");
+    await expect(page.getByRole("status").filter({ hasText: name })).toHaveText(/(was added|lisättiin)/i);
 
     // The form's field is the search too.
     await field.fill(name);
@@ -63,6 +65,7 @@ test.describe("as an admin", () => {
     await row.getByRole("button", { name: remove }).click();
     await dialog.getByRole("button", { name: remove }).click();
     await expect(page.getByRole("cell", { name: noMatch })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: name })).toHaveText(/(removed from every profile|poistettiin kaikilta profiileilta)/i);
 
     // Gone from the service, not only from this page's cache.
     await page.reload();
@@ -105,7 +108,7 @@ test.describe("with reduced motion", () => {
       requestAnimationFrame(look);
     });
     await page.goto("/skills");
-    await page.getByRole("textbox", { name: skillName }).fill(name);
+    await page.getByRole("textbox", { name: searchField }).fill(name);
     const row = page.getByRole("row").filter({ hasText: name });
 
     await row.getByRole("button", { name: remove }).click();
@@ -125,7 +128,7 @@ test("a user without the admin role sees the 404 page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
   // Nothing of the admin UI shows, and no page of it is a route for this user
   await expect(page.getByRole("link", { name: skills })).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: skillName })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: searchField })).toHaveCount(0);
   await page.goto("/skills");
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
 

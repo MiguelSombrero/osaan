@@ -65,7 +65,7 @@ export function AppShell({ children }: PropsWithChildren) {
             '&:focus-visible': { outline: 'none' },
           }}
         >
-          <Box sx={{ maxWidth: 960 }}>{children}</Box>
+          <Box sx={{ maxWidth: 960, mx: 'auto' }}>{children}</Box>
         </Box>
       </Box>
     </Box>
