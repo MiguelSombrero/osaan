@@ -360,7 +360,10 @@ describe('SkillList', () => {
     await screen.findByRole('alert');
     await user.click(confirmButton(await openDeleteDialog(user, 'React'), 'React'));
 
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    // The open dialog hides the page from the accessibility tree, the alert with it
+    await waitFor(() =>
+      expect(screen.queryByRole('alert', { hidden: true })).not.toBeInTheDocument()
+    );
     answer();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Poista React' })).toBeNull());
   });
