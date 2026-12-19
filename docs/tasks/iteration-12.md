@@ -110,6 +110,8 @@ task for removing "employees" page that is not used for anything."
 | [25](iteration-12/25-modern-web-guidance-trial.md) | A trial of Chrome's Modern Web Guidance | in-progress |
 | [26](iteration-12/26-sorted-copies.md) | Sort competences with toSorted | needs-refinement |
 | [27](iteration-12/27-dynamic-viewport-units.md) | Dynamic viewport units in both UIs | needs-refinement |
+| [28](iteration-12/28-non-dismissible-modal.md) | Keep a non-dismissible dialog open on repeated Escape | needs-refinement |
+| [29](iteration-12/29-scroll-behind-modal.md) | Contain scrolling inside an open modal | needs-refinement |
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the
 shell is designed for the one page the admin UI has. Tasks 01 and 02 touch
