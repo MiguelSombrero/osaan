@@ -22,19 +22,25 @@ export default function TopBar({ onMenuClick, navOpen = false }: TopBarProps) {
       Osaan
       <Box component="span" aria-hidden="true" sx={{ color: 'accent.main' }}>
         .
-      </Box>{' '}
-      <Box
-        component="span"
-        sx={theme => ({
-          fontFamily: theme.typography.fontFamily,
-          fontSize: '0.8rem',
-          fontWeight: 500,
-          ml: 0.75,
-          letterSpacing: 0,
-        })}
-      >
-        Ylläpito
       </Box>
+      {/* Nothing for anyone else to learn that an admin UI exists */}
+      {isAdmin && (
+        <>
+          {' '}
+          <Box
+            component="span"
+            sx={theme => ({
+              fontFamily: theme.typography.fontFamily,
+              fontSize: '0.8rem',
+              fontWeight: 500,
+              ml: 0.75,
+              letterSpacing: 0,
+            })}
+          >
+            Ylläpito
+          </Box>
+        </>
+      )}
     </span>
   );
   const wordmarkSx = (theme: Theme) => ({

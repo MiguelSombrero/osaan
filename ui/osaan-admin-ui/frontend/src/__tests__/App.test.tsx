@@ -6,7 +6,23 @@ import { mockAdminUser, mockRegularUser, mockSkills, skillsBackedBy } from '@/te
 import i18n from '@/test/i18n';
 import App from '../App';
 
+// A page that throws while `skillsPage.broken` is set
+const skillsPage = vi.hoisted(() => ({ broken: false }));
+vi.mock('../pages/SkillsPage', async importOriginal => {
+  const actual = await importOriginal<typeof import('../pages/SkillsPage')>();
+  return {
+    default: () => {
+      if (skillsPage.broken) throw new Error('The page broke');
+      return <actual.default />;
+    },
+  };
+});
+
 describe('App routing', () => {
+  afterEach(() => {
+    skillsPage.broken = false;
+  });
+
   it('redirects / to the skills page', async () => {
     server.use(authHandler(mockAdminUser));
 
@@ -32,10 +48,34 @@ describe('App routing', () => {
     renderWithProviders(<App />, { initialRoute: '/no-such-page' });
 
     expect(await screen.findByRole('heading', { name: 'Sivua ei löytynyt' })).toBeInTheDocument();
-    expect(screen.getByText('Etsimääsi sivua ei ole olemassa.')).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Osaamiset' });
     expect(link).toHaveAttribute('href', '/skills');
     expect(link).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Takaisin Osaamisiin' })).toHaveAttribute(
+      'href',
+      '/skills'
+    );
+  });
+
+  // The error is the page's: the user must still reach the menu, the other pages and sign-out
+  it('catches a page that throws inside the shell, where retry brings it back', async () => {
+    server.use(authHandler(mockAdminUser), ...skillsBackedBy(mockSkills));
+    const user = userEvent.setup();
+    skillsPage.broken = true;
+
+    renderWithProviders(<App />, { initialRoute: '/skills' });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Jokin meni vikaan' })
+    ).toBeVisible();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Päävalikko' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Käyttäjävalikko: Admin User' })).toBeInTheDocument();
+
+    skillsPage.broken = false;
+    await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Osaamiset' })).toBeVisible();
   });
 
   it('shows a user without the ADMIN role the 404 page on every route and no navigation', async () => {

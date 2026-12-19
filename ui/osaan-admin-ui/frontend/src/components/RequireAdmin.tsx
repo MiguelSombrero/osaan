@@ -1,11 +1,11 @@
-import { Alert, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import { PropsWithChildren, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { login, useAuth, useIsAdmin } from '../hooks/useAuth';
 import NotFoundPage from '../pages/NotFoundPage';
-import { ApiErrorAlert } from './ApiErrorAlert';
 import { Loading } from './Loading';
+import { StatusPage } from './StatusPage';
 
 /**
  * Shows its children to an admin. A signed-in user without the ADMIN role gets the 404 page, as
@@ -28,27 +28,49 @@ export function RequireAdmin({ children }: PropsWithChildren) {
   if (isLoading) return <Loading />;
 
   if (error) {
+    // aria-disabled, not disabled: pressing the button must not drop the focus it is pressed on
     return (
-      <>
-        <ApiErrorAlert error={error} />
-        <Button variant="outlined" disabled={isFetching} onClick={() => refetch()}>
-          {t('retry')}
-        </Button>
-      </>
+      <StatusPage
+        icon="plug"
+        title={t('sessionCheckFailed.title')}
+        actions={
+          <Button
+            variant="contained"
+            size="large"
+            aria-disabled={isFetching}
+            onClick={() => !isFetching && refetch()}
+            sx={{
+              '&[aria-disabled=true]': {
+                backgroundColor: 'action.disabledBackground',
+                color: 'text.disabled',
+                cursor: 'not-allowed',
+              },
+            }}
+          >
+            {t('retry')}
+          </Button>
+        }
+      >
+        {t('sessionCheckFailed.text')}
+      </StatusPage>
     );
   }
 
   if (signedOut) {
     if (!signInFailed) return null;
+    // A link: it goes to the backend, and nothing signs in until the user follows it
     return (
-      <>
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {t('signInFailed')}
-        </Alert>
-        <Button variant="outlined" onClick={login}>
-          {t('login')}
-        </Button>
-      </>
+      <StatusPage
+        icon="key"
+        title={t('signInFailed.title')}
+        actions={
+          <Button href="/api/login" variant="contained" size="large">
+            {t('login')}
+          </Button>
+        }
+      >
+        {t('signInFailed.text')}
+      </StatusPage>
     );
   }
 

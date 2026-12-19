@@ -54,20 +54,19 @@ describe('RequireAdmin', () => {
   });
 
   // Signing in again by itself would loop: the failure would redirect straight back here
-  it('says the sign-in failed, and signs in again only when asked', async () => {
-    const user = userEvent.setup();
+  it('says the sign-in failed and offers sign-in as a link, without starting it', async () => {
     server.use(authHandler(mockUnauthenticated));
 
     await renderGuard('/skills?signin=failed');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Kirjautuminen epäonnistui. Yritä uudelleen.'
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Kirjautuminen epäonnistui' })
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Kirjaudu sisään' })).toHaveAttribute(
+      'href',
+      '/api/login'
     );
     expect(window.location.assign).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
-
-    expect(window.location.assign).toHaveBeenCalledWith('/api/login');
   });
 
   it('renders children without sign-in when auth is disabled (local dev mode)', async () => {
@@ -85,15 +84,17 @@ describe('RequireAdmin', () => {
 
     await renderGuard();
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Palvelinvirhe. Yritä myöhemmin uudelleen.'
-    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Kirjautumista ei voitu tarkistaa' })
+    ).toBeVisible();
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
 
     server.use(authHandler(mockAdminUser));
     await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
 
     expect(await screen.findByText('Protected Content')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Kirjautumista ei voitu tarkistaa' })
+    ).not.toBeInTheDocument();
   });
 });
