@@ -122,6 +122,10 @@ No new reporting step is required by these drafts.
 - **DW-8:** Both agent harnesses take part in the targeted guidance trial.
   Results show which hints helped and whether a further troubleshooting
   skill was tried or dropped, with the reason.
+- **DW-9:** A change to a skill, an agent or a hook reaches every Claude Code
+  session, and a required step's output is checked in the PR. The root
+  checkout sessions load skills from stays on `dev`, or the session is told
+  it is stale, and a task PR without the verifier's table fails `Verify`.
 
 ## Tasks
 
@@ -142,6 +146,7 @@ No new reporting step is required by these drafts.
 | [13](iteration-10/13-failure-diagnostics.md) | Diagnose failed verification runs from their own evidence | needs-refinement |
 | [14](iteration-10/14-relevant-failure-context.md) | Show relevant failure guidance before an agent hits the problem | needs-refinement |
 | [15](iteration-10/15-troubleshooting-skill.md) | Trial a troubleshooting skill only if diagnostic gaps remain | needs-refinement |
+| [16](iteration-10/16-process-changes-reach-sessions.md) | Process changes reach sessions, and a required step is checked | refined |
 
 **Order.** Strictly in ID order, one at a time. Task 01 comes first
 because every window needs it. Task 02 has the strongest evidence and the
@@ -155,6 +160,8 @@ window and its decision. Task 09 extends task 03 to Codex and follows
 task 08, whose `.codex/hooks.json` it adds to; like task 03, it has no
 window.
 
+Task 16 comes before task 10 (PO, 2026-12-19: "Before task 10"): it needs
+no window, and from its merge every task PR carries the verifier's table.
 Tasks 10 and 11 each prove a reproducible failure on their branch and
 need no window. Each of tasks 12–14 has its own window of ten product PRs.
 Decide each trial before starting the next. Task 15 runs only if the
