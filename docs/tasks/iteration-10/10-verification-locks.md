@@ -1,6 +1,6 @@
 # Task 10: Prevent concurrent commands from changing the same build or cluster
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-6
 
