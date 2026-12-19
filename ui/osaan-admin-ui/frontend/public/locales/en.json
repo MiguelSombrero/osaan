@@ -14,16 +14,26 @@
   },
   "pageNotFound": {
     "title": "Page not found",
-    "text": "The page you are looking for does not exist."
+    "text": "The page you are looking for does not exist.",
+    "adminText": "There is no page at this address. Check the address or go back to Skills.",
+    "back": "Back to Skills"
   },
   "search": "Search",
   "openMenu": "Open menu",
   "changeLanguage": "Change language",
   "errorBoundary": {
     "title": "Something went wrong",
-    "text": "Try again. If the error repeats, reload the page."
+    "text": "The page could not be shown. Try again. If the error repeats, reload the page.",
+    "reload": "Reload the page"
   },
-  "signInFailed": "Sign-in failed. Try again.",
+  "signInFailed": {
+    "title": "Sign-in failed",
+    "text": "Sign-in could not be completed. Sign in again. If the error repeats, try again in a moment."
+  },
+  "sessionCheckFailed": {
+    "title": "Could not check your sign-in",
+    "text": "The connection to the service failed, so your sign-in could not be checked. Try again."
+  },
   "login": "Login",
   "logout": "Logout",
   "fi": "Suomi",

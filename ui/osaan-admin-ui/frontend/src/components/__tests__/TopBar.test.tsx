@@ -153,7 +153,9 @@ describe('TopBar wordmark', () => {
     );
     await screen.findByText('answered');
 
-    expect(screen.getByText('Ylläpito')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Osaan Ylläpito' })).not.toBeInTheDocument();
+    // The word would tell them that an admin UI exists
+    expect(screen.getByText('Osaan')).toBeInTheDocument();
+    expect(screen.queryByText('Ylläpito')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Osaan/ })).not.toBeInTheDocument();
   });
 });

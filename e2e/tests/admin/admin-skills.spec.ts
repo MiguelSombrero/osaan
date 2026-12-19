@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
+import { logout, removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 
 // The admin UI starts in Finnish and can be switched to English, so every text
 // match accepts both.
@@ -126,8 +126,9 @@ test("a user without the admin role sees the 404 page", async ({ page }) => {
   await signIn(page, "liisa");
 
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();
-  // Nothing of the admin UI shows, and no page of it is a route for this user
-  await expect(page.getByRole("link", { name: skills })).toHaveCount(0);
+  // Sign-out is all it offers: nothing of the admin UI shows, and no page of it is a route for this user
+  await expect(page.getByRole("link", { name: logout })).toBeVisible();
+  await expect(page.getByRole("link", { name: /osaami|skills|ylläpi|admin/i })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: searchField })).toHaveCount(0);
   await page.goto("/skills");
   await expect(page.getByRole("heading", { name: pageNotFound })).toBeVisible();

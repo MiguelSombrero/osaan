@@ -14,16 +14,26 @@
   },
   "pageNotFound": {
     "title": "Sivua ei löytynyt",
-    "text": "Etsimääsi sivua ei ole olemassa."
+    "text": "Etsimääsi sivua ei ole olemassa.",
+    "adminText": "Tällä osoitteella ei ole sivua. Tarkista osoite tai palaa Osaamisiin.",
+    "back": "Takaisin Osaamisiin"
   },
   "search": "Hae",
   "openMenu": "Avaa valikko",
   "changeLanguage": "Vaihda kieli",
   "errorBoundary": {
     "title": "Jokin meni vikaan",
-    "text": "Yritä uudelleen. Jos virhe toistuu, lataa sivu uudelleen."
+    "text": "Sivun näyttäminen epäonnistui. Yritä uudelleen. Jos virhe toistuu, lataa sivu uudelleen.",
+    "reload": "Lataa sivu uudelleen"
   },
-  "signInFailed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
+  "signInFailed": {
+    "title": "Kirjautuminen epäonnistui",
+    "text": "Kirjautumista ei saatu valmiiksi. Kirjaudu sisään uudelleen. Jos virhe toistuu, yritä hetken kuluttua."
+  },
+  "sessionCheckFailed": {
+    "title": "Kirjautumista ei voitu tarkistaa",
+    "text": "Yhteys palveluun ei toiminut, joten kirjautumistasi ei voitu tarkistaa. Yritä uudelleen."
+  },
   "login": "Kirjaudu sisään",
   "logout": "Kirjaudu ulos",
   "fi": "Suomi",
