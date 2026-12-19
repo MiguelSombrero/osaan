@@ -278,6 +278,11 @@ describe('SkillList', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Osaamisen nimi' })).toHaveFocus()
     );
+    // Once: the focus is the admin's again afterwards
+    const size = screen.getByRole('combobox', { name: 'Rivejä sivulla' });
+    await user.selectOptions(size, '10');
+    await waitFor(() => expect(screen.getByText('Sivu 1 / 1')).toBeInTheDocument());
+    expect(size).toHaveFocus();
   });
 
   it('removes skill from list after successful delete', async () => {
@@ -326,6 +331,40 @@ describe('SkillList', () => {
     expect(rowNames()).toEqual(['React']);
   });
 
+  it('closes the dialog on Escape when nothing is being deleted', async () => {
+    const user = userEvent.setup();
+    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+
+    renderWithProviders(<SkillList />);
+    await openDeleteDialog(user, 'React');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Poista React' })).toHaveFocus();
+  });
+
+  it('takes the last failure away once another delete starts', async () => {
+    const user = userEvent.setup();
+    let answer!: () => void;
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    server.use(
+      http.delete('*/v1/admin/skills/:id', () => problemResponse(500, 'server-error'), {
+        once: true,
+      }),
+      getDeleteSkillMockHandler(async () => void (await answered)),
+      ...skillsBackedBy([{ id: '1', name: 'React' }])
+    );
+
+    renderWithProviders(<SkillList />);
+    await user.click(confirmButton(await openDeleteDialog(user, 'React'), 'React'));
+    await screen.findByRole('alert');
+    await user.click(confirmButton(await openDeleteDialog(user, 'React'), 'React'));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    answer();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Poista React' })).toBeNull());
+  });
+
   it('keeps the dialog open while the delete runs, whatever is pressed', async () => {
     const user = userEvent.setup();
     let answer!: () => void;
@@ -340,6 +379,8 @@ describe('SkillList', () => {
     await user.click(confirmButton(dialog, 'React'));
     await user.keyboard('{Escape}');
 
+    // Outlasts the dialog's exit transition, which a close would start
+    await new Promise(resolve => setTimeout(resolve, 400));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     answer();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

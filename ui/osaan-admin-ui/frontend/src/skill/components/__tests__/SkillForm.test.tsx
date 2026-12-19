@@ -142,6 +142,29 @@ describe('SkillForm', () => {
     expect(await screen.findByText('Kotlin')).toBeInTheDocument();
   });
 
+  it('takes the last failure away once another create starts', async () => {
+    let answer!: () => void;
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    server.use(
+      http.post('*/v1/admin/skills', () => problemResponse(500, 'server-error'), { once: true }),
+      getCreateSkillMockHandler(async () => {
+        await answered;
+        return { id: '1', name: 'Test' };
+      })
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+    await user.type(screen.getByLabelText(fieldName), 'Test');
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: /lisää/i }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    answer();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('lisättiin'));
+  });
+
   it('syncs initial search term from URL to input', async () => {
     renderWithProviders(<SkillForm />, {
       initialRoute: '/?search=Python&page=0&size=20&order=asc',
