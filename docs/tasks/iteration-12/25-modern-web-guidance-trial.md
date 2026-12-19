@@ -1,6 +1,6 @@
 # Task 25: A trial of Chrome's Modern Web Guidance
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
