@@ -122,3 +122,120 @@ tasks' files and can run alongside them; task 11 goes into iteration 11
 task 06's new dialog if that has landed first. The review's other ten
 findings are dropped, each file says why: the PO approved the verdicts
 on 2026-12-12 ("Approve all").
+
+## Closing notes
+
+The `Done when` criteria were checked on `dev` at `fcdead22` (task 29's
+merge, whose Build succeeded) on 2026-12-20, against the running cluster.
+`make cluster-status` passed: every ArgoCD Application Synced and Healthy,
+and dev's four services, `osaan-admin-ui`, `osaan-admin-backend` and `osaan-ui`
+running the tags `osaan-dev-images` records (`osaan-ui` `fcdead22`,
+`osaan-admin-ui` `6ee2e71`, the services `0587e2d`). `dev` has moved on to
+`019580da`, iteration 13's refinement, which builds no image. The
+`osaan-admin-ui-e2e` (execution 38) and `osaan-ui-e2e` (execution 58)
+workflows ran after the `osaan-ui` pod started and passed. `make verify`
+was not run again at this commit; every task PR passed `verify-passed`
+before it merged. Build run 50603133078, for iteration 10 task 11's merge,
+failed in "Report vulnerable dependencies" on Maven Central
+(`maven-central-download`); its image jobs passed.
+
+- **Seen running in `osaan-admin-ui-e2e` (21 of 21 passed, none skipped):**
+  - DW-3: the test that nothing animates while a skill is deleted with
+    reduced motion.
+  - DW-4: the axe scan of the 13 scenes (Skills in seven states, the user
+    menu and the navigation drawer open, the two not-found pages, sign-in
+    failed, session check failed) at 1280 and 375 px with the 320 px reflow
+    check, as `anna` and `liisa`; the keyboard-only skill flow, the 375 px
+    shell run and the `liisa` sign-out run.
+  - DW-5: the shell, Skills and status pages work at both widths (the same
+    scans).
+- **Seen running in `osaan-ui-e2e` (189 passed, 206 skipped, 1 flaky):**
+  - DW-6: the save dialog held open through three presses of Escape while
+    the save is pending (task 28), Chromium only.
+  - DW-10: the notification tests of task 24 are in this workflow.
+  - DW-11: the phone menu not letting the page scroll behind it (task 29).
+  - The log prints dots, not names, so I saw that the workflow passed, not
+    each of these tests; the Escape test is the only one it names, because
+    it was flaky (below).
+- **Shown by a task's PR only:**
+  - DW-1: no word `employee` is left in the admin UI's frontend `src`, locale
+    files included (a grep, at this commit); `/employees` falls to the 404 page in `App.test.tsx`
+    (task 01); no e2e test requests it, the scan visits `/no-such-page`.
+  - DW-2: `make preview APP=osaan-admin-ui` served the admin UI, `anna`
+    signed in and added a skill (task 02), and the later design tasks used
+    it. No workflow runs it.
+  - DW-3: the colour-pair test failing below AA, and the test that fails on
+    a colour outside the theme (task 03).
+  - DW-5: each direction is quoted from the PO in tasks 03, 05, 06 and 07.
+  - DW-6: the page tests that the backdrop and the close button do nothing
+    while it saves (task 11, jsdom).
+  - DW-7: the Keycloak bootstrap resuming after both interruptions, on
+    two disposable Keycloak 26.8.2 instances (task 15), and staging's pods
+    pulling from a password-protected mirror before and after a rotation,
+    on a disposable k3d (task 20). Dev's `keycloak-realm-sync` Job is
+    Complete; I did not see what state it started from. Staging itself still runs `v2026.12.2`, and
+    `staging-smoke` last ran on 2026-12-12.
+  - DW-8: `make cluster-verify` failing when dev is not restored and
+    keeping live images, in `cluster-verify.test.mjs` fixtures (task 18).
+    Its success path ran in several later tasks' `make cluster-verify`.
+  - DW-9: `make trace NS=osaan-staging` showing gateway and app log lines,
+    on a disposable k3d (task 21). Today Jaeger holds no staging trace, so
+    I saw none.
+  - DW-10: the contract matcher rejecting a null, a number and a format, and
+    `GET /v1/competences` answering `"employee": null` (task 23, Java tests).
+  - DW-11: `npm run lint` failing on planted features in both UIs and
+    passing without them, and the `legacy-scan` pass (task 25); the
+    `toSorted()` change (task 26); Safari in the iOS Simulator for tasks 27
+    and 29.
+- **No criterion's wording changed** at close-out.
+
+Dropped or not taken up:
+
+- Tasks 08, 09, 10, 12, 13, 14, 16, 17, 19 and 22, the review's other ten
+  SHOULD findings, are dropped, each for the reason in its file. The PO
+  approved them on 2026-12-12 ("Approve all").
+- Task 25's F6 to F8, dropped by the PO on 2026-12-19: the modal's `h2`
+  (the page under the dialog is not read), Enter without `isComposing`
+  (no IME users) and the phone menu as a `<dialog>` (a sheet that blocks
+  the page).
+
+The findings the tasks left:
+
+- Task 29's Safari check could not tell the rule from no rule: the page
+  stayed put in the iOS Simulator with it and without it. Chromium is where
+  the rule has an effect, and its e2e test fails without it. Dropped: there
+  is nothing a Safari test could add.
+- Task 29's rule on a browser with classic scrollbars (Windows, Linux, macOS
+  with "always show") may shift the page behind the backdrop by a scrollbar's
+  width. It was not run: the PO's Chrome draws overlay scrollbars. Dropped:
+  the shift is cosmetic, behind a blurred backdrop, and `scrollbar-gutter`
+  is beyond the Baseline target.
+- Task 29's e2e test opens the phone menu, not `Modal`. Dropped: both match
+  `dialog:modal`, the rule's one selector.
+- The save dialog's Escape test (task 28) failed on its first attempt in
+  `osaan-ui-e2e` 56 and 58 with "open after Escape #1", and passed on the
+  retry; execution 57 was clean. It may be the test, not the dialog: it
+  presses Escape once the save request started, which may be before React
+  renders the dialog as not dismissible (not checked). Recorded in
+  `docs/common-failures.md`. **Left for the PO:** a task for iteration 13, or
+  dropped.
+- Task 07 left the admin UI's `index.html` `<title>` ("Osaan Admin UI"),
+  which a user without the ADMIN role sees in the tab, though the pages hide
+  the admin UI from them. **Left for the PO:** a task for iteration 13, or
+  dropped.
+- Task 06 found, and left, that at 375 px with text at 200% and user
+  spacing together, the "Osaamiset" link overflows its highlight and the
+  heading is 12 px wider than its column; each setting alone passes the
+  gate. **Left for the PO:** a task for iteration 13, or dropped.
+- Task 23's matcher does not check lengths, item counts, patterns or formats
+  other than `uuid` and `date-time` (a comment lists them). Dropped: the task
+  did not ask.
+- Task 03 did not look at a warning or error alert in a browser; their
+  colour pairs are in the contrast test. Dropped: the pairs are what the
+  criterion needs.
+- `admin-backend`'s `valkey-sessions.test.js` ("a refused refresh removes the
+  session") failed once in task 28's `make verify` and passed on rerun.
+  Dropped: one occurrence; a second goes into `docs/common-failures.md`.
+- Under `make preview`, the two tests that sign in as `liisa` fail, because
+  the preview's login redirect is `/`, not `/skills` (task 04). Dropped: they
+  run and pass in the cluster, which is where they belong.
