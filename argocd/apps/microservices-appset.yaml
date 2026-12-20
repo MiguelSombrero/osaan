@@ -11,17 +11,22 @@ spec:
   generators:
     - matrix:
         generators:
-          - git:
-              repoURL: https://github.com/MiguelSombrero/osaan.git
-              revision: dev
-              pathParamPrefix: registry
-              files:
-                - path: apps.json
-          - git:
-              repoURL: https://github.com/MiguelSombrero/osaan.git
-              revision: osaan-dev-images
-              files:
-                - path: images.yaml
+          - matrix:
+              generators:
+                  - git:
+                      repoURL: https://github.com/MiguelSombrero/osaan.git
+                      revision: dev
+                      pathParamPrefix: registry
+                      files:
+                        - path: apps.json
+                  - git:
+                      repoURL: https://github.com/MiguelSombrero/osaan.git
+                      revision: osaan-dev-images
+                      files:
+                        - path: images.yaml
+          - list:
+              # A service is eligible once its published image has been recorded.
+              elementsYaml: '{{ if index .images .name }}[{}]{{ else }}[]{{ end }}'
       selector:
         matchLabels:
           kind: service

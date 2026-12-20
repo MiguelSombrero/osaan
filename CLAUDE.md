@@ -66,7 +66,7 @@ The product owner (PO) decides; agents write all code and docs and advise.
 
 | Path | What |
 |---|---|
-| `microservices/` | `osaan-core` (shared library) and four Spring Boot services |
+| `microservices/` | `osaan-core` (shared library) and five Spring Boot services |
 | `ui/osaan-admin-ui/` | Admin UI: React SPA (`frontend/`) + Express proxy (`backend/`) |
 | `ui/osaan-ui/` | User UI: Next.js App Router |
 | `e2e/` | Playwright e2e and smoke tests, run in-cluster by Testkube |

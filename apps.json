@@ -41,7 +41,8 @@
     "source": "microservices/project-service",
     "dockerfile": "microservices/Dockerfile",
     "image": "osaan-project-service",
-    "buildOnly": true
+    "defaults": "java-service",
+    "workflows": ["cluster-smoke", "osaan-ui-e2e"]
   },
   {
     "name": "osaan-ui",

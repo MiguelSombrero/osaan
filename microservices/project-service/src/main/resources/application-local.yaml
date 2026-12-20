@@ -1,0 +1,5 @@
+# Shared local settings are in osaan-core's osaan-defaults.yaml.
+server:
+  port: 8095
+management:
+  server.port: 4005
