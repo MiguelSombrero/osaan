@@ -217,16 +217,24 @@ The findings the tasks left:
   retry; execution 57 was clean. It may be the test, not the dialog: it
   presses Escape once the save request started, which may be before React
   renders the dialog as not dismissible (not checked). Recorded in
-  `docs/common-failures.md`. **Left for the PO:** a task for iteration 13, or
-  dropped.
+  `docs/common-failures.md`, cause not confirmed. Taken by the PO,
+  2026-12-20, as a task of [iteration 13](iteration-13.md): refinement finds
+  the cause.
 - Task 07 left the admin UI's `index.html` `<title>` ("Osaan Admin UI"),
   which a user without the ADMIN role sees in the tab, though the pages hide
-  the admin UI from them. **Left for the PO:** a task for iteration 13, or
-  dropped.
+  the admin UI from them. Dropped by the PO, 2026-12-20: not selected. It
+  is one string, and the page behind it already answers 404.
 - Task 06 found, and left, that at 375 px with text at 200% and user
   spacing together, the "Osaamiset" link overflows its highlight and the
   heading is 12 px wider than its column; each setting alone passes the
-  gate. **Left for the PO:** a task for iteration 13, or dropped.
+  gate. Dropped by the PO, 2026-12-20: not selected. The criteria each pass
+  alone, and two settings together are not one of them.
+- `make staging-rehearsal` cannot pass after a committed Flyway migration was
+  edited in place, as competence-profile-service's V1 and V2 were after
+  `v2026.12.2`: it needs the previous release's tables and the new release's
+  checksum at once, so the next release will hit it. Taken by the PO,
+  2026-12-20, as a task of [iteration 13](iteration-13.md): refinement
+  decides what the rehearsal does when a migration was edited.
 - Task 23's matcher does not check lengths, item counts, patterns or formats
   other than `uuid` and `date-time` (a comment lists them). Dropped: the task
   did not ask.
