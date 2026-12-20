@@ -336,6 +336,35 @@ try again; nothing waits or takes the lock over. If the owner has died after
 the next one exits and says to run `make cluster-reset`, which alone takes
 the lock over and restores the cluster. Any other lock of a dead owner is replaced.
 
+#### Prerequisites
+
+`make doctor` checks, read-only, what `make verify` and `make cluster-verify`
+need, and names each failure with the step it would stop and what to do next:
+the tools and their versions (Node and Java as [`.node-version`](.node-version)
+and `microservices/pom.xml` pin them, and the Node minor Renovate needs once
+npm has cached it), the Docker daemon, the Docker disk of the k3d node and the Istio
+workload certificates. It installs, cleans up and restarts nothing, and without a
+cluster it reports the cluster checks as unchecked. It exits 1 when something failed.
+
+`make verify` and `make cluster-verify` run the checks their selected work needs
+before the first step: `make verify` the tools and, for the services, `admin-backend` and
+`osaan-ui`, Docker; `make cluster-verify` the tools, Docker for a build and the
+certificates. Listing, a run that needs no cluster, and CI (which declares its own
+toolchain) run none. A finding stops the run only when a step it selected needs the
+prerequisite: a missing or too old tool, an unreachable Docker daemon for container
+tests, and an expired certificate on a workload of a selected app (or, when the tests
+drive the browser, the ingress gateway or Keycloak). Every other expired certificate, and
+every check that could not run or did not answer within its deadline (1.5 s for
+`make verify`, 4.5 s for the cluster commands), is printed as a warning and the run goes
+on. Low Docker disk is still checked at each stage of `make cluster-verify` that
+needs the space, as the pruned tags free space first. An earlier failed Testkube run alone never stops a run, though it fails
+`make cluster-status`.
+
+Each probe that fires appends one line to the trial log, `~/.osaan/trial-log/trials.log`
+(time, task, probe, branch, milliseconds, characters shown, conclusion; never command
+output). `make trial-log FROM=2026-12-21 TO=2026-12-31` prints a date range, `TASK=10-12`
+one task; the later trials of iteration 10 write to the same log.
+
 ### Mutation testing
 
 `make mutation` changes the production code this branch changed against

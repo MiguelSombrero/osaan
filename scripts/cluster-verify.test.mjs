@@ -22,6 +22,9 @@ import {
   workflowCopy,
 } from './cluster-verify.mjs';
 
+// The disk check logs a trial line; these tests must not add to the real log.
+process.env.OSAAN_TRIAL_LOG = join(mkdtempSync(join(tmpdir(), 'cluster-verify-trials-')), 'trials.log');
+
 const SERVICES = SERVICE_APPS.map((app) => app.name);
 
 test('a change to the shared service Dockerfile selects every service', () => {
@@ -397,7 +400,8 @@ esac
     ], {
       encoding: 'utf8',
       timeout: 10_000,
-      env: { ...process.env, PATH: [dir, process.env.PATH].join(delimiter), CHECKS: join(dir, 'checks'), WORK: work },
+      // CI skips the prerequisite check, which this stand-in Docker would fail; only the staged disk check is under test.
+      env: { ...process.env, CI: '1', PATH: [dir, process.env.PATH].join(delimiter), CHECKS: join(dir, 'checks'), WORK: work },
     });
     assert.equal(result.status, 1, result.stderr);
     assert.ok(result.stderr.includes(stage), result.stderr);

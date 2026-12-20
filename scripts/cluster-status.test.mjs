@@ -250,11 +250,11 @@ test('a workload certificate that could not be checked fails, though nothing els
   assert.equal(passes({ ...healthy, certificates: unchecked }), false);
 });
 
-test('a certificate check that fails as a whole, such as istioctl missing, leaves everything unchecked', () => {
+test('a certificate check that fails as a whole, such as istioctl missing, leaves everything unchecked', async () => {
   const missing = () => {
     throw new Error('spawnSync istioctl ENOENT');
   };
-  const result = checkedCertificates(missing);
+  const result = await checkedCertificates(missing);
   assert.equal(result.unchecked.length, 1);
   assert.match(result.unchecked[0], /istioctl ENOENT/);
   assert.equal(passes({ ...healthy, certificates: result }), false);

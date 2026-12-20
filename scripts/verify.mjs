@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
 import { acquire } from './locks.mjs';
+import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +30,8 @@ const mavenModule = (name, ...readByTests) => ({
 export const COMPONENTS = [
   {
     name: 'scripts',
+    // Run by the tests and memory-budget beyond the steps' own commands (helm template, kubectl kustomize).
+    tools: ['helm', 'kubectl'],
     dir: '.',
     // Selected by every change (see selectComponents).
     paths: [],
@@ -57,9 +60,11 @@ export const COMPONENTS = [
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
   // The cache test runs under k3d's Valkey ACL.
-  ...SERVICE_APPS.map((app) => mavenModule(app.name, ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : []))),
+  // Their tests start Testcontainers: `containers` makes the prerequisite check look at Docker.
+  ...SERVICE_APPS.map((app) => ({ ...mavenModule(app.name, ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : [])), containers: true })),
   {
     name: 'admin-backend',
+    containers: true,
     dir: appNamed('osaan-admin-backend').source,
     // The sign-in test compares .env.development with the Compose realm.
     paths: [`${appNamed('osaan-admin-backend').source}/`, 'ui/osaan-admin-ui/package.json', 'keycloak/realms/', VALKEY_ACL, AUTH_PROBLEMS],
@@ -80,6 +85,7 @@ export const COMPONENTS = [
   },
   {
     name: 'osaan-ui',
+    containers: true,
     dir: appNamed('osaan-ui').source,
     // The specs orval.config.ts generates from; the admin skill spec and the employee spec are not read.
     paths: [
@@ -223,7 +229,7 @@ function runStep(step, component) {
   return exec({ ...step, cwd });
 }
 
-function main() {
+async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.changed && !baseExists(options.changed)) {
     console.error(`verify: ${options.changed} is not a commit here; planning every component`);
@@ -243,6 +249,8 @@ function main() {
   const lock = acquire({ command: 'verify', maven: selected.some((c) => c.steps.some((s) => s.cmd === './mvnw')) });
   const results = [];
   try {
+    // Before the first step, so that a missing tool shows as itself and not as a failed step.
+    if (!(await preflight(planVerify(selected)))) return 2;
     for (const component of selected) {
       const started = Date.now();
       console.log(`\n=== verify ${component.name}`);
@@ -262,7 +270,7 @@ function main() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    process.exit(main());
+    process.exit(await main());
   } catch (err) {
     console.error(`verify: ${err.message}`);
     process.exit(2);
