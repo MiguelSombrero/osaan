@@ -10,7 +10,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { SERVICE_APPS, appNamed } from './apps.mjs';
+import { DEPLOYED_SERVICE_APPS, appNamed } from './apps.mjs';
 import { acquire, processStart as startedAt } from './locks.mjs';
 import { needsNpmCi } from './verify.mjs';
 
@@ -263,7 +263,7 @@ function npmCi(...dirs) {
 
 function osaanUi(root, realm) {
   const uiDir = join(root, appNamed('osaan-ui').source);
-  const services = SERVICE_APPS.map(({ name }) => ({ name, ports: SERVICE_PORTS[name] }));
+  const services = DEPLOYED_SERVICE_APPS.map(({ name }) => ({ name, ports: SERVICE_PORTS[name] }));
   return {
     services,
     ports: [{ port: 3000, what: 'osaan-ui' }],

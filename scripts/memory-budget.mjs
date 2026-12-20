@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES } from './apps.mjs';
+import { DEPLOYED_APP_NAMES } from './apps.mjs';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 
@@ -273,7 +273,7 @@ function kustomizeWithoutKsops(dir, cache) {
 // no release has yet. Those count as if they ran, so the budget never forgets
 // them; a release changes no request.
 export function plannedRelease(root = ROOT) {
-  const placeholders = Object.fromEntries(APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`]));
+  const placeholders = Object.fromEntries(DEPLOYED_APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`]));
   const file = join(root, RELEASE_FILE);
   if (!existsSync(file)) return { version: 'v0.0.0', digests: placeholders };
   const { version, digests } = parseRelease(readFileSync(file, 'utf8'));
@@ -306,8 +306,13 @@ function generate(generator, read) {
   const { selector, ...kinds } = generator;
   const params = parameters(kinds, read);
   if (!selector) return params;
-  if (!selector.matchLabels || selector.matchExpressions) throw new Error('an ApplicationSet selector is supported with matchLabels only');
-  return params.filter((p) => Object.entries(selector.matchLabels).every(([key, value]) => p[key] === value));
+  const labels = Object.entries(selector.matchLabels ?? {});
+  const expressions = selector.matchExpressions ?? [];
+  if (expressions.some(({ operator }) => operator !== 'DoesNotExist')) {
+    throw new Error('the memory budget supports only DoesNotExist ApplicationSet matchExpressions');
+  }
+  return params.filter((p) => labels.every(([key, value]) => p[key] === value)
+    && expressions.every(({ key }) => !Object.hasOwn(p, key)));
 }
 
 function parameters(generator, read) {

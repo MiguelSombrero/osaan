@@ -25,6 +25,9 @@ spec:
       selector:
         matchLabels:
           kind: service
+        matchExpressions:
+          - key: buildOnly
+            operator: DoesNotExist
   template:
     metadata:
       name: "{{.name}}"

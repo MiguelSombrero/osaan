@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES, APPS } from './apps.mjs';
+import { DEPLOYED_APP_NAMES as APP_NAMES, DEPLOYED_APPS as APPS } from './apps.mjs';
 import { parseYaml, readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

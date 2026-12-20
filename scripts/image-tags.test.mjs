@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { DEPLOYED_APP_NAMES as APP_NAMES, REGISTRY_FILE } from './apps.mjs';
 import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 import { APP_CHART, applicationOf, renderDeployment, valueFiles } from './render-chart.mjs';
 import { readYamlDocuments } from './test-support/read-yaml.mjs';

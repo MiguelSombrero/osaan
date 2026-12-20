@@ -468,7 +468,7 @@ The following AI generated users are seeded for local development. Each user's u
 | Mikko Virtanen  | `mikko`  | MANAGER, USER | Frontend/UX         |
 | Liisa Laine     | `liisa`  | USER          | Full-stack frontend |
 | Jari Mäkinen    | `jari`   | USER          | Backend senior      |
-| Sari Niemi      | `sari`   | USER          | Data/analytics      |
+| Sari Niemi      | `sari`   | MANAGER, USER | Data/analytics      |
 | Aleksi Järvinen | `aleksi` | USER          | Full-stack senior   |
 | Kaisa Hautamäki | `kaisa`  | USER          | Frontend specialist |
 | Timo Heikkinen  | `timo`   | USER          | DevOps/platform     |

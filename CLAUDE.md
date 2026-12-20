@@ -142,8 +142,8 @@ is in the [root README](README.md#test-data).
 | Username | Role |
 |---|---|
 | `anna` | ADMIN |
-| `mikko` | MANAGER, USER |
-| `liisa`, `jari`, `sari`, `aleksi`, `kaisa`, `timo`, `emilia`, `petri` | USER |
+| `mikko`, `sari` | MANAGER, USER |
+| `liisa`, `jari`, `aleksi`, `kaisa`, `timo`, `emilia`, `petri` | USER |
 
 `Java` appears on 7 of the 10 profiles with ratings 1–5, the most useful
 skill for exercising search and filters.

@@ -1,0 +1,15 @@
+# A document of its own, so that the one below overrides what it imports.
+spring:
+  config:
+    import: classpath:osaan-defaults.yaml
+---
+spring:
+  application:
+    name: project-service
+  flyway:
+    # Every service keeps its own history in the shared public schema
+    table: flyway_project_service
+
+api:
+  title: Project Service API
+  description: API for managing projects

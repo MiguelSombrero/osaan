@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APPS } from './apps.mjs';
+import { DEPLOYED_APPS as APPS } from './apps.mjs';
 import { applicationsIn, plannedRelease, renderSource } from './memory-budget.mjs';
 import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 

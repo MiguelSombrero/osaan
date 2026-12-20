@@ -36,6 +36,14 @@
     "workflows": ["cluster-smoke", "osaan-ui-e2e"]
   },
   {
+    "name": "project-service",
+    "kind": "service",
+    "source": "microservices/project-service",
+    "dockerfile": "microservices/Dockerfile",
+    "image": "osaan-project-service",
+    "buildOnly": true
+  },
+  {
     "name": "osaan-ui",
     "kind": "ui",
     "source": "ui/osaan-ui",
