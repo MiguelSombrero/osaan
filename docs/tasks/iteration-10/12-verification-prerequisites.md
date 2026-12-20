@@ -1,6 +1,6 @@
 # Task 12: Check prerequisites before expensive verification steps
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-7
 
@@ -69,20 +69,20 @@ the fix.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs fixtures with a missing tool,
+- [x] `make verify COMPONENTS=scripts` runs fixtures with a missing tool,
       an unresponsive Docker daemon, low disk and an expired certificate.
       Each identifies the affected step. A blocking failure occurs before
       that step starts. An old failed workflow alone allows the run. An
       expired certificate on a workload the selected apps do not use warns
       and allows the run; on one they use, it stops it.
-- [ ] A test with command spies proves that listing components, a check
+- [x] A test with command spies proves that listing components, a check
       without containers and the no-cluster path invoke no unrelated
       probes. A probe that hangs returns within its deadline.
-- [ ] A fired probe appends one line to the trial log with the fields the
+- [x] A fired probe appends one line to the trial log with the fields the
       [iteration](../iteration-10.md#local-evidence-for-tasks-1215) names
       and no command output. A log that cannot be written leaves the run's
       result and exit status unchanged.
-- [ ] Run `make doctor` locally and replay one failed prerequisite with
+- [x] Run `make doctor` locally and replay one failed prerequisite with
       a stub. Report the time to failure on the base and branch and the
       healthy overhead against the 2 s and 5 s budgets in the PR. `make
       verify` passes.
