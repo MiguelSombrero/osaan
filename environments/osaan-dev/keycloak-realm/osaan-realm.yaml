@@ -143,6 +143,7 @@ users:
         temporary: false
     requiredActions: []
     realmRoles:
+      - MANAGER
       - USER
 
   - id: a1b2c3d4-0006-4000-a000-000000000006

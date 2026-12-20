@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS, TSCONFIG_FILE, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
-import { SERVICE_APPS } from './apps.mjs';
+import { DEPLOYED_SERVICE_APPS, SERVICE_APPS } from './apps.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
@@ -117,13 +117,13 @@ test('a UI Dockerfile change selects its component', () => {
 });
 
 test('a service values change also verifies the service, whose configuration test reads them', () => {
-  for (const name of SERVICES) {
+  for (const { name } of DEPLOYED_SERVICE_APPS) {
     assert.deepEqual(selectedBesidesScripts([`environments/osaan-dev/values/${name}.yaml`]), [name]);
   }
 });
 
 test('a parent POM or wrapper change verifies every Maven module', () => {
-  const modules = ['osaan-core', 'employee-service', 'skill-catalog-service', 'competence-profile-service', 'competence-matching-service'];
+  const modules = ['osaan-core', ...SERVICES];
   for (const file of [
     'microservices/pom.xml',
     'microservices/mvnw',

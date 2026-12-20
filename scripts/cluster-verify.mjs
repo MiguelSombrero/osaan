@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { APPS, APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
+import { DEPLOYED_APPS as APPS, DEPLOYED_APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
 import { acquire } from './locks.mjs';

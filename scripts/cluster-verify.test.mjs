@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES, APPS, SERVICE_APPS, WORKFLOWS } from './apps.mjs';
+import { DEPLOYED_APP_NAMES as APP_NAMES, DEPLOYED_APPS as APPS, DEPLOYED_SERVICE_APPS as SERVICE_APPS, WORKFLOWS } from './apps.mjs';
 import {
   buildCommands,
   clusterVerdict,

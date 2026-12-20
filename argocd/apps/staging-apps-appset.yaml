@@ -27,6 +27,10 @@ spec:
               pathParamPrefix: registry
               files:
                 - path: apps.json
+      selector:
+        matchExpressions:
+          - key: buildOnly
+            operator: DoesNotExist
   template:
     metadata:
       name: "staging-{{.name}}"

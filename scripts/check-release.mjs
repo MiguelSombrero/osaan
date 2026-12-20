@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { REGISTRY_FILE } from './apps.mjs';
+import { REGISTRY_FILE, deployedApps } from './apps.mjs';
 import { expandTemplate, parseDocuments } from './memory-budget.mjs';
 import { RELEASE_FILE, hubRegistry, parseRelease } from './release.mjs';
 import { parseYaml } from './test-support/read-yaml.mjs';
@@ -69,7 +69,7 @@ export async function releaseProblems({ text, appset, tagFiles, registry }) {
   if (read === null) return [`${RELEASE_FILE}: ${version} is not a tag of this repository`];
   const inventory = await read(REGISTRY_FILE);
   if (inventory === null) return [`${RELEASE_FILE}: ${version} has no ${REGISTRY_FILE}`];
-  const apps = JSON.parse(inventory);
+  const apps = deployedApps(JSON.parse(inventory));
 
   const problems = [];
   for (const { name } of apps) if (!(name in digests)) problems.push(`${RELEASE_FILE}: ${name} is an app of ${version} but has no digest`);

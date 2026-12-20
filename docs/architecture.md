@@ -45,6 +45,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
 | competence-profile-service | Employees' rated competences | `competences` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
+| project-service | Manager-owned projects (built by CI ahead of its first deployment) | `projects` |
 
 ### UIs
 
@@ -118,6 +119,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | One Maven reactor; services build `osaan-core` from the same checkout | Publishing `osaan-core` | No library release or package credentials |
 | One layered Dockerfile over the jar Maven built | Buildpacks, Jib | Plain; an unchanged layer keeps its digest |
 | Each service migrates its own tables with Flyway, own history table | A schema and role per service | Enough for one shared database |
+| Projects live in project-service | Storing projects with employees | Project ownership and cross-project allocation limits share one database boundary |
 | Shared settings in `osaan-core`, environment variables for differences | Env files; per-service copies | One way to set a value, no drift |
 | A backend for each frontend | Browsers calling services | No service exposed, token handling in one place |
 | Apps call Keycloak at its Service; tokens keep the public issuer | Through the ingress gateway | The gateway is for browsers |
@@ -136,7 +138,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | `charts/` defaults, `environments/<env>/` values, `argocd/` resources, two AppProjects | Values beside charts; `default` project | New environments touch no chart; no Application deploys anywhere |
 | One hardened app chart for all seven workloads | A chart per kind | Two charts drifted into copies |
 | A fixable HIGH or CRITICAL dependency CVE fails the pull request; image findings only report | Failing image builds | A base image's CVE must not block an unrelated fix |
-| `apps.json` lists each app once for ArgoCD, scripts and CI | Lists kept in step by tests | A missed list showed only after merge |
+| `apps.json` lists each app once for ArgoCD, scripts and CI, with `buildOnly` while preparing deployment | Lists kept in step by tests | A missed list showed only after merge |
 | SOPS and age secrets in git, decrypted by ArgoCD with KSOPS | Plaintext; External Secrets; a SOPS operator | A changed secret reaches the cluster on sync |
 | Reloader restarts what reads a changed Secret | A hash in the chart; restarting by hand | The chart never sees SOPS or operator values |
 | keycloak-config-cli applies the realm from git after every sync | The operator's realm import | It imported once and asked 1700 Mi |

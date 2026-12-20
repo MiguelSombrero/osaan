@@ -21,6 +21,7 @@
         <module>skill-catalog-service</module>
         <module>competence-profile-service</module>
         <module>competence-matching-service</module>
+        <module>project-service</module>
     </modules>
 
     <properties>

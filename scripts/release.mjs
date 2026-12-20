@@ -9,7 +9,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { DEPLOYED_APP_NAMES, REGISTRY_FILE, deployedApps } from './apps.mjs';
 import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
 export const RELEASE_FILE = 'environments/osaan-staging/release.yaml';
@@ -40,7 +40,7 @@ export function nextVersion(tags, now) {
 //   version: v2026.12.0
 //   digests:
 //     employee-service: sha256:<64 hex digits>
-export function renderRelease({ version, digests }, appNames = APP_NAMES) {
+export function renderRelease({ version, digests }, appNames = DEPLOYED_APP_NAMES) {
   if (!VERSION.test(version)) throw new Error(`"${version}" is not a version like v2026.12.0`);
   for (const app of Object.keys(digests)) if (!appNames.includes(app)) throw new Error(`unknown app "${app}"; known: ${appNames.join(', ')}`);
   const lines = appNames.map((app) => {
@@ -186,14 +186,24 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   git(cwd, ['fetch', '--quiet', remote, 'refs/tags/v*:refs/tags/v*']);
 
   const history = recordedHistory(git, cwd, imagesTip);
-  const recorded = new Set(Object.values(history).flat());
   const present = (sha) => hasCommit(git, cwd, remote, sha);
+  const deployedByCommit = new Map();
+  const deployedAt = (sha) => {
+    if (!deployedByCommit.has(sha)) {
+      const inventory = JSON.parse(git(cwd, ['show', `${sha}:${REGISTRY_FILE}`]));
+      deployedByCommit.set(sha, deployedApps(inventory));
+    }
+    return deployedByCommit.get(sha);
+  };
 
   let candidate = commit;
   if (candidate === undefined) {
-    const current = [...new Set(Object.values(parseImages(git(cwd, ['show', `${imagesTip}:images.yaml`]))))];
-    if (current.length === 0) throw new Error(`${IMAGES_BRANCH} records no image`);
-    for (const sha of current) if (!present(sha)) throw new Error(`${sha} is recorded on ${IMAGES_BRANCH} but is not a commit of this repository`);
+    const tags = Object.entries(parseImages(git(cwd, ['show', `${imagesTip}:images.yaml`])));
+    for (const sha of new Set(tags.map(([, sha]) => sha))) {
+      if (!present(sha)) throw new Error(`${sha} is recorded on ${IMAGES_BRANCH} but is not a commit of this repository`);
+    }
+    const current = [...new Set(tags.filter(([app, sha]) => deployedAt(sha).some(({ name }) => name === app)).map(([, sha]) => sha))];
+    if (current.length === 0) throw new Error(`${IMAGES_BRANCH} records no image of a deployed app`);
     candidate = current.reduce((newest, sha) => {
       if (ancestorOf(git, cwd, newest, sha)) return sha;
       if (ancestorOf(git, cwd, sha, newest)) return newest;
@@ -201,8 +211,12 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
     });
   } else {
     if (!COMMIT_SHA.test(candidate)) throw new Error(`--commit needs a full commit SHA, not "${candidate}"`);
-    if (!recorded.has(candidate)) throw new Error(`${candidate} is not recorded on ${IMAGES_BRANCH}`);
+    const appsAtTag = Object.keys(history).filter((app) => history[app].includes(candidate));
+    if (appsAtTag.length === 0) throw new Error(`${candidate} is not recorded on ${IMAGES_BRANCH}`);
     if (!present(candidate)) throw new Error(`${candidate} is not a commit of this repository`);
+    if (!appsAtTag.some((app) => deployedAt(candidate).some(({ name }) => name === app))) {
+      throw new Error(`${candidate} is not recorded on ${IMAGES_BRANCH} for a deployed app`);
+    }
   }
   if (!ancestorOf(git, cwd, candidate, devTip)) throw new Error(`${candidate} is not on dev`);
 
@@ -211,8 +225,8 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   // A pull request that changes the workflow runs a dry run, and the newest commit may be released already.
   if (released.length > 0 && !dryRun) throw new Error(alreadyReleased);
 
-  // Staging runs the apps of the tag's apps.json, so those are the ones released.
-  const apps = JSON.parse(git(cwd, ['show', `${candidate}:${REGISTRY_FILE}`]));
+  // Staging runs the deployed apps of the tag's apps.json.
+  const apps = deployedAt(candidate);
   const appNames = apps.map((app) => app.name);
 
   // An app that did not change keeps an older tag; the images are those that ran at the candidate.

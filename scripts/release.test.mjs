@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APPS, APP_NAMES } from './apps.mjs';
+import { APPS, DEPLOYED_APP_NAMES as APP_NAMES } from './apps.mjs';
 import { IMAGES_BRANCH, recordImageTags, withTags } from './record-image-tags.mjs';
 import { parseYaml } from './test-support/read-yaml.mjs';
 import { nextVersion, parseRelease, planRelease, renderRelease } from './release.mjs';
@@ -90,6 +90,26 @@ test('the candidate is the newest recorded commit, and each app gets the digest 
     Object.fromEntries(APP_NAMES.map((app) => [app, digestOf(`${app}@${{ 'employee-service': commits[1], 'osaan-ui': commits[2] }[app] ?? commits[0]}`)])),
   );
   assert.deepEqual(parseRelease(release.releaseYaml), { version: 'v2026.12.0', digests: Object.fromEntries(release.images.map((image) => [image.app, image.digest])) });
+});
+
+test('a build-only service tag neither selects a release commit nor adds a digest', async () => {
+  const { remote, commits } = origin();
+  const work = clone(remote);
+  const project = APPS.find((app) => app.name === 'project-service');
+  const inventory = APPS.map((app) => app === project ? { ...app, buildOnly: true } : app);
+  writeFileSync(join(work, 'apps.json'), JSON.stringify(inventory));
+  git(work, 'commit', '--quiet', '--allow-empty', '-am', 'Set up build-only inventory');
+  const deployed = git(work, 'rev-parse', 'HEAD');
+  git(work, 'commit', '--quiet', '--allow-empty', '-m', 'Change only project-service');
+  const buildOnly = git(work, 'rev-parse', 'HEAD');
+  git(work, 'push', '--quiet', 'origin', 'dev');
+  record(remote, { 'employee-service': deployed, 'project-service': buildOnly });
+
+  const release = await plan(remote);
+  assert.notEqual(deployed, commits[0]);
+  assert.equal(release.commit, deployed);
+  assert.deepEqual(Object.keys(parseRelease(release.releaseYaml).digests), APP_NAMES.filter((app) => app !== 'project-service'));
+  await assert.rejects(plan(remote, { commit: buildOnly }), /not recorded .* for a deployed app/);
 });
 
 test('naming an older recorded commit releases the images that were current then, not the newest ones', async () => {

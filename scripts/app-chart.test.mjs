@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APPS } from './apps.mjs';
+import { DEPLOYED_APPS as APPS } from './apps.mjs';
 import { APP_CHART, APP_NAMES, OSAAN_APPLICATIONS, renderApp, renderConfigMap, renderDeployment, valueFiles } from './render-chart.mjs';
 
 test('every app of both ApplicationSets renders from the one chart, to a ConfigMap, a Service and a Deployment that take the release namespace', () => {
-  assert.equal(APP_NAMES.length, 7);
   for (const application of OSAAN_APPLICATIONS) {
     assert.equal(application.spec.source.path, APP_CHART, application.metadata.name);
   }

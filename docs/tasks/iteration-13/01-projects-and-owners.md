@@ -1,6 +1,6 @@
 # Task 01: Projects and their owners
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1
 
@@ -59,27 +59,27 @@ owner and can be found again.
 
 ## Acceptance criteria
 
-- [ ] A controller test shows a manager creates, lists, reads, edits and deletes
+- [x] A controller test shows a manager creates, lists, reads, edits and deletes
       their own project, a plain user gets 403, a request without a token
       401, and a different manager or admin gets 404 on read, edit
       and delete of someone else's project,
       with `./mvnw test` in `microservices`.
-- [ ] With `make cluster-verify` and a fresh sign-in, Sari can use Find
+- [x] With `make cluster-verify` and a fresh sign-in, Sari can use Find
       talent and My skills. `make verify COMPONENTS=scripts` checks realm
       agreement.
-- [ ] A test shows an owner named in the request body is ignored: the owner
+- [x] A test shows an owner named in the request body is ignored: the owner
       is the token's subject, with `./mvnw test` in `microservices`.
-- [ ] `./mvnw test` in `microservices` covers blank names, both length
+- [x] `./mvnw test` in `microservices` covers blank names, both length
       boundaries on create and edit, and the 409 response.
-- [ ] PostgreSQL tests with `./mvnw verify` in `microservices` show edits
+- [x] PostgreSQL tests with `./mvnw verify` in `microservices` show edits
       persist, competing creates with case and space variants yield one
       winner, a conflicting rename preserves the original, and another
       owner or a later create after deletion can reuse the name.
-- [ ] A repository test on PostgreSQL shows the list holds the caller's
+- [x] A repository test on PostgreSQL shows the list holds the caller's
       projects only, with `./mvnw verify` in `microservices`.
-- [ ] `make verify COMPONENTS=scripts` proves a new build-only service with
+- [x] `make verify COMPONENTS=scripts` proves a new build-only service with
       no tag enters the CI matrix, its tag can be recorded in a throwaway
       repository, and deployment and release selection stay unchanged.
-- [ ] `docs/architecture.md` names the owner of projects, and its Key
+- [x] `docs/architecture.md` names the owner of projects, and its Key
       decisions say why they live there.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

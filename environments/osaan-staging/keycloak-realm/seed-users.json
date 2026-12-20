@@ -89,6 +89,7 @@
         }
       ],
       "realmRoles": [
+        "MANAGER",
         "USER"
       ]
     },

@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { appsToBuild } from './changed-apps.mjs';
+import { appsToBuild, buildMatrix } from './changed-apps.mjs';
 import { APP_NAMES, SERVICE_APPS } from './apps.mjs';
-import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
+import { IMAGES_BRANCH, parseImages, recordImageTags, withTags } from './record-image-tags.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./changed-apps.mjs', import.meta.url));
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -162,4 +162,20 @@ test('the command writes the matrix output, and builds everything for a manual r
     { app: 'osaan-ui', kind: 'ui', image: 'osaan-ui', context: 'ui/osaan-ui', dockerfile: 'ui/osaan-ui/Dockerfile', 'test-directory': 'ui/osaan-ui' },
   ]);
   assert.deepEqual(run('--all').map((entry) => entry.app), APP_NAMES);
+});
+
+test('a new build-only service with no tag enters and is recorded from the CI matrix', () => {
+  const name = 'project-service';
+  const p = project();
+  const oldCommit = p.commit(...SOURCES.filter((source) => !source.includes(name)));
+  const newCommit = p.commit(`microservices/${name}/src/Main.java`);
+  p.record(Object.fromEntries(APP_NAMES.filter((app) => app !== name).map((app) => [app, oldCommit])));
+  const cwd = p.checkout();
+
+  const matrix = buildMatrix(appsToBuild({ cwd, sha: newCommit }));
+  assert.deepEqual(matrix.map((entry) => entry.app), [name]);
+  recordImageTags({ cwd, tags: { [name]: newCommit } });
+
+  assert.deepEqual(appsToBuild({ cwd, sha: newCommit }), []);
+  assert.equal(parseImages(git(p.remote, 'show', `${IMAGES_BRANCH}:images.yaml`))[name], newCommit);
 });

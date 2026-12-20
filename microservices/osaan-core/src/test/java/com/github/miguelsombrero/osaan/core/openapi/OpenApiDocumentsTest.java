@@ -27,6 +27,7 @@ class OpenApiDocumentsTest {
                 "competence-matching-service/openapi/subscriptions.json",
                 "competence-profile-service/openapi/competence-profile.json",
                 "employee-service/openapi/public.json",
+                "project-service/openapi/projects.json",
                 "skill-catalog-service/openapi/admin.json",
                 "skill-catalog-service/openapi/public.json");
 

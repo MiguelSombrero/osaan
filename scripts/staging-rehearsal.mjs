@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { SERVICE_APPS } from './apps.mjs';
+import { DEPLOYED_SERVICE_APPS } from './apps.mjs';
 import {
   CONTEXT,
   ROOT_APP,
@@ -264,7 +264,7 @@ export function readReleases(branch, base = null) {
   return { branch, base, original, previous: base ? read(base) : original, target: read(branch) };
 }
 
-const FLYWAY_TABLES = SERVICE_APPS.map((app) => ({ app: app.name, table: `flyway_${app.name.replaceAll('-', '_')}` }));
+const FLYWAY_TABLES = DEPLOYED_SERVICE_APPS.map((app) => ({ app: app.name, table: `flyway_${app.name.replaceAll('-', '_')}` }));
 
 function psql(sql) {
   const pod = JSON.parse(kubectl(['-n', NAMESPACE, 'get', 'cluster.postgresql.cnpg.io', DATABASE, '-o', 'json'], { capture: true })).status.currentPrimary;
