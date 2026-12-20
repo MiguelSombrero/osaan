@@ -1,6 +1,6 @@
 # Task 28: Keep a non-dismissible dialog open on repeated Escape
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 

@@ -1,6 +1,6 @@
 # Task 26: Sort competences with toSorted
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 

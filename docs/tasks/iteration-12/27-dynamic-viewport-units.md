@@ -1,6 +1,6 @@
 # Task 27: Dynamic viewport units in both UIs
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
