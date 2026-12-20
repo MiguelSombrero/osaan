@@ -9,7 +9,7 @@ import {
 import { server } from '@/test/mocks/server';
 import { mockCompetenceProfile } from '@/test/mocks/data';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '@/test/renderWithProviders';
-import { CompetenceProfilePanel } from '../competence-profile-panel';
+import { bestFirst, CompetenceProfilePanel } from '../competence-profile-panel';
 
 function renderPanel() {
   renderWithProviders(
@@ -33,6 +33,16 @@ const panelFor = (profile: ReturnType<typeof profileOf>) => (
 );
 
 const row = (skill: string) => screen.getAllByRole('listitem').find((item) => within(item).queryByText(skill))!;
+
+describe('bestFirst', () => {
+  it('leaves the array it is given as it was', () => {
+    const competences = profileOf(['Scala', 3], ['Python', 5], ['Java', 3]).competences;
+    const before = [...competences];
+
+    expect(bestFirst(competences).map((c) => c.skillName)).toEqual(['Python', 'Java', 'Scala']);
+    expect(competences).toEqual(before);
+  });
+});
 
 describe('CompetenceProfilePanel', () => {
   it('lists the best skills first, equal ratings by name', () => {

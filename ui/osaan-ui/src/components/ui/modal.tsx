@@ -57,7 +57,9 @@ function Modal({ open, onClose, dismissible = true, title, description, children
         'open:animate-in',
         className
       )}
-      // Escape closes a modal dialog unless this event is cancelled
+      // Chromium stops honouring a cancelled Escape after a few presses, so `closedby` holds the dialog;
+      // the cancel handler guards browsers that ignore it. A dismissible dialog sets none: the default is right.
+      closedby={dismissible ? undefined : 'none'}
       onCancel={(e) => {
         if (!dismissible) e.preventDefault();
       }}

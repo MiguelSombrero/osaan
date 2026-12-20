@@ -105,11 +105,11 @@ make preview [APP=osaan-admin-ui] | preview-stop  # this worktree's stack, sign-
 make setup-cluster | delete-cluster   # k3d cluster osaan-dev + ArgoCD (which installs the rest) | its removal
 ```
 
-Run one component's suite from the root in a subshell, for example
-`(cd microservices && ./mvnw -pl employee-service -am test)`. Component commands
-are in the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md),
-[user UI](ui/osaan-ui/README.md) and [e2e](e2e/README.md) (Testkube, Playwright) READMEs.
-Never debug an unexpected failure before checking `docs/common-failures.md`.
+Run one component's suite from the root in a subshell, for example `(cd microservices && ./mvnw -pl employee-service -am test)`.
+Component commands are in the [microservices](microservices/README.md), [admin UI](ui/osaan-admin-ui/README.md),
+[user UI](ui/osaan-ui/README.md) and [e2e](e2e/README.md) READMEs. Never debug an unexpected failure before checking
+`docs/common-failures.md`. A command that finds a [lock](README.md#locks) held exits naming its owner: do other work,
+never delete the lock or stop the owner.
 
 ## Architecture in brief
 

@@ -1,6 +1,6 @@
 # Task 28: Keep a non-dismissible dialog open on repeated Escape
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
@@ -45,10 +45,10 @@ finding on 2026-12-19: "Take as a task (Recommended)".
 
 ## Acceptance criteria
 
-- [ ] A test in `e2e/` holds the competence save pending (a delayed
+- [x] A test in `e2e/` holds the competence save pending (a delayed
       response), presses Escape three times and the save dialog is still open:
       it fails on today's code and runs with `make cluster-verify`.
-- [ ] The existing `Modal` tests still pass with `npm test` in `ui/osaan-ui`
+- [x] The existing `Modal` tests still pass with `npm test` in `ui/osaan-ui`
       (a dismissible dialog closes on Escape, the close button and the
       backdrop).
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
