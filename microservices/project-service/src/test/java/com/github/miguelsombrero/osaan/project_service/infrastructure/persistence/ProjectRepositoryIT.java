@@ -50,7 +50,7 @@ class ProjectRepositoryIT {
         String owner = owner();
         Project project = repository.create(owner, new ProjectDetails("Launch", null));
         ProjectDetails changed = new ProjectDetails("Ship", "Deployment");
-        Project expected = new Project(project.id(), owner, changed);
+        Project expected = new Project(project.id(), owner, changed, List.of());
 
         assertThat(repository.update(project.id(), owner, changed)).contains(expected);
         assertThat(repository.find(project.id(), owner)).contains(expected);

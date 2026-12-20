@@ -491,3 +491,15 @@ The following AI generated users are seeded for local development. Each user's u
 | Petri Leinonen  | Java·4, JavaScript·3, Python·2, TypeScript·3, SQL·4, Docker·4, Kubernetes·3, AWS·4, Agile·5, Scrum·5, Leadership·5, Mentoring·5, Code Review·5, Pair Programming·4, Critical Thinking·4 |
 
 Java appears in 7 employees with ratings 1–5, making it especially useful for testing search and filtering scenarios.
+
+### Projects
+
+Local runs and dev seed two example projects once. Staging has none: its realm gives its users other
+subjects. Nobody is allocated over 100% over all projects, and `kaisa` and `timo` are at exactly 100%.
+
+| Project   | Owner   | People                                     |
+| --------- | ------- | ------------------------------------------ |
+| Project A | `mikko` | `jari` 100%, `kaisa` 80%, `timo` 50%       |
+| Project B | `sari`  | `kaisa` 20%, `timo` 50%                    |
+
+A deleted example does not come back when the service restarts.

@@ -1,6 +1,96 @@
 {
   "components" : {
     "schemas" : {
+      "AddMemberRequest" : {
+        "properties" : {
+          "allocation" : {
+            "description" : "Percent of the person's time, in steps of ten",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "multipleOf" : 10.0,
+            "type" : "integer"
+          },
+          "employeeId" : {
+            "description" : "The employee's ID in employee-service",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "allocation", "employeeId" ],
+        "type" : "object"
+      },
+      "AllocationRequest" : {
+        "properties" : {
+          "allocation" : {
+            "description" : "Percent of the person's time, in steps of ten",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "multipleOf" : 10.0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "allocation" ],
+        "type" : "object"
+      },
+      "AllocationResponse" : {
+        "properties" : {
+          "allocation" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "multipleOf" : 10.0,
+            "type" : "integer"
+          },
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "allocation", "employeeId" ],
+        "type" : "object"
+      },
+      "AvailabilityResponse" : {
+        "properties" : {
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "free" : {
+            "description" : "Percent left of 100 over all projects",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "employeeId", "free" ],
+        "type" : "object"
+      },
+      "MemberResponse" : {
+        "properties" : {
+          "allocation" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "multipleOf" : 10.0,
+            "type" : "integer"
+          },
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "allocation", "employeeId", "firstName", "lastName" ],
+        "type" : "object"
+      },
       "ProblemDetail" : {
         "description" : "An error, as RFC 9457 problem details",
         "properties" : {
@@ -54,13 +144,25 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "memberCount" : {
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MemberResponse"
+            },
+            "type" : "array"
+          },
           "name" : {
             "maxLength" : 100,
             "minLength" : 1,
             "type" : "string"
           }
         },
-        "required" : [ "id", "name" ],
+        "required" : [ "id", "memberCount", "members", "name" ],
         "type" : "object"
       }
     },
@@ -91,6 +193,84 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/v1/availability" : {
+      "get" : {
+        "description" : "Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.",
+        "operationId" : "availability",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "employeeIds",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AvailabilityResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No employee IDs, invalid IDs or more than 100"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "How much of 100% each employee has free over all projects",
+        "tags" : [ "Availability" ]
+      }
+    },
     "/v1/projects" : {
       "get" : {
         "operationId" : "listProjects",
@@ -137,12 +317,22 @@
               }
             },
             "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service does not answer, so the people cannot be named"
           }
         },
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "List all projects owned by the caller",
+        "summary" : "List all projects owned by the caller, with the names of their people",
         "tags" : [ "Project" ]
       },
       "post" : {
@@ -296,7 +486,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Permanently delete a project owned by the caller",
+        "summary" : "Permanently delete a project owned by the caller, which frees its people's allocations",
         "tags" : [ "Project" ]
       },
       "get" : {
@@ -370,6 +560,16 @@
               }
             },
             "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service does not answer, so the people cannot be named"
           }
         },
         "security" : [ {
@@ -469,6 +669,16 @@
               }
             },
             "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service does not answer, so the people cannot be named"
           }
         },
         "security" : [ {
@@ -476,6 +686,306 @@
         } ],
         "summary" : "Replace the name and description of a project owned by the caller",
         "tags" : [ "Project" ]
+      }
+    },
+    "/v1/projects/{projectId}/members" : {
+      "post" : {
+        "operationId" : "addMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddMemberRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllocationResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused with the problem type in `type`: urn:osaan:problem:allocation-invalid, or invalid IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project not found, or no such employee (urn:osaan:problem:employee-unknown)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "urn:osaan:problem:project-full, urn:osaan:problem:employee-already-in-project or urn:osaan:problem:allocation-capacity-exceeded"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service does not answer, so the employee cannot be checked: retry"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Add an employee to a project owned by the caller, owner included",
+        "tags" : [ "Project member" ]
+      }
+    },
+    "/v1/projects/{projectId}/members/{employeeId}" : {
+      "delete" : {
+        "operationId" : "removeMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "employeeId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project or employee in the project not found"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove an employee from a project owned by the caller, which frees their allocation",
+        "tags" : [ "Project member" ]
+      },
+      "patch" : {
+        "operationId" : "changeAllocation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "employeeId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AllocationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AllocationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Refused with the problem type in `type`: urn:osaan:problem:allocation-invalid, or invalid IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project or employee in the project not found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "urn:osaan:problem:allocation-capacity-exceeded: the old allocation stays"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Change the allocation of an employee in a project owned by the caller",
+        "tags" : [ "Project member" ]
       }
     }
   }

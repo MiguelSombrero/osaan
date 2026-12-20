@@ -1,6 +1,6 @@
 # Task 03: Employees and allocations
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-2, DW-3
 
