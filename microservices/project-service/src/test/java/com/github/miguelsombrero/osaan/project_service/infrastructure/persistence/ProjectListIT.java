@@ -1,6 +1,8 @@
 package com.github.miguelsombrero.osaan.project_service.infrastructure.persistence;
 
 import com.github.miguelsombrero.osaan.project_service.TestcontainersConfiguration;
+import com.github.miguelsombrero.osaan.project_service.api.dto.MemberResponse;
+import com.github.miguelsombrero.osaan.project_service.api.dto.ProjectResponse;
 import com.github.miguelsombrero.osaan.project_service.application.EmployeeDirectory;
 import com.github.miguelsombrero.osaan.project_service.application.Person;
 import com.github.miguelsombrero.osaan.project_service.application.ProjectService;
@@ -19,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -57,7 +60,14 @@ class ProjectListIT {
         List<StaffedProject> listed = projects.list(owner);
 
         assertThat(listed).hasSize(3);
-        assertThat(listed.stream().map(staffed -> staffed.project().members().size())).containsExactlyInAnyOrder(0, 2, 2);
+        List<ProjectResponse> responses = listed.stream().map(ProjectResponse::from).toList();
+        assertThat(responses).extracting(ProjectResponse::memberCount).containsExactlyInAnyOrder(0, 2, 2);
+        assertThat(responses.stream().filter(response -> response.id().equals(first)).findFirst().orElseThrow().members())
+                .extracting(MemberResponse::firstName, MemberResponse::allocation)
+                .containsExactlyInAnyOrder(tuple("Jari", 0), tuple("Kaisa", 80));
+        assertThat(responses.stream().filter(response -> response.id().equals(second)).findFirst().orElseThrow().members())
+                .extracting(MemberResponse::firstName, MemberResponse::lastName, MemberResponse::allocation)
+                .containsExactlyInAnyOrder(tuple("Kaisa", "Hautamäki", 20), tuple("Timo", "Heikkinen", 50));
         assertThat(membersOf(listed, empty)).isEmpty();
         assertThat(membersOf(listed, first)).containsExactlyInAnyOrder(jari + ":0", kaisa + ":80");
         assertThat(membersOf(listed, second)).containsExactlyInAnyOrder(kaisa + ":20", timo + ":50");

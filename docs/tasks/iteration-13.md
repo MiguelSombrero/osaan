@@ -57,7 +57,7 @@ The PO set the scope on 2026-12-20:
 |---|---|---|
 | [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | done |
 | [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | done |
-| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | in-progress |
+| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | done |
 | [04](iteration-13/04-projects-page.md) | Projects page | refined |
 | [05](iteration-13/05-project-page.md) | Project page | refined |
 | [06](iteration-13/06-save-dialog-escape-test.md) | Find why the save dialog's Escape test fails its first attempt | needs-refinement |
