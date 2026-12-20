@@ -1,6 +1,6 @@
 # Task 14: Show relevant failure guidance before an agent hits the problem
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-8
 

@@ -1,6 +1,6 @@
 # Task 13: Diagnose failed verification runs from their own evidence
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-7
 
@@ -44,6 +44,8 @@ for a normal dev workflow can belong to a different build.
   whose writer [task 12](12-verification-prerequisites.md) adds: the failure
   ID, whether the diagnosis was confirmed, and the seconds from the failed
   step to its first passing rerun. No raw output.
+- The 10 s limit is decided. The keep rule below is the proposal the PO
+  reviews with the window's numbers.
 - **Proposed measures** for the next ten product task PRs. Count confirmed,
   wrong and inconclusive diagnoses separately, plus recovery time for
   comparable cases. Keep if at least two diagnoses guide a verified fix
@@ -52,8 +54,7 @@ for a normal dev workflow can belong to a different build.
 
 ## Open questions
 
-**None.** The keep rule above is the proposal the PO reviews with the
-window's numbers; the 10 s limit is decided.
+**None.**
 
 ## Acceptance criteria
 

@@ -1,6 +1,6 @@
 # Task 15: Trial a troubleshooting skill only if diagnostic gaps remain
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-8
 
@@ -42,6 +42,8 @@ agents actually miss.
 - **Evidence for the keep rule** is the same trial log: repeat
   investigation errors and the seconds to a verified recovery, compared
   with the failures of tasks 13 and 14's windows.
+- Which failures trigger the skill is set by the gap the PO accepts, and
+  written into this task with the PO's decision before it is implemented.
 - **Proposed measures** for the next ten product task PRs if adopted.
   Compare repeat investigation errors per comparable failure and median
   time to verified recovery with the preceding evidence. Keep only if
@@ -50,9 +52,7 @@ agents actually miss.
 
 ## Open questions
 
-**None.** Which failures trigger the skill is set by the gap the PO
-accepts, and written into this task with the PO's decision before it is
-implemented.
+**None.**
 
 ## Acceptance criteria
 

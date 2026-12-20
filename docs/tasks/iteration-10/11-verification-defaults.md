@@ -1,6 +1,6 @@
 # Task 11: Run local User UI checks safely with the default commands
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-6
 
