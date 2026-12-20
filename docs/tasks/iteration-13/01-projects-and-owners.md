@@ -1,6 +1,6 @@
 # Task 01: Projects and their owners
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1
 
