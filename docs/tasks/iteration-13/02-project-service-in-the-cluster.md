@@ -1,6 +1,6 @@
 # Task 02: The project service in the cluster
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-5
 
@@ -55,19 +55,19 @@ then"):
 
 ## Acceptance criteria
 
-- [ ] With ArgoCD pointed at the branch and the first tag available,
+- [x] With ArgoCD pointed at the branch and the first tag available,
       `make cluster-verify` deploys the local image and the smoke and e2e
       workflows pass. Restore dev after the branch checks.
-- [ ] `make cluster-status` shows every Application Synced and Healthy with
+- [x] `make cluster-status` shows every Application Synced and Healthy with
       the new one in its list, with ArgoCD pointed at the branch.
-- [ ] A test with a service in `dev`'s `apps.json` that the release lacks
+- [x] A test with a service in `dev`'s `apps.json` that the release lacks
       passes before upgrade and fails if a target service lacks its history
       after upgrade. Run `make verify COMPONENTS=scripts`.
-- [ ] `make staging-rehearsal BASE_BRANCH=<older> BRANCH=<newer>` passes
+- [x] `make staging-rehearsal BASE_BRANCH=<older> BRANCH=<newer>` passes
       with branches naming two existing releases without project-service,
       including rollback and restoration of the original staging release.
-- [ ] With `make preview`, an authenticated project list request from
+- [x] With `make preview`, an authenticated project list request from
       the UI host succeeds. Run `make preview-stop` afterwards.
-- [ ] `make trace ID=<traceId>` shows an authenticated project list
+- [x] `make trace ID=<traceId>` shows an authenticated project list
       request in dev with its log lines.
-- [ ] `make verify` is green, the memory budget included.
+- [x] `make verify` is green, the memory budget included.
