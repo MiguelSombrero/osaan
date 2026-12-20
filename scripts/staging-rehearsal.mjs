@@ -25,6 +25,7 @@ import {
   triggerOps,
   waitFor,
 } from './cluster-verify.mjs';
+import { acquire } from './locks.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 import * as probes from './staging-probes.mjs';
 
@@ -447,6 +448,16 @@ function preflight(release) {
 }
 
 async function main(argv) {
+  const lock = acquire({ command: 'staging-rehearsal', cluster: true });
+  let restored = true;
+  try {
+    return await rehearse(argv, lock, (ok) => (restored = ok));
+  } finally {
+    lock.release({ restored });
+  }
+}
+
+async function rehearse(argv, lock, setRestored) {
   const options = {};
   for (let i = 0; i < argv.length; i += 2) {
     const name = argv[i]?.replace(/^--/, '');
@@ -474,6 +485,12 @@ async function main(argv) {
   const ca = Buffer.from(kubectl(['-n', 'testkube', 'get', 'configmap', 'osaan-ca', '-o', 'jsonpath={.data.ca\\.crt}'], { capture: true }));
   const log = (msg) => console.log(`\n=== staging-rehearsal: ${msg}`);
   const ops = stagingOps({ ca, runId, dir, log });
+  const pauseTriggers = ops.pauseTriggers;
+  // The first change a process that dies could not undo.
+  ops.pauseTriggers = () => {
+    lock.markChanged();
+    return pauseTriggers();
+  };
   let result;
   try {
     result = await runRehearsal(release, ops, { log, interrupted: () => interrupted });
@@ -482,6 +499,8 @@ async function main(argv) {
     // The dump is the only copy of the data a failed restore did not bring back.
     if (result && !result.keptDump) rmSync(dir, { recursive: true, force: true });
   }
+
+  setRestored(result.restoreErrors.length === 0);
 
   console.log('\n=== staging-rehearsal summary');
   if (result.ok) console.log(`ok: ${release.target.version} upgraded, ${release.previous.version} rolled back on its schema, smoke passed, staging back on ${release.original.version}`);

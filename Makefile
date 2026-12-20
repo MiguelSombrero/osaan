@@ -16,13 +16,12 @@ install-hooks:
 
 setup-cluster:
 	@echo "Setting up the cluster..."
-	./setup-cluster.sh
+	@node scripts/with-lock.mjs --cluster --command setup-cluster -- ./setup-cluster.sh
 
 # The next cluster has new secrets, which the old volume data would not match.
 delete-cluster:
 	@echo "Deleting the cluster..."
-	k3d cluster delete osaan-dev
-	rm -rf "$(HOME)/.osaan/k3d-storage"
+	@node scripts/with-lock.mjs --cluster --command delete-cluster -- sh -c 'k3d cluster delete osaan-dev && rm -rf "$$HOME/.osaan/k3d-storage"'
 
 cluster-status:
 	@node scripts/cluster-status.mjs
@@ -48,7 +47,7 @@ staging-rehearsal:
 	@node scripts/staging-rehearsal.mjs $(if $(BRANCH),--branch $(BRANCH),) $(if $(BASE_BRANCH),--base $(BASE_BRANCH),)
 
 build-services:
-	cd microservices && ./mvnw -B --no-transfer-progress clean package -DskipTests
+	@node scripts/with-lock.mjs --maven --command build-services --cwd microservices -- ./mvnw -B --no-transfer-progress clean package -DskipTests
 
 up:
 	docker compose up -d

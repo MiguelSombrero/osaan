@@ -2,7 +2,7 @@
 // `make preview`: this checkout's stack on localhost, for the PO to look at a built
 // page: osaan-ui with all four services, or `make preview APP=osaan-admin-ui` with
 // skill-catalog-service alone. `make preview-stop` removes it.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { SERVICE_APPS, appNamed } from './apps.mjs';
+import { acquire, processStart as startedAt } from './locks.mjs';
 import { needsNpmCi } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,19 +50,6 @@ async function takenPorts(ports) {
     ports.map(async (p) => ((await connects(p.port, '127.0.0.1')) || (await connects(p.port, '::1')) ? p : null)),
   );
   return taken.filter(Boolean);
-}
-
-// With the pid, tells a process from a later one that was given the same pid.
-function startedAt(pid) {
-  try {
-    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-    }).trim();
-  } catch {
-    return null;
-  }
 }
 
 function signalGroup(pid, signal) {
@@ -162,9 +150,15 @@ export async function start({ plan, stateDir = STATE_DIR, run: runner = run, sig
     throw new Error(taken.map((p) => `port ${p.port} (${p.what}) is taken`).join(', ') + '; stop what holds it and run again');
   }
   await refuseContainers(runner, plan.containers);
-  for (const step of plan.prepare) {
-    await must(runner, step.cmd, step.args, { cwd: step.cwd });
-    signal?.throwIfAborted();
+  // The build cleans target/, which a verification in this checkout may be using.
+  const lock = acquire({ command: 'preview', maven: true, root: plan.root });
+  try {
+    for (const step of plan.prepare) {
+      await must(runner, step.cmd, step.args, { cwd: step.cwd });
+      signal?.throwIfAborted();
+    }
+  } finally {
+    lock.release();
   }
 
   mkdirSync(stateDir, { recursive: true });
