@@ -1,6 +1,6 @@
 # Task 29: Stop the page scrolling behind an open modal
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
@@ -47,10 +47,10 @@ both flagged by the lint rule of task 25 (not Widely available); `:has()`,
 
 ## Acceptance criteria
 
-- [ ] A test in `e2e/` opens a modal over a tall page, scrolls a wheel over
+- [x] A test in `e2e/` opens a modal over a tall page, scrolls a wheel over
       the backdrop and the page's `scrollY` does not change: it fails on
       today's code and runs with `make cluster-verify`.
-- [ ] In Safari in the iOS Simulator, a touch scroll over an open modal's
+- [x] In Safari in the iOS Simulator, a touch scroll over an open modal's
       backdrop does not move the page; the PR says what was seen.
-- [ ] `npm run lint` still passes in both UIs with no exception added.
-- [ ] `make verify` is green.
+- [x] `npm run lint` still passes in both UIs with no exception added.
+- [x] `make verify` is green.
