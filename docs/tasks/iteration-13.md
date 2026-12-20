@@ -1,0 +1,75 @@
+# Iteration 13 — Projects
+
+Goal: a manager creates projects in osaan-ui and puts employees in them,
+each with an allocation, and nobody is ever allocated over 100% across all
+projects.
+
+Today Osaan knows people and their skills, but not what they work on. A
+manager who finds people in Find talent collects them in "Tiimini", which
+lives in the page's memory and is gone on reload. This iteration adds the
+Project to the domain. [Iteration 14](iteration-14.md) adds what a project
+looks for: competence demands and the teams that meet them.
+
+## Decided before refinement
+
+The PO set the scope on 2026-12-20:
+
+- **A project has one owner, the manager who created it.** Only the owner
+  adds and removes employees and deletes the project. Later an owner can
+  add more owners, so nothing built now may stand in the way of that.
+- **A project holds 0 to 10 employees**, each with an allocation from 0 to
+  100%.
+- **A person can be in several projects, and their allocations together
+  never exceed 100%.** The PO wrote "can NEVER go up to 100%", and the
+  examples settle that exactly 100% is allowed: Matti has 80% in project A
+  and 20% in project B, Jukka 50% and 50%, and Miika 100% in A alone.
+- **osaan-ui gets a Projects page, for managers only**, that lists the
+  signed-in manager's own projects. It may show every project later. A page
+  for one project shows its details, and the owner adds and removes
+  employees there.
+- **The pages, and the ways to create a project and add employees to it,
+  are design tasks.** Overlap with Find talent is fine for now: the PO wants
+  to see different versions before deciding which features live on.
+- **The scope may be split over iterations 13 and 14.** Projects and
+  allocations stand on their own and come first. Demands need them and come
+  second.
+
+## Done when
+
+- **DW-1:** A manager creates a project, finds it in their own list, opens
+  it and deletes it. Another manager can neither read nor change it, and a
+  user who is not a manager reaches no project at all.
+- **DW-2:** The owner adds an employee to a project with an allocation from
+  0 to 100% and removes them. An eleventh employee is refused.
+- **DW-3:** A person's allocations over all projects never exceed 100%,
+  also when two managers allocate the same person at the same moment.
+- **DW-4:** The Projects page and the project page are each built to a
+  direction the PO chose, work at both widths and pass the accessibility
+  gate.
+- **DW-5:** The projects backend runs in `osaan-dev`, declared in git like
+  every other app, and the next release can carry it to staging: the memory
+  budget counts it, and the staging rehearsal passes.
+
+## Tasks
+
+| ID | Task | Status |
+|---|---|---|
+| [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | needs-refinement |
+| [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | needs-refinement |
+| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | needs-refinement |
+| [04](iteration-13/04-projects-page.md) | Projects page | needs-refinement |
+| [05](iteration-13/05-project-page.md) | Project page | needs-refinement |
+
+**Order.** 01 first, as its first question decides where projects live. If
+that is an existing service, 02 is dropped. 02 and 03 follow 01 and are
+independent of each other. 04 needs 01 and 02, and 05 needs 03 and 04.
+
+Tasks 01 and 03 build the rules and their API, and the design tasks build
+the pages on them. A design task still builds whatever else its chosen
+design needs, as the PO decided for
+[iteration 11](iteration-11.md#decided-before-refinement).
+
+Not in this iteration:
+
+- Competence demands and matching teams: [iteration 14](iteration-14.md).
+- Several owners, and seeing other managers' projects: the PO's "later".
