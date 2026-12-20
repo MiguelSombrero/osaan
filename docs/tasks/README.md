@@ -28,6 +28,8 @@ upgraded in the same task, so nothing is changed twice.
 | 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
 | 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the project review's MUST findings fixed or dropped | ✅ Done |
 | 12 | [Admin UI design and accessibility](iteration-12.md) | The admin UI's shell and pages redesigned from alternatives the PO chose, WCAG 2.2 AA held by tests, the unused employees page removed, and the project review's SHOULD findings addressed | 🔄 In progress |
+| 13 | [Projects](iteration-13.md) | Managers create projects in osaan-ui and put employees in them with an allocation, and nobody is ever allocated over 100% across all projects | ⬜ Todo |
+| 14 | [Project demands and matching teams](iteration-14.md) | A project says which competences it needs and from how many people at most, and its owner sees every team that meets it | ⬜ Todo |
 | 23 | [Progressive delivery on staging](iteration-23.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 
 Every iteration has task files, written when it was refined, because
