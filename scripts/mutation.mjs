@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { acquire } from './locks.mjs';
 import { formatSurvivors, pitSurvivors, strykerSurvivors } from './mutation-report.mjs';
 import { selectMutationScope } from './mutation-scope.mjs';
 
@@ -72,10 +73,15 @@ function main(args) {
   ];
   const survivors = [];
   let total = 0;
-  for (const run of runs) {
-    const result = run();
-    total += result.total;
-    survivors.push(...result.survivors);
+  const lock = acquire({ command: 'mutation', maven: scope.java.length > 0 });
+  try {
+    for (const run of runs) {
+      const result = run();
+      total += result.total;
+      survivors.push(...result.survivors);
+    }
+  } finally {
+    lock.release();
   }
   console.log(`\n${total} mutants in the changed code, ${survivors.length} surviving.\n`);
   console.log(formatSurvivors(survivors));

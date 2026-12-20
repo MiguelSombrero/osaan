@@ -5,6 +5,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
+import { acquire } from './locks.mjs';
 import { RELEASE_FILE } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -235,13 +236,20 @@ function main() {
     console.log('verify: nothing to check for these changes.');
     return 0;
   }
+  const selected = COMPONENTS.filter((c) => names.includes(c.name));
+  // Held from the first Maven step to the last, so that a competing run fails at its start.
+  const lock = acquire({ command: 'verify', maven: selected.some((c) => c.steps.some((s) => s.cmd === './mvnw')) });
   const results = [];
-  for (const component of COMPONENTS.filter((c) => names.includes(c.name))) {
-    const started = Date.now();
-    console.log(`\n=== verify ${component.name}`);
-    const ok = component.steps.every((step) => runStep(step, component));
-    results.push({ name: component.name, ok, seconds: Math.round((Date.now() - started) / 1000) });
-    if (!ok) break;
+  try {
+    for (const component of selected) {
+      const started = Date.now();
+      console.log(`\n=== verify ${component.name}`);
+      const ok = component.steps.every((step) => runStep(step, component));
+      results.push({ name: component.name, ok, seconds: Math.round((Date.now() - started) / 1000) });
+      if (!ok) break;
+    }
+  } finally {
+    lock.release();
   }
   console.log('\n=== verify summary');
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'}  ${r.name} (${r.seconds}s)`);
