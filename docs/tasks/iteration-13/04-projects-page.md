@@ -1,6 +1,6 @@
 # Task 04: Projects page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1, DW-4
@@ -14,7 +14,7 @@ and, for managers, Find talent.
 ## Scope
 
 - A Projects page that lists the signed-in manager's own projects, each
-  leading to its [project page](05-project-page.md).
+  leading to a read-only project page built in this task.
 - Creating a project, in the way the PO chooses.
 - A link to the page in the top bar, the phone's bottom navigation and the
   footer, for managers only.
@@ -29,42 +29,41 @@ and, for managers, Find talent.
   the PO's choice.
 - The identity, shell, widths and manual checks are those of
   [docs/design.md](../../design.md).
-- The page is for MANAGER and ADMIN only, and anyone else gets a 404, as on
-  Find talent.
-- [Tasks 01](01-projects-and-owners.md) and
-  [02](02-project-service-in-the-cluster.md) have merged.
+- Follow the [user UI conventions](../../../ui/osaan-ui/CLAUDE.md) for
+  manager pages, BFF authorization, generated clients and translations.
+  Show outcomes in Finnish and English. Keep the specific project error
+  codes through the BFF and translate them locally.
+- Both pages require MANAGER or ADMIN. Follow Find talent for sign-in
+  and deny other signed-in users with a 404. Unknown projects and those
+  owned by another manager show the same not-found page.
+- [Task 03](03-employees-and-allocations.md) has merged.
+- At `/projects`, sort alphabetically by name. Show the name, occupied
+  places out of ten and member names. Leave home unchanged.
+- Compare three paired list and detail prototypes with different creation
+  flows. Include [task 05’s staffing alternatives](05-project-page.md#constraints).
+  Apply [task 01’s field rules](01-projects-and-owners.md#constraints).
+  Creation opens `/projects/<id>` immediately. Show the name, description,
+  members and allocations there. Editing, staffing and deletion follow
+  in task 05. Deletion belongs only on the detail page.
 
 ## Open questions
 
-1. **What does the list show of each project?** Recommended: its name, how
-   many of the ten places are filled, and the people's names. Demands join
-   them in [iteration 14](../iteration-14.md).
-2. **How is a project created?** The directions can differ here: a dialog on
-   this page, a field in the list as on the admin UI's Skills, or a page of
-   its own. Does creating lead straight to the new project? Recommended:
-   yes, as adding people is the next thing to do.
-3. **Can a project be deleted from the list, or only on its own page?**
-   Recommended: only on its own page, where its people are in view.
-4. **What is the list's order?** Recommended: by name. The alternative is
-   newest first.
-5. **Does home change?** It shows news and a manager's subscriptions today.
-   Recommended: not in this iteration.
-6. **What are the addresses?** Find talent is at `/manager`. Recommended:
-   `/projects` and `/projects/<id>`.
-7. **Are tasks 04 and 05 designed together?** Recommended: the first round
-   shows both pages in each direction, so that the PO chooses a whole, and
-   task 05 then refines its own page.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] The PO chose a direction, quoted here
-- [ ] An e2e test shows `mikko` creates a project and still finds it in the
-      list after a reload, and `liisa` gets a 404 and no link to the page,
-      with `make cluster-verify`.
-- [ ] Component and BFF route tests cover the list, creating, a refused name
-      and a failed load, with `npm test` in `ui/osaan-ui`.
+- [ ] With `make cluster-verify`, Mikko creates a project, lands on its
+      detail page and finds it after reloading the list. Clean up through
+      the service API. Liisa sees no link and gets a 404 at both routes.
+- [ ] With `make cluster-verify`, another manager’s project and an unknown
+      ID give the same not-found page. The owner sees the saved details.
+- [ ] Component and BFF route tests cover alphabetical order, member names
+      and counts, creation, duplicate names and failed loads on both pages,
+      with `npm test` in `ui/osaan-ui`.
 - [ ] The accessibility gate scans the page empty, with projects and while
-      creating one, at both widths and at 320 px, in `make cluster-verify`.
+      creating one, plus the read-only detail page, at both widths and
+      at 320 px in `make cluster-verify`.
 - [ ] A keyboard-only e2e run creates a project, with `make cluster-verify`.
 - [ ] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.

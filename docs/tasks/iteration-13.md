@@ -37,10 +37,11 @@ The PO set the scope on 2026-12-20:
 ## Done when
 
 - **DW-1:** A manager creates a project, finds it in their own list, opens
-  it and deletes it. Another manager can neither read nor change it, and a
+  it, edits its details and deletes it. Another manager can neither read nor change it, and a
   user who is not a manager reaches no project at all.
 - **DW-2:** The owner adds an employee to a project with an allocation from
-  0 to 100% and removes them. An eleventh employee is refused.
+  0 to 100% in steps of ten, edits it and removes them. An eleventh
+  employee is refused.
 - **DW-3:** A person's allocations over all projects never exceed 100%,
   also when two managers allocate the same person at the same moment.
 - **DW-4:** The Projects page and the project page are each built to a
@@ -54,18 +55,19 @@ The PO set the scope on 2026-12-20:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | needs-refinement |
-| [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | needs-refinement |
-| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | needs-refinement |
-| [04](iteration-13/04-projects-page.md) | Projects page | needs-refinement |
-| [05](iteration-13/05-project-page.md) | Project page | needs-refinement |
+| [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | refined |
+| [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | refined |
+| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | refined |
+| [04](iteration-13/04-projects-page.md) | Projects page | refined |
+| [05](iteration-13/05-project-page.md) | Project page | refined |
 
-**Order.** 01 first, as its first question decides where projects live. If
-that is an existing service, 02 is dropped. 02 and 03 follow 01 and are
-independent of each other. 04 needs 01 and 02, and 05 needs 03 and 04.
+**Order.** 01 publishes the first project-service image through CI. 02
+deploys it before 03 adds allocations. 04 and 05 follow in order so the
+list can include the people added in 03.
 
 Tasks 01 and 03 build the rules and their API, and the design tasks build
-the pages on them. A design task still builds whatever else its chosen
+the pages on them. Task 04 builds the list and read-only detail page.
+Task 05 adds editing, staffing and confirmed deletion. A design task still builds whatever else its chosen
 design needs, as the PO decided for
 [iteration 11](iteration-11.md#decided-before-refinement).
 

@@ -1,6 +1,6 @@
 # Task 03: Employees and allocations
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-2, DW-3
 
@@ -13,64 +13,74 @@ both through.
 
 ## Scope
 
-- The owner adds an employee to a project with an allocation in whole
-  percent from 0 to 100, and removes them. Nobody else can.
+- The owner adds an employee to a project with an allocation in
+  ten-point steps from 0 to 100%, edits it in place and removes them. Nobody else can.
 - A project holds at most ten employees, and a person is in a project once.
 - A person's allocations over all projects are at most 100% together, and
   exactly 100% is allowed. This holds for any two requests at the same
   moment, as does the limit of ten.
-- A refused change says which rule refused it, as `problem+json`, so that
-  the page can explain it.
+- A refused change identifies the rule with a stable problem code. The UI
+  can translate it without parsing service text.
 - Reading a project returns its people with their names and allocations.
+  Supply member names and counts for the owner list without a separate
+  request per project.
 - Deleting a project frees its people's allocations.
 
 ## Constraints
 
-- [Task 01](01-projects-and-owners.md) has merged.
+- [Task 02](02-project-service-in-the-cluster.md) has merged.
+  [Task 01](01-projects-and-owners.md#constraints) governs owner access
+  and deletion.
 - The PO's examples are test cases: project A with Miika 100%, Matti 80% and
   Jukka 50%, and project B with Matti 20% and Jukka 50% are all allowed, and
-  one more percent for any of the three is refused.
+  a further 10% in a third project is refused for each of them.
 - Employees belong to employee-service. An employee gets a record when they
   first save a competence, and Osaan has no way to delete one, so a project
   never loses a person by itself.
+- Accept only 0, 10, …, 100 in both API and UI. A 0% member takes a
+  place even if fully allocated elsewhere. Allow the owner to join like
+  any employee. Ownership alone adds nobody. No employee notifications
+  or personal allocation view.
+- Managers can query free percentage before saving. Return only aggregate
+  availability across all projects, never other projects or owners. The
+  maximum on edit is the current allocation plus free capacity. Recheck
+  on write. Reject overbooking with 409 and let the UI obtain fresh
+  availability without losing the input.
+- Seed once locally and in dev using existing employee IDs. Mikko owns A
+  with Jari 100%, Kaisa 80% and Timo 50%. Sari owns B with Kaisa 20% and
+  Timo 50%. Keep these projects out of staging, whose realm assigns
+  different subjects. Do not recreate deleted examples on restart.
 
 ## Open questions
 
-1. **What does an allocation of 0% mean?** The range includes it.
-   Recommended: the person is in the project, takes one of the ten places
-   and reserves no time. A person who already has 100% elsewhere can then
-   still be added at 0%. Is that the intent, or should the lowest be 1%?
-2. **Can the owner change an allocation in place?** The request names adding
-   and removing. Recommended: yes. Removing and adding again would free the
-   person for a moment, when another manager could take them.
-3. **Any whole percent, or steps of 5 or 10?** Recommended: any whole
-   percent in the API, and the design tasks choose the steps the field
-   offers.
-4. **What does a manager learn about a person's other projects?** A refusal
-   ("only 20% free") already reveals that they are allocated elsewhere.
-   Recommended: every manager sees how much of a person is free, and neither
-   the names nor the owners of the other projects.
-5. **Is a person's free share also served before adding**, so that the page
-   can show "20% vapaana" instead of failing on save? Recommended: yes.
-6. **Can a manager add themselves?** Recommended: yes, as anyone else with
-   an employee record. Owning a project does not put them in it.
-7. **Are people told they were added or removed, or can they see their own
-   allocations?** Nothing in the request says so. Recommended: not in this
-   iteration.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] A test shows the PO's two projects can be built exactly as written and
-      that one more percent for Miika, Matti or Jukka is refused, with
+      that each is refused 10% in another project with a capacity error, with
       `./mvnw test` in `microservices`.
-- [ ] A test shows an allocation of -1 or 101, an eleventh employee, the
+- [ ] `./mvnw test` in `microservices` covers self-assignment, a fully
+      allocated person joining at 0% and counting toward ten, and manager-only
+      availability without project details. A plain user gets 403 and an
+      unrelated manager or admin gets 404 on every project write.
+- [ ] A test shows an allocation of -10, 5, 10.5 or 110, an eleventh employee, the
       same person twice and an unknown employee are each refused with their
-      own problem, and that another manager's project is 404, with
+      corresponding problem code, with
       `./mvnw test` in `microservices`.
 - [ ] A test on PostgreSQL sends two requests at the same moment that
       together exceed 100% for one person, in projects of two owners, and
       exactly one succeeds. The same holds for two requests for the tenth
-      place, with `./mvnw verify` in `microservices`.
-- [ ] A test on PostgreSQL shows that deleting a project frees its people's
-      allocations, with `./mvnw verify` in `microservices`.
+      place. Exercise competing increases as well as additions, with
+      `./mvnw verify` in `microservices`.
+- [ ] `./mvnw verify` in `microservices` checks that the owner list
+      reports names and counts for empty and staffed projects, including
+      0% members, with a batched employee lookup.
+- [ ] An employee-service outage while validating a new member returns
+      a retryable failure and leaves membership unchanged. A missing employee
+      gets a distinct response. Run `./mvnw verify` in `microservices`.
+- [ ] PostgreSQL tests with `./mvnw verify` in `microservices` check the
+      seeded rosters per owner and the absence of examples with staging
+      settings. Editing down, removing and deleting immediately release the
+      correct capacity. A rejected increase preserves the old allocation.
 - [ ] `make verify` is green.
