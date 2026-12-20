@@ -21,7 +21,7 @@ interface CompetenceProfilePanelProps {
 }
 
 export function bestFirst(competences: Competence[]): Competence[] {
-  return [...competences].sort((a, b) => b.rating - a.rating || a.skillName.localeCompare(b.skillName, 'fi'));
+  return competences.toSorted((a, b) => b.rating - a.rating || a.skillName.localeCompare(b.skillName, 'fi'));
 }
 
 interface CompetenceRowProps {
@@ -159,7 +159,7 @@ function CompetenceProfilePanel({
     const index = heldOrder?.indexOf(id) ?? -1;
     return index < 0 ? sorted.length : index;
   };
-  const competences = heldOrder ? [...sorted].sort((a, b) => place(a.id) - place(b.id)) : sorted;
+  const competences = heldOrder ? sorted.toSorted((a, b) => place(a.id) - place(b.id)) : sorted;
 
   // From the keyboard the row moves at once, maybe out of sight, taking focus with it
   const listRef = useRef<HTMLUListElement>(null);
