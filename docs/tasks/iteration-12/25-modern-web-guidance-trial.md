@@ -1,6 +1,6 @@
 # Task 25: A trial of Chrome's Modern Web Guidance
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
@@ -81,14 +81,14 @@ is for.
 
 ## Acceptance criteria
 
-- [ ] `npm run lint` in `ui/osaan-ui` and in `ui/osaan-admin-ui/frontend`
+- [x] `npm run lint` in `ui/osaan-ui` and in `ui/osaan-admin-ui/frontend`
       fails on a planted JavaScript feature and a planted CSS feature that
       are beyond the target, and passes once they are removed.
-- [ ] The PR lists every finding of the pass that was kept, with the PO's
+- [x] The PR lists every finding of the pass that was kept, with the PO's
       decision on each: a task file in iteration 12 or 13, or a one-line
       reason for dropping it.
-- [ ] A session with the guidance installed retrieves a guide with
+- [x] A session with the guidance installed retrieves a guide with
       `modern-web-guidance search "dialog"`, and with telemetry off it sends
       no request to anything other than the npm registry, which is checked
       by running it with network logging.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

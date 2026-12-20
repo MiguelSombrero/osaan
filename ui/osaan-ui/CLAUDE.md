@@ -18,6 +18,12 @@ npm test             # Vitest (needs Docker: Valkey and PostgreSQL via Testconta
 npm run build
 ```
 
+## Browser support
+
+This project's Baseline target is Baseline Widely available. `npm run lint` fails on a JavaScript or CSS feature beyond it (`baseline-js/use-baseline` and `css/use-baseline`, in `eslint.config.mjs`): use a feature detected with graceful degradation, or leave it out.
+
+Chrome's Modern Web Guidance (agent skill; `.mwgrc` at the repository root turns its telemetry off, which sends search queries to Google otherwise): in Claude Code `/plugin marketplace add GoogleChrome/modern-web-guidance` then `/plugin install modern-web-guidance@googlechrome`; in Codex `codex plugin marketplace add GoogleChrome/modern-web-guidance` then `codex plugin add modern-web-guidance@googlechrome`.
+
 ## Structure
 
 - Routes under `src/app/` (`page.tsx`, `layout.tsx`, nested); API route handlers under `src/app/api/` proxy to the microservices

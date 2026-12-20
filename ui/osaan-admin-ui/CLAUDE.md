@@ -17,6 +17,12 @@ cd ui/osaan-admin-ui/backend && npm test                 # needs Docker (Valkey 
 cd ui/osaan-admin-ui/backend && npm run lint
 ```
 
+## Browser support
+
+This project's Baseline target is Baseline Widely available. `npm run lint` fails on a JavaScript or CSS feature beyond it (`baseline-js/use-baseline` and `css/use-baseline`, in `frontend/eslint.config.js`): use a feature detected with graceful degradation, or leave it out.
+
+Chrome's Modern Web Guidance (agent skill; `.mwgrc` at the repository root turns its telemetry off, which sends search queries to Google otherwise): in Claude Code `/plugin marketplace add GoogleChrome/modern-web-guidance` then `/plugin install modern-web-guidance@googlechrome`; in Codex `codex plugin marketplace add GoogleChrome/modern-web-guidance` then `codex plugin add modern-web-guidance@googlechrome`.
+
 ## Structure
 
 - Route-level screens in `src/pages/`; domain areas under `src/<domain>/`; shared UI in `src/components/`
