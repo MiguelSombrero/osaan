@@ -1,6 +1,6 @@
 # Task 10: Prevent concurrent commands from changing the same build or cluster
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-6
 
@@ -71,21 +71,21 @@ can pass that check. Staging rehearsal also pauses the same root.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` runs two real child processes with
+- [x] `make verify COMPONENTS=scripts` runs two real child processes with
       stubbed build and cluster commands. A second clean in one worktree
       cannot remove the first build's jar. Two independent worktrees can
       build concurrently.
-- [ ] Hold the first command before import and again during restoration.
+- [x] Hold the first command before import and again during restoration.
       Competing verification, reset, rehearsal, setup and delete exit
       nonzero and name the owner while it is still held. Only the owner
       changes the cluster. A status query and a no-cluster run still
       succeed.
-- [ ] Test successful completion, failure, interruption and a dead owner.
+- [x] Test successful completion, failure, interruption and a dead owner.
       After a success, a failure or an interruption that restored the
       cluster, a later eligible command can acquire the resources. After a
       dead owner that left the cluster changed, a later verification exits
       nonzero naming it and saying to run `make cluster-reset`, and reset
       takes over and restores. A failed attempt to acquire both leaves no
       partial claim.
-- [ ] `make verify` passes. The PR reports the competing commands' output
+- [x] `make verify` passes. The PR reports the competing commands' output
       and exit codes without racing two deployments on the shared cluster.
