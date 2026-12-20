@@ -21,8 +21,8 @@ finding on 2026-12-19: "Take as a task (Recommended)".
 ## Scope
 
 - A `Modal` that is not dismissible stays open through any number of Escape
-  presses in Chromium and Firefox, and its close button and backdrop still do
-  nothing.
+  presses in Chromium (where `closedby="none"` holds it), and its close
+  button and backdrop still do nothing.
 - A dismissible `Modal` closes with Escape, the close button and the backdrop
   as it does now.
 
@@ -30,6 +30,13 @@ finding on 2026-12-19: "Take as a task (Recommended)".
 
 - The `cancel` handler stays, as the guard in browsers that ignore
   `closedby`.
+- A dismissible `Modal` sets no `closedby`: its default for a modal dialog is
+  what it does today.
+- Checked 2026-12-20 on a throwaway page in Chromium 1260 headless: after a
+  click, Escape #1 is cancelled and #2 closes the dialog; with
+  `closedby="none"` five presses leave it open. So the e2e test fails today.
+  It clicks before it presses Escape, as the Save click does in the app.
+- Only Chromium is tested; Firefox and Safari are not claimed.
 - osaan-ui only: the admin UI's dialogs are MUI's.
 
 ## Open questions
@@ -38,9 +45,9 @@ finding on 2026-12-19: "Take as a task (Recommended)".
 
 ## Acceptance criteria
 
-- [ ] A test in `e2e/` presses Escape three times on a non-dismissible
-      dialog in Chromium and the dialog is still open: it fails on today's
-      code and runs with `make cluster-verify`.
+- [ ] A test in `e2e/` holds the competence save pending (a delayed
+      response), presses Escape three times and the save dialog is still open:
+      it fails on today's code and runs with `make cluster-verify`.
 - [ ] The existing `Modal` tests still pass with `npm test` in `ui/osaan-ui`
       (a dismissible dialog closes on Escape, the close button and the
       backdrop).

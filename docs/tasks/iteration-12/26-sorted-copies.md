@@ -21,6 +21,8 @@ and is inside the project's Baseline target. The PO took the finding on
 
 - osaan-ui only. The admin UI has no finding.
 - Behaviour does not change; no other pattern is touched.
+- Refined 2026-12-20 with no open question: `toSorted` is typed by osaan-ui's
+  `esnext` lib and runs on the project's Node, so nothing else changes.
 
 ## Open questions
 
@@ -32,6 +34,8 @@ and is inside the project's Baseline target. The PO took the finding on
       finding for `js/copying-array-methods`.
 - [ ] The order of a profile's competences, and of a row re-rated with the
       pointer, is unchanged: the existing competence panel tests pass with
-      `npm test` in `ui/osaan-ui`, and `bestFirst` has a test that fails if
-      the input array is mutated.
+      `npm test` in `ui/osaan-ui`, and `bestFirst` has a test that its input
+      array is left as it was (it passes before and after the change: it
+      guards the one mistake a later `.sort()` would make, mutating React
+      state).
 - [ ] `make verify` is green.
