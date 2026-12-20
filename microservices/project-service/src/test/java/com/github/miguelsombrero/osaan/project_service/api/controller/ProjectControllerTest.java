@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -142,6 +143,10 @@ class ProjectControllerTest {
         mvc.perform(as(delete(PROJECT, ID), OTHER, role))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, PROJECT));
+
+        verify(repository).find(ID, OTHER);
+        verify(repository).update(ID, OTHER, DETAILS);
+        verify(repository).delete(ID, OTHER);
     }
 
     @Test
