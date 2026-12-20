@@ -76,12 +76,12 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
   };
   const { previous, target } = release;
   const original = release.original ?? previous;
-  let resumeTriggers = null;
+  let pausedTriggers = null;
   let markers = null;
   // Restoring the dump removes the marker data too.
   let dumpRestored = false;
   try {
-    resumeTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
+    pausedTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
     // Until it is back on, Argo CD would put the branch's pointer back to dev.
     register(`auto-sync of ${ROOT_APP}, which is off`, await step(`pause auto-sync of ${ROOT_APP}`, () => ops.disableAutoSync(ROOT_APP)));
     // Before the marker data, so that putting it back also removes that.
@@ -181,10 +181,10 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     }
   }
   // Restoring staging's images is an image update too: the triggers stay off until it is done.
-  if (resumeTriggers) {
+  if (pausedTriggers) {
     log('enable the staging smoke triggers');
     try {
-      await resumeTriggers();
+      await pausedTriggers.resume();
     } catch (err) {
       failedRestore('the staging smoke TestTriggers, which are disabled', 'run make cluster-reset', err);
     }

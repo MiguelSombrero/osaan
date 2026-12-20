@@ -44,9 +44,12 @@ function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevio
   const ops = {
     pauseTriggers: op('pauseTriggers', () => {
       state.triggersOn = false;
-      return async () => {
-        calls.push('resume triggers');
-        state.triggersOn = true;
+      return {
+        names: ['osaan-staging-deployment-trigger'],
+        async resume() {
+          calls.push('resume triggers');
+          state.triggersOn = true;
+        },
       };
     }),
     disableAutoSync: op('disableAutoSync', (app) => {
@@ -279,9 +282,12 @@ test('the summary says what a failed restore left changed and how to put it back
   const resume = triggers.ops.pauseTriggers;
   triggers.ops.pauseTriggers = async () => {
     const back = await resume();
-    return async () => {
-      await back();
-      throw new Error('enable failed');
+    return {
+      ...back,
+      async resume() {
+        await back.resume();
+        throw new Error('enable failed');
+      },
     };
   };
   const text = problemLines(await runRehearsal(release, triggers.ops, quiet)).join('\n');
