@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
 import static org.hamcrest.Matchers.hasSize;
@@ -294,12 +295,22 @@ class ProjectMemberControllerTest {
 
     @Test
     void availability_moreThanAHundredEmployees_returnsBadRequest() throws Exception {
-        String[] ids = java.util.stream.Stream.generate(UUID::randomUUID).limit(101).map(UUID::toString).toArray(String[]::new);
-
-        mvc.perform(as(get(AVAILABILITY).param("employeeIds", ids), OWNER, "MANAGER"))
+        mvc.perform(as(get(AVAILABILITY).param("employeeIds", ids(101)), OWNER, "MANAGER"))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, AVAILABILITY));
         verifyNoInteractions(staffing);
+    }
+
+    @Test
+    void availability_aHundredEmployees_isAnswered() throws Exception {
+        mvc.perform(as(get(AVAILABILITY).param("employeeIds", ids(100)), OWNER, "MANAGER"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, AVAILABILITY))
+                .andExpect(jsonPath("$", hasSize(100)));
+    }
+
+    private static String[] ids(int count) {
+        return Stream.generate(UUID::randomUUID).limit(count).map(UUID::toString).toArray(String[]::new);
     }
 
     private static String add(UUID employee, String allocation) {

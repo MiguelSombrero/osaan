@@ -61,6 +61,15 @@ class EmployeeServiceClientTest {
     }
 
     @Test
+    void find_exactlyAHundredIds_asksOnce() {
+        server.expect(requestTo(startsWith(LOOKUP))).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        client.find(IntStream.range(0, 100).mapToObj(i -> UUID.randomUUID()).toList());
+
+        server.verify();
+    }
+
+    @Test
     void find_answeredIds_leavesOutThoseNoEmployeeHas() {
         UUID known = UUID.randomUUID();
         server.expect(requestTo(startsWith(LOOKUP)))
