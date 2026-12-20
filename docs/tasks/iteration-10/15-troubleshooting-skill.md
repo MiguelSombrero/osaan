@@ -1,6 +1,6 @@
 # Task 15: Trial a troubleshooting skill only if diagnostic gaps remain
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-8
 
@@ -32,8 +32,18 @@ agents actually miss.
   existing permissions, review and verification gates. The skill grants
   no authority to restart services, delete resources or change shared
   state. Never copy a catalogue of fixes into the skill.
-- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
-  remains open for later refinement.
+- **What warrants the skill.** The same missed investigation step on two
+  different PRs despite the guidance of tasks 13 and 14, where an edit to
+  an existing skill or script would not close the gap more cheaply. The
+  PO decides on that evidence and the decision is recorded here before
+  implementation. The affected PRs come from the trial log of
+  [iteration 10](../iteration-10.md#local-evidence-for-tasks-1215) and the
+  PRs themselves.
+- **Evidence for the keep rule** is the same trial log: repeat
+  investigation errors and the seconds to a verified recovery, compared
+  with the failures of tasks 13 and 14's windows.
+- Which failures trigger the skill is set by the gap the PO accepts, and
+  written into this task with the PO's decision before it is implemented.
 - **Proposed measures** for the next ten product task PRs if adopted.
   Compare repeat investigation errors per comparable failure and median
   time to verified recovery with the preceding evidence. Keep only if
@@ -42,11 +52,7 @@ agents actually miss.
 
 ## Open questions
 
-- What would warrant a separate skill? Consider the same missed step on
-  two different PRs despite earlier guidance. Could an existing skill or
-  script address it more cheaply?
-- If the pilot proceeds, which failures trigger it and what comparison
-  would count as sufficient evidence to keep it?
+**None.**
 
 ## Acceptance criteria
 
