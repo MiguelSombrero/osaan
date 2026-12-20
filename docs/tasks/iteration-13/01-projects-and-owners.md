@@ -13,11 +13,11 @@ owner and can be found again.
 
 ## Scope
 
-- A manager creates a project, lists their own projects, reads one and
+- A manager creates a project, lists their own projects, reads, edits and
   deletes one, through a REST API with its OpenAPI export committed.
 - The creator is the owner, taken from their token and never from the
   request.
-- Only the owner reads or deletes a project. For anyone else it does not
+- Only the owner reads, edits or deletes a project. For anyone else it does not
   exist.
 - Projects are kept in PostgreSQL, so that more owners can be added later
   without reworking the projects that exist.
@@ -25,6 +25,18 @@ owner and can be found again.
 
 ## Constraints
 
+- A new `project-service` owns projects and all allocations. Add its Maven
+  module and run its tests in the verification gate from this task.
+  Register it for CI image builds and tag recording while keeping it
+  out of deployment, preview and release selection until
+  [task 02](02-project-service-in-the-cluster.md). Keep a single registry.
+- Trim the required name (1–100 characters) and enforce case-insensitive
+  uniqueness per owner on create and edit, including concurrent writes.
+  A duplicate returns 409 with a stable problem code. Different owners
+  may use the same name. The optional description allows 500 characters.
+  Owners can edit both fields. There are no dates.
+- Confirm deletion in the UI. Deletion is permanent and immediately frees
+  the name and, from [task 03](03-employees-and-allocations.md), allocations.
 - One owner now, several later. PO, 2026-12-20: "For now, only one. Later
   owner can add new owners so that many managers can edit the same project".
 - The service rules are those of the
@@ -32,62 +44,42 @@ owner and can be found again.
   layout, Flyway migrations that only add, `application/problem+json`
   errors, and the MANAGER role checked in the service and not only in the
   UI.
-- ADMIN implies MANAGER in every service, so `anna` can own projects too.
+- ADMIN implies MANAGER. Admins can own projects and have no access
+  to anyone else's. Losing manager access leaves allocations reserved.
+  Recovery is deferred.
+- No project cap or pagination. Return the complete owner list.
+- Give `sari` MANAGER alongside USER in Compose, dev and the staging
+  seed definition. Preserve existing staging users under its seed-once
+  policy. Update the documented roles. [Task 03](03-employees-and-allocations.md)
+  seeds projects when allocations exist.
 
 ## Open questions
 
-1. **Where do projects live?**
-   - **A new `project-service`** (recommended). Projects and allocations are
-     a context of their own, and the 100% rule needs one owner of all
-     allocations. The cost is memory and [task 02](02-project-service-in-the-cluster.md):
-     288 Mi requested in dev and as much in staging. Measured on 2026-12-20,
-     the declared requests go from 8760 to 9336 Mi of the 10288 Mi budget,
-     and the node already uses 82% of its memory. It also leaves less room
-     for [iteration 23](../iteration-23.md), which waits for capacity.
-   - **Inside `competence-matching-service`.** No new pod, and it already
-     holds managers' conditions, which iteration 14 needs. It would then own
-     two unrelated things.
-   - **Inside `employee-service`.** No new pod and it knows the people. It
-     would turn a small record of who somebody is into the home of projects
-     as well.
-2. **What does a project hold besides its name?** Recommended: a required
-   name and an optional short description. Start and end dates raise a
-   bigger question: does an allocation end with its project, and does the
-   100% rule then look at one day or at all time? Recommended: no dates now,
-   and a project reserves its people until they are removed or it is
-   deleted.
-3. **Must a name be unique?** Recommended: unique among the owner's own
-   projects, ignoring case, and free between owners, since an owner cannot
-   see why another's name would be taken. How long may it be: 100
-   characters?
-4. **Can the owner rename a project or edit its description?** The request
-   names only create, view and delete. Recommended: yes, as otherwise a
-   typo means deleting the project and its employees.
-5. **Is deleting final?** Recommended: yes, the project and its allocations
-   go at once after a confirmation, and its people are free again. The
-   alternative is an archive, which keeps a history that nothing reads yet.
-6. **Does an ADMIN see every project?** Recommended: no, only their own, as
-   today with subscriptions. What happens to a project whose owner leaves or
-   loses the MANAGER role then has no answer in Osaan. Is that acceptable
-   until there can be several owners?
-7. **Is there a limit on projects per manager?** Recommended: none, with the
-   list unpaged, as subscriptions are today.
-8. **Is there seed data?** Only `mikko` is a MANAGER, with `anna` as ADMIN,
-   so "another manager" can only be tried as an admin. Recommended: make one
-   more seeded user a MANAGER, and seed the PO's projects A and B with
-   seeded people. The alternative keeps the seeds and lets tests create
-   their own.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A controller test shows a manager creates, lists, reads and deletes
+- [ ] A controller test shows a manager creates, lists, reads, edits and deletes
       their own project, a plain user gets 403, a request without a token
-      401, and another manager's project is 404 for reading and deleting,
+      401, and a different manager or admin gets 404 on read, edit
+      and delete of someone else's project,
       with `./mvnw test` in `microservices`.
+- [ ] With `make cluster-verify` and a fresh sign-in, Sari can use Find
+      talent and My skills. `make verify COMPONENTS=scripts` checks realm
+      agreement.
 - [ ] A test shows an owner named in the request body is ignored: the owner
       is the token's subject, with `./mvnw test` in `microservices`.
+- [ ] `./mvnw test` in `microservices` covers blank names, both length
+      boundaries on create and edit, and the 409 response.
+- [ ] PostgreSQL tests with `./mvnw verify` in `microservices` show edits
+      persist, competing creates with case and space variants yield one
+      winner, a conflicting rename preserves the original, and another
+      owner or a later create after deletion can reuse the name.
 - [ ] A repository test on PostgreSQL shows the list holds the caller's
       projects only, with `./mvnw verify` in `microservices`.
+- [ ] `make verify COMPONENTS=scripts` proves a new build-only service with
+      no tag enters the CI matrix, its tag can be recorded in a throwaway
+      repository, and deployment and release selection stay unchanged.
 - [ ] `docs/architecture.md` names the owner of projects, and its Key
       decisions say why they live there.
 - [ ] `make verify` is green.
