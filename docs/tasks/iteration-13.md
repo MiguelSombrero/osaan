@@ -60,8 +60,8 @@ The PO set the scope on 2026-12-20:
 | [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | refined |
 | [04](iteration-13/04-projects-page.md) | Projects page | refined |
 | [05](iteration-13/05-project-page.md) | Project page | refined |
-| 06 | Find why the save dialog's Escape test fails its first attempt | needs-refinement |
-| 07 | Decide what the staging rehearsal does when a migration was edited | needs-refinement |
+| [06](iteration-13/06-save-dialog-escape-test.md) | Find why the save dialog's Escape test fails its first attempt | needs-refinement |
+| [07](iteration-13/07-rehearsal-after-edited-migration.md) | Decide what the staging rehearsal does when a migration was edited | needs-refinement |
 
 **Order.** 01 publishes the first project-service image through CI. 02
 deploys it before 03 adds allocations. 04 and 05 follow in order so the
