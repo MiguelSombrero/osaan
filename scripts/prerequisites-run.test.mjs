@@ -61,13 +61,13 @@ test('a check without containers never asks Docker, whether or not Docker is up'
 
 test('a daemon that never answers is unchecked within the deadline, warned about, and the run goes on', async () => {
   const before = Date.now();
-  const { fixture, code, output, calls } = await run(VERIFY('employee-service'), { env: { STUB_DOCKER_VERSION: 'hang', OSAAN_PREREQUISITE_DEADLINE_MS: '300' } });
+  const { fixture, code, output, calls } = await run(VERIFY('employee-service'), { env: { STUB_DOCKER_VERSION: 'hang', OSAAN_PREREQUISITE_DEADLINE_MS: '1500' } });
   try {
     assert.equal(code, 0, output);
-    assert.match(output, /verify: could not check \(docker\): docker did not answer within 300 ms/);
+    assert.match(output, /verify: could not check \(docker\): docker did not answer within 1500 ms/);
     assert.ok(started(calls, 'mvnw'), 'the run did not go on');
     assert.deepEqual(ids(fixture), ['verify.tools:ok', 'verify.docker:unchecked']);
-    assert.ok(Date.now() - before < 10_000);
+    assert.ok(Date.now() - before < 10_000, 'the hung probe held the run');
   } finally {
     await fixture.dispose();
   }
