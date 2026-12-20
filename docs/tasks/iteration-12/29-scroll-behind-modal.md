@@ -1,6 +1,6 @@
 # Task 29: Stop the page scrolling behind an open modal
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 

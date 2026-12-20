@@ -9,6 +9,7 @@ import {
 } from "./support/mail";
 import {
   authFile,
+  phoneMenu,
   signIn,
   signInButton,
   signOut,
@@ -230,6 +231,38 @@ test.describe("signed in as mikko", () => {
     await page.getByRole("button", { name: userMenu }).click();
 
     await expect(page.getByRole("group", { name: userMenuPanel }).getByText("Mikko Virtanen")).toBeVisible();
+  });
+
+  // One test stands for both modals (the Modal and this sheet): globals.css locks the page by `dialog:modal`.
+  test("an open phone menu keeps the page behind it from scrolling", async ({ page }) => {
+    await openSignedIn(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    // Resolves when the page scrolls, or false after the wait: a lock has no event to wait for.
+    const scrolls = () =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            addEventListener("scroll", () => resolve(true), { once: true });
+            setTimeout(() => resolve(false), 750);
+          })
+      );
+
+    // The same wheel moves the page while no modal is open, which shows the page is tall and the wheel works here
+    await page.mouse.move(187, 60);
+    const moved = scrolls();
+    await page.mouse.wheel(0, 400);
+    expect(await moved, "the wheel scrolls the page with no modal open").toBe(true);
+    await expect.poll(scrollY).toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: phoneMenu }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const before = await scrollY();
+    const movedBehind = scrolls();
+    await page.mouse.wheel(0, 400);
+
+    expect(await movedBehind, "the page scrolled behind the open menu").toBe(false);
+    expect(await scrollY()).toBe(before);
   });
 
   test("the profile is reached from the user menu and shows the name, email, roles and competences", async ({ page }) => {

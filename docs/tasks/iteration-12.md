@@ -111,7 +111,7 @@ task for removing "employees" page that is not used for anything."
 | [26](iteration-12/26-sorted-copies.md) | Sort competences with toSorted | done |
 | [27](iteration-12/27-dynamic-viewport-units.md) | Dynamic viewport units in both UIs | done |
 | [28](iteration-12/28-non-dismissible-modal.md) | Keep a non-dismissible dialog open on repeated Escape | done |
-| [29](iteration-12/29-scroll-behind-modal.md) | Stop the page scrolling behind an open modal | refined |
+| [29](iteration-12/29-scroll-behind-modal.md) | Stop the page scrolling behind an open modal | in-progress |
 
 The design tasks run in order from 01 to 07. Task 01 comes first, so the
 shell is designed for the one page the admin UI has. Tasks 01 and 02 touch
