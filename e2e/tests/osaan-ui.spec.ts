@@ -423,6 +423,46 @@ test.describe("signed in as petri", () => {
       expect((await competences(page)).map((c) => c.skillName)).not.toContain(skill);
       expect(await otherCompetences(page), "the rest of the profile").toEqual(before);
     });
+
+    // Chromium stops honouring a cancelled Escape after a few presses; only `closedby="none"` holds the dialog.
+    test("the save dialog stays open on repeated Escape while the save is pending", async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium", "closedby is claimed in Chromium only");
+      const skill = testSkill();
+      await openSignedIn(page);
+      await removeCompetence(page, skill);
+
+      // The save is held at the browser, so nothing is written
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let saveStarted!: () => void;
+      const started = new Promise<void>((resolve) => (saveStarted = resolve));
+      await page.route("**/api/competences/me", async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        saveStarted();
+        await released;
+        await route.fulfill({ status: 201, contentType: "application/json", body: "[]" });
+      });
+
+      await page.getByPlaceholder(searchSkills).fill(skill);
+      const card = skillCard(page, skill);
+      await card.click();
+      await card.getByRole("button", { name: rate(2) }).click();
+      await page.getByRole("button", { name: saveProfile }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: saveProfile }).click();
+      await started;
+
+      // The dialog's own flag, read at once: a closed one is removed from the page a render later
+      const handle = await dialog.elementHandle();
+      for (const press of [1, 2, 3]) {
+        await page.keyboard.press("Escape");
+        expect(await handle!.evaluate((d) => (d as HTMLDialogElement).open), `open after Escape #${press}`).toBe(true);
+      }
+
+      release();
+      await expect(page.getByText(profileSaved)).toBeVisible();
+      await expect(dialog).toBeHidden();
+    });
   });
 });
 

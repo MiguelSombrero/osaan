@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { APPS, APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
+import { acquire } from './locks.mjs';
 import { changedFiles } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -705,6 +706,16 @@ export async function waitFor(seconds, check, interval = 5000) {
 }
 
 async function reset() {
+  // Alone takes over the lock of an owner that died with the cluster changed.
+  const lock = acquire({ command: 'cluster-reset', cluster: true, takeOver: true });
+  try {
+    await restoreFromDev();
+  } finally {
+    lock.release();
+  }
+}
+
+async function restoreFromDev() {
   const log = (msg) => console.log(`\n=== cluster-reset: ${msg}`);
   log('fetch origin dev');
   try {
@@ -789,6 +800,22 @@ async function main(argv) {
     );
     return 0;
   }
+  // Before the first shared change, pruned image tags included. A build of a service cleans
+  // microservices/target, so it takes this worktree's Maven lock too, or neither is held.
+  const lock = acquire({
+    command: 'cluster-verify',
+    cluster: true,
+    maven: selection.apps.some((name) => appNamed(name).kind === 'service'),
+  });
+  let restored = true;
+  try {
+    return await verifyOnCluster(options, selection, lock, (ok) => (restored = ok));
+  } finally {
+    lock.release({ restored });
+  }
+}
+
+async function verifyOnCluster(options, selection, lock, setRestored) {
   kubectl(['config', 'get-contexts', CONTEXT], { capture: true });
   // Fail before the build, not after it; disableAutoSync checks again.
   if (selection.apps.length > 0 && !isAutoSyncOn(getJson('application', ROOT_APP))) {
@@ -807,11 +834,18 @@ async function main(argv) {
   const timestamp = new Date().toISOString().replace(/\D/g, '');
   const runId = `cluster-verify-${timestamp}-${process.pid}-${randomBytes(4).toString('hex')}`;
   const ops = clusterOps({ runId });
+  const pauseTriggers = ops.pauseTriggers;
+  // The first change a process that dies could not undo.
+  ops.pauseTriggers = () => {
+    lock.markChanged();
+    return pauseTriggers();
+  };
   const result = await runClusterVerify(selection, ops, {
     log: (msg) => console.log(`\n=== cluster-verify: ${msg}`),
     interrupted: () => interrupted,
   });
   ops.dispose();
+  setRestored(result.restoreErrors.length === 0);
 
   console.log('\n=== cluster-verify summary');
   if (result.ok) console.log('ok: deployed, tested and restored');
