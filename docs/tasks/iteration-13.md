@@ -55,11 +55,11 @@ The PO set the scope on 2026-12-20:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | needs-refinement |
-| [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | needs-refinement |
-| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | needs-refinement |
-| [04](iteration-13/04-projects-page.md) | Projects page | needs-refinement |
-| [05](iteration-13/05-project-page.md) | Project page | needs-refinement |
+| [01](iteration-13/01-projects-and-owners.md) | Projects and their owners | refined |
+| [02](iteration-13/02-project-service-in-the-cluster.md) | The project service in the cluster | refined |
+| [03](iteration-13/03-employees-and-allocations.md) | Employees and allocations | refined |
+| [04](iteration-13/04-projects-page.md) | Projects page | refined |
+| [05](iteration-13/05-project-page.md) | Project page | refined |
 
 **Order.** 01 publishes the first project-service image through CI. 02
 deploys it before 03 adds allocations. 04 and 05 follow in order so the

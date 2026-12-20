@@ -1,6 +1,6 @@
 # Task 03: Employees and allocations
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-2, DW-3
 

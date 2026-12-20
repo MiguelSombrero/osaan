@@ -1,6 +1,6 @@
 # Task 04: Projects page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1, DW-4

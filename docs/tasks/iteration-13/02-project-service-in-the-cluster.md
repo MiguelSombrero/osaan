@@ -1,6 +1,6 @@
 # Task 02: The project service in the cluster
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-5
 
