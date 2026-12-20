@@ -18,7 +18,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  /* One worker everywhere: the sign-in slot (tests/support/sign-in.ts) holds only within one
+     worker, and Better Auth refuses the fourth sign-in in 10 seconds from one address. */
+  workers: 1,
   reporter: "html",
   timeout: 60_000,
   expect: { timeout: 15_000 },

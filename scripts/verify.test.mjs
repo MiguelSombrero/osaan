@@ -182,7 +182,8 @@ for (const name of ['admin-frontend', 'osaan-ui', 'e2e']) {
     const manifest = `${component.dir}/package.json`;
     const { scripts, devDependencies } = JSON.parse(readFileSync(join(ROOT, manifest), 'utf8'));
     assert.match(devDependencies?.typescript ?? '', /^6\.0\.\d+$/, `${manifest} must pin TypeScript 6.0`);
-    assert.equal(scripts?.['type-check'], 'tsc --noEmit');
+    // osaan-ui generates its own route types first (ui/osaan-ui/scripts/type-check.mjs).
+    assert.equal(scripts?.['type-check'], name === 'osaan-ui' ? 'node scripts/type-check.mjs' : 'tsc --noEmit');
     assert.ok(
       component.steps.some((s) => s.cmd === 'npm' && s.args.join(' ') === 'run type-check'),
       `${name} runs npm run type-check`,

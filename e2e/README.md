@@ -21,8 +21,10 @@ The user UI limits sign-in requests per client address (Better Auth's 3 per
 `petri` and `anna` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and
 each test reuses that session with `test.use({ storageState: authFile(user) })`.
 Only the sign-out tests sign in themselves, as `liisa` and `anna`. Every sign-in waits for a slot
-(`tests/support/sign-in.ts`), which holds only within one worker: run with
-`--workers=1`, as Testkube does. `make cluster-verify` also runs
+(`tests/support/sign-in.ts`), which holds only within one worker, so
+`playwright.config.ts` sets one worker for every run, with no flag.
+`config-check/` runs that config on a fixture of two tests and fails if they overlap;
+`make verify` runs it, and `node --test config-check/` runs it alone. `make cluster-verify` also runs
 `scripts/check-client-address.mjs`, which checks through the gateway that the
 limit counts per forwarded address.
 
@@ -96,10 +98,10 @@ From the repository root, with the cluster running and the `*.dev.test` hosts in
 cd e2e
 npm ci
 npx playwright install
-npx playwright test --workers=1
+npx playwright test
 ```
 
-`--workers=1` runs them one at a time, as Testkube does. Add
+The tests run one at a time, as Testkube runs them (a `--workers` flag above 1 breaks the sign-in pacing). Add
 `--project=chromium` (or `firefox`, `webkit`) to run one browser.
 
 ## Run admin UI tests from the host

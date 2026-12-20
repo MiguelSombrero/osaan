@@ -170,6 +170,12 @@
     margin: auto;
   }
 
+  /* A scroll over a modal's backdrop would move the page behind it. `overscroll-behavior` does
+     not stop that (a dialog is no scroll container) and `scrollbar-gutter` is not Widely available. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
   /* Set unconditionally: transition-colors in Tailwind 4 includes
      outline-color, which would fade the ring in from currentColor. */
   * {
