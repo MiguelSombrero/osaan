@@ -106,6 +106,8 @@ export const COMPONENTS = [
     steps: [
       npmCi,
       run('npm', 'run', 'type-check'),
+      // The suite's one-worker default, observed on a fixture instead of Keycloak.
+      run('node', '--test', 'config-check/'),
       run('npx', '--no-install', 'playwright', 'test', '--list'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke.config.ts'),
       run('npx', '--no-install', 'playwright', 'test', '--list', '--config', 'playwright.smoke-staging.config.ts'),

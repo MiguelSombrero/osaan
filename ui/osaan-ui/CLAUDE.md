@@ -12,7 +12,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 cd ui/osaan-ui
 npm run dev          # http://localhost:3000
 npm run generate:client  # regenerate src/api/generated/ with Orval
-npm run type-check
+npm run type-check  # `next typegen` into .next/typecheck, then tsc -p tsconfig.typecheck.json; reads no .next/types or .next/dev/types, so it runs beside `make preview`
 npm run lint          # ESLint CLI, flat config in eslint.config.mjs
 npm test             # Vitest (needs Docker: Valkey and PostgreSQL via Testcontainers)
 npm run build

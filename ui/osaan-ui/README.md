@@ -90,7 +90,7 @@ From the repository root:
 cd ui/osaan-ui
 npm test                   # Vitest
 npm test -- --run          # run once
-npm run type-check
+npm run type-check        # on route types it generates itself, so a stale .next cannot fail it
 npm run lint
 npm run build
 npm start
