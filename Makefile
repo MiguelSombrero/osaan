@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart preview preview-stop
+.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status doctor trial-log test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart preview preview-stop
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
@@ -25,6 +25,14 @@ delete-cluster:
 
 cluster-status:
 	@node scripts/cluster-status.mjs
+
+# Read-only: tools, Docker, Docker disk and mesh certificates, each named when it would stop a command.
+doctor:
+	@node scripts/doctor.mjs
+
+# The trial log's lines for a date range (UTC, YYYY-MM-DD, both ends included); TASK=10-12 for one task.
+trial-log:
+	@node scripts/trial-log.mjs $(if $(FROM),--from $(FROM),) $(if $(TO),--to $(TO),) $(if $(TASK),--task $(TASK),)
 
 test-report:
 	@node scripts/test-report.mjs $(if $(WORKFLOW),--workflow $(WORKFLOW),)

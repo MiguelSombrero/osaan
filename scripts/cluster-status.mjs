@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // A check that could not run fails too: unchecked is not good.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { declaredWorkflows, latestExecution, readExecutions } from './testkube-api.mjs';
 
 // Queued, starting, running and paused executions are still going.
@@ -101,38 +102,48 @@ export function certificateProblems(list, now = new Date()) {
 
 const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
-function checkCertificates(context) {
-  const kubectl = (...args) => JSON.parse(run('kubectl', ['--context', context, ...args, '-o', 'json']));
-  const ztunnels = kubectl('get', 'pods', '-n', 'istio-system', '-l', 'app=ztunnel');
-  const proxies = kubectl('get', 'pods', '-A', '-l', 'gateway.istio.io/managed');
-  const expired = [];
+const runAsync = async (command, args, { signal } = {}) =>
+  (await promisify(execFile)(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, signal })).stdout;
+
+// `exec` is how a command runs and answers its output: make doctor, make verify and
+// make cluster-verify pass one that stops at a deadline.
+export async function checkCertificates(context, exec = runAsync) {
+  const kubectl = async (...args) => JSON.parse(await exec('kubectl', ['--context', context, ...args, '-o', 'json']));
+  const istioctl = async (pod, namespace, ...args) =>
+    JSON.parse(await exec('istioctl', ['--context', context, ...args, `${pod}.${namespace}`, '-o', 'json']));
+  const [ztunnels, proxies] = await Promise.all([
+    kubectl('get', 'pods', '-n', 'istio-system', '-l', 'app=ztunnel'),
+    kubectl('get', 'pods', '-A', '-l', 'gateway.istio.io/managed'),
+  ]);
   // An ambient mesh runs a ztunnel on every node: none found means nothing was asked.
   const unchecked = ztunnels.items.length === 0 ? ['istio-system: no ztunnel pod found'] : [];
-  const istioctl = (pod, namespace, ...args) =>
-    JSON.parse(run('istioctl', ['--context', context, ...args, `${pod}.${namespace}`, '-o', 'json']));
-  for (const { metadata } of ztunnels.items) {
-    try {
-      expired.push(...expiredZtunnelCertificates(istioctl(metadata.name, metadata.namespace, 'ztunnel-config', 'certificate')));
-    } catch (error) {
-      unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
-    }
-  }
+  const expired = [];
   const proxyExpired = [];
-  for (const { metadata, spec } of proxies.items) {
-    try {
-      const expires = expiredProxyCertificate(istioctl(metadata.name, metadata.namespace, 'proxy-config', 'secret'));
-      if (expires) proxyExpired.push({ namespace: metadata.namespace, serviceAccount: spec.serviceAccountName ?? 'default', expires });
-    } catch (error) {
-      unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
-    }
-  }
-  const pods = kubectl('get', 'pods', '-A');
+  const reads = [
+    ...ztunnels.items.map(async ({ metadata }) => {
+      try {
+        expired.push(...expiredZtunnelCertificates(await istioctl(metadata.name, metadata.namespace, 'ztunnel-config', 'certificate')));
+      } catch (error) {
+        unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
+      }
+    }),
+    ...proxies.items.map(async ({ metadata, spec }) => {
+      try {
+        const expires = expiredProxyCertificate(await istioctl(metadata.name, metadata.namespace, 'proxy-config', 'secret'));
+        if (expires) proxyExpired.push({ namespace: metadata.namespace, serviceAccount: spec.serviceAccountName ?? 'default', expires });
+      } catch (error) {
+        unchecked.push(`${metadata.namespace}/${metadata.name}: ${error.message.split('\n')[0]}`);
+      }
+    }),
+  ];
+  await Promise.all(reads);
+  const pods = await kubectl('get', 'pods', '-A');
   return { workloads: expiredWorkloads([...expired, ...proxyExpired], pods, context), unchecked };
 }
 
-export function checkedCertificates(check) {
+export async function checkedCertificates(check) {
   try {
-    return check();
+    return await check();
   } catch (error) {
     return { workloads: [], unchecked: [`the workload certificates: ${error.message.split('\n')[0]}`] };
   }
@@ -213,7 +224,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const r of runs.rows) console.log(`${r.workflow.padEnd(w)}  ${r.status.padEnd(s)}  ${r.execution}`);
   }
   for (const f of runs.failed) console.error(f.message);
-  const certificates = checkedCertificates(() => checkCertificates(context));
+  const certificates = await checkedCertificates(() => checkCertificates(context));
   let certManager = [];
   try {
     certManager = certificateProblems(JSON.parse(run('kubectl', ['--context', context, 'get', 'certificates.cert-manager.io', '-A', '-o', 'json'])));
