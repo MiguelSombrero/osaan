@@ -1,6 +1,6 @@
 # Task 14: Show relevant failure guidance before an agent hits the problem
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-8
 
@@ -13,13 +13,16 @@ Reading every row at session start spends context on unrelated work.
 
 ## Scope
 
-- Trial short hints for `swagger-dependency-conflict` when a service test
-  dependency changes and `spring-import-precedence` when editing a
-  service's application configuration. Use the record's ID, cause status
-  and relevant advice from the current worktree.
-- Reach Claude Code and Codex before the next relevant build. Deliver a
-  hint at most once per ID per session, including for a multi-file edit.
-  Leave unrelated tasks and independent sessions alone.
+- Trial short hints for three IDs, each tied to a concrete edit:
+  `swagger-dependency-conflict` when a service's `pom.xml` test dependency
+  changes, `spring-import-precedence` when a service's application
+  configuration is edited, and `msw-intercepts-docker` when a Vitest file in
+  `ui/osaan-ui` that starts a Testcontainers container is edited. Use the
+  record's ID, cause status and relevant advice from the current worktree.
+- Deliver them from the shared edit hook, which Claude Code and Codex both
+  run, before the next relevant build. Deliver a hint at most once per ID
+  per session, including for a multi-file edit. Leave unrelated tasks and
+  independent sessions alone.
 - Count the hints and characters delivered, which changed the agent's
   next action, which were irrelevant and whether the same mistake still
   occurred.
@@ -33,8 +36,16 @@ Reading every row at session start spends context on unrelated work.
 - A hint cannot block a command or hide a checker failure. If delivered
   on edit, keep the worktree and timing limits of
   [task 08](08-codex-edit-time-checks.md).
-- [Local evidence](../iteration-10.md#local-evidence-for-tasks-1215)
-  remains open for later refinement.
+- **The shared edit hook delivers the hints, not `implement-task`.** Each
+  case is visible as an edit to a concrete path, and the hook also reaches
+  maintenance work. PO, 2026-12-20: "Edit hook".
+- **One UI case is included**, `msw-intercepts-docker`, so iterations 12–14
+  can exercise the trial. It was seen once (2026-12-02), so a window may not
+  fire it; report that as it is. PO, 2026-12-20: "Add msw-intercepts-docker".
+- **Observations go to the trial log** of [iteration 10](../iteration-10.md#local-evidence-for-tasks-1215),
+  using the writer [task 12](12-verification-prerequisites.md) adds: the
+  ID, the characters delivered and the session. Whether a hint changed the
+  agent's action is judged at window close from the PRs.
 - **Proposed measures** for the next ten product task PRs. Keep if a hint
   leads to a verified correction before a failed run on at least two PRs
   and useful hints outnumber irrelevant ones. Record total characters
@@ -43,16 +54,13 @@ Reading every row at session start spends context on unrelated work.
 
 ## Open questions
 
-- Start in `implement-task` when the scope is known, or use the shared
-  edit hook when a matching change is visible? The skill gives earlier
-  notice. The hook sees the actual paths and reaches maintenance work.
-- Should the trial include a UI case so the current UI iterations exercise
-  it more often? Which cases and context budget justify the trial?
+**None.**
 
 ## Acceptance criteria
 
 - [ ] `make verify COMPONENTS=scripts` exercises relevant and unrelated
-      changes, repeated edits, a second session and a removed failure ID.
+      changes (including each of the three cases), repeated edits, a
+      second session and a removed failure ID.
       Changing a fixture's fix changes the hint without changing the map.
 - [ ] In each harness, demonstrate a relevant change, an unrelated one
       and a failing checker alongside a hint. The PR reports the guidance
