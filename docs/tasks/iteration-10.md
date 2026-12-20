@@ -88,12 +88,26 @@ Nothing enforces a window, so check it by hand:
 `make process-metrics` identifies the PRs in each window. Git and GitHub
 cannot show time spent on local probes, how a failed run recovered or
 whether an agent used a hint. PO, 2026-12-14: "Leave the measurement
-method open for later refinement".
+method open for later refinement". Decided 2026-12-20 (PO: "Machine log +
+window review"):
 
-Before each trial, decide how to collect its observations and what to
-compare them with. Agree the keep rule and how to handle a window with
-too few relevant cases. The figures in the task files are proposals.
-No new reporting step is required by these drafts.
+- **A trial log, written by the mechanism.** Each mechanism of tasks 12–14
+  appends one line when it fires to a file under the user's `.osaan`
+  directory, outside every checkout, as the locks and the preview state are:
+  the time, the task, the failure or probe ID, the branch, the milliseconds
+  spent, the characters shown and what the mechanism concluded. Never
+  command output, paths outside the repository or credentials. No agent
+  writes it and no PR step reports it, so it covers Claude Code and Codex
+  sessions in every worktree. A failure to write a line never changes a
+  command's result.
+- **Task 12 adds the writer and a reader** that prints the lines for a date
+  range; tasks 13–15 reuse them.
+- **Judgement stays with the PO.** At window close, the log gives counts and
+  times; whether a diagnosis was right or a hint changed the agent's action
+  is read from the window's PRs and commits, and the PO decides.
+- The figures in each task file are proposals the PO reviews with the
+  window's numbers. A window with too few relevant cases is reported as
+  inconclusive, not as a pass.
 
 ## Done when
 
@@ -167,6 +181,10 @@ need no window. Each of tasks 12–14 has its own window of ten product PRs.
 Decide each trial before starting the next. Task 15 runs only if the
 PO sees a remaining gap after tasks 13 and 14. If it runs, it has its
 own window. A later window is never a pre-merge acceptance criterion.
+
+Task 07 stays `needs-refinement` (PO, 2026-12-20: "Wait for verifier
+data"): its start condition is judged again once about ten task PRs carry
+the verifier's table, and it is refined in a refinement PR of its own.
 
 ## Results
 

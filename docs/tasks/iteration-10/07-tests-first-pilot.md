@@ -43,6 +43,10 @@ that reason.
 
 Refined once its start condition is met, in a refinement PR of its own,
 using what tasks 05 and 06 showed. PO, 2026-12-06: "Refine later".
+Task 05's window showed survivors that led to a better test in 3 of 10 PRs,
+and task 06's window had no verifier tables. PO, 2026-12-20: "Wait for
+verifier data": judge the start condition again once about ten task PRs
+carry the verifier's table.
 
 - How are the five pilot tasks chosen: by the PO at the time, or by a
   rule (for example, at least three criteria and a change to production

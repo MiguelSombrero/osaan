@@ -23,8 +23,10 @@ is started.
 
 - The User UI Playwright suite defaults to one worker locally without
   requiring a flag.
-- Refresh generated route types before type-checking in a reused checkout.
-  A type error in a current route still fails verification.
+- Refresh generated route types before type-checking in a reused checkout,
+  with `next typegen`, into an output of verification's own that the
+  type-check reads. A type error in a current route still fails
+  verification.
 - Update the relevant run instructions and revisit both failure entries
   for any remaining ways the problems can recur.
 
@@ -40,11 +42,18 @@ is started.
 - Preserve unrelated build caches, user files and a running preview.
   Do not disable route checking or require a full production build first.
 
+- **Verification isolates its route types from a live preview.** `make
+  preview` runs `next dev`, which owns `.next/dev/types`. Type-check
+  generates its own types and does not read `.next/types` or
+  `.next/dev/types`, so it never writes or deletes what a running preview
+  owns, and the two commands can run together. PO, 2026-12-20: "Isolate
+  verification's types". The `include` of `.next/types` and `.next/dev/types`
+  stays in `tsconfig.json` for the editor and `next dev`; verification uses
+  a small tsconfig of its own.
+
 ## Open questions
 
-- If a live preview owns development types, should verification isolate
-  its generated types or stop with instructions to finish the preview?
-  Isolation allows both commands to run but adds work to the build.
+**None.**
 
 ## Acceptance criteria
 
@@ -56,6 +65,8 @@ is started.
       and run `npm run type-check` before rebuilding. Exercise production
       and development leftovers. The stale reference fails on the base
       and passes on the branch. A bad current route signature still fails.
+      With files present in `.next/dev/types`, as a running preview leaves
+      them, type-check leaves them byte for byte unchanged.
 - [ ] `make verify COMPONENTS=osaan-ui,e2e` passes. Run the User UI suite
       with `npx playwright test` from `e2e/` and report the worker count
       and sign-in results in the PR.
