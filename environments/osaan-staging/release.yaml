@@ -1,10 +1,10 @@
 # Written by the release workflow (scripts/release.mjs); a promotion pull request changes it.
-version: v2026.12.3
+version: v2026.12.4
 digests:
-  employee-service: sha256:59235b6632317115e94a32fdf8e28ada183002a01436ff8cbcb6d9f8ad0f9a7d
-  skill-catalog-service: sha256:7b77611205e89d6fceb34e031b1962da08d5121697a503e259f091bfe6f2d5f1
-  competence-profile-service: sha256:21391332eaa80d8b99e22ce496a2ec42868fad0c31e0e99e0120700e2212dd9a
-  competence-matching-service: sha256:ec6e31b1e3ba105375952fd21332dd5cc83544e98503d65eda045a2983f62437
+  employee-service: sha256:e880b649804b941b2c0be003f9fe1ec5377cb57c10e360cb45e6197f039c61bb
+  skill-catalog-service: sha256:df1a46b2e6cdaa9b2eea353006f9d46ec2f58cbd73fe8d9d9631d2a3f072c003
+  competence-profile-service: sha256:a3f2b372f0e2d5ce66e01522fcbd81da0d9dc291bf0748a060f0f1f1bb6d58db
+  competence-matching-service: sha256:43eb9838e8d2ccdccf1ea5d9215c1a7f11ab7f9082400308c1b3145c3ba172c2
   osaan-ui: sha256:e8f4dc242701450f3fd02378c0f554508b678b3401c1695a7e7ef9cb1f065bd4
   osaan-admin-ui: sha256:cd84550c7ebb1fa00004fda9d782230889d2b4acae9be2c09443f642fb8aaa8e
   osaan-admin-backend: sha256:48e2cc3bfee1d8607dcb72551599fa65030c10340c0b74b44d5c6ce4903510ed
