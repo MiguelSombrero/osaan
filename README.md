@@ -318,6 +318,24 @@ Deployments use their dev images before restoring paused TestTriggers with
 remove it with `docker exec k3d-osaan-dev-server-0 crictl rmi docker.io/<image>`.
 See the [e2e README](e2e/README.md) for direct Testkube and Playwright runs.
 
+#### Locks
+
+Commands that would change the same Maven output or the same cluster do not
+run together. `make verify` and `verify-changed`, `make build-services`,
+`make mutation` (Java) and the build of `make preview` hold a Maven lock for
+the worktree; builds in other worktrees run beside them. `make cluster-verify`
+(a skipped run excepted), `make cluster-reset`, `make staging-rehearsal`,
+`make setup-cluster` and `make delete-cluster` hold the one lock of the
+cluster, for the whole machine. `make cluster-verify` of a service takes both.
+The locks are files in `~/.osaan/locks`.
+
+A command that finds a lock held exits at once without starting, and names the
+owner: its command, branch or detached commit and process ID. Do other work and
+try again; nothing waits or takes the lock over. If the owner has died after
+`make cluster-verify` or `make staging-rehearsal` had started changing the cluster,
+the next one exits and says to run `make cluster-reset`, which alone takes
+the lock over and restores the cluster. Any other lock of a dead owner is replaced.
+
 ### Mutation testing
 
 `make mutation` changes the production code this branch changed against
