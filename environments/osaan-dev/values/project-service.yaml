@@ -1,0 +1,7 @@
+name: project-service
+
+image:
+  repository: miguelsombrero/osaan-project-service
+
+istio:
+  waypoint: waypoint

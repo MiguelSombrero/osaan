@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEPLOYED_APP_NAMES as APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { APPS, DEPLOYED_APP_NAMES as APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { applicationsIn } from './memory-budget.mjs';
 import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 import { APP_CHART, applicationOf, renderDeployment, valueFiles } from './render-chart.mjs';
 import { readYamlDocuments } from './test-support/read-yaml.mjs';
@@ -66,7 +67,11 @@ for (const file of [...APPLICATION_FILES, ...VALUES_FILES, BUILD, IMAGE_BUILD_FI
 // Staging's reads its images from release.yaml: scripts/staging-applications.test.mjs.
 const appSets = APPLICATION_FILES.flatMap((f) => readYamlDocuments(join(ROOT, f)))
   .filter((d) => d.kind === 'ApplicationSet' && d.spec.template.spec.project === 'osaan');
-const generators = (set) => set.spec.generators[0].matrix.generators.map((g) => g.git);
+function gitGenerators(generators) {
+  return generators.flatMap((generator) => generator.matrix
+    ? gitGenerators(generator.matrix.generators)
+    : (generator.git ? [generator.git] : []));
+}
 
 test('the two ApplicationSets take every Osaan app from the registry', () => {
   assert.equal(appSets.length, 2);
@@ -81,7 +86,7 @@ for (const set of appSets) {
   test(`${name}: the registry, the chart and values come from dev and the tag from ${IMAGES_BRANCH}`, () => {
     assert.deepEqual(set.spec.generators.length, 1);
     const { source } = template.spec;
-    const [registry, images] = generators(set);
+    const [registry, images] = gitGenerators(set.spec.generators);
     // The registry is read at the revision the chart and values are read at.
     assert.deepEqual(registry, { repoURL: REPOSITORY, revision: source.targetRevision, pathParamPrefix: 'registry', files: [{ path: REGISTRY_FILE }] });
     assert.deepEqual(images, { repoURL: REPOSITORY, revision: IMAGES_BRANCH, files: [{ path: 'images.yaml' }] });
@@ -94,6 +99,20 @@ for (const set of appSets) {
     assert.deepEqual(source.helm.parameters, [{ name: 'image.tag', value: '{{ index .images .name }}', forceString: true }]);
   });
 }
+
+test('an untagged service waits for its image without blocking a tagged sibling', () => {
+  const appSet = appSets.find((set) => set.metadata.name === 'osaan-microservices');
+  const project = { ...APPS.find((app) => app.name === 'project-service'), defaults: 'java-service' };
+  delete project.buildOnly;
+  const employee = APPS.find((app) => app.name === 'employee-service');
+  const images = { [employee.name]: SHA('a') };
+  const registry = [employee, project];
+  const render = () => applicationsIn([appSet], { read: (revision) => revision === IMAGES_BRANCH ? { images } : registry });
+
+  assert.deepEqual(render().map((app) => app.metadata.name), [employee.name]);
+  images[project.name] = SHA('b');
+  assert.deepEqual(render().map(({ spec }) => spec.source.helm.parameters[0].value), [SHA('a'), SHA('b')]);
+});
 
 test('the file the generator reads has a tag, as text, for every app an ApplicationSet generates', () => {
   withImagesFile((file, tags) => {

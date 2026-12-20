@@ -47,7 +47,7 @@ worktree (Java 25, Node 26, Docker):
 make preview
 ```
 
-It starts the infrastructure above in a Compose project of its own, the four
+It starts the infrastructure above in a Compose project of its own, the five
 services built from that checkout and the user UI's dev server, all with
 sign-in on, and returns once [localhost:3000](http://localhost:3000) is up.
 Sign in with a [seeded account](#test-data). `make preview-stop` stops it and

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOT_APP } from './cluster-verify.mjs';
 import { DEPLOYED_APP_NAMES as APP_NAMES } from './apps.mjs';
-import { migrationProblems, problemLines, rolloutPending, runRehearsal } from './staging-rehearsal.mjs';
+import { migrationProblems, migrationVersions, problemLines, rolloutPending, runRehearsal } from './staging-rehearsal.mjs';
 
 const release = {
   branch: 'release/v2026.12.3',
@@ -44,9 +44,12 @@ function fakeStaging({ fail = null, problems = {}, migrates = true, breaksPrevio
   const ops = {
     pauseTriggers: op('pauseTriggers', () => {
       state.triggersOn = false;
-      return async () => {
-        calls.push('resume triggers');
-        state.triggersOn = true;
+      return {
+        names: ['osaan-staging-deployment-trigger'],
+        async resume() {
+          calls.push('resume triggers');
+          state.triggersOn = true;
+        },
       };
     }),
     disableAutoSync: op('disableAutoSync', (app) => {
@@ -279,9 +282,12 @@ test('the summary says what a failed restore left changed and how to put it back
   const resume = triggers.ops.pauseTriggers;
   triggers.ops.pauseTriggers = async () => {
     const back = await resume();
-    return async () => {
-      await back();
-      throw new Error('enable failed');
+    return {
+      ...back,
+      async resume() {
+        await back.resume();
+        throw new Error('enable failed');
+      },
     };
   };
   const text = problemLines(await runRehearsal(release, triggers.ops, quiet)).join('\n');
@@ -350,6 +356,18 @@ test('a pod that cannot run the release ends the wait', () => {
   assert.ok(rolloutPending({ deployments: all, pods: slow }, { version, digests }));
   const healed = [pod(APP_NAMES[2], { ready: true, restartCount: 5, state: { running: {} } })];
   assert.ok(rolloutPending({ deployments: all, pods: healed }, { version, digests }), 'not ready yet, but not failing');
+});
+
+test('migration history follows the rehearsed release when dev adds a service', () => {
+  const previous = { services: ['employee-service'] };
+  const target = { services: [...previous.services, 'project-service'] };
+  const read = (sql) => {
+    if (sql.includes('flyway_project_service')) throw new Error('relation flyway_project_service does not exist');
+    return 'employee-service|1:true';
+  };
+
+  assert.deepEqual(migrationVersions(previous, read), { 'employee-service': ['1:true'] });
+  assert.throws(() => migrationVersions(target, read), /flyway_project_service does not exist/);
 });
 
 test('a failed migration or a lost history entry is a problem', () => {

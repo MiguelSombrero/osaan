@@ -284,6 +284,8 @@ export function plannedRelease(root = ROOT) {
 export function expandTemplate(value, params) {
   if (typeof value === 'string') {
     return value
+      .replace(/\{\{\s*if index\s+\.(\w+)\s+\.(\w+)\s*\}\}(.*?)\{\{\s*else\s*\}\}(.*?)\{\{\s*end\s*\}\}/g,
+        (_, map, key, yes, no) => (params[map]?.[params[key]] ? yes : no))
       .replace(/\{\{\s*index\s+\.(\w+)\s+\.(\w+)\s*\}\}/g, (_, map, key) => params[map]?.[params[key]] ?? 'placeholder')
       .replace(/\{\{\s*\.(\w+)\s*\}\}/g, (_, key) => {
         if (!(key in params)) throw new Error(`ApplicationSet template uses {{.${key}}}, which no generator gives`);
@@ -298,10 +300,13 @@ export function expandTemplate(value, params) {
 
 // The chart of a release's tag renders from the working tree, so its files are read there too.
 function readWorkingTree(revision, path) {
+  if (revision === IMAGES_BRANCH) {
+    // Budget all enabled workloads, even while their first image is being published.
+    return { images: Object.fromEntries(DEPLOYED_APP_NAMES.map((app) => [app, 'placeholder'])) };
+  }
   return path === RELEASE_FILE ? plannedRelease() : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 }
 
-// The image tags' branch is not in the working tree and changes no request.
 function generate(generator, read) {
   const { selector, ...kinds } = generator;
   const params = parameters(kinds, read);
@@ -316,10 +321,12 @@ function generate(generator, read) {
 }
 
 function parameters(generator, read) {
-  if (generator.list) return generator.list.elements;
+  if (generator.list) {
+    const { elements = [], elementsYaml } = generator.list;
+    return elementsYaml ? [...elements, ...JSON.parse(elementsYaml)] : elements;
+  }
   if (generator.git) {
     const { revision, files } = generator.git;
-    if (revision === IMAGES_BRANCH) return [{}];
     return files.flatMap(({ path }) => [read(revision, path)].flat());
   }
   if (generator.matrix) {
@@ -342,28 +349,69 @@ export function applicationsIn(documents, { read = readWorkingTree } = {}) {
   return apps;
 }
 
+function publishedStaging(documents, release, kube) {
+  const root = mkdtempSync(join(tmpdir(), 'memory-budget-release-'));
+  try {
+    const files = ['apps.json', 'charts/osaan-app', 'environments/osaan-dev/app-defaults',
+      'environments/osaan-dev/values', 'environments/osaan-staging/values'];
+    // A CI checkout has no tags; offline, a tag already here is used.
+    try {
+      run('git', ['fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${release.version}:refs/tags/${release.version}`], { cwd: ROOT });
+    } catch {}
+    const archive = run('git', ['archive', `refs/tags/${release.version}`, ...files], { cwd: ROOT, encoding: null });
+    run('tar', ['-xf', '-', '-C', root], { input: archive, stdio: ['pipe', 'ignore', 'pipe'] });
+    const read = (_, path) => path === RELEASE_FILE ? release : JSON.parse(readFileSync(join(root, path), 'utf8'));
+    return Object.fromEntries(applicationsIn(documents, { read }).map(({ metadata, spec }) => [
+      metadata.name, renderSource(spec.source, { root, namespace: spec.destination.namespace, name: metadata.name, kube }),
+    ]));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 export function main() {
   const setup = readFileSync(join(ROOT, 'setup-cluster.sh'), 'utf8');
   const allocatable = nodeAllocatableBytes(setup);
   const dir = join(ROOT, 'argocd/apps');
   const documents = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => parseDocuments(readFileSync(join(dir, f), 'utf8')));
+  const kube = kubeVersion(setup);
+  const stagingSets = documents.filter((doc) => doc.kind === 'ApplicationSet' && doc.metadata.name === 'osaan-staging-apps');
+  const staged = applicationsIn(stagingSets);
+  const stagedNames = new Set(staged.map(({ metadata }) => metadata.name));
   const rendered = {};
   const known = new Set();
-  for (const app of applicationsIn(documents)) {
+  for (const app of [...applicationsIn(documents.filter((doc) => !stagingSets.includes(doc))), ...staged]) {
     const name = app.metadata.name;
     known.add(name);
     if (name in NO_PODS) continue;
-    rendered[name] = renderSource(app.spec.source, { namespace: app.spec.destination.namespace, name, kube: kubeVersion(setup) });
+    rendered[name] = renderSource(app.spec.source, { namespace: app.spec.destination.namespace, name, kube });
   }
   const stale = Object.keys(NO_PODS).filter((name) => !known.has(name));
   if (stale.length > 0) throw new Error(`NO_PODS lists ${stale.join(', ')}, which no Application declares`);
   // A Gateway's proxy is sized by istiod, which another Application installs.
   const gateways = gatewayResources(Object.values(rendered).flat());
   const apps = Object.fromEntries(Object.entries(rendered).map(([name, docs]) => [name, podsOf(docs, { gateways })]));
-  const result = evaluate(apps, allocatable);
-  console.log(report(result, allocatable));
-  for (const problem of result.problems) console.error(`✗ ${problem}`);
-  return result.problems.length === 0 ? 0 : 1;
+  const releaseFile = join(ROOT, RELEASE_FILE);
+  const budgets = [];
+  if (existsSync(releaseFile)) {
+    const release = parseRelease(readFileSync(releaseFile, 'utf8'));
+    const staging = publishedStaging(stagingSets, release, kube);
+    const current = Object.fromEntries(Object.entries(apps).filter(([name]) => !stagedNames.has(name)));
+    for (const [name, manifests] of Object.entries(staging)) current[name] = podsOf(manifests, { gateways });
+    budgets.push([`Running staging release ${release.version}`, current]);
+    budgets.push(['Including the next staging deployment', { ...current, ...apps }]);
+  } else {
+    budgets.push(['Including the first staging deployment', apps]);
+  }
+  const problems = new Set();
+  for (const [label, workloads] of budgets) {
+    const result = evaluate(workloads, allocatable);
+    console.log(`${label}:
+${report(result, allocatable)}`);
+    for (const problem of result.problems) problems.add(problem);
+  }
+  for (const problem of problems) console.error(`✗ ${problem}`);
+  return problems.size === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

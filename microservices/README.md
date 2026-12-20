@@ -24,6 +24,7 @@ POSTGRES_PASSWORD=osaan_pass java -jar employee-service/target/employee-service-
 | skill-catalog-service | 8092 | 4002 | [Swagger](http://localhost:8092/swagger-ui/index.html) |
 | competence-profile-service | 8093 | 4001 | [Swagger](http://localhost:8093/swagger-ui/index.html) |
 | competence-matching-service | 8094 | 4003 | [Swagger](http://localhost:8094/swagger-ui/index.html) |
+| project-service | 8095 | 4005 | [Swagger](http://localhost:8095/swagger-ui/index.html) |
 | osaan-core | — | — | Shared library |
 
 Health and Prometheus metrics are on the management port, for example
@@ -128,7 +129,7 @@ its old JSON file. When the skill catalog specs change, also regenerate the
 
 ### Publish a multi-architecture image manually
 
-All four services share [`Dockerfile`](Dockerfile), which splits an already
+The services share [`Dockerfile`](Dockerfile), which splits an already
 built jar into layers on a JRE base and runs it as user 10001. After
 `make build-services` and logging in to Docker Hub, run the command from the
 service directory. For example, from

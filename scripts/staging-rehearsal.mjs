@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { DEPLOYED_SERVICE_APPS } from './apps.mjs';
+import { REGISTRY_FILE, deployedApps } from './apps.mjs';
 import {
   CONTEXT,
   ROOT_APP,
@@ -76,16 +76,16 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
   };
   const { previous, target } = release;
   const original = release.original ?? previous;
-  let resumeTriggers = null;
+  let pausedTriggers = null;
   let markers = null;
   // Restoring the dump removes the marker data too.
   let dumpRestored = false;
   try {
-    resumeTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
+    pausedTriggers = await step('pause the staging smoke triggers', () => ops.pauseTriggers());
     // Until it is back on, Argo CD would put the branch's pointer back to dev.
     register(`auto-sync of ${ROOT_APP}, which is off`, await step(`pause auto-sync of ${ROOT_APP}`, () => ops.disableAutoSync(ROOT_APP)));
     // Before the marker data, so that putting it back also removes that.
-    const snapshot = await step('dump the database', () => ops.snapshotDatabase());
+    const snapshot = await step('dump the database', () => ops.snapshotDatabase(original));
     undo.push({
       what: 'the database, which holds what the release migrated',
       fix: 'restore the dump, which is kept',
@@ -96,19 +96,21 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
         // A history that cannot be read counts as moved: the dump is of a healthy database.
         let moved = true;
         try {
-          moved = !sameVersions(await ops.migrationVersions(), snapshot.versions);
+          moved = !sameVersions(await ops.migrationVersions(original), snapshot.versions);
         } catch {}
         if (!moved) return;
         await snapshot.restore();
         dumpRestored = true;
       },
     });
+    let before = snapshot.versions;
     if (release.base) {
       register(
         `staging's revision, which is ${release.base}`,
         await step(`point staging at ${release.base}, standing in for dev`, () => ops.pointStagingAt(release.base)),
       );
       await step(`wait for staging to run ${previous.version}`, () => ops.waitForRelease(previous));
+      before = await step('read the baseline migration history', () => ops.migrationVersions(previous));
     }
     markers = await step(`write marker data and sign in, with ${previous.version} running`, () => ops.writeMarkers());
 
@@ -118,15 +120,19 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     const sent = await step('send a skill-deleted event once its consumer is down', () => ops.sendEventDuringUpdate(markers, release));
     log(`the consumer was ${sent.consumerDown ? 'seen down' : 'not seen down (its image did not change)'} when the event was sent`);
     await step(`wait for staging to run ${target.version}`, () => ops.waitForRelease(target));
-    const after = await step('read the migration history', () => ops.migrationVersions());
+    const after = await step('read the migration history', () => ops.migrationVersions(target));
     log(`migration history: ${JSON.stringify(after)}`);
-    await problemsOf('check that the migrations applied to the data', () => ops.checkMigrations(snapshot.versions));
+    await problemsOf('check that the migrations applied to the data', () => ops.checkMigrations(before, after));
     await problemsOf('check that the marker data is intact', () => ops.checkData(markers));
     await problemsOf('check that the event sent during the update arrived', () => ops.checkEvent(markers));
     await problemsOf('check that the session survived', () => ops.checkSessions(markers));
 
     await step(`sync staging back to ${previous.version}`, () => restoreRevision());
     await step(`wait for staging to run ${previous.version} on the new schema`, () => ops.waitForRelease(previous));
+    await problemsOf('check that rollback preserved the migration history', async () => {
+      const rolledBack = await ops.migrationVersions(target);
+      return ops.checkMigrations(after, rolledBack);
+    });
     await problemsOf('check that the marker data is still readable', () => ops.checkData(markers));
     await problemsOf('check that the session still works', () => ops.checkSessions(markers));
     const passed = await step('run the staging smoke suite', () => ops.runSmoke());
@@ -175,10 +181,10 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     }
   }
   // Restoring staging's images is an image update too: the triggers stay off until it is done.
-  if (resumeTriggers) {
+  if (pausedTriggers) {
     log('enable the staging smoke triggers');
     try {
-      await resumeTriggers();
+      await pausedTriggers.resume();
     } catch (err) {
       failedRestore('the staging smoke TestTriggers, which are disabled', 'run make cluster-reset', err);
     }
@@ -261,10 +267,20 @@ export function readReleases(branch, base = null) {
   git('fetch', '--quiet', 'origin', ...new Set(['dev', branch, ...(base ? [base] : [])]));
   const read = (ref) => parseRelease(git('show', `origin/${ref}:${RELEASE_FILE}`));
   const original = read('dev');
-  return { branch, base, original, previous: base ? read(base) : original, target: read(branch) };
+  const previous = base ? read(base) : original;
+  const target = read(branch);
+  const versions = [...new Set([original.version, previous.version, target.version])];
+  git('fetch', '--quiet', 'origin', ...versions.map((version) => `refs/tags/${version}:refs/tags/${version}`));
+  const registries = new Map(versions.map((version) => [
+    version, deployedApps(JSON.parse(git('show', `refs/tags/${version}:${REGISTRY_FILE}`))),
+  ]));
+  for (const release of [original, previous, target]) {
+    release.services = registries.get(release.version)
+      .filter(({ kind, name }) => kind === 'service' && Object.hasOwn(release.digests, name))
+      .map(({ name }) => name).sort();
+  }
+  return { branch, base, original, previous, target };
 }
-
-const FLYWAY_TABLES = DEPLOYED_SERVICE_APPS.map((app) => ({ app: app.name, table: `flyway_${app.name.replaceAll('-', '_')}` }));
 
 function psql(sql) {
   const pod = JSON.parse(kubectl(['-n', NAMESPACE, 'get', 'cluster.postgresql.cnpg.io', DATABASE, '-o', 'json'], { capture: true })).status.currentPrimary;
@@ -272,13 +288,15 @@ function psql(sql) {
 }
 
 // Each service's Flyway history as "version:success", in the order applied.
-export function migrationVersions() {
-  const sql = FLYWAY_TABLES.map(
-    ({ app, table }) =>
-      `select '${app}', coalesce(string_agg(coalesce(version, 'R ' || description) || ':' || success::text, ',' order by installed_rank), '') from ${table}`,
-  ).join(' union all ');
+export function migrationVersions({ services }, read = (sql) => psql(sql).out) {
+  if (services.length === 0) return {};
+  const sql = services.map((app) => {
+    if (!/^[a-z][a-z0-9-]*$/.test(app)) throw new Error(`Invalid service name: ${app}`);
+    const table = `flyway_${app.replaceAll('-', '_')}`;
+    return `select '${app}', coalesce(string_agg(coalesce(version, 'R ' || description) || ':' || success::text, ',' order by installed_rank), '') from ${table}`;
+  }).join(' union all ');
   return Object.fromEntries(
-    psql(sql).out.trim().split('\n').map((line) => {
+    read(sql).trim().split('\n').map((line) => {
       const [app, history] = line.split('|');
       return [app, history === '' ? [] : history.split(',')];
     }),
@@ -296,7 +314,7 @@ export function migrationProblems(before, after) {
   return problems;
 }
 
-function snapshotDatabase(dir) {
+function snapshotDatabase(dir, release) {
   const { pod } = psql('select 1');
   const file = join(dir, 'database.dump');
   const fd = openSync(file, 'w', 0o600);
@@ -312,7 +330,7 @@ function snapshotDatabase(dir) {
   const exec = ['--context', CONTEXT, '-n', NAMESPACE, 'exec', '-i', pod, '-c', 'postgres', '--'];
   const pgRestore = ['pg_restore', '-U', 'postgres', '--clean', '--if-exists', '--single-transaction', '-d', DATABASE];
   return {
-    versions: migrationVersions(),
+    versions: migrationVersions(release),
     file,
     restoreCommand: `kubectl ${[...exec, ...pgRestore].join(' ')} < '${file}'`,
     // Whole database back, in one transaction. Owners and grants come from the dump.
@@ -358,8 +376,8 @@ function stagingOps({ ca, runId, dir, log = console.log }) {
   return {
     pauseTriggers: () => triggers.pauseTriggers(),
     disableAutoSync,
-    snapshotDatabase: async () => snapshotDatabase(dir),
-    migrationVersions: async () => migrationVersions(),
+    snapshotDatabase: async (release) => snapshotDatabase(dir, release),
+    migrationVersions: async (release) => migrationVersions(release),
     writeMarkers: () => probes.writeMarkers(ca, runId),
 
     async pointStagingAt(revision) {
@@ -392,8 +410,7 @@ function stagingOps({ ca, runId, dir, log = console.log }) {
     },
 
     waitForRelease: async (release) => releaseReady(release),
-    checkMigrations: async (before) => {
-      const after = migrationVersions();
+    checkMigrations: async (before, after) => {
       const added = Object.entries(after).map(([app, h]) => [app, h.filter((e) => !(before[app] ?? []).includes(e))]).filter(([, h]) => h.length > 0);
       log(`migrations applied by the update: ${added.length === 0 ? 'none' : added.map(([app, h]) => `${app} ${h.join(', ')}`).join('; ')}`);
       return migrationProblems(before, after);

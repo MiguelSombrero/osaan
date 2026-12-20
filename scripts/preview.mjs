@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `make preview`: this checkout's stack on localhost, for the PO to look at a built
-// page: osaan-ui with all four services, or `make preview APP=osaan-admin-ui` with
+// page: osaan-ui with the deployed services, or `make preview APP=osaan-admin-ui` with
 // skill-catalog-service alone. `make preview-stop` removes it.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -28,6 +28,7 @@ const SERVICE_PORTS = {
   'skill-catalog-service': [8092, 4002],
   'competence-profile-service': [8093, 4001],
   'competence-matching-service': [8094, 4003],
+  'project-service': [8095, 4005],
 };
 
 const composeArgs = (root, ...args) => ['compose', '-p', PREVIEW_PROJECT, '-f', join(root, 'docker-compose.yaml'), ...args];
