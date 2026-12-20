@@ -1,6 +1,6 @@
 # Task 11: Run local User UI checks safely with the default commands
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-6
 
@@ -57,16 +57,16 @@ is started.
 
 ## Acceptance criteria
 
-- [ ] In `e2e/`, run a local Playwright fixture with two independently
+- [x] In `e2e/`, run a local Playwright fixture with two independently
       schedulable tests, CI unset and no worker flag. An automated check
       observes one worker and no concurrent sign-ins on a multi-core host.
       Demonstrate the prior overlap without hitting Keycloak.
-- [ ] In a throwaway User UI checkout, generate route types, move a route
+- [x] In a throwaway User UI checkout, generate route types, move a route
       and run `npm run type-check` before rebuilding. Exercise production
       and development leftovers. The stale reference fails on the base
       and passes on the branch. A bad current route signature still fails.
       With files present in `.next/dev/types`, as a running preview leaves
       them, type-check leaves them byte for byte unchanged.
-- [ ] `make verify COMPONENTS=osaan-ui,e2e` passes. Run the User UI suite
+- [x] `make verify COMPONENTS=osaan-ui,e2e` passes. Run the User UI suite
       with `npx playwright test` from `e2e/` and report the worker count
       and sign-in results in the PR.
