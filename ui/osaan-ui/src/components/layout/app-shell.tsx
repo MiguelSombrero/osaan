@@ -21,7 +21,7 @@ function AppShell({ children, header, account = true, containerClassName, bleed 
   const { t } = useTranslation();
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       <a
         href="#main"
         className="on-frame absolute -top-20 left-2 z-50 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-accent-text focus:top-2"

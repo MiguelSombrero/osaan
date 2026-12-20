@@ -109,7 +109,7 @@ task for removing "employees" page that is not used for anything."
 | [24](iteration-12/24-correlated-notification-e2e.md) | Verify notifications from the current e2e run | done |
 | [25](iteration-12/25-modern-web-guidance-trial.md) | A trial of Chrome's Modern Web Guidance | done |
 | [26](iteration-12/26-sorted-copies.md) | Sort competences with toSorted | refined |
-| [27](iteration-12/27-dynamic-viewport-units.md) | Dynamic viewport units in both UIs | refined |
+| [27](iteration-12/27-dynamic-viewport-units.md) | Dynamic viewport units in both UIs | in-progress |
 | [28](iteration-12/28-non-dismissible-modal.md) | Keep a non-dismissible dialog open on repeated Escape | refined |
 | [29](iteration-12/29-scroll-behind-modal.md) | Stop the page scrolling behind an open modal | refined |
 

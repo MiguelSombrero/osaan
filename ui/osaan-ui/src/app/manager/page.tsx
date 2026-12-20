@@ -154,7 +154,7 @@ export default function ManagerPage() {
       </div>
 
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[21rem_minmax(0,1fr)] md:items-start">
-        <div className="flex flex-col gap-4 md:sticky md:top-4 md:-m-1 md:max-h-[calc(100vh-2rem)] md:overflow-y-auto md:p-1">
+        <div className="flex flex-col gap-4 md:sticky md:top-4 md:-m-1 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto md:p-1">
           <section aria-labelledby={headingId} className="rounded-card bg-surface shadow-card">
             <button
               type="button"
