@@ -12,12 +12,12 @@ import { APPS, APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePat
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
 import { acquire } from './locks.mjs';
+import { diskVerdict, logProbe, planCluster, preflight } from './prerequisites.mjs';
 import { changedFiles } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLUSTER = 'osaan-dev';
 export const CONTEXT = `k3d-${CLUSTER}`;
-const MIN_DOCKER_FREE_PERCENT = 20;
 const NAMESPACE = 'osaan-dev';
 // Where Testkube mounts a workflow's git content.
 const REPO_MOUNT = '/data/repo';
@@ -351,22 +351,19 @@ export function imageStorageOps({ runId, command = sh }) {
       if (errors.length > 0) throw new Error(`could not remove from the k3d node: ${errors.join('; ')}`);
     },
 
+    // The same read as the up-front probe of make doctor (prerequisites.mjs), at each stage where
+    // the space may have changed.
     checkDisk(stage) {
       const node = `${CONTEXT}-server-0`;
-      const output = docker('exec', node, 'df', '-kP', '/var/lib/kubelet');
-      const [, blocks, , available] = output.trim().split('\n').at(-1).trim().split(/\s+/);
-      const total = Number(blocks);
-      const free = Number(available);
-      if (!Number.isSafeInteger(total) || total <= 0 || !Number.isSafeInteger(free) || free > total) {
-        throw new Error(`could not read Docker disk space ${stage} from ${node}`);
-      }
-      const percent = (Math.max(0, free) * 100) / total;
-      if (percent < MIN_DOCKER_FREE_PERCENT) {
-        const shown = (Math.floor(percent * 100) / 100).toFixed(2);
-        throw new Error(
-          `Docker disk ${stage}: ${shown}% free, ${MIN_DOCKER_FREE_PERCENT}% required. ` +
-          'Free up space by removing unused Docker images or containers, or increase Docker’s disk limit, then retry make cluster-verify.',
-        );
+      const started = Date.now();
+      let message = '';
+      try {
+        diskVerdict(docker('exec', node, 'df', '-kP', '/var/lib/kubelet'), stage, node);
+      } catch (error) {
+        message = error.message;
+        throw error;
+      } finally {
+        logProbe({ command: 'cluster-verify', probe: 'docker-disk', ms: Date.now() - started, chars: message.length, result: message ? 'stopped' : 'ok' });
       }
     },
   };
@@ -821,6 +818,8 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   if (selection.apps.length > 0 && !isAutoSyncOn(getJson('application', ROOT_APP))) {
     throw new Error(`auto-sync is already off for ${ROOT_APP}. Another cluster-verify may be running; if not, run make cluster-reset`);
   }
+  // Before the first build or change; the staged disk checks stay where the space may have changed.
+  if (!(await preflight(planCluster(selection, { context: CONTEXT })))) return 2;
 
   let interrupted = false;
   const onSignal = (signal) => {

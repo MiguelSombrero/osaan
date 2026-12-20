@@ -89,8 +89,8 @@ file and read that.
 
 ```bash
 make verify                       # every component (scripts/verify.mjs)
-make verify COMPONENTS=osaan-ui   # named components only
-make verify-changed               # only what differs from origin/dev
+make verify COMPONENTS=osaan-ui   # named components only; make verify-changed: only what differs from origin/dev
+make doctor                       # read-only: names a missing tool, Docker, low Docker disk or expired mesh certificate before a run hits it
 make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate, every cert-manager Certificate Ready with 30+ days left
 make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright report
 make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored; code in one app only: says no cluster is needed
