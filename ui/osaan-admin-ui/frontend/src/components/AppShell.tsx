@@ -14,7 +14,7 @@ export function AppShell({ children }: PropsWithChildren) {
   const main = useRef<HTMLElement>(null);
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <Box
         component="a"
         href="#main"

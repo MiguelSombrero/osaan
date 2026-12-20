@@ -43,7 +43,7 @@ function ErrorFallback({ onRetry, standalone }: { onRetry: () => void; standalon
   return standalone ? (
     <Box
       component="main"
-      sx={{ minHeight: '100vh', display: 'grid', alignContent: 'center', p: 2 }}
+      sx={{ minHeight: '100dvh', display: 'grid', alignContent: 'center', p: 2 }}
     >
       {page}
     </Box>

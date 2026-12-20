@@ -1,6 +1,6 @@
 # Task 27: Dynamic viewport units in both UIs
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
@@ -47,11 +47,11 @@ The PO took the finding on 2026-12-19: "Take as one task for both UIs
 
 ## Acceptance criteria
 
-- [ ] No `100vh`, `vh` or `min-h-screen` is left in either UI's `src` where
+- [x] No `100vh`, `vh` or `min-h-screen` is left in either UI's `src` where
       the height is the visible one: `grep -rnE '100vh|min-h-screen'
       ui/osaan-ui/src ui/osaan-admin-ui/frontend/src` lists none, or each
       remaining one has a reason in a comment.
-- [ ] In Safari in the iOS Simulator, with the address bar shown, a page
+- [x] In Safari in the iOS Simulator, with the address bar shown, a page
       shorter than the screen scrolls on `origin/dev` and does not on the
       branch, in osaan-ui and in the admin UI; the PR says what was seen.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
