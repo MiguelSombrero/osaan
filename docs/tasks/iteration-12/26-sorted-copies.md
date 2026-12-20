@@ -1,6 +1,6 @@
 # Task 26: Sort competences with toSorted
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [12](../iteration-12.md)
 - **Covers:** DW-11
 
@@ -30,12 +30,12 @@ and is inside the project's Baseline target. The PO took the finding on
 
 ## Acceptance criteria
 
-- [ ] `npx modern-web-guidance@latest legacy-scan ui/osaan-ui/src` reports no
+- [x] `npx modern-web-guidance@latest legacy-scan ui/osaan-ui/src` reports no
       finding for `js/copying-array-methods`.
-- [ ] The order of a profile's competences, and of a row re-rated with the
+- [x] The order of a profile's competences, and of a row re-rated with the
       pointer, is unchanged: the existing competence panel tests pass with
       `npm test` in `ui/osaan-ui`, and `bestFirst` has a test that its input
       array is left as it was (it passes before and after the change: it
       guards the one mistake a later `.sort()` would make, mutating React
       state).
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
