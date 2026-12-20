@@ -1,6 +1,6 @@
 # Task 12: Check prerequisites before expensive verification steps
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-7
 

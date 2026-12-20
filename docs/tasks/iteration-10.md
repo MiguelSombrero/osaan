@@ -156,7 +156,7 @@ window review"):
 | [09](iteration-10/09-codex-worktree-pruning.md) | Merged worktrees pruned at Codex session start too | done |
 | [10](iteration-10/10-verification-locks.md) | Prevent concurrent commands from changing the same build or cluster | done |
 | [11](iteration-10/11-verification-defaults.md) | Run local User UI checks safely with the default commands | done |
-| [12](iteration-10/12-verification-prerequisites.md) | Check prerequisites before expensive verification steps | refined |
+| [12](iteration-10/12-verification-prerequisites.md) | Check prerequisites before expensive verification steps | in-progress |
 | [13](iteration-10/13-failure-diagnostics.md) | Diagnose failed verification runs from their own evidence | refined |
 | [14](iteration-10/14-relevant-failure-context.md) | Show relevant failure guidance before an agent hits the problem | refined |
 | [15](iteration-10/15-troubleshooting-skill.md) | Trial a troubleshooting skill only if diagnostic gaps remain | refined |
