@@ -17,6 +17,13 @@ CVE-2026-140044 exp:2026-12-24
 CVE-2026-107494 exp:2026-12-24
 CVE-2026-124709 exp:2026-12-24
 
+# Accepted on 2026-12-20 so v2026.12.1 can go out: busybox (with busybox-binsh
+# and ssl_client) is 1.37.0-r31 in every base image, and the fixes are r33
+# (CVE-2026-38754) and r35 (CVE-2026-124747). The apps do not run wget or
+# take input through busybox. Delete the entries once a base image has them.
+CVE-2026-124747 exp:2027-01-03
+CVE-2026-38754 exp:2027-01-03
+
 # libxml2 in the admin UI's nginx base image. nginx does not parse XML.
 CVE-2026-11979 exp:2026-12-24
 CVE-2026-86138 exp:2026-12-24
