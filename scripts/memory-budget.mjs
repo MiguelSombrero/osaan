@@ -354,6 +354,10 @@ function publishedStaging(documents, release, kube) {
   try {
     const files = ['apps.json', 'charts/osaan-app', 'environments/osaan-dev/app-defaults',
       'environments/osaan-dev/values', 'environments/osaan-staging/values'];
+    // A CI checkout has no tags; offline, a tag already here is used.
+    try {
+      run('git', ['fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${release.version}:refs/tags/${release.version}`], { cwd: ROOT });
+    } catch {}
     const archive = run('git', ['archive', `refs/tags/${release.version}`, ...files], { cwd: ROOT, encoding: null });
     run('tar', ['-xf', '-', '-C', root], { input: archive, stdio: ['pipe', 'ignore', 'pipe'] });
     const read = (_, path) => path === RELEASE_FILE ? release : JSON.parse(readFileSync(join(root, path), 'utf8'));
