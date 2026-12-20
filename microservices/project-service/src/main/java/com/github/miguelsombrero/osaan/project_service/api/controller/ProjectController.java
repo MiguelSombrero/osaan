@@ -1,6 +1,5 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
-import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.project_service.api.dto.ProjectRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.ProjectResponse;
@@ -45,25 +44,27 @@ class ProjectController {
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
             @Parameter(hidden = true) AuthenticatedUser caller, @Valid @RequestBody ProjectRequest request) {
-        ProjectResponse response = ProjectResponse.from(projects.create(ownerSubject(caller), request.details()));
+        ProjectResponse response = ProjectResponse.from(projects.create(Callers.ownerSubject(caller), request.details()));
         URI location = UriComponentsBuilder.fromPath("/v1/projects/{id}").build(response.id());
         return ResponseEntity.created(location).body(response);
     }
 
-    @Operation(summary = "List all projects owned by the caller")
+    @Operation(summary = "List all projects owned by the caller, with the names of their people")
     @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "503", description = "employee-service does not answer, so the people cannot be named")
     @GetMapping
     public List<ProjectResponse> listProjects(@Parameter(hidden = true) AuthenticatedUser caller) {
-        return projects.list(ownerSubject(caller)).stream().map(ProjectResponse::from).toList();
+        return projects.list(Callers.ownerSubject(caller)).stream().map(ProjectResponse::from).toList();
     }
 
     @Operation(summary = "Read a project owned by the caller")
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Invalid project ID")
     @ApiResponse(responseCode = "404", description = "Project not found")
+    @ApiResponse(responseCode = "503", description = "employee-service does not answer, so the people cannot be named")
     @GetMapping("/{id}")
     public ProjectResponse getProject(@Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID id) {
-        return ProjectResponse.from(projects.get(id, ownerSubject(caller)));
+        return ProjectResponse.from(projects.get(id, Callers.ownerSubject(caller)));
     }
 
     @Operation(summary = "Replace the name and description of a project owned by the caller")
@@ -71,28 +72,21 @@ class ProjectController {
     @ApiResponse(responseCode = "400", description = "Invalid project ID or details")
     @ApiResponse(responseCode = "404", description = "Project not found")
     @ApiResponse(responseCode = "409", description = "Name already in use (urn:osaan:problem:project-name-duplicate)")
+    @ApiResponse(responseCode = "503", description = "employee-service does not answer, so the people cannot be named")
     @PatchMapping("/{id}")
     public ProjectResponse editProject(
             @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID id,
             @Valid @RequestBody ProjectRequest request) {
-        return ProjectResponse.from(projects.edit(id, ownerSubject(caller), request.details()));
+        return ProjectResponse.from(projects.edit(id, Callers.ownerSubject(caller), request.details()));
     }
 
-    @Operation(summary = "Permanently delete a project owned by the caller")
+    @Operation(summary = "Permanently delete a project owned by the caller, which frees its people's allocations")
     @ApiResponse(responseCode = "204", description = "No Content")
     @ApiResponse(responseCode = "400", description = "Invalid project ID")
     @ApiResponse(responseCode = "404", description = "Project not found")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProject(@Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID id) {
-        projects.delete(id, ownerSubject(caller));
-    }
-
-    private static String ownerSubject(AuthenticatedUser caller) {
-        String subject = caller.keycloakId();
-        if (subject == null || subject.isBlank()) {
-            throw new ForbiddenException("The token has no subject");
-        }
-        return subject;
+        projects.delete(id, Callers.ownerSubject(caller));
     }
 }

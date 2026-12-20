@@ -13,3 +13,7 @@ spring:
 api:
   title: Project Service API
   description: API for managing projects
+
+employee:
+  service:
+    url: ${EMPLOYEE_SERVICE_URL:http://employee-service:80}

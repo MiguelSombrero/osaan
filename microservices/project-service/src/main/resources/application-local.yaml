@@ -3,3 +3,7 @@ server:
   port: 8095
 management:
   server.port: 4005
+
+employee:
+  service:
+    url: http://localhost:8091

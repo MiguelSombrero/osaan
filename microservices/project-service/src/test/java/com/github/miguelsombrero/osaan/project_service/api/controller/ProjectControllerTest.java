@@ -1,9 +1,11 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
+import com.github.miguelsombrero.osaan.project_service.application.EmployeeDirectory;
 import com.github.miguelsombrero.osaan.project_service.domain.DuplicateProjectNameException;
 import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectDetails;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
+import com.github.miguelsombrero.osaan.project_service.domain.StaffingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,10 +53,16 @@ class ProjectControllerTest {
     private static final String BODY = """
             {"name": "  Delivery  ", "description": "Release work"}
             """;
-    private static final Project SAVED = new Project(ID, OWNER, DETAILS);
+    private static final Project SAVED = new Project(ID, OWNER, DETAILS, List.of());
 
     @MockitoBean
     private ProjectRepository repository;
+
+    @MockitoBean
+    private StaffingRepository staffing;
+
+    @MockitoBean
+    private EmployeeDirectory employees;
 
     @MockitoBean
     private JwtDecoder decoder;
@@ -79,7 +87,9 @@ class ProjectControllerTest {
                 .andExpect(header().string(HttpHeaders.LOCATION, PROJECTS + "/" + ID))
                 .andExpect(jsonPath("$.id").value(ID.toString()))
                 .andExpect(jsonPath("$.name").value("Delivery"))
-                .andExpect(jsonPath("$.description").value("Release work"));
+                .andExpect(jsonPath("$.description").value("Release work"))
+                .andExpect(jsonPath("$.memberCount").value(0))
+                .andExpect(jsonPath("$.members").isEmpty());
     }
 
     @Test
@@ -182,7 +192,7 @@ class ProjectControllerTest {
     @ValueSource(ints = {1, 100})
     void writeProject_nameAtBounds_acceptsTrimmedName(int length) throws Exception {
         ProjectDetails details = new ProjectDetails("x".repeat(length), null);
-        Project saved = new Project(ID, OWNER, details);
+        Project saved = new Project(ID, OWNER, details, List.of());
         when(repository.create(OWNER, details)).thenReturn(saved);
         when(repository.update(ID, OWNER, details)).thenReturn(Optional.of(saved));
         String body = nameBody(length);

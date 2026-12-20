@@ -45,7 +45,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
 | competence-profile-service | Employees' rated competences | `competences` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
-| project-service | Manager-owned projects (built by CI ahead of its first deployment) | `projects` |
+| project-service | Manager-owned projects, their people and allocations; names its people through employee-service | `projects`, `project_members` |
 
 ### UIs
 
@@ -120,6 +120,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | One layered Dockerfile over the jar Maven built | Buildpacks, Jib | Plain; an unchanged layer keeps its digest |
 | Each service migrates its own tables with Flyway, own history table | A schema and role per service | Enough for one shared database |
 | Projects live in project-service | Storing projects with employees | Project ownership and cross-project allocation limits share one database boundary |
+| Locks on the project and on the person hold the 100% limit | Check the sum, then write; serializable transactions | Managers who cannot see each other's projects take turns on the person |
 | Shared settings in `osaan-core`, environment variables for differences | Env files; per-service copies | One way to set a value, no drift |
 | A backend for each frontend | Browsers calling services | No service exposed, token handling in one place |
 | Apps call Keycloak at its Service; tokens keep the public issuer | Through the ingress gateway | The gateway is for browsers |

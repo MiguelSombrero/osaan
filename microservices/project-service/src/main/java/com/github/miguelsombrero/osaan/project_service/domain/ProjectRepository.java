@@ -14,5 +14,6 @@ public interface ProjectRepository {
 
     Optional<Project> update(UUID id, String ownerSubject, ProjectDetails details);
 
+    /** Deleting a project releases the allocations of its people. */
     boolean delete(UUID id, String ownerSubject);
 }

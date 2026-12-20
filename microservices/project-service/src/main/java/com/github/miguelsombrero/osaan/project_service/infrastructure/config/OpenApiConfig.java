@@ -53,7 +53,7 @@ public class OpenApiConfig {
     public GroupedOpenApi projectsApi() {
         return GroupedOpenApi.builder()
                 .group("projects")
-                .pathsToMatch("/v1/projects/**")
+                .pathsToMatch("/v1/projects/**", "/v1/availability/**")
                 .build();
     }
 

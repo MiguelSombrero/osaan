@@ -1,6 +1,6 @@
 # Task 03: Employees and allocations
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-2, DW-3
 
@@ -57,30 +57,30 @@ both through.
 
 ## Acceptance criteria
 
-- [ ] A test shows the PO's two projects can be built exactly as written and
+- [x] A test shows the PO's two projects can be built exactly as written and
       that each is refused 10% in another project with a capacity error, with
       `./mvnw test` in `microservices`.
-- [ ] `./mvnw test` in `microservices` covers self-assignment, a fully
+- [x] `./mvnw test` in `microservices` covers self-assignment, a fully
       allocated person joining at 0% and counting toward ten, and manager-only
       availability without project details. A plain user gets 403 and an
       unrelated manager or admin gets 404 on every project write.
-- [ ] A test shows an allocation of -10, 5, 10.5 or 110, an eleventh employee, the
+- [x] A test shows an allocation of -10, 5, 10.5 or 110, an eleventh employee, the
       same person twice and an unknown employee are each refused with their
       corresponding problem code, with
       `./mvnw test` in `microservices`.
-- [ ] A test on PostgreSQL sends two requests at the same moment that
+- [x] A test on PostgreSQL sends two requests at the same moment that
       together exceed 100% for one person, in projects of two owners, and
       exactly one succeeds. The same holds for two requests for the tenth
       place. Exercise competing increases as well as additions, with
       `./mvnw verify` in `microservices`.
-- [ ] `./mvnw verify` in `microservices` checks that the owner list
+- [x] `./mvnw verify` in `microservices` checks that the owner list
       reports names and counts for empty and staffed projects, including
       0% members, with a batched employee lookup.
-- [ ] An employee-service outage while validating a new member returns
+- [x] An employee-service outage while validating a new member returns
       a retryable failure and leaves membership unchanged. A missing employee
       gets a distinct response. Run `./mvnw verify` in `microservices`.
-- [ ] PostgreSQL tests with `./mvnw verify` in `microservices` check the
+- [x] PostgreSQL tests with `./mvnw verify` in `microservices` check the
       seeded rosters per owner and the absence of examples with staging
       settings. Editing down, removing and deleting immediately release the
       correct capacity. A rejected increase preserves the old allocation.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
