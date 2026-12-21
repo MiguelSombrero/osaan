@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { useGetSkills } from '@/api/generated/skills/skills';
+import { useSkills } from '@/hooks/use-skills';
 import { isSkill } from '@/types/api';
 import { useDebounce } from '@/hooks/use-debounce';
 import { cn } from '@/lib/cn';
@@ -34,7 +34,7 @@ export function SkillCombobox({
   const debouncedQuery = useDebounce(value, 180);
   const listboxId = useId();
 
-  const { data, isFetching } = useGetSkills({
+  const { data, isFetching } = useSkills({
     query: debouncedQuery.trim() ? debouncedQuery.trim() : undefined,
     size: 8,
   });

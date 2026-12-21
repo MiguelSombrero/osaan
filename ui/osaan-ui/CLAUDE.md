@@ -80,7 +80,10 @@ Chrome's Modern Web Guidance (agent skill; `.mwgrc` at the repository root turns
   route passes its checked token as `{ accessToken }`. After a service spec
   renames a parameter, `generate:client` renames it in the
   generated function and `type-check` fails on the handler that still sends the old name
-- TanStack Query wired in `src/providers/query-provider.tsx`
+- TanStack Query is wired in `src/providers/query-provider.tsx`. Keep TanStack and generated
+  query or mutation hooks, query options, keys and cache updates in feature hooks under `src/hooks/`
+  (see `use-competences.ts` and `use-projects.ts`). Pages and components call those hooks and own
+  UI state, feedback and navigation
 - Tailwind CSS 4 for styling; i18next for text. There is no `tailwind.config`:
   the theme (`@theme` colours, font families, line heights) and the custom
   utilities (`@utility`) live in `src/app/globals.css`, which scans only `src/`
@@ -90,10 +93,9 @@ Chrome's Modern Web Guidance (agent skill; `.mwgrc` at the repository root turns
   layer there restores v3 defaults 4 dropped (pointer cursor on buttons, auto
   margin on `<dialog>`) and sets the focus ring; `src/lib/cn.ts` merges classes
   with `tailwind-merge` 3
-- Pages are client components (`'use client'`) that call the BFF's API routes with
-  TanStack Query; only the layouts, `auth/unavailable` and home's `page.tsx` are server
-  components (home's says whether there is a session cookie, so that no sign-in offer
-  flashes past a signed-in user)
+- Client pages read and write through feature hooks. Server pages can prepare route or session
+  context. The home page checks for a session cookie to avoid flashing the sign-in offer
+  for a signed-in user
 - Validation: the generated Zod schemas (`src/api/generated/zod/`) are the
   contract of every request. `src/lib/validation/schemas/` adapts them where
   the browser differs from the service (trimmed and bounded text, a required

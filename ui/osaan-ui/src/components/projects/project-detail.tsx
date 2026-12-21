@@ -2,16 +2,16 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { useGetProject } from '@/api/generated/projects/projects';
 import NotFound from '@/app/not-found';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import { ErrorState } from '@/components/ui';
+import { useProject } from '@/hooks/use-projects';
 import { apiErrorMessage } from '@/lib/api-error-message';
 
 export function ProjectDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
-  const { data: project, error, isPending, refetch } = useGetProject(id);
+  const { data: project, error, isPending, refetch } = useProject(id);
 
   if (error?.status === 404 || error?.status === 400) return <NotFound />;
 

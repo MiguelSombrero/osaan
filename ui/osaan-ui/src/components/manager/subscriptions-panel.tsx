@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getSearchEmployeesQueryOptions } from '@/api/generated/competences/competences';
 import { Icon } from '@/components/layout/icon';
 import { Button } from '@/components/ui/button';
+import { useSubscriptionMatchCounts } from '@/hooks/use-subscriptions';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import type { Subscription } from '@/types/api';
@@ -30,16 +29,6 @@ interface SubscriptionsPanelProps {
   onRemove: (subscription: Subscription) => Promise<boolean>;
 }
 
-/** How many people match each subscription now: one search each, the cache shared with the results */
-function useMatchCounts(subscriptions: Subscription[]) {
-  return useQueries({
-    queries: subscriptions.map((s) =>
-      getSearchEmployeesQueryOptions({ condition: s.conditions.map((c) => `${c.skillId}:${c.minRating}`) })
-    ),
-    combine: (results) => results.map((r) => ({ count: r.data?.length, failed: r.isError })),
-  });
-}
-
 function SubscriptionsPanel({
   subscriptions,
   isPending,
@@ -56,7 +45,7 @@ function SubscriptionsPanel({
   const bodyId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const afterRemoval = useRef<{ removed: string; next?: string } | null>(null);
-  const counts = useMatchCounts(subscriptions);
+  const counts = useSubscriptionMatchCounts(subscriptions);
 
   // Those with matches first, the rest as the service lists them
   const rows = subscriptions

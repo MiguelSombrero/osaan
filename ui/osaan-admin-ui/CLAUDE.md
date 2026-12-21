@@ -30,8 +30,10 @@ Chrome's Modern Web Guidance (agent skill; `.mwgrc` at the repository root turns
 - Every generated call goes through `src/api/fetcher.ts` (`customFetch`): it prefixes `/api` and rejects a non-2xx response with an `ApiError` (`src/api/errors.ts`), which `ApiErrorAlert` shows. No axios
 - `src/api/queryClient.ts` builds the one QueryClient (tests build theirs through it too): a 401 from any query or mutation sends the user to `/api/login`
 - Every route sits behind `RequireAdmin`: a signed-in user without the ADMIN role sees `NotFoundPage`, the page an unknown route shows, because the backend answers them 404 (below)
-- No create or delete without invalidating `getGetSkillsQueryKey()`: it prefixes every skills list query
-- TanStack Query for server state; UI state lives in the URL (React Router search params, see `useSkillSearchParams`) and component state
+- Keep TanStack and generated query or mutation hooks, query options, keys and cache updates in
+  feature hooks (see `src/skill/hooks/useSkills.ts`). Pages and components call those hooks and
+  own UI state in the URL (see `useSkillSearchParams`) and component state
+- Skill create and delete invalidate `getGetSkillsQueryKey()` in the feature hooks. It prefixes every skills list query
 - MUI + Emotion for components; theme in `src/theme.ts`, osaan-ui's identity by role ([docs/design.md](../../docs/design.md#admin-ui)). No colour outside it: a component names a role (`primary`, `text.secondary`), and `colours.test.ts` fails on a hex/`rgb()` colour or a MUI colour import. A new colour pairing goes in `colorPairs` beside the palette
 - i18next for all UI text (`src/i18n.ts`)
 - MSW mocks the API in development (`npm run dev:mock`) with the generated handlers' random Faker data

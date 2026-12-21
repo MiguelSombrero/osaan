@@ -1,13 +1,11 @@
 import AddIcon from '@mui/icons-material/Add';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
 import { Box, Button, FormHelperText, TextField, Typography } from '@mui/material';
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
-import { useCreateSkill } from '@/api/generated/admin-skills/admin-skills';
-import { getGetSkillsQueryKey } from '@/api/generated/skills/skills';
+import { useCreateSkill } from '../hooks/useSkills';
 import { useSkillNotice } from './SkillNotice';
 
 type FormData = { name: string };
@@ -19,13 +17,8 @@ export default function SkillForm() {
   const fieldId = useId();
   const helpId = useId();
   const { searchTerm, updateSearch } = useSkillSearchParams();
-  const queryClient = useQueryClient();
   const { show, clear } = useSkillNotice();
-  const create = useCreateSkill({
-    mutation: {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetSkillsQueryKey() }),
-    },
-  });
+  const create = useCreateSkill();
 
   const {
     control,

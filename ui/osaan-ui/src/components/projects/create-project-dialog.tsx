@@ -5,10 +5,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/fetcher';
-import { useCreateProject } from '@/api/generated/projects/projects';
 import type { BffProblem, ProjectRequest, ProjectResponse } from '@/api/generated/projects/projects.schemas';
 import { createProjectBodyDescriptionMax } from '@/api/generated/zod/projects';
 import { Button, Modal } from '@/components/ui';
+import { useCreateProject } from '@/hooks/use-projects';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { projectDraftSchema, projectNameMax } from '@/lib/validation/schemas/project.schema';
 

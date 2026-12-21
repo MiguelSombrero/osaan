@@ -4,8 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
-import { getGetProjectQueryKey, getListProjectsQueryKey, useListProjects } from '@/api/generated/projects/projects';
 import type { ProjectResponse } from '@/api/generated/projects/projects.schemas';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
@@ -13,23 +11,21 @@ import { Icon } from '@/components/layout/icon';
 import { CreateProjectDialog } from '@/components/projects/create-project-dialog';
 import { ProjectNotice } from '@/components/projects/project-feedback';
 import { Button, EmptyState, ErrorState } from '@/components/ui';
+import { useProjects } from '@/hooks/use-projects';
 import { apiErrorMessage } from '@/lib/api-error-message';
 
 export default function ProjectsPage() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const announce = useContext(ProjectNotice);
   const [creating, setCreating] = useState(false);
-  const list = useListProjects();
+  const list = useProjects();
   const projects = list.data?.slice().sort((a, b) => a.name.localeCompare(b.name, i18n.language));
   const status = list.isPending ? t('loading')
     : list.isError ? t('projects.listError')
     : t('projects.count', { count: projects?.length ?? 0 });
 
   function openCreatedProject(project: ProjectResponse) {
-    queryClient.setQueryData(getGetProjectQueryKey(project.id), project);
-    void queryClient.invalidateQueries({ queryKey: getListProjectsQueryKey() });
     setCreating(false);
     announce(t('projects.created'));
     router.push('/projects/' + project.id);

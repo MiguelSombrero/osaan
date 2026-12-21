@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { useGetRecentRatings } from '@/api/generated/competences/competences';
 import { initials } from '@/components/layout/account';
 import { RatingBar } from '@/components/ui/rating-bar';
+import { useRecentRatings } from '@/hooks/use-competences';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { ratedDay } from '@/lib/rated-day';
 import { isRecentRating, type RecentRating } from '@/types/api';
@@ -43,7 +43,7 @@ function RatingRow({ rating, now }: { rating: RecentRating; now: Date }) {
 /** Who among the colleagues has rated a skill lately */
 function RecentRatings({ isManager }: { isManager: boolean }) {
   const { t } = useTranslation();
-  const { data, error, isPending, refetch } = useGetRecentRatings();
+  const { data, error, isPending, refetch } = useRecentRatings();
   const ratings = (data ?? []).filter(isRecentRating);
   const now = new Date();
 
