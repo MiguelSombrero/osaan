@@ -1,6 +1,6 @@
 # Task 04: Projects page
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1, DW-4
@@ -53,18 +53,18 @@ and, for managers, Find talent.
 ## Acceptance criteria
 
 - [x] The PO chose a direction, quoted here. PO, 2026-12-21: "Let’s go with A: project rows and a creation dialog."
-- [ ] With `make cluster-verify`, Mikko creates a project, lands on its
+- [x] With `make cluster-verify`, Mikko creates a project, lands on its
       detail page and finds it after reloading the list. Clean up through
       the service API. Liisa sees no link and gets a 404 at both routes.
-- [ ] With `make cluster-verify`, another manager’s project and an unknown
+- [x] With `make cluster-verify`, another manager’s project and an unknown
       ID give the same not-found page. The owner sees the saved details.
-- [ ] Component and BFF route tests cover alphabetical order, member names
+- [x] Component and BFF route tests cover alphabetical order, member names
       and counts, creation, duplicate names and failed loads on both pages,
       with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the page empty, with projects and while
+- [x] The accessibility gate scans the page empty, with projects and while
       creating one, plus the read-only detail page, at both widths and
       at 320 px in `make cluster-verify`.
-- [ ] A keyboard-only e2e run creates a project, with `make cluster-verify`.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] A keyboard-only e2e run creates a project, with `make cluster-verify`.
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
