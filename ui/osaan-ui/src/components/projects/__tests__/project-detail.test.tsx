@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getGetProjectMockHandler, getGetProjectMockHandler404, getGetProjectMockHandler500 } from '@/api/generated/projects/projects.msw';
 import { ProjectDetail } from '@/components/projects/project-detail';
-import { renderWithProviders, screen } from '@/test/renderWithProviders';
+import { renderWithProviders, screen, userEvent } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/projects/id' }));
@@ -28,10 +28,16 @@ describe('ProjectDetail', () => {
     expect(await screen.findByRole('heading', { name: 'Sivua ei löydy' })).toBeVisible();
   });
 
-  it('shows a retryable failed load', async () => {
+  it('retries a failed load and shows empty project details when the retry succeeds', async () => {
+    const user = userEvent.setup();
     server.use(getGetProjectMockHandler500());
     renderWithProviders(<ProjectDetail id={id} />);
-    expect(await screen.findByRole('button', { name: 'Yritä uudelleen' })).toBeEnabled();
+    const retry = await screen.findByRole('button', { name: 'Yritä uudelleen' });
     expect(screen.getByRole('status')).toHaveTextContent('Projektin lataus epäonnistui.');
+    server.use(getGetProjectMockHandler({ id, name: 'Tyhjä projekti', memberCount: 0, members: [] }));
+    await user.click(retry);
+    expect(await screen.findByRole('heading', { name: 'Tyhjä projekti' })).toBeVisible();
+    expect(screen.getByText('Projektilla ei ole kuvausta.')).toBeVisible();
+    expect(screen.getByText('Projektissa ei ole vielä jäseniä.')).toBeVisible();
   });
 });

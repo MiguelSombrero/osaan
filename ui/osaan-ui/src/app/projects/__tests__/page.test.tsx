@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getCreateProjectMockHandler, getCreateProjectMockHandler409, getListProjectsMockHandler, getListProjectsMockHandler500 } from '@/api/generated/projects/projects.msw';
+import { getCreateProjectMockHandler, getCreateProjectMockHandler409, getCreateProjectMockHandler500, getListProjectsMockHandler, getListProjectsMockHandler500 } from '@/api/generated/projects/projects.msw';
 import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 import { ProjectFeedback } from '@/components/projects/project-feedback';
@@ -79,6 +79,30 @@ describe('ProjectsPage', () => {
     expect(name).toHaveValue('Ääni');
     expect(name).toHaveFocus();
     expect(description).toHaveValue('Säilytä tämä');
+  });
+
+  it('rejects a blank name and keeps the entered name on a failed save', async () => {
+    const user = userEvent.setup();
+    const attempted = vi.fn();
+    server.use(getListProjectsMockHandler([]), getCreateProjectMockHandler500(() => {
+      attempted();
+      return { title: 'Internal Server Error', status: 500 };
+    }));
+    renderWithProviders(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Luo projekti' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Uusi projekti' }));
+    const name = dialog.getByRole('textbox', { name: 'Projektin nimi' });
+    expect(name).toHaveFocus();
+    const save = dialog.getByRole('button', { name: 'Luo projekti' });
+    await user.click(save);
+    expect(await dialog.findByText('Anna projektille nimi.')).toBeVisible();
+    expect(attempted).not.toHaveBeenCalled();
+
+    await user.type(name, 'Ääni');
+    await user.click(save);
+    expect(await dialog.findByText('Palvelussa tapahtui virhe. Yritä hetken kuluttua uudelleen.')).toBeVisible();
+    expect(name).toHaveValue('Ääni');
+    expect(save).toBeEnabled();
   });
 
   it('lets the manager retry a failed load', async () => {
