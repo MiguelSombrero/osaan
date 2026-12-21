@@ -122,13 +122,14 @@ test.describe("projects as mikko", () => {
       await secondPage.reload();
       const refreshed = await openCandidate(secondPage);
       await expect(refreshed.getByRole("option", { name: /^100\s?%$/ })).toBeEnabled();
-      await refreshed.getByRole("button", { name: cancel }).click();
+      await secondPage.close();
       await confirmDeletion(page);
-      await confirmDeletion(secondPage);
+      await page.getByRole("link", { name: new RegExp(second) }).click();
+      await confirmDeletion(page);
     } finally {
       await cleanProject(page.request, first);
       await cleanProject(page.request, second);
-      await secondPage.close();
+      if (!secondPage.isClosed()) await secondPage.close();
     }
   });
 
