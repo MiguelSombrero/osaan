@@ -115,3 +115,8 @@ export interface BffProblem {
   errors?: unknown;
 }
 
+export type AvailabilityParams = {
+  /** @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeIds: string[];
+};
+

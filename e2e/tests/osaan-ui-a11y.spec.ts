@@ -90,6 +90,54 @@ const aProject = {
   }],
 };
 
+const aCandidate = {
+  id: "00000000-0000-0000-0000-000000000006",
+  firstName: "Liisa",
+  lastName: "Laine",
+  email: "liisa.laine@example.com",
+};
+const projectAdd = /^(add by name|lisää nimellä)$/i;
+const projectEmployeeName = /^(employee name|työntekijän nimi)$/i;
+const projectAllocation = /^(allocation|allokaatio)$/i;
+
+async function showProject(page: Page, members: typeof aProject.members) {
+  await page.route(`**/api/projects/${aProject.id}`, answerWith(200, {
+    ...aProject, members, memberCount: members.length,
+  }));
+  await page.route("**/api/competences/employees?*", answerWith(200, [
+    { employeeId: aProject.members[0].employeeId, competences: [{ id: aProject.id, skillName: "Java", rating: 4 }] },
+    { employeeId: aCandidate.id, competences: [{ id: aProject.id, skillName: "React", rating: 5 }] },
+  ]));
+  await visit(page, `/projects/${aProject.id}`);
+  await expect(page.getByRole("heading", { name: aProject.name })).toBeVisible();
+}
+
+async function showProjectCandidate(page: Page, conflicting = false) {
+  let free = 100;
+  await page.route("**/api/employees/by-name?*", answerWith(200, [aCandidate]));
+  await page.route("**/api/projects/availability?*", (route) =>
+    answerWith(200, [{ employeeId: aCandidate.id, free }])(route));
+  await page.route(`**/api/projects/${aProject.id}/members`, async (route) => {
+    free = 40;
+    await route.fulfill({ status: 409, contentType: "application/problem+json", json: {
+      type: "urn:osaan:problem:allocation-capacity-exceeded", status: 409, title: "Conflict",
+    } });
+  });
+  await showProject(page, []);
+  await page.getByRole("button", { name: projectAdd }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox", { name: projectEmployeeName }).fill("Liisa");
+  const select = dialog.getByRole("button", { name: /^(select|valitse) Liisa Laine$/i });
+  await expect(select).toBeVisible();
+  await expect(dialog.getByText("React", { exact: true })).toBeVisible();
+  if (conflicting) {
+    await select.click();
+    await dialog.getByRole("combobox", { name: projectAllocation }).selectOption("50");
+    await dialog.getByRole("button", { name: /^(add to project|lisää projektiin)$/i }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(/(vapaana on 40|40\s?% is available)/i);
+  }
+}
+
 const aRating = {
   employeeId: "00000000-0000-0000-0000-000000000002",
   firstName: "Jari",
@@ -520,15 +568,41 @@ const scenes: Scene[] = [
     },
   },
   {
-    name: "project, read-only details",
+    name: "project, empty",
     user: "mikko",
     scanAt320: true,
     open: async (page) => {
-      await page.route(`**/api/projects/${aProject.id}`, answerWith(200, aProject));
-      await visit(page, `/projects/${aProject.id}`);
-      await expect(page.getByRole("heading", { name: aProject.name })).toBeVisible();
-      await expect(page.getByText("Jari Mäkinen")).toBeVisible();
+      await showProject(page, []);
+      await expect(page.getByText(/^(the project has no members yet|projektissa ei ole vielä jäseniä)\.$/i)).toBeVisible();
     },
+  },
+  {
+    name: "project, full with a competence profile open",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const members = Array.from({ length: 10 }, (_, index) => index === 0 ? aProject.members[0] : ({
+        ...aProject.members[0], employeeId: "00000000-0000-0000-0000-0000000000" + (10 + index),
+        firstName: "Aleksanteri-Aleksi", lastName: "Pitkäsukunimenhaltija " + index, allocation: 0,
+      }));
+      await showProject(page, members);
+      await expect(page.getByRole("button", { name: projectAdd })).toBeDisabled();
+      const roster = page.getByRole("region", { name: /^(project members|projektin jäsenet)$/i });
+      await roster.getByText("Jari Mäkinen", { exact: true }).click();
+      await expect(roster.getByText("Java", { exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "project, adding by name",
+    user: "mikko",
+    scanAt320: true,
+    open: (page) => showProjectCandidate(page),
+  },
+  {
+    name: "project, refused allocation",
+    user: "mikko",
+    scanAt320: true,
+    open: (page) => showProjectCandidate(page, true),
   },
   {
     name: "sign-in unavailable",

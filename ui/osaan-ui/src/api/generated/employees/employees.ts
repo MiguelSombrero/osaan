@@ -22,6 +22,8 @@ import type {
 
 import type {
   BffProblem,
+  EmployeeDirectoryEntry,
+  FindEmployeesByNameParams,
   OwnEmployee
 } from './employees.schemas';
 
@@ -47,6 +49,127 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getFindEmployeesByNameUrl = (params: FindEmployeesByNameParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/employees/by-name?${stringifiedParams}` : `/api/employees/by-name`
+}
+
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export const findEmployeesByName = async (params: FindEmployeesByNameParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeDirectoryEntry[]> => {
+
+  return customFetch<EmployeeDirectoryEntry[]>(getFindEmployeesByNameUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFindEmployeesByNameQueryKey = (params?: FindEmployeesByNameParams,) => {
+    return [
+    `/api/employees/by-name`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFindEmployeesByNameQueryOptions = <TData = Awaited<ReturnType<typeof findEmployeesByName>>, TError = ErrorType<BffProblem>>(params: FindEmployeesByNameParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFindEmployeesByNameQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof findEmployeesByName>>> = ({ signal }) => findEmployeesByName(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FindEmployeesByNameQueryResult = NonNullable<Awaited<ReturnType<typeof findEmployeesByName>>>
+export type FindEmployeesByNameQueryError = ErrorType<BffProblem>
+
+
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export function useFindEmployeesByName<TData = Awaited<ReturnType<typeof findEmployeesByName>>, TError = ErrorType<BffProblem>>(
+ params: FindEmployeesByNameParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findEmployeesByName>>,
+          TError,
+          Awaited<ReturnType<typeof findEmployeesByName>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export function useFindEmployeesByName<TData = Awaited<ReturnType<typeof findEmployeesByName>>, TError = ErrorType<BffProblem>>(
+ params: FindEmployeesByNameParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findEmployeesByName>>,
+          TError,
+          Awaited<ReturnType<typeof findEmployeesByName>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export function useFindEmployeesByName<TData = Awaited<ReturnType<typeof findEmployeesByName>>, TError = ErrorType<BffProblem>>(
+ params: FindEmployeesByNameParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export function useFindEmployeesByName<TData = Awaited<ReturnType<typeof findEmployeesByName>>, TError = ErrorType<BffProblem>>(
+ params: FindEmployeesByNameParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findEmployeesByName>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFindEmployeesByNameQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetOwnEmployeeUrl = () => {
 

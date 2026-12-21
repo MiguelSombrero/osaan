@@ -43,6 +43,17 @@ describe('GET /api/projects/[id]', () => {
 });
 
 describe('DELETE /api/projects/[id]', () => {
+  it('deletes the owner’s project without a body', async () => {
+    vi.mocked(requireManagerAccess).mockResolvedValue('checked-token');
+    vi.mocked(fetchWithAuth).mockReset();
+    const response = await DELETE(new Request(request, { method: 'DELETE' }), params(id));
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    expect(fetchWithAuth).toHaveBeenCalledWith(expect.any(String), '/v1/projects/' + id, expect.objectContaining({
+      method: 'DELETE', accessToken: 'checked-token',
+    }));
+  });
+
   it('passes the checked token to the service and preserves its owner-only 404', async () => {
     vi.mocked(requireManagerAccess).mockResolvedValue('checked-token');
     vi.mocked(fetchWithAuth).mockReset().mockRejectedValue(new UpstreamError(404));

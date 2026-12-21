@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
@@ -65,6 +66,16 @@ class CompetenceController {
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
     public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
         return service.getProfile(user);
+    }
+
+    @GetMapping("/employees")
+    @Operation(summary = "Read competencies for up to twenty employees, for managers")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid employee IDs")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
+    public List<EmployeeCompetences> getEmployeeCompetences(
+            @RequestParam @Size(min = 1, max = 20) List<UUID> employeeIds) {
+        return service.getEmployeeCompetences(employeeIds);
     }
 
     @GetMapping("/recent")

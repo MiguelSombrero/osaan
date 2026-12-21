@@ -36,6 +36,11 @@ export interface CompetenceProfile {
   employee?: Employee | null;
 }
 
+export interface EmployeeCompetences {
+  competences?: CompetenceDetail[];
+  employeeId?: string;
+}
+
 export interface RatedSkill {
   rating?: number;
   skillId?: string;
@@ -80,6 +85,14 @@ export interface UpdateRatingRequest {
      */
   rating?: number;
 }
+
+export type GetEmployeeCompetencesParams = {
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  employeeIds: string[];
+};
 
 export type SearchParams = {
   /**
@@ -156,6 +169,43 @@ export const createCompetences = async (competence: Competence[], options?: Para
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(competence)
+  }
+);}
+
+
+
+export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["employeeIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/competences/employees?${stringifiedParams}` : `/v1/competences/employees`
+}
+
+/**
+ * @summary Read competencies for up to twenty employees, for managers
+ */
+export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
+
+  return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

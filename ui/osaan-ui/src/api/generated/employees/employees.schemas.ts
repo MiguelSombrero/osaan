@@ -5,6 +5,14 @@
  * API for managing employees
  * OpenAPI spec version: 1.0.0
  */
+export interface EmployeeDirectoryEntry {
+  email?: string;
+  firstName?: string;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  id?: string;
+  lastName?: string;
+}
+
 export interface EmployeeDto {
   /** Email address of the employee */
   email: string;
@@ -60,4 +68,12 @@ export interface OwnEmployee {
   employee: EmployeeDto | null;
   roles: OwnEmployeeRolesItem[];
 }
+
+export type FindEmployeesByNameParams = {
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  name: string;
+};
 

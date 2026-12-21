@@ -6,6 +6,28 @@
  * OpenAPI spec version: 1.0.0
  */
 import { projectFetch } from '../../../lib/service-clients';
+export interface AvailabilityResponse {
+  employeeId: string;
+  /**
+     * Percent left of 100 over all projects
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+}
+
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export interface MemberResponse {
   /**
      * @minimum 0
@@ -37,18 +59,6 @@ export interface ProjectResponse {
   name: string;
 }
 
-/**
- * An error, as RFC 9457 problem details
- */
-export interface ProblemDetail {
-  detail?: string;
-  instance?: string;
-  status: number;
-  timestamp?: string;
-  title: string;
-  type?: string;
-}
-
 export interface ProjectRequest {
   /**
      * @maxLength 500
@@ -58,6 +68,39 @@ export interface ProjectRequest {
   /** Trimmed to a project name of 1–100 characters */
   name: string;
 }
+
+export interface AddMemberRequest {
+  /**
+     * Percent of the person's time, in steps of ten
+     * @minimum 0
+     * @maximum 100
+     */
+  allocation: number;
+  /** The employee's ID in employee-service */
+  employeeId: string;
+}
+
+export interface AllocationResponse {
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  allocation: number;
+  employeeId: string;
+}
+
+export interface AllocationRequest {
+  /**
+     * Percent of the person's time, in steps of ten
+     * @minimum 0
+     * @maximum 100
+     */
+  allocation: number;
+}
+
+export type AvailabilityParams = {
+  employeeIds: string[];
+};
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
@@ -78,6 +121,44 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   }
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
+
+export const getAvailabilityUrl = (params: AvailabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["employeeIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/availability?${stringifiedParams}` : `/v1/availability`
+}
+
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export const availability = async (params: AvailabilityParams, options?: Parameters<typeof projectFetch>[1]): Promise<AvailabilityResponse[]> => {
+
+  return projectFetch<AvailabilityResponse[]>(getAvailabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
 
 export const getListProjectsUrl = () => {
 
@@ -170,5 +251,108 @@ export const getProject = async (id: string, options?: Parameters<typeof project
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getEditProjectUrl = (id: string,) => {
+
+
+
+
+  return `/v1/projects/${id}`
+}
+
+/**
+ * @summary Replace the name and description of a project owned by the caller
+ */
+export const editProject = async (id: string,
+    projectRequest: ProjectRequest, options?: Parameters<typeof projectFetch>[1]): Promise<ProjectResponse> => {
+
+  return projectFetch<ProjectResponse>(getEditProjectUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(projectRequest)
+  }
+);}
+
+
+
+export const getAddMemberUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/members`
+}
+
+/**
+ * @summary Add an employee to a project owned by the caller, owner included
+ */
+export const addMember = async (projectId: string,
+    addMemberRequest: AddMemberRequest, options?: Parameters<typeof projectFetch>[1]): Promise<AllocationResponse> => {
+
+  return projectFetch<AllocationResponse>(getAddMemberUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addMemberRequest)
+  }
+);}
+
+
+
+export const getRemoveMemberUrl = (projectId: string,
+    employeeId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/members/${employeeId}`
+}
+
+/**
+ * @summary Remove an employee from a project owned by the caller, which frees their allocation
+ */
+export const removeMember = async (projectId: string,
+    employeeId: string, options?: Parameters<typeof projectFetch>[1]): Promise<void> => {
+
+  return projectFetch<void>(getRemoveMemberUrl(projectId,employeeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getChangeAllocationUrl = (projectId: string,
+    employeeId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/members/${employeeId}`
+}
+
+/**
+ * @summary Change the allocation of an employee in a project owned by the caller
+ */
+export const changeAllocation = async (projectId: string,
+    employeeId: string,
+    allocationRequest: AllocationRequest, options?: Parameters<typeof projectFetch>[1]): Promise<AllocationResponse> => {
+
+  return projectFetch<AllocationResponse>(getChangeAllocationUrl(projectId,employeeId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(allocationRequest)
   }
 );}

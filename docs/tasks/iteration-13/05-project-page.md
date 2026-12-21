@@ -1,6 +1,6 @@
 # Task 05: Project page
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1, DW-2, DW-4
@@ -46,9 +46,12 @@ answers employees by id or Keycloak id and has no list or search by name.
   from Find talent’s Tiimini tray. Build the chosen flow. Keep Tiimini
   unless that choice replaces it. If selected, name search requires
   manager access in the service and BFF and shows names and emails.
-- Show skills during search. Keep the roster to people and allocations.
-  Show where [iteration 14’s demands](../iteration-14.md) could go in
-  prototypes only.
+- Build F with name search, editing and confirmed deletion in the title
+  band. Use the existing danger colour for deletion. Show skills during
+  search, a read-only team skill summary, and each member's skill profile
+  on expansion, strongest skill first with the shared rating boxes.
+  Skill criteria, demands and subscriptions follow in
+  [iteration 14](../iteration-14.md).
 
 ## Open questions
 
@@ -56,7 +59,7 @@ answers employees by id or Keycloak id and has no list or search by name.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-21: "Yes, let’s go with F. Implement task 05 with this design and leave skill criteria and subscriptions for iteration 14."
 - [ ] An e2e test shows `mikko` adds a free person at 60%, is refused 50% for the
       same person in another project with the free share named, removes them
       and deletes both projects, with `make cluster-verify`.

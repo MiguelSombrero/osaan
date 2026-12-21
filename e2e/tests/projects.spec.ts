@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { expectFocusInSight, tabTo } from "./support/keyboard";
 import { accountMenu, authFile } from "./support/sign-in";
 
@@ -8,6 +8,40 @@ const projectDescription = /^(description|kuvaus)/i;
 const projectsLabel = /^(projects|projektit)$/i;
 const notFound = /^(page not found|sivua ei löydy)$/i;
 const unknownId = "00000000-0000-4000-8000-000000000001";
+
+const addByName = /^(add by name|lisää nimellä)$/i;
+const employeeName = /^(employee name|työntekijän nimi)$/i;
+const rosterName = /^(project members|projektin jäsenet)$/i;
+const allocationName = /^(allocation|allokaatio)$/i;
+const addToProject = /^(add to project|lisää projektiin)$/i;
+const deleteProject = /^(delete project|poista projekti)$/i;
+const cancel = /^(cancel|peruuta)$/i;
+const save = /^(save|tallenna)$/i;
+const person = "Liisa Laine";
+const selectLiisa = /^(select|valitse) Liisa Laine$/i;
+const removeLiisa = /^(remove|poista) Liisa Laine$/i;
+
+async function createProject(request: APIRequestContext, name: string) {
+  await cleanProject(request, name);
+  const response = await request.post("/api/projects", { data: { name, description: "Staffing project" } });
+  expect(response.status()).toBe(201);
+  return (await response.json() as { id: string }).id;
+}
+
+async function openCandidate(page: Page) {
+  await page.getByRole("button", { name: addByName }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox", { name: employeeName }).fill(person);
+  await dialog.getByRole("button", { name: selectLiisa }).click();
+  await expect(dialog.getByRole("combobox", { name: allocationName })).toBeEnabled();
+  return dialog;
+}
+
+async function confirmDeletion(page: Page) {
+  await page.getByRole("button", { name: deleteProject }).click();
+  await page.getByRole("dialog").getByRole("button", { name: deleteProject }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+}
 
 async function cleanProject(request: APIRequestContext, name: string) {
   const list = await request.get("/api/projects");
@@ -58,6 +92,130 @@ test.describe("projects as mikko", () => {
     }
   });
 
+  test("adds at 60%, refuses a stale 50% in another project and releases the allocation", async ({ page, context, browserName }) => {
+    const first = `e2e-staffing-first-${browserName}`;
+    const second = `e2e-staffing-second-${browserName}`;
+    const secondPage = await context.newPage();
+    try {
+      const firstId = await createProject(page.request, first);
+      const secondId = await createProject(page.request, second);
+      await secondPage.goto(`/projects/${secondId}`);
+      const secondDialog = await openCandidate(secondPage);
+      const attempted = secondDialog.getByRole("combobox", { name: allocationName });
+      await attempted.selectOption("50");
+      await page.goto(`/projects/${firstId}`);
+      const dialog = await openCandidate(page);
+      await dialog.getByRole("combobox", { name: allocationName }).selectOption("60");
+      await dialog.getByRole("button", { name: addToProject }).click();
+      const roster = page.getByRole("region", { name: rosterName });
+      await expect(roster.getByText(/^60\s?%$/)).toBeVisible();
+
+      const refused = secondPage.waitForResponse((response) =>
+        response.url().endsWith(`/api/projects/${secondId}/members`) && response.request().method() === "POST");
+      await secondDialog.getByRole("button", { name: addToProject }).click();
+      expect((await refused).status()).toBe(409);
+      await expect(secondDialog.getByRole("alert")).toHaveText(/(vapaana on 40|40\s?% is available)/i);
+      await expect(attempted).toHaveValue("50");
+
+      await roster.getByRole("button", { name: removeLiisa }).click();
+      await expect(roster.getByText(person, { exact: true })).toHaveCount(0);
+      await secondPage.reload();
+      const refreshed = await openCandidate(secondPage);
+      await expect(refreshed.getByRole("option", { name: /^100\s?%$/ })).toBeEnabled();
+      await refreshed.getByRole("button", { name: cancel }).click();
+      await confirmDeletion(page);
+      await confirmDeletion(secondPage);
+    } finally {
+      await cleanProject(page.request, first);
+      await cleanProject(page.request, second);
+      await secondPage.close();
+    }
+  });
+
+  test("saves details and allocation through reloads and deletes only after confirmation", async ({ page, browserName }) => {
+    const name = `e2e-edit-project-${browserName}`;
+    const renamed = name + "-renamed";
+    await cleanProject(page.request, renamed);
+    try {
+      const id = await createProject(page.request, name);
+      await page.goto(`/projects/${id}`);
+      const add = await openCandidate(page);
+      await add.getByRole("combobox", { name: allocationName }).selectOption("20");
+      await add.getByRole("button", { name: addToProject }).click();
+      const roster = page.getByRole("region", { name: rosterName });
+      await expect(roster.getByText(person, { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: /^(edit details|muokkaa tietoja)$/i }).click();
+      const details = page.getByRole("dialog");
+      await details.getByRole("textbox", { name: projectName }).fill(renamed);
+      await details.getByRole("textbox", { name: projectDescription }).fill("Staffing details updated");
+      await details.getByRole("button", { name: save }).click();
+      await expect(page.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+
+      await roster.getByRole("button", { name: /^(edit allocation for Liisa Laine|muokkaa henkilön Liisa Laine allokaatiota)$/i }).click();
+      await roster.getByRole("combobox", { name: allocationName }).selectOption("40");
+      await roster.getByRole("button", { name: save }).click();
+      await expect(roster.getByText(/^40\s?%$/)).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+      await expect(page.getByText("Staffing details updated")).toBeVisible();
+      await expect(roster.getByText(/^40\s?%$/)).toBeVisible();
+      await page.goto("/projects");
+      await page.reload();
+      const link = page.getByRole("link", { name: new RegExp(renamed + ".*" + person) });
+      await link.click();
+      const deleteButton = page.getByRole("button", { name: deleteProject });
+      await deleteButton.click();
+      await page.getByRole("dialog").getByRole("button", { name: cancel }).click();
+      await expect(deleteButton).toBeFocused();
+      await expect(page.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+      await confirmDeletion(page);
+      await expect(page.getByRole("link", { name: new RegExp(renamed) })).toHaveCount(0);
+    } finally {
+      await cleanProject(page.request, name);
+      await cleanProject(page.request, renamed);
+    }
+  });
+
+  test("staffs a project with the keyboard and focuses the roster after each change", async ({ page, browserName }) => {
+    const name = `e2e-staffing-keyboard-${browserName}`;
+    try {
+      const id = await createProject(page.request, name);
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/projects/${id}`);
+      await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
+      await tabTo(page, page.getByRole("button", { name: addByName }));
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("searchbox", { name: employeeName })).toBeFocused();
+      await page.keyboard.type(person);
+      await tabTo(page, dialog.getByRole("button", { name: selectLiisa }));
+      await page.keyboard.press("Enter");
+      const add = dialog.getByRole("button", { name: addToProject });
+      await expect(add).toBeEnabled();
+      await tabTo(page, add);
+      await page.keyboard.press("Enter");
+
+      const roster = page.getByRole("region", { name: rosterName });
+      const heading = roster.getByRole("heading", { name: rosterName });
+      await expect(heading).toBeFocused();
+      await expectFocusInSight(page);
+      const disclosure = roster.getByText(person, { exact: true });
+      await tabTo(page, disclosure);
+      await page.keyboard.press("Enter");
+      await expect(roster.getByText("React", { exact: true })).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(roster.getByText("React", { exact: true })).not.toBeVisible();
+      await tabTo(page, roster.getByRole("button", { name: removeLiisa }));
+      await page.keyboard.press("Enter");
+      await expect(heading).toBeFocused();
+      await expectFocusInSight(page);
+      await expect(disclosure).toHaveCount(0);
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
   test("another manager's project looks the same as an unknown project", async ({ page, browser, browserName }) => {
     const sari = await browser.newContext({ storageState: authFile("sari"), baseURL: test.info().project.use.baseURL, ignoreHTTPSErrors: true });
     const name = `e2e-projects-owner-${browserName}`;
@@ -99,6 +257,7 @@ test.describe("projects as liisa", () => {
       expect(await permissions.json()).toMatchObject({ isManager: false });
       await expect(page.getByRole("link", { name: projectsLabel })).toHaveCount(0);
     }
+    expect((await page.request.get("/api/employees/by-name?name=Liisa")).status()).toBe(404);
     for (const path of ["/projects", `/projects/${unknownId}`]) {
       expect((await page.goto(path))?.status()).toBe(404);
       await expect(page.getByRole("heading", { level: 1, name: notFound })).toBeVisible();

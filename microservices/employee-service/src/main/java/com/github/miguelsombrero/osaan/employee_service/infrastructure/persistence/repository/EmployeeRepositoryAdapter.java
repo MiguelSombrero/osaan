@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.employee_service.infrastructure.persiste
 import com.github.miguelsombrero.osaan.employee_service.domain.entity.Employee;
 import com.github.miguelsombrero.osaan.employee_service.domain.repository.EmployeeRepository;
 import com.github.miguelsombrero.osaan.employee_service.infrastructure.persistence.mapper.DomainEntityEmployeeMapper;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,6 +31,13 @@ public class EmployeeRepositoryAdapter implements EmployeeRepository {
     @Override
     public Optional<Employee> findByKeycloakId(String keycloakId) {
         return repository.findByKeycloakId(keycloakId).map(mapper::entityToDomain);
+    }
+
+    @Override
+    public List<Employee> searchByName(String name) {
+        return repository.searchByName(name, PageRequest.ofSize(20)).stream()
+                .map(mapper::entityToDomain)
+                .toList();
     }
 
     @Override

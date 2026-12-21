@@ -9,5 +9,6 @@ import java.util.UUID;
 public interface EmployeeRepository {
     List<Employee> findAllById(List<UUID> ids);
     Optional<Employee> findByKeycloakId(String keycloakId);
+    List<Employee> searchByName(String name);
     Employee save(Employee employee);
 }
