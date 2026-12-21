@@ -1,6 +1,6 @@
 # Task 06: Find why the save dialog's Escape test fails its first attempt
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** none
 
