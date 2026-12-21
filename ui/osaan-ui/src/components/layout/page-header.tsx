@@ -11,11 +11,11 @@ function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
     <div className="on-frame bg-frame text-frame-text">
       <Container className="flex flex-wrap items-end justify-between gap-4 pt-5 pb-7">
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-frame-text md:text-4xl">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="wrap-anywhere font-display text-3xl font-semibold text-frame-text md:text-4xl">{title}</h1>
           {subtitle && <p className="mt-1.5 max-w-2xl text-sm font-sans">{subtitle}</p>}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="max-w-full shrink-0">{action}</div>}
       </Container>
     </div>
   );

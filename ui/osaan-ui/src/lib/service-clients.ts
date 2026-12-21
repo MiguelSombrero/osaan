@@ -16,3 +16,6 @@ export const competenceMatchingFetch = <T>(url: string, options?: ServiceRequest
 
 export const employeeFetch = <T>(url: string, options?: ServiceRequest) =>
   fetchWithAuth<T>(config.employeeApiUrl, url, options);
+
+export const projectFetch = <T>(url: string, options?: ServiceRequest) =>
+  fetchWithAuth<T>(config.projectApiUrl, url, options);

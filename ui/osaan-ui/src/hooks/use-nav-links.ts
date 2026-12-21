@@ -44,7 +44,10 @@ export function useNavLinks(): { links: NavLink[]; pages: NavLink[] } {
   const link = (href: string, label: string, icon: IconName): NavLink => ({ href, label, icon, current: pathname === href });
   const links = [
     link('/competences', t('mySkills'), 'skills'),
-    ...(isManager ? [link('/manager', t('findTalent'), 'find')] : []),
+    ...(isManager ? [
+      link('/manager', t('findTalent'), 'find'),
+      { ...link('/projects', t('projects.title'), 'projects'), current: pathname === '/projects' || pathname.startsWith('/projects/') },
+    ] : []),
   ];
 
   return { links, pages: [link('/', t('home'), 'home'), ...links] };

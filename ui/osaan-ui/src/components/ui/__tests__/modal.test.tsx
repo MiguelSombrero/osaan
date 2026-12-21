@@ -28,8 +28,9 @@ describe('Modal', () => {
     await user.click(dialog);
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-    (dialog as HTMLDialogElement).close();
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

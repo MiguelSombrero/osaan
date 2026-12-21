@@ -1,6 +1,6 @@
 # Task 04: Projects page
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-1, DW-4
@@ -52,7 +52,7 @@ and, for managers, Find talent.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-21: "Let’s go with A: project rows and a creation dialog."
 - [ ] With `make cluster-verify`, Mikko creates a project, lands on its
       detail page and finds it after reloading the list. Clean up through
       the service API. Liisa sees no link and gets a 404 at both routes.

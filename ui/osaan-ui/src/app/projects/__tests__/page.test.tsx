@@ -1,0 +1,84 @@
+import { describe, expect, it, vi } from 'vitest';
+import { getCreateProjectMockHandler, getCreateProjectMockHandler409, getListProjectsMockHandler, getListProjectsMockHandler500 } from '@/api/generated/projects/projects.msw';
+import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
+import { server } from '@/test/mocks/server';
+import { ProjectFeedback } from '@/components/projects/project-feedback';
+import ProjectsPage from '../page';
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ usePathname: () => '/projects', useRouter: () => ({ push }) }));
+vi.mock('@/lib/auth/client', () => ({ authClient: { useSession: () => ({ data: null, isPending: false }) } }));
+
+// jsdom does not implement modal dialogs.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
+
+const project = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+  name: 'Ääni',
+  description: 'Kuvaus',
+  memberCount: 1,
+  members: [{ employeeId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', firstName: 'Jari', lastName: 'Mäkinen', allocation: 0 }],
+};
+
+describe('ProjectsPage', () => {
+  it('sorts names in Finnish order and shows names and places, including a member at 0%', async () => {
+    server.use(getListProjectsMockHandler([project, { ...project, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', name: 'Zeta', memberCount: 0, members: [] }]));
+    renderWithProviders(<ProjectsPage />);
+    const list = await screen.findByRole('list');
+    expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/^Zeta.*0 \/ 10 paikkaa/),
+      expect.stringMatching(/^Ääni.*Jari Mäkinen.*1 \/ 10 paikkaa/),
+    ]);
+  });
+
+  it('announces an empty list and opens the saved project', async () => {
+    const user = userEvent.setup();
+    const create = vi.fn();
+    server.use(getListProjectsMockHandler([]), getCreateProjectMockHandler(async ({ request }) => {
+      create(await request.json());
+      return project;
+    }));
+    renderWithProviders(<ProjectFeedback><ProjectsPage /></ProjectFeedback>);
+    expect(await screen.findByText('Sinulla ei vielä ole projekteja.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Luo projekti' }));
+    const dialog = screen.getByRole('dialog', { name: 'Uusi projekti' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Projektin nimi' }), ' Ääni ');
+    await user.type(within(dialog).getByRole('textbox', { name: /Kuvaus/ }), 'Kuvaus');
+    await user.click(within(dialog).getByRole('button', { name: 'Luo projekti' }));
+    await screen.findByText('Projekti luotu.');
+    expect(create).toHaveBeenCalledWith({ name: 'Ääni', description: 'Kuvaus' });
+    expect(push).toHaveBeenCalledWith('/projects/' + project.id);
+  });
+
+  it('keeps the form open with the conflicting name and description', async () => {
+    const user = userEvent.setup();
+    server.use(getListProjectsMockHandler([]), getCreateProjectMockHandler409({
+      type: 'urn:osaan:problem:project-name-duplicate', title: 'Conflict', status: 409,
+    }));
+    renderWithProviders(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Luo projekti' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Uusi projekti' }));
+    const name = dialog.getByRole('textbox', { name: 'Projektin nimi' });
+    const description = dialog.getByRole('textbox', { name: /Kuvaus/ });
+    await user.type(name, 'Ääni');
+    await user.type(description, 'Säilytä tämä');
+    await user.click(dialog.getByRole('button', { name: 'Luo projekti' }));
+    expect(await dialog.findByText('Sinulla on jo samanniminen projekti. Valitse toinen nimi.')).toBeVisible();
+    expect(name).toHaveValue('Ääni');
+    expect(name).toHaveFocus();
+    expect(description).toHaveValue('Säilytä tämä');
+  });
+
+  it('lets the manager retry a failed load', async () => {
+    const user = userEvent.setup();
+    server.use(getListProjectsMockHandler500());
+    renderWithProviders(<ProjectsPage />);
+    expect(await screen.findByRole('button', { name: 'Yritä uudelleen' })).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Projektien lataus epäonnistui.');
+    server.use(getListProjectsMockHandler([project]));
+    await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
+    expect(await screen.findByRole('link', { name: /Ääni/ })).toBeVisible();
+  });
+});

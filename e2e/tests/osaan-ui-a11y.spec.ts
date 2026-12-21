@@ -76,6 +76,19 @@ const aSubscriptionOfTwo = {
   ],
 };
 
+const aProject = {
+  id: "00000000-0000-0000-0000-000000000004",
+  name: "Käyttöliittymän uudistus",
+  description: "Osaanin käyttöliittymän suunnittelu ja toteutus.",
+  memberCount: 1,
+  members: [{
+    employeeId: "00000000-0000-0000-0000-000000000005",
+    firstName: "Jari",
+    lastName: "Mäkinen",
+    allocation: 100,
+  }],
+};
+
 const aRating = {
   employeeId: "00000000-0000-0000-0000-000000000002",
   firstName: "Jari",
@@ -471,6 +484,45 @@ const scenes: Scene[] = [
       await visit(page, "/manager");
       await openSubscriptions(page);
       await expect(loadFailed(page)).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "projects, empty",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/projects", answerWith(200, []));
+      await visit(page, "/projects");
+      await expect(page.getByText(/^(you have no projects yet|sinulla ei vielä ole projekteja)\.$/i).filter({ visible: true })).toBeVisible();
+    },
+  },
+  {
+    name: "projects, list",
+    user: "mikko",
+    open: async (page) => {
+      const longProject = { ...aProject, name: "Osaamisprofiilinhallinnanuudistamisprojekti".repeat(2) };
+      await page.route("**/api/projects", answerWith(200, [longProject]));
+      await visit(page, "/projects");
+      await expect(page.getByRole("link", { name: new RegExp(longProject.name) })).toBeVisible();
+    },
+  },
+  {
+    name: "projects, create",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/projects", answerWith(200, [aProject]));
+      await visit(page, "/projects");
+      await page.getByRole("button", { name: /^(create project|luo projekti)$/i }).click();
+      await expect(page.getByRole("dialog", { name: /^(new project|uusi projekti)$/i })).toBeVisible();
+    },
+  },
+  {
+    name: "project, read-only details",
+    user: "mikko",
+    open: async (page) => {
+      await page.route(`**/api/projects/${aProject.id}`, answerWith(200, aProject));
+      await visit(page, `/projects/${aProject.id}`);
+      await expect(page.getByRole("heading", { name: aProject.name })).toBeVisible();
+      await expect(page.getByText("Jari Mäkinen")).toBeVisible();
     },
   },
   {

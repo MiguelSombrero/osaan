@@ -1,10 +1,8 @@
 import { test as setup } from "@playwright/test";
 import { authFile, signIn } from "./support/sign-in";
 
-// The users the osaan-ui tests need signed in: mikko (subscriptions and manager search),
-// petri (competences) and anna (the keyboard flows). The sign-out tests sign in for
-// themselves, as they end their sessions.
-for (const user of ["mikko", "petri", "anna"]) {
+// Save sessions for the UI flows and the project owner and non-manager access checks.
+for (const user of ["mikko", "petri", "anna", "liisa", "sari"]) {
   setup(`sign in ${user}`, async ({ page }) => {
     await signIn(page, user);
     await page.context().storageState({ path: authFile(user) });

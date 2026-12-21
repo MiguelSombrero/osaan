@@ -33,6 +33,9 @@ export const config = {
   competenceMatchingApiUrl:
     process.env.COMPETENCE_MATCHING_API_URL || 'http://localhost:8094',
 
+  projectApiUrl:
+    process.env.PROJECT_API_URL || (process.env.KUBERNETES_SERVICE_HOST ? 'http://project-service:80' : 'http://localhost:8095'),
+
   // How long a service gets to answer a server-side call, connecting included, before the call
   // counts as unavailable. Without one undici waits five minutes.
   serviceRequestTimeoutMs: number(process.env.SERVICE_REQUEST_TIMEOUT_MS, 5_000),
