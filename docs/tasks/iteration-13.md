@@ -61,7 +61,7 @@ The PO set the scope on 2026-12-20:
 | [04](iteration-13/04-projects-page.md) | Projects page | refined |
 | [05](iteration-13/05-project-page.md) | Project page | refined |
 | [06](iteration-13/06-save-dialog-escape-test.md) | Find why the save dialog's Escape test fails its first attempt | needs-refinement |
-| [07](iteration-13/07-rehearsal-after-edited-migration.md) | Decide what the staging rehearsal does when a migration was edited | needs-refinement |
+| [07](iteration-13/07-rehearsal-after-edited-migration.md) | Decide what the staging rehearsal does when a migration was edited | dropped |
 
 **Order.** 01 publishes the first project-service image through CI. 02
 deploys it before 03 adds allocations. 04 and 05 follow in order so the
@@ -75,8 +75,13 @@ design needs, as the PO decided for
 
 Tasks 06 and 07 come from [iteration 12's closing notes](iteration-12.md#closing-notes) and touch none of the Projects tasks' files:
 
-- **06:** task 28's Escape e2e test (`the save dialog stays open on repeated Escape while the save is pending`) failed its first attempt in `osaan-ui-e2e` executions 56 and 58 with `open after Escape #1` and passed on the retry. Refinement finds the cause; the guess, unchecked, is that Escape is pressed before the dialog renders as non-dismissible.
-- **07:** `make staging-rehearsal` cannot pass after a committed Flyway migration was edited in place (competence-profile-service's V1 and V2 were, after `v2026.12.2`): it needs the previous release's tables and the new release's checksum at once, so the next release will hit it. Refinement decides what the rehearsal does when a migration was edited, since `microservices/CLAUDE.md` forbids editing and dev data is disposable.
+- **06:** Task 28's Escape e2e test failed its first attempt in `osaan-ui-e2e`
+  executions 56 and 58 with `open after Escape #1`. The traces cover the
+  passing retries. The cause remains open.
+- **07:** Changes to competence-profile-service's V1 and V2 after
+  `v2026.12.2` make rehearsals across that edit incompatible. Staging now
+  runs `v2026.12.4`, whose rehearsal from `v2026.12.3` passed. The PO
+  dropped this task and kept the existing append-only migration rule.
 
 Not in this iteration:
 

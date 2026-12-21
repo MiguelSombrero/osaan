@@ -1,72 +1,54 @@
 # Task 07: Decide what the staging rehearsal does when a migration was edited
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** DW-5
 
 ## Why
 
-`make staging-rehearsal` rehearses a promotion: it writes marker data with the
-previous release running, points staging at the new release, then back. For
-competence-profile-service, the next release cannot pass it.
+`make staging-rehearsal` writes marker data on the previous release, checks
+it on the target and rolls back. An edit to a migration already applied by
+the previous release can stop the target at Flyway validation.
 
 - Commit `a9f0c012` (2026-12-14, iteration 11 task 05) folded the rating time
   into that service's `V1__create_competences.sql` and
   `V2__seed_competences.sql` and deleted `V3` and `V4`, after `v2026.12.2`
   (2026-12-11) was released. It followed the PO's review of PR 228: in
   development, edit the migration files and recreate the database.
-- Staging's database, read on 2026-12-20, holds that service's history as
-  baseline `0`, `1` with checksum `348196895` and `2` with checksum
-  `1435267042`, the files of `v2026.12.2`, so its tables are the old ones.
-- The new release's image carries the edited files, so Flyway refuses to
-  start it on those checksums: `waitForRelease` for the target can never
-  finish. The rehearsal needs the previous release's tables to write its
-  marker data, and the new release's tables to start the new image, at the
-  same time.
+- Staging's database, when first checked on 2026-12-20, held baseline `0`,
+  version `1` with checksum `348196895` and version `2` with checksum
+  `1435267042` from `v2026.12.2`. An image carrying the edited files cannot
+  start against that history.
 - [`microservices/CLAUDE.md`](../../../microservices/CLAUDE.md) forbids editing
   a committed migration, "not even a comment", and says a release's
   migrations must not break the release before it. The edit broke both for a
   release that had shipped.
 
-The next release will hit this, and with it [DW-5](../iteration-13.md#done-when),
-which needs the rehearsal to pass for the release that carries the project
-service ([task 02](02-project-service-in-the-cluster.md)).
+Staging now runs `v2026.12.4`. Its [promotion rehearsal](https://github.com/MiguelSombrero/osaan/pull/286)
+passed from `v2026.12.3` and back, and both releases contain the same
+competence-profile migrations. The current dev branch preserves the
+migrations in `v2026.12.4` and adds project-service migrations. The earlier
+checksum conflict therefore applies to rehearsals across the historical
+edit. [DW-5](../iteration-13.md#done-when) still requires rehearsing the
+release that first carries project-service.
 
 ## Scope
 
-- When a service's migration was edited since the release staging runs, the
-  rehearsal and the release process do something defined and documented,
-  instead of ending in a pod that never starts.
-- Whatever is chosen, a rehearsal still ends with staging put back as it was,
-  its database restored from the dump.
-- What the rule is for editing a committed migration is stated once and kept
-  by a check, or is stated as changed.
+The original scope covered how rehearsal and release handle edits to applied
+migrations. The PO dropped it once the promotion rehearsal passed and staging
+moved past the incompatible migration history.
 
 ## Constraints
 
-**None.**
+- PO decision: "Drop task 07 because the original blocker cleared. Keep
+  the existing written migration rule."
+- Keep the append-only migration rule in
+  [microservices/CLAUDE.md](../../../microservices/CLAUDE.md). The project
+  release still needs the ordinary staging rehearsal for DW-5.
 
 ## Open questions
 
-- **What does the rehearsal do when a migration's checksum differs from
-  staging's history?** Options: (a) it drops that service's tables before the
-  rehearsal and the previous release recreates them, so the marker data and
-  the check still run on the old schema (the new image then migrates a fresh
-  database, not an upgrade); (b) it stops with a message that names the
-  service and the migrations, and the release process says what the operator
-  does; (c) it is skipped for that service with a stated reason in the PR; (d)
-  the release process requires recreating staging's tables first, and the
-  rehearsal only checks that this was done.
-- **Is editing a committed migration allowed while Osaan has only seeded
-  data?** Options: (a) no: add a migration, as `microservices/CLAUDE.md`
-  says, and the edit of `V1` and `V2` is repaired or accepted once; (b) yes
-  before a release names the service, and `microservices/CLAUDE.md` says so
-  and what then happens at the release.
-- **Is there a check that fails a PR which edits a migration a release
-  contains?** Options: (a) yes, in `make verify`, against the latest release's
-  files; (b) no, the rule in `microservices/CLAUDE.md` is enough.
-- **Is staging's database recreated before the next release, whatever the
-  rehearsal does?** It holds only what the rehearsal and the smoke suite wrote.
+**None.**
 
 ## Acceptance criteria
 
