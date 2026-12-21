@@ -40,10 +40,11 @@ async function openCandidate(page: Page) {
   return dialog;
 }
 
-async function confirmDeletion(page: Page) {
+async function confirmDeletion(page: Page, id: string) {
   await page.getByRole("button", { name: deleteProject }).click();
   await page.getByRole("dialog").getByRole("button", { name: deleteProject }).click();
   await expect(page).toHaveURL(/\/projects$/);
+  expect((await page.request.get(`/api/projects/${id}`)).status()).toBe(404);
 }
 
 async function cleanProject(request: APIRequestContext, name: string) {
@@ -126,9 +127,9 @@ test.describe("projects as mikko", () => {
       const refreshed = await openCandidate(secondPage);
       await expect(refreshed.getByRole("option", { name: /^100\s?%$/ })).toBeEnabled();
       await secondPage.close();
-      await confirmDeletion(page);
+      await confirmDeletion(page, firstId);
       await page.getByRole("link", { name: new RegExp(second) }).click();
-      await confirmDeletion(page);
+      await confirmDeletion(page, secondId);
     } finally {
       await cleanProject(page.request, first);
       await cleanProject(page.request, second);
@@ -173,7 +174,7 @@ test.describe("projects as mikko", () => {
       await page.getByRole("dialog").getByRole("button", { name: cancel }).click();
       await expect(deleteButton).toBeFocused();
       await expect(page.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
-      await confirmDeletion(page);
+      await confirmDeletion(page, id);
       await expect(page.getByRole("link", { name: new RegExp(renamed) })).toHaveCount(0);
     } finally {
       await cleanProject(page.request, name);
