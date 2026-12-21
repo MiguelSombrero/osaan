@@ -77,6 +77,10 @@ test('a change to a spec the User UI generates from selects the service and osaa
     'competence-matching-service',
     'osaan-ui',
   ]);
+  assert.deepEqual(selectedBesidesScripts(['microservices/project-service/openapi/projects.json']), [
+    'project-service',
+    'osaan-ui',
+  ]);
 });
 
 test('a spec the User UI does not consume does not select osaan-ui', () => {
