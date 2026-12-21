@@ -203,9 +203,9 @@ test.describe("projects as mikko", () => {
       const disclosure = roster.getByText(person, { exact: true });
       await tabTo(page, disclosure);
       await page.keyboard.press("Enter");
-      await expect(roster.getByText("React", { exact: true })).toBeVisible();
+      await expect(roster.getByText(/^react$/i)).toBeVisible();
       await page.keyboard.press("Enter");
-      await expect(roster.getByText("React", { exact: true })).not.toBeVisible();
+      await expect(roster.getByText(/^react$/i)).not.toBeVisible();
       await tabTo(page, roster.getByRole("button", { name: removeLiisa }));
       await page.keyboard.press("Enter");
       await expect(heading).toBeFocused();

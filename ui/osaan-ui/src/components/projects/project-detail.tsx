@@ -25,7 +25,8 @@ export function ProjectDetail({ id }: { id: string }) {
   const { data: project, error, isPending, refetch } = useProject(id);
 
   if (error?.status === 404 || error?.status === 400) return <NotFound />;
-  if (project) return <LoadedProjectDetail key={id} project={project} />;
+  if (project) return <LoadedProjectDetail key={id} project={project}
+    reloadFailed={!!error} retryLoad={() => void refetch()} />;
 
   return (
     <AppShell header={<PageHeader title={t('projects.project')} />}>
@@ -49,7 +50,11 @@ function ProjectListLink() {
 
 const headerButton = 'h-auto min-h-11 max-w-full border py-2 wrap-anywhere';
 
-function LoadedProjectDetail({ project }: { project: ProjectResponse }) {
+function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
+  project: ProjectResponse;
+  reloadFailed: boolean;
+  retryLoad: () => void;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const notify = useContext(ProjectNotice);
@@ -82,6 +87,8 @@ function LoadedProjectDetail({ project }: { project: ProjectResponse }) {
       <div className="grid gap-4 wrap-anywhere md:gap-6">
         <ProjectListLink />
         <p role="status" className="sr-only">{status}</p>
+        <p role="alert" className="text-sm text-error empty:sr-only">{reloadFailed ? t('projects.detailError') : ''}</p>
+        {reloadFailed && <div><Button variant="secondary" onClick={retryLoad}>{t('retryAction')}</Button></div>}
         <ProjectSkillsOverview profiles={profiles.data} pending={project.members.length > 0 && profiles.isPending}
           failed={profiles.isError} retry={() => void profiles.refetch()} />
         <ProjectRoster members={project.members} count={project.memberCount} full={full} profiles={profiles.data}
