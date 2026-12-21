@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
-import { useGetSkills } from '@/api/generated/skills/skills';
+import { useSkills } from '@/hooks/use-skills';
 import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination } from '@/components/ui';
 import { SkillCard } from './skill-card';
@@ -33,7 +33,7 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate }: SkillBrowserP
     setPage(0);
   }
 
-  const { data, isLoading, error, refetch } = useGetSkills({
+  const { data, isLoading, error, refetch } = useSkills({
     query: searchQuery || undefined,
     page,
     size: 12,

@@ -19,13 +19,11 @@ import {
   Typography,
 } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
+import { useDeleteSkill, useSkills } from '../hooks/useSkills';
 import { useSkillNotice } from './SkillNotice';
 import { SkillPagination } from './SkillPagination';
-import { useDeleteSkill } from '@/api/generated/admin-skills/admin-skills';
-import { getGetSkillsQueryKey, useGetSkills } from '@/api/generated/skills/skills';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
 import { Loading } from '@/components/Loading';
 import type { SkillDto } from '@/api/generated/skills/skills.schemas';
@@ -35,18 +33,9 @@ export const SkillList: React.FC = () => {
   const { order, toggleSort, searchPending, page, size, updatePage, updateSize, params } =
     useSkillSearchParams();
 
-  // Not while a search is being typed: the page is already reset, the term not yet. The rows
-  // shown stay until the next ones arrive.
-  const { data, isPending, isPlaceholderData, error } = useGetSkills(params, {
-    query: { enabled: !searchPending, placeholderData: keepPreviousData },
-  });
-  const queryClient = useQueryClient();
+  const { data, isPending, isPlaceholderData, error } = useSkills(params, searchPending);
   const { show, clear } = useSkillNotice();
-  const remove = useDeleteSkill({
-    mutation: {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetSkillsQueryKey() }),
-    },
-  });
+  const remove = useDeleteSkill();
 
   // The skill whose delete the admin is asked to confirm. It stays set while the dialog fades
   // out, so the dialog keeps its text.

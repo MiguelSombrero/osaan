@@ -6,6 +6,7 @@ import {
   useCreateCompetences,
   useDeleteCompetence as useGeneratedDeleteCompetence,
   useGetProfile,
+  useGetRecentRatings,
   useUpdateCompetenceRating as useGeneratedUpdateCompetenceRating,
 } from '@/api/generated/competences/competences';
 
@@ -34,4 +35,8 @@ function useUpdateCompetenceRating() {
   return useGeneratedUpdateCompetenceRating({ mutation: { onSuccess: useInvalidateProfile() } });
 }
 
-export { useCompetences, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };
+function useRecentRatings() {
+  return useGetRecentRatings();
+}
+
+export { useCompetences, useRecentRatings, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };

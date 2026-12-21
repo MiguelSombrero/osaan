@@ -216,7 +216,7 @@ describe('CompetencesPage', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     pressEscape(dialog);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('checkbox', { name: 'Zig' })).toBeChecked();
   });
 

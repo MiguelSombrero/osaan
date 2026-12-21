@@ -1,6 +1,6 @@
 // After a spec or orval/mapping.ts changes, run `npm run generate:client` and commit the result.
 import { defineConfig, type OutputOptions } from 'orval';
-import { toBrowserSpec, type MappingKey } from './orval/mapping';
+import { MAPPING, toBrowserSpec, type MappingKey } from './orval/mapping';
 
 const SERVICES = '../../microservices';
 
@@ -9,6 +9,7 @@ const SPECS = {
   competences: 'competence-profile-service/openapi/competence-profile.json',
   employees: 'employee-service/openapi/public.json',
   subscriptions: 'competence-matching-service/openapi/subscriptions.json',
+  projects: 'project-service/openapi/projects.json',
 } satisfies Record<MappingKey, string>;
 
 const input = (key: MappingKey) => ({
@@ -17,7 +18,11 @@ const input = (key: MappingKey) => ({
   validation: true,
 });
 
-const serviceInput = (key: MappingKey) => ({ target: `${SERVICES}/${SPECS[key]}`, validation: true });
+const serviceInput = (key: MappingKey) => ({
+  target: `${SERVICES}/${SPECS[key]}`,
+  validation: true,
+  ...(key === 'projects' && { filters: { mode: 'include' as const, operationIds: Object.keys(MAPPING.projects) } }),
+});
 
 function client(key: MappingKey): OutputOptions {
   return {
@@ -67,6 +72,9 @@ export default defineConfig({
   competences: { input: input('competences'), output: client('competences') },
   employees: { input: input('employees'), output: client('employees') },
   subscriptions: { input: input('subscriptions'), output: client('subscriptions') },
+  projects: { input: input('projects'), output: client('projects') },
+  projectsServer: { input: serviceInput('projects'), output: server('projects', 'projectFetch') },
+  projectsZod: { input: input('projects'), output: zod('projects') },
   skillsServer: { input: serviceInput('skills'), output: server('skills', 'skillCatalogFetch') },
   competencesServer: { input: serviceInput('competences'), output: server('competences', 'competenceProfileFetch') },
   employeesServer: { input: serviceInput('employees'), output: server('employees', 'employeeFetch') },

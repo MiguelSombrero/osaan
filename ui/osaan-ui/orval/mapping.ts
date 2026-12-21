@@ -82,6 +82,12 @@ export const MAPPING = {
     createSubscription: { path: '/api/subscriptions', errors: [400, 404] },
     deleteSubscription: { path: '/api/subscriptions/{id}', errors: [400, 404] },
   },
+  projects: {
+    listProjects: { path: '/api/projects', errors: [404] },
+    createProject: { path: '/api/projects', errors: [400, 404, 409] },
+    getProject: { path: '/api/projects/{id}', errors: [400, 404] },
+    deleteProject: { path: '/api/projects/{id}', errors: [400, 404] },
+  },
 } satisfies Mapping;
 
 export type MappingKey = keyof typeof MAPPING;

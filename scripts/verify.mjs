@@ -93,6 +93,7 @@ export const COMPONENTS = [
       'microservices/skill-catalog-service/openapi/public.json',
       'microservices/competence-profile-service/openapi/',
       'microservices/competence-matching-service/openapi/',
+      'microservices/project-service/openapi/',
       VALKEY_ACL,
       AUTH_PROBLEMS,
     ],

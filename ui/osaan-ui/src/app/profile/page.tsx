@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { useGetOwnEmployee } from '@/api/generated/employees/employees';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import { ProfileHeader } from '@/components/profile/profile-header';
@@ -11,6 +10,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { useAppSession } from '@/hooks/use-app-session';
 import { useCompetences } from '@/hooks/use-competences';
+import { useOwnEmployee } from '@/hooks/use-own-employee';
 import { apiErrorMessage } from '@/lib/api-error-message';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export default function ProfilePage() {
   const { t } = useTranslation();
   const session = useAppSession();
-  const own = useGetOwnEmployee();
+  const own = useOwnEmployee();
   const competences = useCompetences();
 
   const record = own.data?.employee;

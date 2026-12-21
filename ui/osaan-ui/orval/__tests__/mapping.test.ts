@@ -12,6 +12,7 @@ const SPECS: Record<MappingKey, string> = {
   competences: 'competence-profile-service/openapi/competence-profile.json',
   employees: 'employee-service/openapi/public.json',
   subscriptions: 'competence-matching-service/openapi/subscriptions.json',
+  projects: 'project-service/openapi/projects.json',
 };
 
 type Spec = {

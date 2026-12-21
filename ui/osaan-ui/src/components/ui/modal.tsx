@@ -8,6 +8,7 @@ import { Button } from './button';
 interface ModalProps {
   open: boolean;
   onClose: () => void;
+  onOpen?: () => void;
   /** False while something is under way that closing would cut short: Escape, the backdrop and the close button then do nothing */
   dismissible?: boolean;
   title: string;
@@ -18,7 +19,7 @@ interface ModalProps {
   bodyClassName?: string;
 }
 
-function Modal({ open, onClose, dismissible = true, title, description, children, footer, className, bodyClassName }: ModalProps) {
+function Modal({ open, onClose, onOpen, dismissible = true, title, description, children, footer, className, bodyClassName }: ModalProps) {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -30,12 +31,13 @@ function Modal({ open, onClose, dismissible = true, title, description, children
     if (!dialog.open) {
       openerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
+      onOpen?.();
     }
     // Removed from the page rather than closed, a dialog does not hand focus back itself
     return () => {
       if (document.activeElement === document.body) openerRef.current?.focus();
     };
-  }, [open]);
+  }, [open, onOpen]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -61,14 +63,16 @@ function Modal({ open, onClose, dismissible = true, title, description, children
       // the cancel handler guards browsers that ignore it. A dismissible dialog sets none: the default is right.
       closedby={dismissible ? undefined : 'none'}
       onCancel={(e) => {
-        if (!dismissible) e.preventDefault();
+        // Keep React in charge of closing so Escape followed by Enter can reopen immediately.
+        e.preventDefault();
+        if (dismissible) onClose();
       }}
       onClick={(e) => {
         if (dismissible && e.target === dialogRef.current) onClose();
       }}
     >
       <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-line">
-        <div>
+        <div className="min-w-0 wrap-anywhere">
           <h2 id={titleId} className="font-display text-lg font-semibold">{title}</h2>
           {description && (
             <p className="mt-1 text-sm text-muted font-sans">{description}</p>

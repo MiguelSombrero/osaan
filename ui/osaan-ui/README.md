@@ -134,5 +134,6 @@ docker run -p 3000:3000 \\
   -e COMPETENCE_PROFILE_API_URL=http://host.docker.internal:8093 \\
   -e EMPLOYEE_API_URL=http://host.docker.internal:8091 \\
   -e COMPETENCE_MATCHING_API_URL=http://host.docker.internal:8094 \\
+  -e PROJECT_API_URL=http://host.docker.internal:8095 \\
   osaan-ui
 ```

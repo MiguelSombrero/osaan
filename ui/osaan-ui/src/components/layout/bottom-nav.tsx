@@ -9,7 +9,7 @@ import { AccountActions, AccountHead } from './account';
 import { Icon } from './icon';
 
 const barItem =
-  'flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md text-center text-[0.72rem] leading-tight text-muted';
+  'flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md wrap-anywhere text-center text-[0.72rem] leading-tight text-muted';
 
 /** The phone's navigation: the links in a bar under the thumb, and a sheet with everything */
 function BottomNav() {

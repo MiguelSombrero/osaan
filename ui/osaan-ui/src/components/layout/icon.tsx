@@ -4,6 +4,8 @@ const paths = {
   home: <><path d="M3 11.5 12 4l9 7.5" /><path d="M5 10v10h14V10" /></>,
   skills: <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z" />,
   find: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></>,
+  projects: <path d="M3 6h7l2 2h9v12H3Z" />,
+  add: <path d="M5 12h14M12 5v14" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,

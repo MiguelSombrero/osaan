@@ -2,10 +2,9 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { useSearchEmployees } from '@/api/generated/competences/competences';
 import { Icon } from '@/components/layout/icon';
 import { RatingSegment } from '@/components/ui/rating-bar';
-import { useSubscriptions } from '@/hooks/use-subscriptions';
+import { useSubscriptionMatches, useSubscriptions } from '@/hooks/use-subscriptions';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import { isSubscription, type Subscription } from '@/types/api';
@@ -16,9 +15,7 @@ const LEVELS = [1, 2, 3, 4, 5];
 /** How many people match a subscription now: the manager's own search, counted */
 function MatchCount({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation();
-  const { data, isError } = useSearchEmployees({
-    condition: subscription.conditions.map((c) => `${c.skillId}:${c.minRating}`),
-  });
+  const { data, isError } = useSubscriptionMatches(subscription);
 
   // A count that could not be read is not a count of nobody
   if (isError) return <span className="ml-auto text-xs text-muted">{t('matchesUnknown')}</span>;
