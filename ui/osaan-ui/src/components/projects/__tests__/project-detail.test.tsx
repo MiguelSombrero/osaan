@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  getAddMemberMockHandler, getAddMemberMockHandler409, getAvailabilityMockHandler,
+  getAddMemberMockHandler, getAddMemberMockHandler409, getAvailabilityMockHandler, getAvailabilityMockHandler503,
   getChangeAllocationMockHandler, getDeleteProjectMockHandler, getGetProjectMockHandler, getGetProjectMockHandler404,
   getGetProjectMockHandler500, getRemoveMemberMockHandler,
 } from '@/api/generated/projects/projects.msw';
@@ -156,6 +156,60 @@ describe('ProjectDetail', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Poista projekti' }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/projects'));
     expect(deleted).toHaveBeenCalledOnce();
+  });
+
+  it('includes the best ratings in the team summary and sorts the expanded member profile by rating', async () => {
+    const user = userEvent.setup();
+    const jariId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
+    server.use(
+      getGetProjectMockHandler({
+        ...empty, memberCount: 2, members: [
+          { employeeId: jariId, firstName: 'Jari', lastName: 'Mäkinen', allocation: 0 },
+          { employeeId: candidate.id, firstName: 'Liisa', lastName: 'Laine', allocation: 60 },
+        ],
+      }),
+      getGetEmployeeCompetencesMockHandler([
+        { employeeId: jariId, competences: [
+          { id, skillName: 'Java', rating: 3 },
+          { id: jariId, skillName: 'Rust', rating: 5 },
+        ] },
+        { employeeId: candidate.id, competences: [{ id, skillName: 'Java', rating: 4 }] },
+      ]),
+    );
+    renderWithProviders(<ProjectDetail id={id} />);
+    const coverage = await screen.findByText('2 osaajaa · paras 4/5');
+    expect(coverage.parentElement).toHaveTextContent('Java');
+    const disclosure = screen.getByText('Jari Mäkinen', { exact: true });
+    await user.click(disclosure);
+    const member = disclosure.parentElement!;
+    expect(member).toHaveAttribute('open');
+    const profile = within(member).getByRole('list', { name: 'Osaamiset' });
+    expect(within(profile).getAllByRole('img').map((rating) => rating.getAttribute('aria-label'))).toEqual([
+      '5/5 Asiantuntija', '3/5 Osaava',
+    ]);
+  });
+
+  it('allows retrying unavailable capacity before placing an employee', async () => {
+    const user = userEvent.setup();
+    server.use(
+      getAvailabilityMockHandler503({ status: 503, title: 'Service Unavailable' }),
+      getGetProjectMockHandler(empty),
+      ...candidateMocks(),
+    );
+    renderWithProviders(<ProjectDetail id={id} />);
+    await user.click(await screen.findByRole('button', { name: 'Lisää nimellä' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByRole('searchbox', { name: 'Työntekijän nimi' }), 'Liisa');
+    await user.click(await dialog.findByRole('button', { name: 'Valitse Liisa Laine' }));
+    expect(await dialog.findByText('Saatavuuden tarkistus epäonnistui.')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Lisää projektiin' })).toBeDisabled();
+
+    server.use(getAvailabilityMockHandler([{ employeeId: candidate.id, free: 30 }]));
+    await user.click(dialog.getByRole('button', { name: 'Yritä uudelleen' }));
+
+    expect(await dialog.findByText(/^Vapaana 30/)).toBeVisible();
+    expect(dialog.getByRole('combobox', { name: 'Allokaatio' })).toHaveValue('30');
+    expect(dialog.getByRole('option', { name: /^40/ })).toBeDisabled();
   });
 
   it('shows the standard not-found page for a missing or inaccessible project', async () => {
