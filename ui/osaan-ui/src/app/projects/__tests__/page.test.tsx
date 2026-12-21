@@ -36,8 +36,10 @@ describe('ProjectsPage', () => {
   it('announces an empty list and opens the saved project', async () => {
     const user = userEvent.setup();
     const create = vi.fn();
+    const response = Promise.withResolvers<void>();
     server.use(getListProjectsMockHandler([]), getCreateProjectMockHandler(async ({ request }) => {
       create(await request.json());
+      await response.promise;
       return project;
     }));
     renderWithProviders(<ProjectFeedback><ProjectsPage /></ProjectFeedback>);
@@ -47,6 +49,13 @@ describe('ProjectsPage', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Projektin nimi' }), ' Ääni ');
     await user.type(within(dialog).getByRole('textbox', { name: /Kuvaus/ }), 'Kuvaus');
     await user.click(within(dialog).getByRole('button', { name: 'Luo projekti' }));
+    try {
+      expect(await within(dialog).findByRole('button', { name: 'Tallennetaan projektia…' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: 'Peruuta' })).toBeDisabled();
+      expect(within(dialog).getByRole('status')).toHaveTextContent('Tallennetaan projektia…');
+    } finally {
+      response.resolve();
+    }
     await screen.findByText('Projekti luotu.');
     expect(create).toHaveBeenCalledWith({ name: 'Ääni', description: 'Kuvaus' });
     expect(push).toHaveBeenCalledWith('/projects/' + project.id);

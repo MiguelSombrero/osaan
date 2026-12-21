@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useRef } from 'react';
+import { useCallback, useId, useRef, type FormEventHandler } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -30,21 +30,31 @@ export function CreateProjectDialog({ onClose, onCreated }: {
 
   const isSaving = isSubmitting || mutation.isPending;
   const focusName = useCallback(() => setFocus('name'), [setFocus]);
-  const submit = handleSubmit(async (data) => {
-    if (submitting.current) return;
-    submitting.current = true;
+  async function save(data: ProjectRequest) {
+    let created: ProjectResponse;
     try {
-      onCreated(await mutation.mutateAsync({ data }));
+      created = await mutation.mutateAsync({ data });
     } catch (error) {
       if (mutationErrorType(error) === duplicateName) {
         setError('name', { type: 'duplicate' }, { shouldFocus: true });
       } else {
         setError('root', { message: apiErrorMessage(error, t) });
       }
+      return;
+    }
+    onCreated(created);
+  }
+
+  const submit: FormEventHandler<HTMLFormElement> = async (event) => {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await handleSubmit(save)(event);
     } finally {
       submitting.current = false;
     }
-  });
+  };
 
   const nameError = errors.name?.type === 'duplicate' ? t('projects.duplicateName')
     : errors.name?.type === 'too_big' ? t('projects.nameLimit', { count: projectNameMax })

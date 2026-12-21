@@ -26,6 +26,7 @@ test.describe("projects as mikko", () => {
     try {
       await page.goto("/projects");
       await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
+      await expect(page.getByRole("navigation").getByRole("link", { name: projectsLabel })).toHaveCount(2);
       const create = page.getByRole("button", { name: createLabel });
       await tabTo(page, create);
       await page.keyboard.press("Enter");
@@ -91,9 +92,10 @@ test.describe("projects as liisa", () => {
   test("the navigation hides Projects and both pages return 404", async ({ page }) => {
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 800 });
+      const managerCheck = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/auth/manager");
       await page.goto("/");
       await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
-      const permissions = await page.request.get("/api/auth/manager");
+      const permissions = await managerCheck;
       expect(await permissions.json()).toMatchObject({ isManager: false });
       await expect(page.getByRole("link", { name: projectsLabel })).toHaveCount(0);
     }

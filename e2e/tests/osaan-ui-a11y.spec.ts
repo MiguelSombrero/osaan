@@ -45,6 +45,7 @@ type User = "mikko" | "petri" | null;
 interface Scene {
   name: string;
   user: User;
+  scanAt320?: boolean;
   /** Opens the state and waits until it is shown, so that no spinner is scanned in its place */
   open: (page: Page) => Promise<void>;
 }
@@ -489,6 +490,7 @@ const scenes: Scene[] = [
   {
     name: "projects, empty",
     user: "mikko",
+    scanAt320: true,
     open: async (page) => {
       await page.route("**/api/projects", answerWith(200, []));
       await visit(page, "/projects");
@@ -498,6 +500,7 @@ const scenes: Scene[] = [
   {
     name: "projects, list",
     user: "mikko",
+    scanAt320: true,
     open: async (page) => {
       const longProject = { ...aProject, name: "Osaamisprofiilinhallinnanuudistamisprojekti".repeat(2) };
       await page.route("**/api/projects", answerWith(200, [longProject]));
@@ -508,6 +511,7 @@ const scenes: Scene[] = [
   {
     name: "projects, create",
     user: "mikko",
+    scanAt320: true,
     open: async (page) => {
       await page.route("**/api/projects", answerWith(200, [aProject]));
       await visit(page, "/projects");
@@ -518,6 +522,7 @@ const scenes: Scene[] = [
   {
     name: "project, read-only details",
     user: "mikko",
+    scanAt320: true,
     open: async (page) => {
       await page.route(`**/api/projects/${aProject.id}`, answerWith(200, aProject));
       await visit(page, `/projects/${aProject.id}`);
@@ -556,7 +561,7 @@ for (const user of [null, "mikko", "petri"] as User[]) {
     });
 
     for (const scene of signedInScenes(user)) {
-      for (const width of [375, 1280]) {
+      for (const width of scene.scanAt320 ? [320, 375, 1280] : [375, 1280]) {
         test(`${scene.name} passes the axe scan at ${width} px`, async ({ page }) => {
           await page.setViewportSize({ width, height: 800 });
           await scene.open(page);
