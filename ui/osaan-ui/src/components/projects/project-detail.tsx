@@ -72,6 +72,12 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
     rosterHeading.current?.focus();
   }, [status]);
 
+  function openDialog(next: 'add' | 'edit' | 'delete', opener: HTMLButtonElement) {
+    // WebKit can leave the opener unfocused after a pointer click.
+    opener.focus();
+    setDialog(next);
+  }
+
   function announceRosterChange(message: string) {
     moveFocus.current = true;
     setStatus(message);
@@ -80,9 +86,9 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
   return (
     <AppShell header={<PageHeader title={project.name} subtitle={t('projects.freePlaces', { count: getProjectResponseMemberCountMax - project.memberCount })}
       action={<div className="flex flex-wrap gap-2">
-        <Button variant="accent" className={headerButton} disabled={full} onClick={() => setDialog('add')}>{t('projects.addMember')}</Button>
-        <Button variant="frame" className={headerButton + ' border-frame-text'} onClick={() => setDialog('edit')}>{t('projects.editDetails')}</Button>
-        <Button variant="danger" className={headerButton + ' border-error-soft'} onClick={() => setDialog('delete')}>{t('projects.delete')}</Button>
+        <Button variant="accent" className={headerButton} disabled={full} onClick={(event) => openDialog('add', event.currentTarget)}>{t('projects.addMember')}</Button>
+        <Button variant="frame" className={headerButton + ' border-frame-text'} onClick={(event) => openDialog('edit', event.currentTarget)}>{t('projects.editDetails')}</Button>
+        <Button variant="danger" className={headerButton + ' border-error-soft'} onClick={(event) => openDialog('delete', event.currentTarget)}>{t('projects.delete')}</Button>
       </div>} />}>
       <div className="grid gap-4 wrap-anywhere md:gap-6">
         <ProjectListLink />

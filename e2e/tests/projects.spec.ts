@@ -21,6 +21,9 @@ const person = "Liisa Laine";
 const selectLiisa = /^(select|valitse) Liisa Laine$/i;
 const removeLiisa = /^(remove|poista) Liisa Laine$/i;
 
+// macOS WebKit's default Tab order skips buttons and links.
+const tabKey = (browserName: string) => browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+
 async function createProject(request: APIRequestContext, name: string) {
   await cleanProject(request, name);
   const response = await request.post("/api/projects", { data: { name, description: "Staffing project" } });
@@ -62,7 +65,7 @@ test.describe("projects as mikko", () => {
       await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
       await expect(page.getByRole("navigation").getByRole("link", { name: projectsLabel })).toHaveCount(2);
       const create = page.getByRole("button", { name: createLabel });
-      await tabTo(page, create);
+      await tabTo(page, create, tabKey(browserName));
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog");
       const nameField = dialog.getByRole("textbox", { name: projectName });
@@ -75,9 +78,9 @@ test.describe("projects as mikko", () => {
       await expect(nameField).toBeFocused();
       await page.keyboard.type(name);
       const descriptionField = dialog.getByRole("textbox", { name: projectDescription });
-      await tabTo(page, descriptionField);
+      await tabTo(page, descriptionField, tabKey(browserName));
       await page.keyboard.type(description);
-      await tabTo(page, dialog.getByRole("button", { name: createLabel }));
+      await tabTo(page, dialog.getByRole("button", { name: createLabel }), tabKey(browserName));
       await expectFocusInSight(page);
       await page.keyboard.press("Enter");
 
@@ -185,16 +188,16 @@ test.describe("projects as mikko", () => {
       await page.setViewportSize({ width: 375, height: 800 });
       await page.goto(`/projects/${id}`);
       await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
-      await tabTo(page, page.getByRole("button", { name: addByName }));
+      await tabTo(page, page.getByRole("button", { name: addByName }), tabKey(browserName));
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByRole("searchbox", { name: employeeName })).toBeFocused();
       await page.keyboard.type(person);
-      await tabTo(page, dialog.getByRole("button", { name: selectLiisa }));
+      await tabTo(page, dialog.getByRole("button", { name: selectLiisa }), tabKey(browserName));
       await page.keyboard.press("Enter");
       const add = dialog.getByRole("button", { name: addToProject });
       await expect(add).toBeEnabled();
-      await tabTo(page, add);
+      await tabTo(page, add, tabKey(browserName));
       await page.keyboard.press("Enter");
 
       const roster = page.getByRole("region", { name: rosterName });
@@ -202,12 +205,12 @@ test.describe("projects as mikko", () => {
       await expect(heading).toBeFocused();
       await expectFocusInSight(page);
       const disclosure = roster.getByText(person, { exact: true });
-      await tabTo(page, disclosure);
+      await tabTo(page, disclosure, tabKey(browserName));
       await page.keyboard.press("Enter");
       await expect(roster.getByText(/^react$/i)).toBeVisible();
       await page.keyboard.press("Enter");
       await expect(roster.getByText(/^react$/i)).not.toBeVisible();
-      await tabTo(page, roster.getByRole("button", { name: removeLiisa }));
+      await tabTo(page, roster.getByRole("button", { name: removeLiisa }), tabKey(browserName));
       await page.keyboard.press("Enter");
       await expect(heading).toBeFocused();
       await expectFocusInSight(page);
