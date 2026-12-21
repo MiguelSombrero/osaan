@@ -64,7 +64,7 @@
     "noDescription": "Projektilla ei ole kuvausta.",
     "places": "{{count}} / 10 paikkaa",
     "count_one": "{{count}} projekti",
-    "count_other": "{{count}} projektia",
+    "count": "{{count}} projektia",
     "listError": "Projektien lataus epäonnistui.",
     "detailError": "Projektin lataus epäonnistui.",
     "loaded": "Projekti {{name}} ladattu."

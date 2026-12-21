@@ -64,7 +64,7 @@
     "noDescription": "This project has no description.",
     "places": "{{count}} / 10 places",
     "count_one": "{{count}} project",
-    "count_other": "{{count}} projects",
+    "count": "{{count}} projects",
     "listError": "Projects could not be loaded.",
     "detailError": "The project could not be loaded.",
     "loaded": "Project {{name}} loaded."

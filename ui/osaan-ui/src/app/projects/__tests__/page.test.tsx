@@ -27,6 +27,7 @@ describe('ProjectsPage', () => {
     server.use(getListProjectsMockHandler([project, { ...project, id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', name: 'Zeta', memberCount: 0, members: [] }]));
     renderWithProviders(<ProjectsPage />);
     const list = await screen.findByRole('list');
+    expect(screen.getByRole('status')).toHaveTextContent('2 projektia');
     expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual([
       expect.stringMatching(/^Zeta.*0 \/ 10 paikkaa/),
       expect.stringMatching(/^Ääni.*Jari Mäkinen.*1 \/ 10 paikkaa/),
