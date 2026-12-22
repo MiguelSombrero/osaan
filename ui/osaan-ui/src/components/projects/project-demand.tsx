@@ -111,7 +111,7 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   };
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[21rem_minmax(0,1fr)] md:gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[21rem_minmax(0,1fr)] md:gap-6">
       <section aria-labelledby={demandHeading} className={card}>
         <h2 id={demandHeading} ref={headingRef} tabIndex={-1} className={heading}>{t('demand.title')}</h2>
         {!draft.conditions.length && <p className="text-sm text-muted">{t('demand.intro')}</p>}

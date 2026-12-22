@@ -78,9 +78,9 @@ function ConditionList({ conditions, onChange, label }: {
           {conditions.map((c) => (
             <li
               key={c.skillId}
-              className="grid grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-2 border-b border-line py-2"
+              className="flex flex-wrap items-center gap-x-2 border-b border-line py-2"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-[1_1_7rem]">
                 <p className="truncate font-sans font-semibold text-foreground">{c.skillName}</p>
                 <p className="text-xs text-muted font-sans">{levelText(c.minRating)}</p>
               </div>
@@ -103,7 +103,7 @@ function ConditionList({ conditions, onChange, label }: {
                 type="button"
                 aria-label={t('removeCondition', { skill: c.skillName })}
                 onClick={() => remove(c.skillId)}
-                className="grid size-8 place-items-center rounded-full text-foreground hover:bg-tint"
+                className="ml-auto grid size-8 place-items-center rounded-full text-foreground hover:bg-tint"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
