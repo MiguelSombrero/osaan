@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
@@ -48,7 +49,7 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {
