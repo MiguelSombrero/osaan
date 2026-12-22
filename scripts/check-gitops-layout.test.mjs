@@ -88,3 +88,22 @@ test('a values file under charts/ is a problem, the chart defaults are not', () 
 test('anything left under manifests/ is a problem', () => {
   assert.match(problems({ ...GOOD, 'manifests/platform/postgres.yaml': 'kind: X\n' })[0], /^manifests\/ is gone but still holds manifests\/platform\/postgres\.yaml/);
 });
+
+test('the default project is found in flow style and in an ApplicationSet template', () => {
+  const flow = '{apiVersion: argoproj.io/v1alpha1, kind: Application, metadata: {name: demo}, spec: {project: default}}\n';
+  assert.match(problems({ ...GOOD, 'argocd/apps/demo.yaml': flow })[0], /default AppProject/);
+  const noTemplateProject = applicationSet('osaan').replace('project: osaan', 'source: {}');
+  assert.match(problems({ ...GOOD, 'argocd/apps/demo.yaml': noTemplateProject })[0], /demo-set names no project/);
+});
+
+test('a project key inside Helm values is not the Application\'s project', () => {
+  const values = '    helm:\n      values: |\n        kiali:\n          project: other\n      valuesObject:\n        project: other\n';
+  assert.deepEqual(problems({ ...GOOD, 'argocd/apps/demo.yaml': application('osaan') + values }), []);
+  assert.match(problems({ ...GOOD, 'argocd/apps/demo.yaml': application(null) + values })[0], /names no project/);
+});
+
+test('a chart template with Helm actions is read, and a file that is not YAML is a problem', () => {
+  const templated = `{{- if .Values.enabled }}\n${application('osaan')}{{- end }}\n`;
+  assert.match(problems({ ...GOOD, 'charts/osaan-ui/templates/app.yaml': templated })[0], /Application is an ArgoCD resource/);
+  assert.match(problems({ ...GOOD, 'argocd/apps/demo.yaml': 'a: [\n' })[0], /^argocd\/apps\/demo\.yaml: cannot be read as YAML/);
+});

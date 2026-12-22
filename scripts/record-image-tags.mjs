@@ -5,8 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { APP_NAMES } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 
 export const IMAGES_BRANCH = 'osaan-dev-images';
 const FILE = 'images.yaml';
@@ -170,7 +170,7 @@ export function parseArgs(argv) {
   return options;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const apps = [...options.apps, ...(options.pushed === null ? [] : pushedApps(options.pushed))];

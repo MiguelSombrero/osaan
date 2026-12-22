@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { formatSurvivors, pitSurvivors, strykerSurvivors } from './mutation-report.mjs';
 import { selectMutationScope } from './mutation-scope.mjs';
@@ -87,7 +88,7 @@ function main(args) {
   console.log(formatSurvivors(survivors));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (err) {
