@@ -60,7 +60,7 @@ PRs branch off `dev` after that merge.
     each named task's status in its file and in the iteration's table, and
     commit "Move iteration N tasks to refined" quoting the PO's words. Say
     which tasks keep a question open.
-11. **Open the refinement PR.** Run `make verify`, push, and open a PR to
+11. **Open the refinement PR.** Run `make verify-changed`, push, and open a PR to
     `dev` titled "Refine iteration N", listing the tasks, their status and
     the decisions. Never merge; implementation starts only after the PO
     has merged it.

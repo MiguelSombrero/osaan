@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.employee_service.api.controller;
 
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
+import com.github.miguelsombrero.osaan.employee_service.api.dto.EmployeeDirectoryEntry;
 import com.github.miguelsombrero.osaan.employee_service.api.dto.EmployeeDto;
 import com.github.miguelsombrero.osaan.employee_service.api.mapper.ApiDomainEmployeeMapper;
 import com.github.miguelsombrero.osaan.employee_service.application.port.ManageEmployeesPort;
@@ -9,6 +10,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -70,6 +73,16 @@ class EmployeeController {
     public List<EmployeeDto> getEmployees(@RequestParam List<UUID> employeeIds) {
         return manageEmployeesPort.getEmployees(employeeIds).stream()
                 .map(apiMapper::domainToApi)
+                .toList();
+    }
+
+    @Operation(summary = "Find employees by name", description = "Returns up to 20 names and emails, for managers.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid name")
+    @GetMapping("/by-name")
+    public List<EmployeeDirectoryEntry> searchByName(@RequestParam @NotBlank @Size(max = 100) String name) {
+        return manageEmployeesPort.searchByName(name.strip()).stream()
+                .map(EmployeeDirectoryEntry::from)
                 .toList();
     }
 

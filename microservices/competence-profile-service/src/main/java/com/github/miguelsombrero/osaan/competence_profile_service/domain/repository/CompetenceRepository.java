@@ -20,6 +20,8 @@ public interface CompetenceRepository {
 
     Optional<Competence> findById(UUID id);
 
+    List<Competence> findByEmployeeIdIn(List<UUID> employeeIds);
+
     List<Competence> findByEmployeeId(UUID employeeId);
 
     Optional<Competence> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId);

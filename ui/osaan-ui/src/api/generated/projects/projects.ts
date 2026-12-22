@@ -25,6 +25,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddMemberRequest,
+  AllocationRequest,
+  AllocationResponse,
+  AvailabilityParams,
+  AvailabilityResponse,
   BffProblem,
   ProjectRequest,
   ProjectResponse
@@ -72,6 +77,133 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getAvailabilityUrl = (params: AvailabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["employeeIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/projects/availability?${stringifiedParams}` : `/api/projects/availability`
+}
+
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export const availability = async (params: AvailabilityParams, options?: Parameters<typeof customFetch>[1]): Promise<AvailabilityResponse[]> => {
+
+  return customFetch<AvailabilityResponse[]>(getAvailabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAvailabilityQueryKey = (params?: AvailabilityParams,) => {
+    return [
+    `/api/projects/availability`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof availability>>, TError = ErrorType<BffProblem>>(params: AvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAvailabilityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof availability>>> = ({ signal }) => availability(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof availability>>>
+export type AvailabilityQueryError = ErrorType<BffProblem>
+
+
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export function useAvailability<TData = Awaited<ReturnType<typeof availability>>, TError = ErrorType<BffProblem>>(
+ params: AvailabilityParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof availability>>,
+          TError,
+          Awaited<ReturnType<typeof availability>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export function useAvailability<TData = Awaited<ReturnType<typeof availability>>, TError = ErrorType<BffProblem>>(
+ params: AvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof availability>>,
+          TError,
+          Awaited<ReturnType<typeof availability>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export function useAvailability<TData = Awaited<ReturnType<typeof availability>>, TError = ErrorType<BffProblem>>(
+ params: AvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export function useAvailability<TData = Awaited<ReturnType<typeof availability>>, TError = ErrorType<BffProblem>>(
+ params: AvailabilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availability>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAvailabilityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListProjectsUrl = () => {
 
@@ -417,5 +549,300 @@ export const useDeleteProject = <TError = ErrorType<BffProblem>,
         TContext
       > => {
       return useMutation(getDeleteProjectMutationOptions(options), queryClient);
+    }
+
+export const getEditProjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/projects/${id}`
+}
+
+/**
+ * @summary Replace the name and description of a project owned by the caller
+ */
+export const editProject = async (id: string,
+    projectRequest: ProjectRequest, options?: Parameters<typeof customFetch>[1]): Promise<ProjectResponse> => {
+
+  return customFetch<ProjectResponse>(getEditProjectUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(projectRequest)
+  }
+);}
+
+
+
+
+
+export const getEditProjectMutationKey = () => ['editProject'] as const;
+
+export const getEditProjectMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext> => {
+
+const mutationKey = getEditProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editProject>>, EditProjectMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editProject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditProjectMutationResult = NonNullable<Awaited<ReturnType<typeof editProject>>>
+    export type EditProjectMutationBody = BodyType<ProjectRequest>
+    export type EditProjectMutationError = ErrorType<BffProblem>
+    export type EditProjectMutationVariables = {id: string;data: BodyType<ProjectRequest>}
+
+    /** @summary Replace the name and description of a project owned by the caller */
+export const useEditProject = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editProject>>,
+        TError,
+        EditProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditProjectMutationOptions(options), queryClient);
+    }
+
+export const getAddMemberUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/members`
+}
+
+/**
+ * @summary Add an employee to a project owned by the caller, owner included
+ */
+export const addMember = async (projectId: string,
+    addMemberRequest: AddMemberRequest, options?: Parameters<typeof customFetch>[1]): Promise<AllocationResponse> => {
+
+  return customFetch<AllocationResponse>(getAddMemberUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addMemberRequest)
+  }
+);}
+
+
+
+
+
+export const getAddMemberMutationKey = () => ['addMember'] as const;
+
+export const getAddMemberMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,AddMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,AddMemberMutationVariables, TContext> => {
+
+const mutationKey = getAddMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addMember>>, AddMemberMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  addMember(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddMemberMutationResult = NonNullable<Awaited<ReturnType<typeof addMember>>>
+    export type AddMemberMutationBody = BodyType<AddMemberRequest>
+    export type AddMemberMutationError = ErrorType<BffProblem>
+    export type AddMemberMutationVariables = {projectId: string;data: BodyType<AddMemberRequest>}
+
+    /** @summary Add an employee to a project owned by the caller, owner included */
+export const useAddMember = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,AddMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addMember>>,
+        TError,
+        AddMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddMemberMutationOptions(options), queryClient);
+    }
+
+export const getRemoveMemberUrl = (projectId: string,
+    employeeId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/members/${employeeId}`
+}
+
+/**
+ * @summary Remove an employee from a project owned by the caller, which frees their allocation
+ */
+export const removeMember = async (projectId: string,
+    employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveMemberUrl(projectId,employeeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveMemberMutationKey = () => ['removeMember'] as const;
+
+export const getRemoveMemberMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,RemoveMemberMutationVariables, TContext> => {
+
+const mutationKey = getRemoveMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMember>>, RemoveMemberMutationVariables> = (props) => {
+          const {projectId,employeeId} = props ?? {};
+
+          return  removeMember(projectId,employeeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeMember>>>
+
+    export type RemoveMemberMutationError = ErrorType<BffProblem>
+    export type RemoveMemberMutationVariables = {projectId: string;employeeId: string}
+
+    /** @summary Remove an employee from a project owned by the caller, which frees their allocation */
+export const useRemoveMember = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,RemoveMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMember>>,
+        TError,
+        RemoveMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveMemberMutationOptions(options), queryClient);
+    }
+
+export const getChangeAllocationUrl = (projectId: string,
+    employeeId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/members/${employeeId}`
+}
+
+/**
+ * @summary Change the allocation of an employee in a project owned by the caller
+ */
+export const changeAllocation = async (projectId: string,
+    employeeId: string,
+    allocationRequest: AllocationRequest, options?: Parameters<typeof customFetch>[1]): Promise<AllocationResponse> => {
+
+  return customFetch<AllocationResponse>(getChangeAllocationUrl(projectId,employeeId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(allocationRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeAllocationMutationKey = () => ['changeAllocation'] as const;
+
+export const getChangeAllocationMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeAllocation>>, TError,ChangeAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeAllocation>>, TError,ChangeAllocationMutationVariables, TContext> => {
+
+const mutationKey = getChangeAllocationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeAllocation>>, ChangeAllocationMutationVariables> = (props) => {
+          const {projectId,employeeId,data} = props ?? {};
+
+          return  changeAllocation(projectId,employeeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeAllocationMutationResult = NonNullable<Awaited<ReturnType<typeof changeAllocation>>>
+    export type ChangeAllocationMutationBody = BodyType<AllocationRequest>
+    export type ChangeAllocationMutationError = ErrorType<BffProblem>
+    export type ChangeAllocationMutationVariables = {projectId: string;employeeId: string;data: BodyType<AllocationRequest>}
+
+    /** @summary Change the allocation of an employee in a project owned by the caller */
+export const useChangeAllocation = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeAllocation>>, TError,ChangeAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeAllocation>>,
+        TError,
+        ChangeAllocationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeAllocationMutationOptions(options), queryClient);
     }
 

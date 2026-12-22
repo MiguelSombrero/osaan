@@ -63,6 +63,7 @@ export const MAPPING = {
       errors: [400, 404],
     },
     getRecentRatings: { path: '/api/competences/recent', errors: [] },
+    getEmployeeCompetences: { path: '/api/competences/employees', errors: [400, 404] },
     search: {
       path: '/api/employees/search',
       operationId: 'searchEmployees',
@@ -70,6 +71,7 @@ export const MAPPING = {
     },
   },
   employees: {
+    searchByName: { path: '/api/employees/by-name', operationId: 'findEmployeesByName', errors: [400, 404] },
     getEmployee: {
       path: '/api/employees/me',
       operationId: 'getOwnEmployee',
@@ -86,6 +88,11 @@ export const MAPPING = {
     listProjects: { path: '/api/projects', errors: [404] },
     createProject: { path: '/api/projects', errors: [400, 404, 409] },
     getProject: { path: '/api/projects/{id}', errors: [400, 404] },
+    editProject: { path: '/api/projects/{id}', errors: [400, 404, 409] },
+    availability: { path: '/api/projects/availability', errors: [400, 404] },
+    addMember: { path: '/api/projects/{projectId}/members', errors: [400, 404, 409] },
+    changeAllocation: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404, 409] },
+    removeMember: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404] },
     deleteProject: { path: '/api/projects/{id}', errors: [400, 404] },
   },
 } satisfies Mapping;
