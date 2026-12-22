@@ -204,6 +204,18 @@ class DemandControllerTest {
     }
 
     @Test
+    void addDemand_projectDeletedWhileTheCatalogWasAsked_returnsNotFound() throws Exception {
+        givenOwnedProject();
+        when(staffing.lockProject(PROJECT, OWNER)).thenReturn(Optional.empty());
+
+        mvc.perform(add(body("1", competence(JAVA, "4"))))
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, DEMANDS));
+
+        verify(demands, never()).add(any(), any());
+    }
+
+    @Test
     void addDemand_catalogDown_returnsRetryableFailureAndStoresNothing() throws Exception {
         givenOwnedProject();
         when(skills.names(any())).thenThrow(new ServiceUnavailableException("skill-catalog-service is down"));

@@ -112,6 +112,16 @@ class DemandsIT {
     }
 
     @Test
+    void remove_demandOfAnotherProject_leavesIt() {
+        Project other = project();
+        Demand demand = add(other, terms(JAVA));
+
+        assertThat(demands.remove(project().id(), demand.id())).isFalse();
+
+        assertThat(demands.findByProject(other.id())).containsExactly(demand);
+    }
+
+    @Test
     void delete_project_removesItsDemands() {
         Project project = project();
         Demand demand = add(project, terms(JAVA, PYTHON));
