@@ -28,7 +28,7 @@ upgraded in the same task, so nothing is changed twice.
 | 10 | [Process betterments](iteration-10.md) | The process is measured, and checks while editing, mutation testing and an independent criteria verifier are each adopted one at a time and kept only if their numbers pay off. Runs alongside the product iterations | ⬜ Todo |
 | 11 | [User UI design and accessibility](iteration-11.md) | Every osaan-ui page redesigned from alternatives the PO chose, a profile page, WCAG 2.2 AA held by tests, and the project review's MUST findings fixed or dropped | ✅ Done |
 | 12 | [Admin UI design and accessibility](iteration-12.md) | The admin UI's shell and pages redesigned from alternatives the PO chose, WCAG 2.2 AA held by tests, the unused employees page removed, and the project review's SHOULD findings addressed | ✅ Done |
-| 13 | [Projects](iteration-13.md) | Managers create projects in osaan-ui and put employees in them with an allocation, and nobody is ever allocated over 100% across all projects | ⬜ Todo |
+| 13 | [Projects](iteration-13.md) | Managers create projects in osaan-ui and put employees in them with an allocation, and nobody is ever allocated over 100% across all projects | ✅ Done |
 | 14 | [Project demands and matching teams](iteration-14.md) | A project says which competences it needs and from how many people at most, and its owner sees every team that meets it | ⬜ Todo |
 | 23 | [Progressive delivery on staging](iteration-23.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 
@@ -66,14 +66,18 @@ The product owner (PO) decides; agents write all code and docs and advise.
      No cluster needed. No push without it; CI runs it on every PR. A branch
      that changes only Markdown, such as a refinement, runs
      `make verify-changed` instead.
-   - `make cluster-verify` — always run it for a task; it decides. A change
-     inside one app's source (a lockfile or `pom.xml` too, a Dockerfile not)
-     needs no cluster: it says so and touches nothing, and a failed dev Testkube run
-     after the merge is fixed forward at once. Anything else deployable or
-     deployed builds the changed images locally, imports them into k3d,
-     pauses ArgoCD auto-sync for those apps, deploys the branch's chart, runs
-     the Testkube smoke and e2e workflows, and restores auto-sync.
+   - `make e2e-preview` — the browser tests against `make preview`, for a
+     change to a UI, an API a UI calls or a browser spec. No cluster needed.
+   - `make cluster-verify` — run it once for a task, before its PR opens; it
+     decides. Code, in any number of apps, and browser specs need no cluster:
+     it says so and touches nothing, and a failed dev Testkube run after the
+     merge is fixed forward at once. Deployed configuration, a Dockerfile or
+     a smoke test does: it builds the changed images locally, imports them
+     into k3d, pauses ArgoCD auto-sync for those apps, deploys the branch's
+     chart, runs the Testkube smoke and e2e workflows, and restores auto-sync.
      A branch that changes only Markdown needs no cluster and need not run it.
+     **Never run it again for a merge of `dev`, a conflict or a review fix**,
+     unless that commit itself changes one of those files by hand.
    - Tasks that change the ArgoCD apps themselves also verify with ArgoCD
      pointed at the branch.
 7. **Upgrades follow the `upgrade-component` skill:** read the target

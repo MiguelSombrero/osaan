@@ -37,7 +37,7 @@ that skill's gates.
 6. **Fix what broke**, following the migration guide rather than
    workarounds. No new deprecation warnings: compiler, npm and runtime.
 7. **Prove it.** The baseline tests pass again, then `make verify`. A
-   deployable component also runs `make cluster-verify`. For a Helm chart,
+   deployable component also runs `make cluster-verify`, which decides whether it needs the cluster. For a Helm chart,
    compare `helm template` output before and after, and explain each
    difference in the commit body.
 8. **Log surprises.** Anything the guide did not warn about goes in the

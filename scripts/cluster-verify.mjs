@@ -46,18 +46,17 @@ export function selectApps(files) {
   return { apps, tests };
 }
 
-// Deployed config and image definitions need the cluster; so does code in
-// more than one app, which includes osaan-core and the shared Maven build.
-// A dependency file inside one app is code: its own tests run it.
-const CLUSTER_PATHS = ['environments/', 'argocd/', CHART + '/', 'e2e/', REGISTRY_FILE];
+// Only what a preview on localhost cannot show needs the cluster: deployed config, image
+// definitions and the smoke tests of the gateway. Code, in any number of apps, and the
+// browser specs run against `make preview` (e2e/README.md).
+const CLUSTER_PATHS = ['environments/', 'argocd/', CHART + '/', 'e2e/tests/smoke', 'e2e/playwright.smoke', REGISTRY_FILE];
 
 export function clusterVerdict(files) {
-  const config = files.find((f) => CLUSTER_PATHS.some((p) => f === p || f.startsWith(p)) || APPS.some((a) => a.dockerfile === f));
-  if (config) return { needsCluster: true, reason: `${config} is deployed configuration or an image definition` };
-  const { apps } = selectApps(files);
-  if (apps.length > 1) return { needsCluster: true, reason: `the change reaches ${apps.join(', ')}` };
-  if (apps.length === 1) return { needsCluster: false, reason: `the change lies in ${apps[0]}'s source` };
-  return { needsCluster: false, reason: 'no app or cluster file changed' };
+  const config = files.find((f) => CLUSTER_PATHS.some((p) => f.startsWith(p)) || APPS.some((a) => a.dockerfile === f));
+  if (config) return { needsCluster: true, reason: `${config} is deployed configuration, an image definition or a smoke test` };
+  const { apps, tests } = selectApps(files);
+  if (apps.length > 0) return { needsCluster: false, reason: `the change lies in the source of ${apps.join(', ')}` };
+  return { needsCluster: false, reason: tests ? 'only browser tests changed' : 'no app or cluster file changed' };
 }
 
 export function parseArgs(argv) {
@@ -792,8 +791,8 @@ async function main(argv) {
   const verdict = options.only ? { needsCluster: true } : clusterVerdict(files);
   if (!verdict.needsCluster) {
     console.log(
-      `cluster-verify: no cluster is needed: ${verdict.reason}. Its unit and Testcontainers tests (make verify) cover it before merge, ` +
-        'and the dev Testkube runs after it. Fix a failed dev run at once. Nothing was paused or deployed. Name apps with COMPONENTS=... to run it anyway.',
+      `cluster-verify: no cluster is needed: ${verdict.reason}. make verify covers it before merge, with the browser tests against make preview ` +
+        'for a UI or API change (e2e/README.md), and the dev Testkube runs after it. Fix a failed dev run at once. Nothing was paused or deployed. Name apps with COMPONENTS=... to run it anyway.',
     );
     return 0;
   }
