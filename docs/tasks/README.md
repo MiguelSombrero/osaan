@@ -67,10 +67,9 @@ The product owner (PO) decides; agents write all code and docs and advise.
      that changes only Markdown, such as a refinement, runs
      `make verify-changed` instead.
    - The browser tests — CI runs both suites on a PR that changes an app,
-     `e2e/`, Compose or the realm (the `browser` jobs of `Verify`). They are
-     not a required check, so the agent reads them and fixes a red one before
-     handing the PR over. Locally, `make e2e-preview` runs only the specs the
-     change touches, against `make preview`. No cluster needed.
+     `e2e/`, Compose or the realm (the `browser` jobs of `Verify`), and a red
+     one fails the required check. Locally, `make e2e-preview` runs only the
+     specs the change touches, against `make preview`. No cluster needed.
    - `make cluster-verify` — run it once for a task, before its PR opens; it
      decides. Code, in any number of apps, and browser specs need no cluster:
      it says so and touches nothing, and a failed dev Testkube run after the

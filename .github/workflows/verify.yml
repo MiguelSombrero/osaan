@@ -43,7 +43,9 @@ jobs:
           components=$(node scripts/verify.mjs --changed "$BASE" --list)
           echo "Components to verify: ${components}"
           echo "components=${components}" >> "$GITHUB_OUTPUT"
-          suites=$(node scripts/browser-suites.mjs "$BASE")
+          # Only a pull request runs them: `verify-passed` reads the same list.
+          suites='[]'
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then suites=$(node scripts/browser-suites.mjs "$BASE"); fi
           echo "Browser suites to run: ${suites}"
           echo "browser-suites=${suites}" >> "$GITHUB_OUTPUT"
 
@@ -118,11 +120,10 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
   # The Playwright suites in Chromium against `make preview`, without a cluster.
-  # Report-only: `verify-passed` does not need it, as it takes about twice as long as the rest.
   browser:
     name: browser (${{ matrix.app }} ${{ matrix.shard }})
     needs: [plan, maven-cache]
-    if: github.event_name == 'pull_request' && needs.plan.outputs.browser-suites != '[]'
+    if: needs.plan.outputs.browser-suites != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -229,13 +230,17 @@ jobs:
   verify-passed:
     name: verify-passed
     if: always()
-    needs: [plan, verify, task-status, vulnerabilities]
+    needs: [plan, verify, task-status, vulnerabilities, browser]
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}, vulnerabilities: ${{ needs.vulnerabilities.result }}"
+      - env:
+          BROWSER_SUITES: ${{ needs.plan.outputs.browser-suites }}
+        run: |
+          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}, vulnerabilities: ${{ needs.vulnerabilities.result }}, browser: ${{ needs.browser.result }}"
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
-          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}" "${{ needs.vulnerabilities.result }}"; do
+          # A failed `maven-cache` skips the browser jobs, so a skip passes only when none was planned.
+          [ "${{ needs.browser.result }}" = "success" ] || [ "$BROWSER_SUITES" = "[]" ] || exit 1
+          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}" "${{ needs.vulnerabilities.result }}" "${{ needs.browser.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) exit 1 ;;

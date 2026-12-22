@@ -59,8 +59,8 @@ this orders them.
    Then run the specs that cover the change against `make preview` with
    `make e2e-preview` ([how](../../../e2e/README.md#run-against-make-preview)).
    Never run the whole suite locally before a PR: the `browser` jobs of the
-   PR's `Verify` run do. They are not a required check, so `verify-passed` is
-   green without them: **read them, and fix a red one before the PR is ready.**
+   PR's `Verify` run do, and `verify-passed` needs them. Fix a red one before
+   the PR is ready.
    Run `make cluster-verify` once, before the PR opens, and let it decide:
    code, in any number of apps, and browser specs print that no cluster is
    needed and touch nothing; deployed configuration, a Dockerfile or a smoke

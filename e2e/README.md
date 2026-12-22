@@ -85,8 +85,7 @@ The `browser` jobs of the `Verify` workflow run both suites in Chromium against
 `make preview BUILT=true`, for a pull request that changes an app, `e2e/`, Compose
 or the realm (`scripts/browser-suites.mjs` chooses). The user UI suite is split over
 four runners, each with a stack of its own, so the one-worker rule above holds in each.
-They are not part of the required `verify-passed` check, as they take about twice as
-long as the rest of `Verify`: read their result. A failed job uploads the Playwright
+The required `verify-passed` check needs them, unless the change runs no suite. A failed job uploads the Playwright
 report and the preview's logs as an artifact, kept for 7 days.
 
 ## Run in Testkube
