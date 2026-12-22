@@ -60,12 +60,14 @@ test('the model of Testkube 2.16 ignores a namespace that sits beside a nameRege
   assert.equal(matches(fixed, { namespace: 'osaan-dev', name: 'osaan-ui-dep' }), true);
 });
 
-test('every TestTrigger runs an existing workflow when a deployment image changes', () => {
+test('every TestTrigger runs an existing workflow when a deployment rolls out', () => {
   assert.ok(triggers.length >= 3, 'the osaan-dev, keycloak and istio-system triggers are declared');
   for (const { metadata, apiVersion, spec } of triggers) {
     assert.equal(apiVersion, 'tests.testkube.io/v1', metadata.name);
     assert.equal(spec.resource, 'deployment', metadata.name);
-    assert.equal(spec.event, 'deployment-image-update', metadata.name);
+    // Helm values change dev's Deployments without a new image; the others roll out for an image only.
+    const event = metadata.name === 'osaan-dev-deployment-trigger' ? 'deployment-generation-modified' : 'deployment-image-update';
+    assert.equal(spec.event, event, metadata.name);
     assert.equal(spec.action, 'run', metadata.name);
     assert.equal(spec.execution, 'testworkflow', metadata.name);
     assert.ok(!spec.disabled, `${metadata.name} is not committed disabled`);
@@ -120,10 +122,12 @@ test("the image update of an app's deployment runs every workflow the registry n
 // `replace` (the running ones are aborted, and the new execution is made all the same).
 const RUN_SECONDS = { 'cluster-smoke': 8, 'staging-smoke': 8, 'osaan-ui-e2e': 75, 'osaan-admin-ui-e2e': 12 };
 const ROLLOUT_SECONDS = 20; // the slowest of seven osaan-dev deployments changed at once, in task 10
-const ARRIVAL_SECONDS = 2; // the seven image updates reach Testkube within this
+// How far apart the updates of one merge reach Testkube. In osaan-dev ArgoCD polls for each app on
+// its own (timeout.reconciliation 120 s plus up to 60 s of jitter; an ApplicationSet every 3 minutes).
+const ARRIVAL_SECONDS = { 'osaan-dev': 180, 'osaan-staging': 2 };
 
 function burst(order, namespace, declared = triggers) {
-  const events = OSAAN_DEPLOYMENTS.map((name, i) => ({ namespace, name, at: (i * ARRIVAL_SECONDS) / OSAAN_DEPLOYMENTS.length }));
+  const events = OSAAN_DEPLOYMENTS.map((name, i) => ({ namespace, name, at: (i * ARRIVAL_SECONDS[namespace]) / (OSAAN_DEPLOYMENTS.length - 1) }));
   const active = new Map();
   const runs = [];
   let clock = 0;
@@ -143,7 +147,7 @@ function burst(order, namespace, declared = triggers) {
   return runs;
 }
 
-test('seven osaan-dev deployments updated at once run each workflow once, after the last has rolled out', () => {
+test('osaan-dev deployments updated by one merge run each workflow once, after the last has rolled out', () => {
   // Testkube walks a burst's triggers in no fixed order.
   for (const order of [(list) => list, (list) => [...list].reverse()]) {
     const runs = burst(order, 'osaan-dev');
@@ -151,7 +155,7 @@ test('seven osaan-dev deployments updated at once run each workflow once, after 
     for (const workflow of new Set(runs.map((run) => run.workflow))) {
       const own = runs.filter((run) => run.workflow === workflow);
       assert.equal(own.length, 1, `${workflow} runs ${own.length} times`);
-      assert.ok(own[0].start >= ARRIVAL_SECONDS + ROLLOUT_SECONDS, `${workflow} starts at ${own[0].start}s, before the rollout is over`);
+      assert.ok(own[0].start >= ARRIVAL_SECONDS['osaan-dev'] + ROLLOUT_SECONDS, `${workflow} starts at ${own[0].start}s, before the rollout is over`);
     }
   }
 });
@@ -162,7 +166,7 @@ test('seven osaan-staging deployments updated at once run the smoke workflow onc
     const runs = burst(order, 'osaan-staging');
     assert.equal(runs.length, 1, `${runs.length} runs`);
     assert.equal(runs[0].workflow, 'staging-smoke');
-    assert.ok(runs[0].start >= ARRIVAL_SECONDS + ROLLOUT_SECONDS, `starts at ${runs[0].start}s, before the rollout is over`);
+    assert.ok(runs[0].start >= ARRIVAL_SECONDS['osaan-staging'] + ROLLOUT_SECONDS, `starts at ${runs[0].start}s, before the rollout is over`);
   }
 });
 

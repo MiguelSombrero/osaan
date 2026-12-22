@@ -9,6 +9,12 @@
             "command": "node \"$(git rev-parse --show-toplevel)/scripts/prune-worktrees.mjs\" --hook",
             "timeout": 120,
             "statusMessage": "Removing merged worktrees and checking free disk space"
+          },
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/hooks/dev-run-failures.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the latest Testkube runs on dev"
           }
         ]
       }
