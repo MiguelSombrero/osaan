@@ -108,7 +108,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
 
-  # Keep Trivy on all PRs, including manifest-only updates that CodeQL default setup can skip.
+  # On every PR: CodeQL reads the code, not the dependencies a manifest-only update brings in.
   # Not in `make verify`, which does not need Trivy and its database.
   vulnerabilities:
     name: vulnerabilities
