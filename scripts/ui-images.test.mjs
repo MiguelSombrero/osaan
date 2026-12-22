@@ -3,21 +3,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { APPS } from './apps.mjs';
 import { renderDeployment } from './render-chart.mjs';
+import { imageUser, stages } from './test-support/dockerfile.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 const UI_APPS = APPS.filter((app) => app.kind === 'ui').map(({ name, dockerfile }) => ({ app: name, dockerfile }));
-
-function stages(dockerfile) {
-  const found = [];
-  const instructions = dockerfile.replace(/\\\r?\n/g, ' ').split('\n').map((l) => l.trim());
-  for (const line of instructions.filter((l) => l && !l.startsWith('#'))) {
-    const from = line.match(/^FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i);
-    if (from) found.push({ image: from[1], name: from[2], lines: [] });
-    else found.at(-1)?.lines.push(line);
-  }
-  return found;
-}
 
 // A base image is pinned when its tag names a full x.y.z version (and, for an
 // Alpine variant, the Alpine release), or when it is given by digest.
@@ -28,14 +18,6 @@ function unpinnedBases(dockerfile) {
   const all = stages(dockerfile);
   const names = new Set(all.map((s) => s.name).filter(Boolean));
   return all.map((s) => s.image).filter((image) => !names.has(image) && !isPinned(image));
-}
-
-// Kubernetes can only tell a numeric user is not root.
-function imageUser(dockerfile) {
-  const users = (stages(dockerfile).at(-1)?.lines ?? []).filter((l) => /^USER\s/i.test(l));
-  const user = users.at(-1)?.split(/\s+/)[1];
-  const numeric = user?.match(/^([1-9]\d*)(?::([1-9]\d*))?$/);
-  return numeric ? [Number(numeric[1]), Number(numeric[2] ?? numeric[1])] : null;
 }
 
 test('a base image is pinned only by a full version or a digest', () => {

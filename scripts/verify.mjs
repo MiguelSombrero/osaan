@@ -11,7 +11,6 @@ import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
@@ -38,7 +37,7 @@ export const COMPONENTS = [
     paths: [],
     steps: [
       { ...npmCi, dir: 'scripts' },
-      run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
+      run('node', '--test', 'scripts/!(renovate|maven-retry).test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-common-failures.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
@@ -49,6 +48,29 @@ export const COMPONENTS = [
       // Renders every Application, downloading remote charts on a cold cache.
       run('node', 'scripts/memory-budget.mjs'),
     ],
+  },
+  // Downloads and runs the real Renovate, so only a change to what its test reads selects it.
+  {
+    name: 'renovate',
+    dir: '.',
+    paths: [
+      'renovate.json',
+      'scripts/renovate.test.mjs',
+      /(?:^|\/)(?:package\.json|pom\.xml|Dockerfile)$/,
+      'docker-compose.yaml',
+      'setup-cluster.sh',
+      'argocd/apps/',
+      ...['keycloak-realm', 'operators', 'platform', 'testkube'].map((dir) => `environments/osaan-dev/${dir}/`),
+    ],
+    steps: [run('node', '--test', 'scripts/renovate.test.mjs')],
+  },
+  // Runs the real Maven Wrapper with .mvn/maven.config against a stub repository.
+  {
+    name: 'maven-retry',
+    tools: ['java'],
+    dir: '.',
+    paths: ['microservices/.mvn/', 'microservices/mvnw', 'scripts/maven-retry.test.mjs'],
+    steps: [run('node', '--test', 'scripts/maven-retry.test.mjs')],
   },
   // Needs the network (git and the registry), so only a change to the file it checks selects it.
   {
@@ -129,12 +151,15 @@ const GATE_DIRS = ['.github/workflows/'];
 
 const NAMES = COMPONENTS.map((c) => c.name);
 
+// A path is a file, a directory's prefix or a pattern.
+const touches = (path, file) => (path instanceof RegExp ? path.test(file) : file === path || file.startsWith(path));
+
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
   if (changedFiles.length === 0) return [];
   // Its tests read files all over the repository; a path list went stale and
   // let a breaking change pass.
-  return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => f === p || f.startsWith(p)))).map((c) => c.name);
+  return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => touches(p, f)))).map((c) => c.name);
 }
 
 export function parseArgs(argv) {

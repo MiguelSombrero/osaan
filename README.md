@@ -290,8 +290,8 @@ repository script, documentation, Helm chart and GitOps layout checks.
 Renovate opens dependency PRs against `dev` on Monday mornings Helsinki
 time, with at most five open. It groups related updates and waits at least
 three days after publication. Releases without a timestamp stay pending.
-The scripts check validates `renovate.json` and runs a local extraction
-with the pinned CLI.
+The `renovate` component validates `renovate.json` and runs a local
+extraction with the pinned CLI when a file Renovate reads changes.
 Run `make cluster-verify` on platform PRs and follow the
 [upgrade procedure](.claude/skills/upgrade-component/SKILL.md) for major
 updates. The maintainer reviews and merges the PRs. A security fix does not

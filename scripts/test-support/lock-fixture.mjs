@@ -19,9 +19,7 @@ const shim = (path, tool) => {
   chmodSync(path, 0o755);
 };
 
-// `without` names tools the checkout does not have: its PATH then holds only the stand-ins and
-// the system tools the scripts themselves run.
-export function createFixture({ home, without = [] } = {}) {
+export function createFixture({ home } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'lock-fixture-'));
   const root = join(base, 'checkout');
   const stubs = join(base, 'stubs');
@@ -31,9 +29,8 @@ export function createFixture({ home, without = [] } = {}) {
 
   cpSync(join(SOURCE, 'scripts'), join(root, 'scripts'), {
     recursive: true,
-    // Newer than its install, the lockfile would start an npm ci.
-    preserveTimestamps: true,
-    filter: (path) => !/node_modules|test-support|hooks|\.test\.mjs$/.test(path),
+    // Without the lockfile no command starts an npm ci, which would empty the linked node_modules.
+    filter: (path) => !/node_modules|package-lock|test-support|hooks|\.test\.mjs$/.test(path),
   });
   symlinkSync(join(SOURCE, 'scripts', 'node_modules'), join(root, 'scripts', 'node_modules'));
   for (const file of ['apps.json', 'Makefile', 'setup-cluster.sh']) cpSync(join(SOURCE, file), join(root, file));
@@ -50,10 +47,7 @@ export function createFixture({ home, without = [] } = {}) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  for (const tool of ['kubectl', 'docker', 'k3d', 'helm', 'testkube', 'java', 'istioctl']) if (!without.includes(tool)) shim(join(bin, tool), tool);
-  if (without.length > 0) {
-    for (const tool of ['git', 'ps', 'sh']) symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), join(bin, tool));
-  }
+  for (const tool of ['kubectl', 'docker', 'k3d', 'helm', 'testkube', 'java', 'istioctl']) shim(join(bin, tool), tool);
 
   git(root, 'init', '--quiet', '-b', 'fixture/branch');
   git(root, 'add', '-A');
@@ -68,7 +62,7 @@ export function createFixture({ home, without = [] } = {}) {
     // Maven would use it; the prerequisite check does too.
     JAVA_HOME: '',
     HOME: homeDir,
-    PATH: without.length > 0 ? bin : `${bin}${delimiter}${process.env.PATH}`,
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
     STUB_DIR: stubs,
     STUB_TAG: tag,
     STUB_HOLD: hold ?? '',
