@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.project_service.domain;
 import com.github.miguelsombrero.osaan.core.event.ConditionCases;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.text.Collator;
@@ -126,6 +127,33 @@ class TeamMatchingTest {
         Matches matches = TeamMatching.find(terms(1, at(JAVA, 4)), List.of(full, barely));
 
         assertThat(names(matches)).containsExactly("Barely", "Full");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"50, false", "51, true"})
+    void find_asManyEqualPeopleAsShownOrOneMore_saysWhetherThereAreMore(int count, boolean more) {
+        List<Candidate> people = IntStream.range(0, count)
+                .mapToObj(i -> person(100 + i, "F", "L" + i, 0, Map.of(JAVA, 4)))
+                .toList();
+
+        Matches matches = TeamMatching.find(terms(1, at(JAVA, 4)), people);
+
+        assertThat(matches.teams()).hasSize(50);
+        assertThat(matches.more()).isEqualTo(more);
+    }
+
+    // The generated groups are small; here the first fifty come from deep inside two large ones
+    @Test
+    void find_twoLargeGroups_answersTheirPairsInNameOrder() {
+        List<Candidate> people = IntStream.range(0, 40)
+                .mapToObj(i -> person(100 + i, "F", "L" + (char) ('A' + i * 7 % 40), 0, Map.of(skill(i % 2 + 1), 4)))
+                .toList();
+        DemandTerms terms = terms(2, at(JAVA, 4), at(PYTHON, 4));
+
+        Matches matches = TeamMatching.find(terms, people);
+
+        assertThat(matches.teams().stream().map(team -> team.stream().map(Candidate::id).toList()))
+                .containsExactlyElementsOf(everyTeam(terms, people).subList(0, 50));
     }
 
     private record Generated(DemandTerms terms, List<Candidate> people) {

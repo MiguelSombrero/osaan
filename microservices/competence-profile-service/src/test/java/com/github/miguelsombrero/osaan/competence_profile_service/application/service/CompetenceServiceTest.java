@@ -613,6 +613,14 @@ class CompetenceServiceTest {
                 new CompetenceHolder(bob.getId(), List.of(new CompetenceHolder.Rating(DOCKER_ID, 4))));
     }
 
+    @Test
+    void holders_skillListedTwice_isRejected() {
+        assertThatThrownBy(() -> service.holders(List.of(new SkillCondition(JAVA_ID, 3), new SkillCondition(JAVA_ID, 4))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verifyNoInteractions(repository);
+    }
+
     private static Employee employeeNamed(String firstName, String lastName) {
         return new Employee(UUID.randomUUID(), firstName, lastName, firstName + "@example.com", "kc-" + firstName);
     }

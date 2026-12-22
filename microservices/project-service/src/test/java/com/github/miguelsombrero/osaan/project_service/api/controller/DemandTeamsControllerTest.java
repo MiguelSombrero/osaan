@@ -115,6 +115,20 @@ class DemandTeamsControllerTest {
                 .andExpect(jsonPath("$.unmetCompetences", hasSize(0)));
     }
 
+    @Test
+    void getTeams_secondDemandOfTheProject_answersItsTeams() throws Exception {
+        givenDemand();
+        DemandTerms python = new DemandTerms(List.of(new RequiredCompetence(PYTHON, 4)), 1);
+        when(demands.findByProject(PROJECT)).thenReturn(List.of(
+                new Demand(UUID.randomUUID(), JAVA_PYTHON_SCRUM), new Demand(DEMAND, python)));
+
+        mvc.perform(teams(OWNER, "MANAGER"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, TEAMS));
+
+        verify(competences).holders(python.competences());
+    }
+
     // The member alone has Scrum, so nobody outside the project has it
     @Test
     void getTeams_aMemberHasTheSkills_isInNoTeamAndTheSkillIsUnmet() throws Exception {
