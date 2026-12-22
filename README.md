@@ -280,7 +280,8 @@ the [Node 26 line](.node-version), Java 25, Docker and Helm available.
 The Maven Wrapper supplies Maven. The gate runs
 the local checks used in PR CI, including link validation for tracked,
 hand-maintained Markdown. `make verify-changed`
-checks the affected components. `make verify COMPONENTS=scripts` runs the
+checks the affected components, which is enough before pushing a branch that
+changes only Markdown. `make verify COMPONENTS=scripts` runs the
 repository script, documentation, Helm chart and GitOps layout checks.
 
 Renovate opens dependency PRs against `dev` on Monday mornings Helsinki
@@ -308,8 +309,9 @@ images weekly.
 
 Run `make cluster-verify` to test changed application images against k3d.
 A change that lies in one app's source (its lockfile or `pom.xml` included,
-its Dockerfile not) needs no cluster: it says so and touches nothing.
-It removes superseded verification image tags from the host and checks for
+its Dockerfile not) needs no cluster: it says so and touches nothing. Nor does
+a change to Markdown alone, which need not run it.
+The command removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 If dev restoration fails, the command exits nonzero and names the remaining
 actions. Restore any reported auto-sync changes and check that the affected

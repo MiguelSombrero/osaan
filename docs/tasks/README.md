@@ -63,14 +63,17 @@ The product owner (PO) decides; agents write all code and docs and advise.
    tests that ran before and after it.
 6. **Verify by running it**, at the level the task touches:
    - `make verify` — unit tests, lint, type-check and build for what changed.
-     No cluster needed. No push without it; CI runs it on every PR.
-   - `make cluster-verify` — always run it; it decides. A change inside one
-     app's source (a lockfile or `pom.xml` too, a Dockerfile not) needs no
-     cluster: it says so and touches nothing, and a failed dev Testkube run
+     No cluster needed. No push without it; CI runs it on every PR. A branch
+     that changes only Markdown, such as a refinement, runs
+     `make verify-changed` instead.
+   - `make cluster-verify` — always run it for a task; it decides. A change
+     inside one app's source (a lockfile or `pom.xml` too, a Dockerfile not)
+     needs no cluster: it says so and touches nothing, and a failed dev Testkube run
      after the merge is fixed forward at once. Anything else deployable or
      deployed builds the changed images locally, imports them into k3d,
      pauses ArgoCD auto-sync for those apps, deploys the branch's chart, runs
      the Testkube smoke and e2e workflows, and restores auto-sync.
+     A branch that changes only Markdown needs no cluster and need not run it.
    - Tasks that change the ArgoCD apps themselves also verify with ArgoCD
      pointed at the branch.
 7. **Upgrades follow the `upgrade-component` skill:** read the target

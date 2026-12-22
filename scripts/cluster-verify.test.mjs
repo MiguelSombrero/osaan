@@ -401,7 +401,7 @@ esac
       encoding: 'utf8',
       timeout: 10_000,
       // CI skips the prerequisite check, which this stand-in Docker would fail; only the staged disk check is under test.
-      env: { ...process.env, CI: '1', PATH: [dir, process.env.PATH].join(delimiter), CHECKS: join(dir, 'checks'), WORK: work },
+      env: { ...process.env, CI: '1', PATH: [dir, process.env.PATH].join(delimiter), CHECKS: join(dir, 'checks'), WORK: work, OSAAN_LOCK_DIR: join(dir, 'locks') },
     });
     assert.equal(result.status, 1, result.stderr);
     assert.ok(result.stderr.includes(stage), result.stderr);
