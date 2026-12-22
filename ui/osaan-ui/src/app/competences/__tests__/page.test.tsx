@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { notifyManager } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
   getCreateCompetencesMockHandler503,
@@ -64,6 +65,8 @@ describe('CompetencesPage', () => {
       })
     );
   });
+
+  afterEach(() => notifyManager.setScheduler((notify) => setTimeout(notify, 0)));
 
   // A local run with sign-in off: the services decide whose profile it is
   it('loads the profile when nobody is signed in', async () => {
@@ -182,7 +185,14 @@ describe('CompetencesPage', () => {
     await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
     await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
     const dialog = await screen.findByRole('dialog');
+    // The request starts before React Query says so (a zero-delay timer): Escape must not get in between
+    const held: (() => void)[] = [];
+    notifyManager.setScheduler((notify) => held.push(notify));
     await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
+    act(() => pressEscape(dialog));
+    expect(screen.queryByRole('dialog')).toBeInTheDocument();
+    notifyManager.setScheduler((notify) => setTimeout(notify, 0));
+    held.forEach((notify) => notify());
     await within(dialog).findByRole('button', { name: 'Tallennetaan…' });
 
     pressEscape(dialog);
