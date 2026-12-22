@@ -1,4 +1,6 @@
 #!/bin/sh
 # Installed by `make install-hooks`. Runs the gate on what this branch changes
 # compared with origin/dev. Skip once with `git push --no-verify`.
+# In a worktree git names the repository in GIT_DIR, and every git command of the gate would use it.
+unset $(git rev-parse --local-env-vars)
 exec node scripts/verify.mjs --changed origin/dev

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { git } from './git.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STUB = join(HERE, 'lock-stub.mjs');
@@ -54,11 +55,10 @@ export function createFixture({ home, without = [] } = {}) {
     for (const tool of ['git', 'ps', 'sh']) symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), join(bin, tool));
   }
 
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, stdio: 'ignore' });
-  git('init', '-b', 'fixture/branch');
-  git('add', '-A');
-  git('commit', '-m', 'fixture');
-  git('update-ref', 'refs/remotes/origin/dev', 'HEAD');
+  git(root, 'init', '--quiet', '-b', 'fixture/branch');
+  git(root, 'add', '-A');
+  git(root, 'commit', '--quiet', '-m', 'fixture');
+  git(root, 'update-ref', 'refs/remotes/origin/dev', 'HEAD');
 
   const runs = [];
   const env = (tag, hold, extra = {}) => ({
