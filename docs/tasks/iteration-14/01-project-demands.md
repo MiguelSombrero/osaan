@@ -1,6 +1,6 @@
 # Task 01: Demands of a project
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-1
 
@@ -55,25 +55,25 @@ to a project, and it asks for one person who meets every condition.
 
 ## Acceptance criteria
 
-- [ ] A test shows the PO's examples 1, 3 and 4 are accepted and example 2
+- [x] A test shows the PO's examples 1, 3 and 4 are accepted and example 2
       (one competence, two people) is refused with its own problem code, as
       are no competences, six, a repeated skill, a skill the catalogue
       lacks, ratings of 0 and 6, zero people, an eleventh demand and an
       identical one with its competences in another order, with
       `./mvnw test` in `microservices`.
-- [ ] A test shows a demand without a number of people gets 1, with
+- [x] A test shows a demand without a number of people gets 1, with
       `./mvnw test` in `microservices`.
-- [ ] A test shows another manager and an admin get 404 on listing, adding
+- [x] A test shows another manager and an admin get 404 on listing, adding
       and removing a project's demands, and a plain user 403, with
       `./mvnw test` in `microservices`.
-- [ ] Tests on PostgreSQL show that deleting a project removes its demands,
+- [x] Tests on PostgreSQL show that deleting a project removes its demands,
       and that of two requests at the same moment for the tenth place, or
       for the same demand, one succeeds, with `./mvnw verify` in
       `microservices`.
-- [ ] A test on PostgreSQL shows that listing removes a demand whose skill
+- [x] A test on PostgreSQL shows that listing removes a demand whose skill
       the catalogue no longer has and keeps the others, and that a catalogue
       outage answers 503 and removes none, with `./mvnw verify` in
       `microservices`.
-- [ ] `docs/architecture.md` names project-service as the owner of demands
+- [x] `docs/architecture.md` names project-service as the owner of demands
       and lists its call to skill-catalog-service.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
