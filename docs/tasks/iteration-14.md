@@ -17,8 +17,9 @@ subscription a **demand**, after the PO's "Subscription for the project
 context is the demand of competence". Users read "osaamistarve"
 in Finnish and "demand" in English.
 
-- **A project has any number of demands**, each with one or more
-  competences at a minimum rating and a number of employees.
+- **A project has one demand**, with one or more competences at a minimum
+  rating and a number of employees. It was "any number" until the PO saw the
+  mockups of [task 03](iteration-14/03-demands-in-the-ui.md) on 2026-12-22.
 - **The number is the most people who may share the demand.** The PO's
   examples:
   1. "Java 4/5, 1 employee": exactly one person with Java at least 4.
@@ -43,16 +44,17 @@ are in the task files' Constraints.
 
 ## Done when
 
-- **DW-1:** The owner of a project adds a demand of one to five competences
-  with a number of people from one up to the number of competences, and
-  removes it. A demand for more people than competences is refused.
+- **DW-1:** The owner of a project saves its demand of one to five
+  competences with a number of people from one up to the number of
+  competences, changes it and removes it. A demand for more people than
+  competences is refused.
 - **DW-2:** A demand lists the teams that meet it: each has at most the
   demanded number of people, and each competence is met by one of its
   members alone, and nobody in it can be left out. The PO's four examples
   run as tests.
-- **DW-3:** Adding demands to a project and looking at their teams are built
-  to a direction the PO chose among versions that place them differently,
-  work at both widths and pass the accessibility gate.
+- **DW-3:** Saving a project's demand and looking at its teams are built to
+  a direction the PO chose among versions that place them differently, work
+  at both widths and pass the accessibility gate.
 - **DW-4:** The owner takes a matching team into the project, within the ten
   places and everyone's 100%.
 - **DW-6:** The owner adds one person from a matching team and can narrow the
@@ -68,7 +70,7 @@ are in the task files' Constraints.
 |---|---|---|
 | [01](iteration-14/01-project-demands.md) | Demands of a project | done |
 | [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | done |
-| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | refined |
+| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | in-progress |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |

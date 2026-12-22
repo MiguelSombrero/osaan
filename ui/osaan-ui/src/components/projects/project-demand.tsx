@@ -1,0 +1,181 @@
+'use client';
+
+import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { DemandRequest, DemandResponse } from '@/api/generated/projects/projects.schemas';
+import { getProjectResponseMemberCountMax } from '@/api/generated/zod/projects';
+import { ConditionList, type Condition } from '@/components/manager/condition-list';
+import { Button, ErrorState } from '@/components/ui';
+import { useProjectDemand } from '@/hooks/use-project-demand';
+import { apiErrorMessage } from '@/lib/api-error-message';
+import type { Rating } from '@/types/rating';
+import { DemandTeams } from './demand-teams';
+import { projectProblem } from './project-problem';
+
+interface Draft {
+  conditions: Condition[];
+  people: number;
+}
+
+const draftOf = (demand: DemandResponse | null): Draft => ({
+  conditions: (demand?.competences ?? []).map((c) => ({
+    skillId: c.skillId, skillName: c.skillName, minRating: c.minimumRating as Rating,
+  })),
+  people: demand?.people ?? 1,
+});
+
+const termsOf = ({ conditions, people }: Draft): DemandRequest => ({
+  people,
+  competences: conditions.map((c) => ({ skillId: c.skillId, minimumRating: c.minRating })),
+});
+
+/** The same terms give the same text, in whatever order the skills were chosen */
+const asText = ({ conditions, people }: Draft) =>
+  `${people}|${conditions.map((c) => `${c.skillId}:${c.minRating}`).sort().join()}`;
+
+const problems: Record<string, string> = {
+  'urn:osaan:problem:demand-competence-count': 'demand.competenceCount',
+  'urn:osaan:problem:demand-skill-repeated': 'demand.skillRepeated',
+  'urn:osaan:problem:demand-rating-invalid': 'demand.ratingInvalid',
+  'urn:osaan:problem:demand-people-invalid': 'demand.peopleInvalid',
+  'urn:osaan:problem:demand-too-many-people': 'demand.tooManyPeople',
+  'urn:osaan:problem:demand-skill-unknown': 'demand.skillUnknown',
+};
+
+const card = 'grid gap-3 rounded-card bg-surface p-5 shadow-card md:p-6';
+const heading = 'font-display text-2xl font-semibold text-brand';
+
+export function ProjectDemand({ projectId, memberCount }: { projectId: string; memberCount: number }) {
+  const { t } = useTranslation();
+  const { query, save, remove } = useProjectDemand(projectId);
+  const [edited, setEdited] = useState<Draft>();
+  const [removed, setRemoved] = useState<Draft>();
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState<unknown>();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const demandHeading = useId();
+  const teamsHeading = useId();
+
+  const demand = query.data?.demand ?? null;
+  const draft = edited ?? draftOf(demand);
+  const dirty = !!demand && asText(draft) !== asText(draftOf(demand));
+  const unsaved = draft.conditions.length > 0 && (!demand || dirty);
+  const busy = save.isPending || remove.isPending;
+
+  function change(conditions: Condition[], people = draft.people) {
+    setEdited({ conditions, people: Math.min(people, Math.max(1, conditions.length)) });
+    setStatus('');
+    setError(undefined);
+    setRemoved(undefined);
+  }
+
+  async function store(terms: Draft, message: string) {
+    if (busy) return;
+    setError(undefined);
+    setStatus(t('demand.saving'));
+    try {
+      await save.mutateAsync({ projectId, data: termsOf(terms) });
+      setEdited(terms);
+      setRemoved(undefined);
+      setStatus(message);
+    } catch (error) {
+      setStatus('');
+      setError(error);
+    }
+  }
+
+  async function removeDemand() {
+    if (busy || !demand) return;
+    setError(undefined);
+    try {
+      await remove.mutateAsync({ projectId });
+      setRemoved(draftOf(demand));
+      setEdited(undefined);
+      setStatus(t('demand.removed'));
+      headingRef.current?.focus();
+    } catch (error) {
+      setError(error);
+    }
+  }
+
+  if (query.isPending) return <p role="status" className="text-sm text-muted">{t('loading')}</p>;
+  if (!query.data) {
+    return <ErrorState title={t('demand.loadError')} message={apiErrorMessage(query.error, t)} onRetry={() => void query.refetch()} />;
+  }
+
+  const problem = projectProblem(error);
+  const most = Math.max(1, draft.conditions.length);
+  const step = (by: number) => {
+    const next = draft.people + by;
+    if (next >= 1 && next <= most) change(draft.conditions, next);
+  };
+
+  return (
+    <div className="grid items-start gap-4 md:grid-cols-[21rem_minmax(0,1fr)] md:gap-6">
+      <section aria-labelledby={demandHeading} className={card}>
+        <h2 id={demandHeading} ref={headingRef} tabIndex={-1} className={heading}>{t('demand.title')}</h2>
+        {!draft.conditions.length && <p className="text-sm text-muted">{t('demand.intro')}</p>}
+        <ConditionList label={t('skills')} conditions={draft.conditions} onChange={(conditions) => change(conditions)} />
+        <People people={draft.people} most={most} onStep={step} />
+        <div className="flex flex-wrap gap-2">
+          {/* Not `disabled`: a disabled button drops the focus */}
+          <Button type="button" aria-disabled={!unsaved || busy || undefined} className="aria-disabled:bg-disabled aria-disabled:text-disabled-text"
+            onClick={() => { if (unsaved) void store(draft, t('demand.saved')); }}>
+            {t(demand ? 'demand.saveChanges' : 'demand.save')}
+          </Button>
+          {dirty && (
+            <Button type="button" variant="secondary" onClick={() => {
+              setEdited(undefined);
+              setError(undefined);
+              headingRef.current?.focus();
+            }}>{t('demand.revert')}</Button>
+          )}
+          {demand && <Button type="button" variant="ghost" onClick={() => void removeDemand()}>{t('demand.remove')}</Button>}
+        </div>
+        <p role="alert" className="text-sm text-error empty:sr-only">
+          {error ? (problem && problems[problem] ? t(problems[problem]) : apiErrorMessage(error, t)) : ''}
+        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <p role="status">{status}</p>
+          {removed && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => {
+              headingRef.current?.focus();
+              void store(removed, t('demand.restored'));
+            }}>{t('demand.undo')}</Button>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby={teamsHeading} className="grid min-w-0 gap-3">
+        <h2 id={teamsHeading} className={heading}>{t('demand.matches')}</h2>
+        {demand ? (
+          <>
+            {dirty && <p className="rounded-field bg-tint p-3 text-sm">{t('demand.showingSaved')}</p>}
+            <DemandTeams projectId={projectId} demandId={demand.id} people={demand.people}
+              placesLeft={getProjectResponseMemberCountMax - memberCount} />
+          </>
+        ) : <p className="rounded-card bg-surface p-5 text-center text-sm shadow-card">{t('demand.saveFirst')}</p>}
+      </section>
+    </div>
+  );
+}
+
+function People({ people, most, onStep }: { people: number; most: number; onStep: (by: number) => void }) {
+  const { t } = useTranslation();
+  const labelId = useId();
+  const hintId = useId();
+  const stepButton = 'size-11 px-0 text-lg aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-text';
+  return (
+    <div>
+      <p id={labelId} className="text-sm text-muted">{t('demand.people')}</p>
+      <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className="flex items-center gap-2">
+        <Button type="button" variant="secondary" className={stepButton} aria-label={t('demand.fewerPeople')}
+          aria-disabled={people <= 1 || undefined} onClick={() => onStep(-1)}>−</Button>
+        <output className="min-w-8 text-center font-medium">{people}</output>
+        <Button type="button" variant="secondary" className={stepButton} aria-label={t('demand.morePeopleButton')}
+          aria-disabled={people >= most || undefined} onClick={() => onStep(1)}>+</Button>
+      </div>
+      <p id={hintId} className="mt-1 text-xs text-muted">{t('demand.peopleHint')}</p>
+    </div>
+  );
+}

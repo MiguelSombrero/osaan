@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAddMemberMockHandler, getAddMemberMockHandler409, getAvailabilityMockHandler, getAvailabilityMockHandler503,
   getChangeAllocationMockHandler, getDeleteProjectMockHandler, getGetProjectMockHandler, getGetProjectMockHandler404,
-  getGetProjectMockHandler500, getRemoveMemberMockHandler,
+  getGetProjectMockHandler500, getRemoveMemberMockHandler, getGetDemandMockHandler,
 } from '@/api/generated/projects/projects.msw';
 import { getGetEmployeeCompetencesMockHandler } from '@/api/generated/competences/competences.msw';
 import { getFindEmployeesByNameMockHandler } from '@/api/generated/employees/employees.msw';
@@ -46,6 +46,8 @@ const candidateMocks = () => [
 ];
 
 describe('ProjectDetail', () => {
+  beforeEach(() => server.use(getGetDemandMockHandler({ demand: null })));
+
   it('shows the saved name, description, member and allocation', async () => {
     server.use(getGetProjectMockHandler({
       id, name: 'Projektin A', description: 'Tallennettu kuvaus', memberCount: 1,

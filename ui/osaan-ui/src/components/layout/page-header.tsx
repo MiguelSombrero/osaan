@@ -13,7 +13,7 @@ function PageHeader({ title, subtitle, action }: PageHeaderProps) {
       <Container className="flex flex-wrap items-end justify-between gap-4 pt-5 pb-7">
         <div className="min-w-0">
           <h1 className="wrap-anywhere font-display text-3xl font-semibold text-frame-text md:text-4xl">{title}</h1>
-          {subtitle && <p className="mt-1.5 max-w-2xl text-sm font-sans">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 max-w-2xl whitespace-pre-wrap wrap-anywhere text-sm font-sans">{subtitle}</p>}
         </div>
         {action && <div className="max-w-full shrink-0">{action}</div>}
       </Container>

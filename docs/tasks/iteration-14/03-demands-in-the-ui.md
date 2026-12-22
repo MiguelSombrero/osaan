@@ -1,6 +1,6 @@
 # Task 03: Demands and their teams in the user UI
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-1, DW-3
@@ -14,16 +14,14 @@ teams is also new: every result in Osaan today is one person.
 
 ## Scope
 
-- The owner adds a demand to a project, sees the project's demands and
-  removes one, where the chosen direction puts it.
-- The owner sees the teams that meet a demand. Each team is one entry with
+- The owner saves the demand of a project on the project page, changes it,
+  removes it and can undo the removal.
+- The owner sees the teams that meet the demand. Each team is one entry with
   its people, who covers which competence and how much of each is free.
 - The number of people cannot be set higher than the number of competences,
   and the page makes the reason clear.
-- The Projects page and the project page show a project's demands as far as
-  the chosen direction asks.
-- Empty, no-team, more-than-50-teams, ten-demands, loading, saving and error
-  states.
+- Empty, no-team, more-than-50-teams, loading, saving and error states.
+- project-service changes from a list of demands to one demand per project.
 - Taking people in from a team follows in [task 04](04-add-a-matching-team.md)
   and [task 06](06-add-one-person-from-a-team.md). The mockups show where it
   goes.
@@ -66,31 +64,56 @@ teams is also new: every result in Osaan today is one person.
 - Follow [iteration 13 task 04](../iteration-13/04-projects-page.md#constraints)
   for access checks, generated clients, error handling and both languages.
 
+- **The PO narrowed the model at the mockups**, 2026-12-22: "I want to make
+  it simpler after all. I think one project should have only one demand.
+  Meaning that project might have only one demand for competence. It can be
+  removed or updated." This replaces what
+  [task 01](01-project-demands.md#constraints) says about ten demands,
+  identical ones and editing. Its other rules hold.
+- **The page**, from the chosen mockup and the PO's changes to it: the
+  project's members, then "Tiimin osaamiset", then the demand with the people
+  who fit beside it (below it on a phone). The description moves under the
+  project's name, and the free-places text goes.
+
 ## Open questions
 
 **None.**
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
-- [ ] An e2e test shows `mikko` adds a demand for Java 4, Python 4 and Scrum
-      4 with at most three people to a new project, sees Petri and Sari,
+- [x] The PO chose a direction, quoted here. PO, 2026-12-22: "A but I want to
+      prototype it more: I want to make it simpler after all. I think one
+      project should have only one demand. Meaning that project might have
+      only one demand for competence. It can be removed or updated. Project
+      page will show the matching employees or combinations of employees like
+      now in A. Prototype different UI:s for this functionality. I like the
+      Find Talent pages skill selection where you can select and see rating by
+      coloured boxes.", then "A1 it is, but put the \"Projektin jäsenet\" the
+      first element of the page, then \"Osaamistarve\" and \"Sopivat
+      tekijät\". \"Kuvaus\" is removed from the body and inserted below the
+      projects name in up. Remove \"10 vapaata paikkaa\" text.", and "Put
+      \"Tiimin osaamiset\" after the \"Projektin jäsenet\", otherwise its
+      good. No need to prototype, just build it"
+- [ ] Tests show that saving replaces a project's demand, that two saves at
+      the same moment leave one, and that a project without one answers 204,
+      with `./mvnw verify` in `microservices`.
+- [ ] An e2e test shows `mikko` saves a demand for Java 4, Python 4 and Scrum
+      4 with at most three people in a new project, sees Petri and Sari,
       Emilia and Sari, and Jari and Sari as three entries in that order, and
-      removes the demand, with `make cluster-verify`.
+      removes the demand, with `make e2e-preview`.
 - [ ] Component tests show the number of people starts at 1, stops at the
       number of competences and follows when a competence is removed, with
       `npm test` in `ui/osaan-ui`.
-- [ ] Component and BFF route tests cover adding, each refusal's text,
-      removing, no team with and without a missing competence, more than 50
-      teams, a team that does not fit and a failed load, with `npm test` in
-      `ui/osaan-ui`.
+- [ ] Component and BFF route tests cover saving, each refusal's text,
+      removing and undoing it, no team with and without a missing competence,
+      more than 50 teams, a team that does not fit and a failed load, with
+      `npm test` in `ui/osaan-ui`.
 - [ ] The e2e tests of Find talent's own search and subscriptions still
-      pass, with `make cluster-verify`.
+      pass, with `make e2e-preview`.
 - [ ] The accessibility gate scans a demand with teams, one with none and
-      one being added, at both widths and at 320 px, in
-      `make cluster-verify`.
+      one being added, at both widths and at 320 px, with `make e2e-preview`.
 - [ ] A keyboard-only e2e run adds a demand and opens its teams, with
-      `make cluster-verify`.
+      `make e2e-preview`.
 - [ ] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
 - [ ] `make verify` is green.

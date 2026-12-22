@@ -12,23 +12,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 /**
- * Locks the project before it reads the demands it checks, so that two additions to one project take
- * turns. The skill-catalog-service call is made before, never inside.
+ * Locks the project before it replaces the demand, so that two saves to one project take turns. The skill-catalog-service call is made before, never inside.
  */
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class DemandAdding {
+public class DemandSaving {
 
     private final StaffingRepository projectLocks;
     private final DemandRepository repository;
 
-    public Demand add(UUID projectId, String ownerSubject, DemandTerms terms) {
+    public Demand save(UUID projectId, String ownerSubject, DemandTerms terms) {
         projectLocks.lockProject(projectId, ownerSubject)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
-        Demand.requireRoomFor(repository.findByProject(projectId), terms);
         Demand demand = new Demand(UUID.randomUUID(), terms);
-        repository.add(projectId, demand);
+        repository.save(projectId, demand);
         return demand;
     }
 }

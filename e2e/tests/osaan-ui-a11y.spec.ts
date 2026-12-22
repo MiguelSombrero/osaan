@@ -100,7 +100,25 @@ const projectAdd = /^(add by name|lisää nimellä)$/i;
 const projectEmployeeName = /^(employee name|työntekijän nimi)$/i;
 const projectAllocation = /^(allocation|allokaatio)$/i;
 
-async function showProject(page: Page, members: typeof aProject.members) {
+const javaCondition = { skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", minimumRating: 4 };
+const aDemand = { id: "00000000-0000-0000-0000-000000000007", people: 1, competences: [javaCondition] };
+// A team that fits, and one larger than the single place left
+const someTeams = {
+  teams: [1, 2].map((size) => ({
+    people: Array.from({ length: size }, (_, index) => ({
+      employeeId: `00000000-0000-0000-0000-0000000000${size}${index}`,
+      firstName: "Aleksanteri-Aleksi", lastName: "Pitkäsukunimenhaltija", free: index * 100,
+      competences: [{ skillId: javaCondition.skillId, skillName: "java", rating: 5 }],
+    })),
+  })),
+  more: true,
+  unmetCompetences: [],
+};
+const noTeams = { teams: [], more: false, unmetCompetences: [javaCondition] };
+
+async function showProject(page: Page, members: typeof aProject.members, demand: typeof aDemand | null = null, teams: object = noTeams) {
+  await page.route(`**/api/projects/${aProject.id}/demand`, answerWith(200, { demand }));
+  await page.route(`**/api/projects/${aProject.id}/demand/teams`, answerWith(200, teams));
   await page.route(`**/api/projects/${aProject.id}`, answerWith(200, {
     ...aProject, members, memberCount: members.length,
   }));
@@ -603,6 +621,38 @@ const scenes: Scene[] = [
     user: "mikko",
     scanAt320: true,
     open: (page) => showProjectCandidate(page, true),
+  },
+  {
+    name: "project, demand with teams",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const members = Array.from({ length: 9 }, (_, index) => ({
+        ...aProject.members[0], employeeId: "00000000-0000-0000-0000-0000000000" + (10 + index),
+      }));
+      await showProject(page, members, aDemand, someTeams);
+      await expect(page.getByText(/^(does not fit|ei mahdu)/i)).toBeVisible();
+    },
+  },
+  {
+    name: "project, demand with no team",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      await showProject(page, [], aDemand);
+      await expect(page.getByText(/^(no team found|yhtään tiimiä ei löytynyt)$/i)).toBeVisible();
+    },
+  },
+  {
+    name: "project, demand being added",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      await showProject(page, []);
+      await page.getByRole("combobox", { name: /^(add a skill|lisää osaaminen)$/i }).fill("java");
+      await page.getByRole("option", { name: "java", exact: true }).click();
+      await expect(page.getByRole("button", { name: /^(save demand|tallenna tarve)$/i })).toBeEnabled();
+    },
   },
   {
     name: "sign-in unavailable",
