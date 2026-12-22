@@ -233,8 +233,13 @@ test.describe("projects as mikko", () => {
       for (const skill of ["java", "python", "scrum"]) {
         await tabTo(page, field, key);
         await page.keyboard.type(skill);
-        await expect(demand.getByRole("option", { name: skill, exact: true })).toBeVisible();
-        await page.keyboard.press("ArrowDown");
+        const option = demand.getByRole("option", { name: skill, exact: true });
+        await expect(option).toBeVisible();
+        // The catalog has other skills with the word in their name, some listed first
+        await expect(async () => {
+          await page.keyboard.press("ArrowDown");
+          await expect(option).toHaveAttribute("aria-selected", "true", { timeout: 200 });
+        }).toPass();
         await page.keyboard.press("Enter");
         const levels = demand.getByRole("group", { name: new RegExp(`(minimum level|vähimmäistaso): ${skill}$`, "i") });
         // The new skill's level has the focus, so the next one up is a Tab away
