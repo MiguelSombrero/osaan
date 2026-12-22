@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { APP_NAMES, APPS, DEPLOYED_APP_NAMES, DEPLOYED_APPS } from './apps.mjs';
 import { appsToBuild, buildMatrix } from './changed-apps.mjs';
 import { selectApps } from './cluster-verify.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 import { APP_NAMES as RENDERED, effectiveValues } from './render-chart.mjs';
 import { selectComponents } from './verify.mjs';
-import { parseYaml } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const sorted = (list) => [...list].sort();

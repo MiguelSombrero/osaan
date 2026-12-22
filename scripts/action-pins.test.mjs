@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseYaml } from './test-support/read-yaml.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 
 const COMMIT_REF = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/i;
 const IMAGE_DIGEST = /^docker:\/\/[^@\s]+@sha256:[0-9a-f]{64}$/;
 const VERSIONED_USE = /^([ \t]*(?:-[ \t]+)?(?:uses|'uses'|"uses"):[ \t]*)(?:'([^'\s]+)'|"([^"\s]+)"|([^\s#'"]+))[ \t]+#[ \t]+(v\d+\.\d+\.\d+)[ \t]*\r?$/gm;
 
 function calls(workflow) {
-  assert.ok(workflow.jobs, workflow.Error ?? 'workflow must have jobs');
+  assert.ok(workflow.jobs, 'workflow must have jobs');
   const found = new Map();
   for (const [name, job] of Object.entries(workflow.jobs)) {
     if (Object.hasOwn(job, 'uses')) found.set(`jobs.${name}.uses`, job.uses);

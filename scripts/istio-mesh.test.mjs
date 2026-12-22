@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readYamlDocuments } from './test-support/read-yaml.mjs';
+import { readYamlDocuments } from './lib/yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const APPS_DIR = join(ROOT, 'argocd/apps');

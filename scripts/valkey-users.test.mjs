@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parseYaml, readYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { APP_NAMES, effectiveValues, renderDeployment } from './render-chart.mjs';
-import { parseYaml, readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 

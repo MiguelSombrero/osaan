@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
+import { readYaml, readYamlDocuments } from './lib/yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = join(ROOT, 'environments/osaan-dev');

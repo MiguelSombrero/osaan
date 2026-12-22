@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readYaml } from './lib/yaml.mjs';
 import { renderSource } from './memory-budget.mjs';
 import { APP_NAMES, renderDeployment } from './render-chart.mjs';
-import { readYaml } from './test-support/read-yaml.mjs';
 
 const ANNOTATION = 'secret.reloader.stakater.com/auto';
 
