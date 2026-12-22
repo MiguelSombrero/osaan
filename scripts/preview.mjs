@@ -409,7 +409,8 @@ export function previewPlan(root = ROOT, app = 'osaan-ui', { built = false } = {
     waits: [
       // Over TCP: the server that initialises a new database listens only on a socket.
       { name: 'PostgreSQL', compose: ['exec', '-T', 'osaan-db', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'] },
-      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity'] },
+      // Not with rabbitmq-diagnostics: run before the server, it creates the Erlang cookie as root and the server exits.
+      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'bash', '-c', ': < /dev/tcp/127.0.0.1/5672'] },
       { name: 'Keycloak', url: issuer.replace('localhost', '127.0.0.1') },
     ],
     // After prepare, which builds the jars.
