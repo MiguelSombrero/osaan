@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
+import com.github.miguelsombrero.osaan.project_service.application.SkillCatalog;
+import com.github.miguelsombrero.osaan.project_service.domain.DemandRepository;
 import com.github.miguelsombrero.osaan.project_service.application.EmployeeDirectory;
 import com.github.miguelsombrero.osaan.project_service.domain.DuplicateProjectNameException;
 import com.github.miguelsombrero.osaan.project_service.domain.Project;
@@ -63,6 +65,12 @@ class ProjectControllerTest {
 
     @MockitoBean
     private EmployeeDirectory employees;
+
+    @MockitoBean
+    private DemandRepository demands;
+
+    @MockitoBean
+    private SkillCatalog skills;
 
     @MockitoBean
     private JwtDecoder decoder;

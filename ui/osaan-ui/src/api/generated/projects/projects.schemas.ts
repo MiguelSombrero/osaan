@@ -49,6 +49,56 @@ export interface AvailabilityResponse {
   free: number;
 }
 
+export interface DemandCompetenceRequest {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  /**
+     * The skill's ID in skill-catalog-service
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
+  skillId: string;
+}
+
+export interface DemandCompetenceResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId: string;
+  skillName: string;
+}
+
+export interface DemandRequest {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     */
+  competences: DemandCompetenceRequest[];
+  /**
+     * The most people who may share the demand, at most the number of competences; 1 when left out
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  people?: number | null;
+}
+
+export interface DemandResponse {
+  competences: DemandCompetenceResponse[];
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  people: number;
+}
+
 export interface MemberResponse {
   /**
      * @minimum 0

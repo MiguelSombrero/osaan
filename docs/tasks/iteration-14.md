@@ -59,21 +59,25 @@ are in the task files' Constraints.
   demand to what is still missing.
 - **DW-7:** Both UIs' e2e tests fail on an uncaught page error, and the PO
   has decided from a trial's findings whether Bombadil stays.
+- **DW-8:** Signing out of osaan-ui in one browser leaves the same user's
+  sessions in other browsers signed in.
 
 ## Tasks
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-14/01-project-demands.md) | Demands of a project | refined |
+| [01](iteration-14/01-project-demands.md) | Demands of a project | done |
 | [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | refined |
 | [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | refined |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
 | [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | refined |
+| [08](iteration-14/08-tokens-per-session.md) | Signing out of osaan-ui ends only that browser's session | refined |
 
 **Order.** Starts after iteration 13. 01, 02, 03, 04, 06 and 07 follow in
-that order, each on the one before.
+that order, each on the one before. 08 depends on none of them and can run
+beside any.
 
 DW-5, mail when a rating change makes a new team possible, was dropped with
 [task 05](iteration-14/05-demand-notifications.md) at refinement.
