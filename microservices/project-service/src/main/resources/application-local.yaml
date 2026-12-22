@@ -8,6 +8,10 @@ employee:
   service:
     url: http://localhost:8091
 
+competence:
+  service:
+    url: http://localhost:8093
+
 skill:
   service:
     url: http://localhost:8092

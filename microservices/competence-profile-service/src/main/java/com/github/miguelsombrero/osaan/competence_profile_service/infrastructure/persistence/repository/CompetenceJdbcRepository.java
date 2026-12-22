@@ -35,6 +35,12 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
             @Param("conditionCount") int conditionCount);
 
     @Query("""
+            SELECT c.* FROM competences c
+            JOIN unnest(:skillIds, :minRatings) AS wanted(skill_id, min_rating)
+              ON c.skill_id = wanted.skill_id AND c.rating >= wanted.min_rating""")
+    List<CompetenceEntity> findMeetingAny(@Param("skillIds") UUID[] skillIds, @Param("minRatings") Integer[] minRatings);
+
+    @Query("""
             SELECT employee_id, skill_id, rating, rated_at FROM competences
             WHERE rated_at IS NOT NULL AND employee_id IS DISTINCT FROM :excludedEmployeeId
             ORDER BY rated_at DESC, id

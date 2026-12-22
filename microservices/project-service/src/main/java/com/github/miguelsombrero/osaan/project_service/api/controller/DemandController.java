@@ -3,7 +3,9 @@ package com.github.miguelsombrero.osaan.project_service.api.controller;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandResponse;
+import com.github.miguelsombrero.osaan.project_service.api.dto.TeamsResponse;
 import com.github.miguelsombrero.osaan.project_service.application.DemandService;
+import com.github.miguelsombrero.osaan.project_service.application.TeamService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,6 +34,7 @@ import java.util.UUID;
 class DemandController {
 
     private final DemandService demands;
+    private final TeamService teams;
 
     @Operation(summary = "Add a demand to a project owned by the caller")
     @ApiResponse(responseCode = "201", description = "Created")
@@ -59,6 +62,23 @@ class DemandController {
     public List<DemandResponse> listDemands(
             @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID projectId) {
         return demands.list(projectId, Callers.ownerSubject(caller)).stream().map(DemandResponse::from).toList();
+    }
+
+    @Operation(summary = "Find the teams that meet a demand of a project owned by the caller",
+            description = "A team is a set of at most the demanded number of people, none of them in the project,"
+                    + " who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10%"
+                    + " free come first, then the smallest, then the highest sum of each competence's best rating, then"
+                    + " names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by"
+                    + " this read.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid IDs")
+    @ApiResponse(responseCode = "404", description = "Project or demand in the project not found")
+    @ApiResponse(responseCode = "503", description = "A service that is asked for skills, ratings or names does not answer: retry")
+    @GetMapping("/{demandId}/teams")
+    public TeamsResponse teams(
+            @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID projectId,
+            @PathVariable UUID demandId) {
+        return TeamsResponse.from(teams.find(projectId, Callers.ownerSubject(caller), demandId));
     }
 
     @Operation(summary = "Remove a demand from a project owned by the caller")
