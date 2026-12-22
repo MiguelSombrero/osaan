@@ -4,8 +4,8 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readYamlDocuments } from './lib/yaml.mjs';
 import { APP_NAMES, effectiveValues, renderApp } from './render-chart.mjs';
-import { readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const documents = (dir) =>

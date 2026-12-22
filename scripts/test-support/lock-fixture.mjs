@@ -30,8 +30,11 @@ export function createFixture({ home, without = [] } = {}) {
 
   cpSync(join(SOURCE, 'scripts'), join(root, 'scripts'), {
     recursive: true,
+    // Newer than its install, the lockfile would start an npm ci.
+    preserveTimestamps: true,
     filter: (path) => !/node_modules|test-support|hooks|\.test\.mjs$/.test(path),
   });
+  symlinkSync(join(SOURCE, 'scripts', 'node_modules'), join(root, 'scripts', 'node_modules'));
   for (const file of ['apps.json', 'Makefile', 'setup-cluster.sh']) cpSync(join(SOURCE, file), join(root, file));
   mkdirSync(join(root, 'microservices'));
   // The versions the prerequisite check reads.

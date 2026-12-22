@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS, DEPLOYED_APP_NAMES as APP_NAMES, REGISTRY_FILE } from './apps.mjs';
+import { readYamlDocuments } from './lib/yaml.mjs';
 import { applicationsIn } from './memory-budget.mjs';
 import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 import { APP_CHART, applicationOf, renderDeployment, valueFiles } from './render-chart.mjs';
-import { readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');

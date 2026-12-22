@@ -149,7 +149,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Workloads request what they use; `make verify` caps requests at 75% of the node | No reserve | Random OOM kills |
 | Istio ambient mode, one waypoint, Gateway API ingress | Sidecars; Istio's `Gateway` | 64 Mi per pod; Gateway API preferred |
 | One OpenTelemetry Collector to Jaeger and Loki | Exporting from each producer | A new backend changes one place |
-| Better Auth: opaque cookie, Valkey sessions, tokens in PostgreSQL | NextAuth; tokens in a cookie | Maintained, refreshes, revocable |
+| Better Auth: opaque cookie; each session's Keycloak tokens encrypted beside it in Valkey | NextAuth; tokens in a cookie; one set per user | Maintained, refreshes, revocable; a sign-out ends one browser's |
 | One cluster CA from trust-manager; every TLS client verifies, PostgreSQL included | Disabling checks; CA in SOPS; CloudNativePG's CA | One CA, no key in git |
 
 ## Where details live

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS, DEPLOYED_APP_NAMES as APP_NAMES } from './apps.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 import { IMAGES_BRANCH, recordImageTags, withTags } from './record-image-tags.mjs';
-import { parseYaml } from './test-support/read-yaml.mjs';
 import { nextVersion, parseRelease, planRelease, renderRelease } from './release.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./release.mjs', import.meta.url));

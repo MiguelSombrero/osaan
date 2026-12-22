@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseYaml } from './test-support/read-yaml.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 
 const workflow = parseYaml(readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8'));
 const gate = workflow.jobs['verify-passed'];
