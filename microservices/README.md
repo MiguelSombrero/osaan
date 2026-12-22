@@ -1,6 +1,6 @@
 # Microservices
 
-Four Spring Boot services and the shared `osaan-core` Maven library.
+Five Spring Boot services and the shared `osaan-core` Maven library.
 See the [architecture](../docs/architecture.md) for service responsibilities.
 
 ## Run locally
@@ -102,7 +102,7 @@ daemon.
 What each layer's tests cover, and how they are written, is in
 [CLAUDE.md](CLAUDE.md#testing).
 
-From the repository root, `make build-services` packages all five Maven
+From the repository root, `make build-services` packages all six Maven
 modules without tests.
 
 ### Export OpenAPI specs
