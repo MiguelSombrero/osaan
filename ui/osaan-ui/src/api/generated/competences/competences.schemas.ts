@@ -26,6 +26,18 @@ export interface CompetenceDetail {
   skillName?: string;
 }
 
+export interface Rating {
+  rating?: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId?: string;
+}
+
+export interface CompetenceHolder {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId?: string;
+  ratings?: Rating[];
+}
+
 export interface Employee {
   email?: string;
   firstName?: string;

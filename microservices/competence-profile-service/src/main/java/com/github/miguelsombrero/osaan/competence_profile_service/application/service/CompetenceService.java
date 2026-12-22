@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -239,6 +240,18 @@ class CompetenceService implements ManageCompetencesPort {
                 .sorted(Comparator.comparingInt(EmployeeSearchResult::score).reversed()
                         .thenComparing(EmployeeSearchResult::lastName, FINNISH)
                         .thenComparing(EmployeeSearchResult::firstName, FINNISH))
+                .toList();
+    }
+
+    @Override
+    public List<CompetenceHolder> holders(List<SkillCondition> conditions) {
+        requireValid(conditions);
+
+        return repository.findMeetingAny(conditions).stream()
+                .collect(Collectors.groupingBy(Competence::getEmployeeId, Collectors.mapping(
+                        c -> new CompetenceHolder.Rating(c.getSkillId(), c.getRating()), Collectors.toList())))
+                .entrySet().stream()
+                .map(entry -> new CompetenceHolder(entry.getKey(), entry.getValue()))
                 .toList();
     }
 

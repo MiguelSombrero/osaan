@@ -69,7 +69,7 @@ class CompetenceSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/search", "/employees"})
+    @ValueSource(strings = {"/search", "/employees", "/holders"})
     void managerReads_withoutManagerRole_return403(String route) throws Exception {
         authenticateWithRole("USER");
 
@@ -86,6 +86,7 @@ class CompetenceSecurityTest {
             "GET " + COMPETENCES,
             "GET " + COMPETENCES + "/search",
             "GET " + COMPETENCES + "/employees",
+            "GET " + COMPETENCES + "/holders",
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE
@@ -110,6 +111,7 @@ class CompetenceSecurityTest {
             "GET " + COMPETENCES,
             "GET " + COMPETENCES + "/search",
             "GET " + COMPETENCES + "/employees",
+            "GET " + COMPETENCES + "/holders",
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE

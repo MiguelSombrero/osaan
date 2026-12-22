@@ -154,6 +154,45 @@ export interface ProjectResponse {
   name: string;
 }
 
+export interface TeamRatingResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId: string;
+  skillName: string;
+}
+
+export interface TeamPersonResponse {
+  /** Their rating in each of the demand's competences they meet */
+  competences: TeamRatingResponse[];
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId: string;
+  firstName: string;
+  /**
+     * The percentage of their time no allocation takes
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+  lastName: string;
+}
+
+export interface TeamResponse {
+  /** In name order */
+  people: TeamPersonResponse[];
+}
+
+export interface TeamsResponse {
+  /** Whether there are teams beyond these */
+  more: boolean;
+  teams: TeamResponse[];
+  /** The competences nobody outside the project has at the minimum */
+  unmetCompetences: DemandCompetenceResponse[];
+}
+
 /**
  * An error from the Next.js backend-for-frontend, as application/problem+json
  */

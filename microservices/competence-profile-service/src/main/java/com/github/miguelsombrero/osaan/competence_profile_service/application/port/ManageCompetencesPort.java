@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.port;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
@@ -31,6 +32,12 @@ public interface ManageCompetencesPort {
      * and then first name. Throws IllegalArgumentException for conditions that break those rules.
      */
     List<EmployeeSearchResult> search(List<SkillCondition> conditions);
+
+    /**
+     * Everyone who meets at least one of the conditions, with the ratings that do, for conditions that search
+     * would accept. A skill that is no longer in the catalog is not checked for: the caller does.
+     */
+    List<CompetenceHolder> holders(List<SkillCondition> conditions);
 
     /** The latest ratings of everyone but the caller, newest first. */
     List<RecentRating> getRecentRatings(AuthenticatedUser user);

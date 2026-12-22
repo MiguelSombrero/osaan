@@ -207,6 +207,27 @@ class CompetenceRepositoryIT {
                         tuple(meetsAllJustAtTheMinimums, go, 3));
     }
 
+    @Test
+    void findMeetingAny_severalConditions_returnsOnlyTheRatingsThatMeetOne() {
+        UUID java = UUID.randomUUID();
+        UUID docker = UUID.randomUUID();
+        UUID meetsBoth = UUID.randomUUID();
+        UUID meetsOneAtTheMinimum = UUID.randomUUID();
+        UUID meetsNone = UUID.randomUUID();
+        repository.saveAll(List.of(
+                new Competence(null, meetsBoth, java, 5), new Competence(null, meetsBoth, docker, 3),
+                new Competence(null, meetsBoth, UUID.randomUUID(), 5),
+                new Competence(null, meetsOneAtTheMinimum, java, 4), new Competence(null, meetsOneAtTheMinimum, docker, 2),
+                new Competence(null, meetsNone, java, 3)));
+
+        List<Competence> found = repository.findMeetingAny(List.of(
+                new SkillCondition(java, 4), new SkillCondition(docker, 3)));
+
+        assertThat(found).extracting(Competence::getEmployeeId, Competence::getSkillId, Competence::getRating)
+                .containsExactlyInAnyOrder(
+                        tuple(meetsBoth, java, 5), tuple(meetsBoth, docker, 3), tuple(meetsOneAtTheMinimum, java, 4));
+    }
+
     // The cases the subscription matcher runs too, so a search and a subscription agree on who meets them
     @ParameterizedTest
     @MethodSource("sharedCases")
