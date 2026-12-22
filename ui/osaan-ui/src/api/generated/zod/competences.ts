@@ -65,6 +65,34 @@ export const CreateCompetencesResponse = zod.array(CreateCompetencesResponseItem
 
 
 /**
+ * @summary Read competencies for up to twenty employees, for managers
+ */
+export const getEmployeeCompetencesQueryEmployeeIdsItemRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getEmployeeCompetencesQueryEmployeeIdsMin = 1;
+export const getEmployeeCompetencesQueryEmployeeIdsMax = 20;
+
+
+
+export const GetEmployeeCompetencesQueryParams = zod.object({
+  "employeeIds": zod.array(zod.coerce.string().regex(getEmployeeCompetencesQueryEmployeeIdsItemRegExp)).min(getEmployeeCompetencesQueryEmployeeIdsMin).max(getEmployeeCompetencesQueryEmployeeIdsMax)
+})
+
+export const getEmployeeCompetencesResponseCompetencesItemIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getEmployeeCompetencesResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetEmployeeCompetencesResponseItem = zod.object({
+  "competences": zod.array(zod.object({
+  "id": zod.string().regex(getEmployeeCompetencesResponseCompetencesItemIdRegExp).optional(),
+  "rating": zod.int().optional(),
+  "skillName": zod.string().optional()
+})).optional(),
+  "employeeId": zod.string().regex(getEmployeeCompetencesResponseEmployeeIdRegExp).optional()
+})
+export const GetEmployeeCompetencesResponse = zod.array(GetEmployeeCompetencesResponseItem)
+
+
+/**
  * Returns the latest ratings of other employees, newest first
  * @summary Get Recent Ratings
  */

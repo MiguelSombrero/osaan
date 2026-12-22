@@ -68,14 +68,15 @@ class CompetenceSecurityTest {
                 .andExpect(status().isOk());
     }
 
-    @Test
-    void search_withoutManagerRole_returns403() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"/search", "/employees"})
+    void managerReads_withoutManagerRole_return403(String route) throws Exception {
         authenticateWithRole("USER");
 
-        mockMvc.perform(get(COMPETENCES + "/search").header(HttpHeaders.AUTHORIZATION, BEARER))
+        mockMvc.perform(get(COMPETENCES + route).header(HttpHeaders.AUTHORIZATION, BEARER))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES + "/search"));
+                .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES + route));
 
         verifyNoInteractions(service);
     }
@@ -84,6 +85,7 @@ class CompetenceSecurityTest {
     @ValueSource(strings = {
             "GET " + COMPETENCES,
             "GET " + COMPETENCES + "/search",
+            "GET " + COMPETENCES + "/employees",
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE
@@ -107,6 +109,7 @@ class CompetenceSecurityTest {
     @ValueSource(strings = {
             "GET " + COMPETENCES,
             "GET " + COMPETENCES + "/search",
+            "GET " + COMPETENCES + "/employees",
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE

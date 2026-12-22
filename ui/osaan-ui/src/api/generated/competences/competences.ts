@@ -29,7 +29,9 @@ import type {
   Competence,
   CompetenceProfile,
   CreateCompetence,
+  EmployeeCompetences,
   EmployeeSearchResult,
+  GetEmployeeCompetencesParams,
   RecentRating,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
@@ -267,6 +269,120 @@ export const useCreateCompetences = <TError = ErrorType<BffProblem>,
       > => {
       return useMutation(getCreateCompetencesMutationOptions(options), queryClient);
     }
+
+export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["employeeIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/competences/employees?${stringifiedParams}` : `/api/competences/employees`
+}
+
+/**
+ * @summary Read competencies for up to twenty employees, for managers
+ */
+export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeCompetences[]> => {
+
+  return customFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEmployeeCompetencesQueryKey = (params?: GetEmployeeCompetencesParams,) => {
+    return [
+    `/api/competences/employees`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetEmployeeCompetencesQueryOptions = <TData = Awaited<ReturnType<typeof getEmployeeCompetences>>, TError = ErrorType<BffProblem>>(params: GetEmployeeCompetencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEmployeeCompetencesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmployeeCompetences>>> = ({ signal }) => getEmployeeCompetences(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetEmployeeCompetencesQueryResult = NonNullable<Awaited<ReturnType<typeof getEmployeeCompetences>>>
+export type GetEmployeeCompetencesQueryError = ErrorType<BffProblem>
+
+
+/** @summary Read competencies for up to twenty employees, for managers */
+export function useGetEmployeeCompetences<TData = Awaited<ReturnType<typeof getEmployeeCompetences>>, TError = ErrorType<BffProblem>>(
+ params: GetEmployeeCompetencesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeCompetences>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeCompetences>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read competencies for up to twenty employees, for managers */
+export function useGetEmployeeCompetences<TData = Awaited<ReturnType<typeof getEmployeeCompetences>>, TError = ErrorType<BffProblem>>(
+ params: GetEmployeeCompetencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeCompetences>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeCompetences>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read competencies for up to twenty employees, for managers */
+export function useGetEmployeeCompetences<TData = Awaited<ReturnType<typeof getEmployeeCompetences>>, TError = ErrorType<BffProblem>>(
+ params: GetEmployeeCompetencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read competencies for up to twenty employees, for managers */
+export function useGetEmployeeCompetences<TData = Awaited<ReturnType<typeof getEmployeeCompetences>>, TError = ErrorType<BffProblem>>(
+ params: GetEmployeeCompetencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeCompetences>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetEmployeeCompetencesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetRecentRatingsUrl = () => {
 

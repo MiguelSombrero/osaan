@@ -6,6 +6,13 @@
  * OpenAPI spec version: 1.0.0
  */
 import { employeeFetch } from '../../../lib/service-clients';
+export interface EmployeeDirectoryEntry {
+  email?: string;
+  firstName?: string;
+  id?: string;
+  lastName?: string;
+}
+
 export interface EmployeeDto {
   /** Email address of the employee */
   email: string;
@@ -33,6 +40,14 @@ export interface ProblemDetail {
 
 export type GetEmployeesParams = {
   employeeIds: string[];
+};
+
+export type SearchByNameParams = {
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  name: string;
 };
 
 export const getGetEmployeesUrl = (params: GetEmployeesParams,) => {
@@ -91,6 +106,38 @@ export const createEmployee = async ( options?: Parameters<typeof employeeFetch>
   {
     ...options,
     method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getSearchByNameUrl = (params: SearchByNameParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/employees/by-name?${stringifiedParams}` : `/v1/employees/by-name`
+}
+
+/**
+ * Returns up to 20 names and emails, for managers.
+ * @summary Find employees by name
+ */
+export const searchByName = async (params: SearchByNameParams, options?: Parameters<typeof employeeFetch>[1]): Promise<EmployeeDirectoryEntry[]> => {
+
+  return employeeFetch<EmployeeDirectoryEntry[]>(getSearchByNameUrl(params),
+  {
+    ...options,
+    method: 'GET'
 
 
   }

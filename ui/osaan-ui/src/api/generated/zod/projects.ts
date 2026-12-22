@@ -8,6 +8,30 @@
 import * as zod from 'zod';
 
 /**
+ * Only the total is told: never which projects or whose. To edit, the most a person can have in a project is their allocation there plus what is free. The answer can be stale by the time it is written: a write rechecks and answers 409.
+ * @summary How much of 100% each employee has free over all projects
+ */
+export const availabilityQueryEmployeeIdsItemRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AvailabilityQueryParams = zod.object({
+  "employeeIds": zod.array(zod.coerce.string().regex(availabilityQueryEmployeeIdsItemRegExp))
+})
+
+export const availabilityResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const availabilityResponseFreeMin = 0;
+export const availabilityResponseFreeMax = 100;
+
+
+
+export const AvailabilityResponseItem = zod.object({
+  "employeeId": zod.string().regex(availabilityResponseEmployeeIdRegExp),
+  "free": zod.int().min(availabilityResponseFreeMin).max(availabilityResponseFreeMax).describe('Percent left of 100 over all projects')
+})
+export const AvailabilityResponse = zod.array(AvailabilityResponseItem)
+
+
+/**
  * @summary List all projects owned by the caller, with the names of their people
  */
 export const listProjectsResponseDescriptionMax = 500;
@@ -134,3 +158,137 @@ export const DeleteProjectParams = zod.object({
 })
 
 export const DeleteProjectResponse = zod.void()
+
+
+/**
+ * @summary Replace the name and description of a project owned by the caller
+ */
+export const editProjectPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const EditProjectParams = zod.object({
+  "id": zod.coerce.string().regex(editProjectPathIdRegExp)
+})
+
+export const editProjectBodyDescriptionMax = 500;
+
+
+
+export const EditProjectBody = zod.object({
+  "description": zod.string().max(editProjectBodyDescriptionMax).nullish(),
+  "name": zod.string().describe('Trimmed to a project name of 1–100 characters')
+})
+
+export const editProjectResponseDescriptionMax = 500;
+
+export const editProjectResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const editProjectResponseMemberCountMin = 0;
+export const editProjectResponseMemberCountMax = 10;
+
+export const editProjectResponseMembersItemAllocationMin = 0;
+export const editProjectResponseMembersItemAllocationMax = 100;
+export const editProjectResponseMembersItemAllocationMultipleOf = 10;
+
+export const editProjectResponseMembersItemEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const editProjectResponseNameMin = 1;
+export const editProjectResponseNameMax = 100;
+
+
+
+export const EditProjectResponse = zod.object({
+  "description": zod.string().max(editProjectResponseDescriptionMax).nullish(),
+  "id": zod.string().regex(editProjectResponseIdRegExp),
+  "memberCount": zod.int().min(editProjectResponseMemberCountMin).max(editProjectResponseMemberCountMax),
+  "members": zod.array(zod.object({
+  "allocation": zod.int().min(editProjectResponseMembersItemAllocationMin).max(editProjectResponseMembersItemAllocationMax).multipleOf(editProjectResponseMembersItemAllocationMultipleOf),
+  "employeeId": zod.string().regex(editProjectResponseMembersItemEmployeeIdRegExp),
+  "firstName": zod.string(),
+  "lastName": zod.string()
+})),
+  "name": zod.string().min(editProjectResponseNameMin).max(editProjectResponseNameMax)
+})
+
+
+/**
+ * @summary Add an employee to a project owned by the caller, owner included
+ */
+export const addMemberPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AddMemberParams = zod.object({
+  "projectId": zod.coerce.string().regex(addMemberPathProjectIdRegExp)
+})
+
+export const addMemberBodyAllocationMin = 0;
+export const addMemberBodyAllocationMax = 100;
+export const addMemberBodyAllocationMultipleOf = 10;
+
+export const addMemberBodyEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AddMemberBody = zod.object({
+  "allocation": zod.int().min(addMemberBodyAllocationMin).max(addMemberBodyAllocationMax).multipleOf(addMemberBodyAllocationMultipleOf).describe('Percent of the person\'s time, in steps of ten'),
+  "employeeId": zod.string().regex(addMemberBodyEmployeeIdRegExp).describe('The employee\'s ID in employee-service')
+})
+
+export const addMemberResponseAllocationMin = 0;
+export const addMemberResponseAllocationMax = 100;
+export const addMemberResponseAllocationMultipleOf = 10;
+
+export const addMemberResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AddMemberResponse = zod.object({
+  "allocation": zod.int().min(addMemberResponseAllocationMin).max(addMemberResponseAllocationMax).multipleOf(addMemberResponseAllocationMultipleOf),
+  "employeeId": zod.string().regex(addMemberResponseEmployeeIdRegExp)
+})
+
+
+/**
+ * @summary Remove an employee from a project owned by the caller, which frees their allocation
+ */
+export const removeMemberPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const removeMemberPathEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const RemoveMemberParams = zod.object({
+  "projectId": zod.coerce.string().regex(removeMemberPathProjectIdRegExp),
+  "employeeId": zod.coerce.string().regex(removeMemberPathEmployeeIdRegExp)
+})
+
+export const RemoveMemberResponse = zod.void()
+
+
+/**
+ * @summary Change the allocation of an employee in a project owned by the caller
+ */
+export const changeAllocationPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const changeAllocationPathEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const ChangeAllocationParams = zod.object({
+  "projectId": zod.coerce.string().regex(changeAllocationPathProjectIdRegExp),
+  "employeeId": zod.coerce.string().regex(changeAllocationPathEmployeeIdRegExp)
+})
+
+export const changeAllocationBodyAllocationMin = 0;
+export const changeAllocationBodyAllocationMax = 100;
+export const changeAllocationBodyAllocationMultipleOf = 10;
+
+
+
+export const ChangeAllocationBody = zod.object({
+  "allocation": zod.int().min(changeAllocationBodyAllocationMin).max(changeAllocationBodyAllocationMax).multipleOf(changeAllocationBodyAllocationMultipleOf).describe('Percent of the person\'s time, in steps of ten')
+})
+
+export const changeAllocationResponseAllocationMin = 0;
+export const changeAllocationResponseAllocationMax = 100;
+export const changeAllocationResponseAllocationMultipleOf = 10;
+
+export const changeAllocationResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const ChangeAllocationResponse = zod.object({
+  "allocation": zod.int().min(changeAllocationResponseAllocationMin).max(changeAllocationResponseAllocationMax).multipleOf(changeAllocationResponseAllocationMultipleOf),
+  "employeeId": zod.string().regex(changeAllocationResponseEmployeeIdRegExp)
+})

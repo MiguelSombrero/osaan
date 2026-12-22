@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceDirectoryPort;
@@ -310,6 +311,23 @@ class CompetenceServiceTest {
 
         verify(repository, never()).saveAll(anyList());
         verifyNoInteractions(producer);
+    }
+
+    @Test
+    void getEmployeeCompetences_catalogSkillWasDeleted_keepsOtherProfilesAvailable() {
+        UUID secondEmployee = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
+        UUID deletedSkill = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2");
+        UUID competenceId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3");
+        UUID orphanId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4");
+        List<UUID> requested = List.of(EMPLOYEE_ID, secondEmployee);
+        when(repository.findByEmployeeIdIn(requested)).thenReturn(List.of(
+                new Competence(competenceId, EMPLOYEE_ID, SKILL_ID, 4),
+                new Competence(orphanId, secondEmployee, deletedSkill, 5)));
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, deletedSkill))).thenReturn(List.of(skill));
+
+        assertThat(service.getEmployeeCompetences(requested)).containsExactly(
+                new EmployeeCompetences(EMPLOYEE_ID, List.of(new CompetenceDetail(competenceId, "Python", 4))),
+                new EmployeeCompetences(secondEmployee, List.of()));
     }
 
     @Test

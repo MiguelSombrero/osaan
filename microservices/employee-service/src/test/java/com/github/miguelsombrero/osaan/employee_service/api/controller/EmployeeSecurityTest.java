@@ -67,6 +67,46 @@ class EmployeeSecurityTest {
                 .andExpect(status().isOk());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"MANAGER", "ADMIN"})
+    void searchByName_managerOrAdmin_returnsMatchingDirectoryEntries(String role) throws Exception {
+        authenticateWithRole(role);
+        UUID id = UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532");
+        when(manageEmployeesPort.searchByName("Ada"))
+                .thenReturn(List.of(new Employee(id, "Ada", "Lovelace", "ada@example.com", "private-subject")));
+
+        mockMvc.perform(get(EMPLOYEES + "/by-name").param("name", " Ada ").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id.toString()))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"))
+                .andExpect(jsonPath("$[0].lastName").value("Lovelace"))
+                .andExpect(jsonPath("$[0].email").value("ada@example.com"))
+                .andExpect(jsonPath("$[0].keycloakId").doesNotExist())
+                .andExpect(matchesExport("openapi/public.json", EMPLOYEES + "/by-name"));
+    }
+
+    @Test
+    void searchByName_user_isForbidden() throws Exception {
+        authenticateWithRole("USER");
+
+        mockMvc.perform(get(EMPLOYEES + "/by-name").param("name", "Ada").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isForbidden())
+                .andExpect(matchesExport("openapi/public.json", EMPLOYEES + "/by-name"));
+
+        verifyNoInteractions(manageEmployeesPort);
+    }
+
+    @Test
+    void searchByName_blankName_isRejected() throws Exception {
+        authenticateWithRole("MANAGER");
+
+        mockMvc.perform(get(EMPLOYEES + "/by-name").param("name", "   ").header(HttpHeaders.AUTHORIZATION, BEARER))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport("openapi/public.json", EMPLOYEES + "/by-name"));
+
+        verifyNoInteractions(manageEmployeesPort);
+    }
+
     // Method, path, and the path as the exported contract names it
     @ParameterizedTest
     @CsvSource({
@@ -92,6 +132,7 @@ class EmployeeSecurityTest {
     @ParameterizedTest
     @CsvSource({
             "GET,  /v1/employees, /v1/employees",
+            "GET,  /v1/employees/by-name?name=Ada, /v1/employees/by-name",
             "GET,  /v1/employees/employee-subject, /v1/employees/{keycloakId}",
             "POST, /v1/employees, /v1/employees"
     })
