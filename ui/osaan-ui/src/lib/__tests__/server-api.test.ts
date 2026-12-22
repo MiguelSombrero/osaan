@@ -3,7 +3,7 @@
 // Keycloak. Needs Docker.
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { signIn, startAuthStack, type AuthStack } from '@/test/auth-harness';
+import { signIn, expireAccessTokens, startAuthStack, type AuthStack } from '@/test/auth-harness';
 import { USERS, type FakeUser } from '@/test/fake-keycloak';
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
@@ -78,7 +78,7 @@ describe('fetchWithAuth with sign-in on', () => {
     const { fetchWithAuth } = await import('@/lib/server-api');
     await signedInAs(USERS.liisa);
     await fetchWithAuth(serviceUrl, '/v1/competences');
-    await stack.admin.query(`UPDATE auth.account SET "accessTokenExpiresAt" = now() - interval '1 minute'`);
+    await expireAccessTokens(stack);
 
     await fetchWithAuth(serviceUrl, '/v1/competences');
 
