@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.application.s
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
@@ -595,6 +596,21 @@ class CompetenceServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
 
         verifyNoInteractions(repository, integration);
+    }
+
+    @Test
+    void holders_competencesOfSeveralPeople_listsEachPersonsRatingsOnce() {
+        Employee ann = employeeNamed("Ann", "Aho");
+        Employee bob = employeeNamed("Bob", "Berg");
+        when(repository.findMeetingAny(List.of(JAVA_4, DOCKER_4))).thenReturn(List.of(
+                competence(ann, JAVA_ID, 5), competence(bob, DOCKER_ID, 4), competence(ann, DOCKER_ID, 4)));
+
+        List<CompetenceHolder> holders = service.holders(List.of(JAVA_4, DOCKER_4));
+
+        assertThat(holders).containsExactlyInAnyOrder(
+                new CompetenceHolder(ann.getId(), List.of(
+                        new CompetenceHolder.Rating(JAVA_ID, 5), new CompetenceHolder.Rating(DOCKER_ID, 4))),
+                new CompetenceHolder(bob.getId(), List.of(new CompetenceHolder.Rating(DOCKER_ID, 4))));
     }
 
     private static Employee employeeNamed(String firstName, String lastName) {

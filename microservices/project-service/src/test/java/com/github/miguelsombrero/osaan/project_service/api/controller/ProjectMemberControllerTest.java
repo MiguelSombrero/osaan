@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
 import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
+import com.github.miguelsombrero.osaan.project_service.application.CompetenceDirectory;
 import com.github.miguelsombrero.osaan.project_service.application.SkillCatalog;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandRepository;
 import com.github.miguelsombrero.osaan.project_service.application.EmployeeDirectory;
@@ -77,6 +78,9 @@ class ProjectMemberControllerTest {
 
     @MockitoBean
     private SkillCatalog skills;
+
+    @MockitoBean
+    private CompetenceDirectory competences;
 
     @MockitoBean
     private JwtDecoder decoder;

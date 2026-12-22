@@ -76,7 +76,7 @@ Synchronous calls, REST with the caller's token:
 |---|---|---|
 | competence-profile-service | employee-service, skill-catalog-service | The profile's employee and the skills it rates |
 | competence-matching-service | skill-catalog-service | The skill id of a new subscription |
-| project-service | employee-service, skill-catalog-service | The names of its people and of a demand's skills |
+| project-service | employee-service, skill-catalog-service, competence-profile-service | The names of its people and of a demand's skills; who has a demand's competences, for its teams |
 
 Events on RabbitMQ; `osaan-core`'s test jar holds one example message per
 event, the contract both sides are tested against:
@@ -121,6 +121,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | One layered Dockerfile over the jar Maven built | Buildpacks, Jib | Plain; an unchanged layer keeps its digest |
 | Each service migrates its own tables with Flyway, own history table | A schema and role per service | Enough for one shared database |
 | Projects live in project-service | Storing projects with employees | Project ownership and cross-project allocation limits share one database boundary |
+| project-service computes a demand's teams from ratings competence-profile-service lists | Computing them in competence-profile-service | The order needs the members and allocations project-service owns |
 | Locks on the project and on the person hold the 100% limit | Check the sum, then write; serializable transactions | Managers who cannot see each other's projects take turns on the person |
 | Shared settings in `osaan-core`, environment variables for differences | Env files; per-service copies | One way to set a value, no drift |
 | A backend for each frontend | Browsers calling services | No service exposed, token handling in one place |

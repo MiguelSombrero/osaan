@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
@@ -126,6 +127,20 @@ class CompetenceController {
                             + " as <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
         return service.search(conditions.stream().map(CompetenceController::toCondition).toList());
+    }
+
+    @GetMapping("/holders")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @Operation(summary = "Read who meets any of the conditions, for managers", description = "Everyone with a rating of at "
+            + "least the minimum in one of the skills, with the ratings that do, in no set order")
+    public List<CompetenceHolder> getHolders(
+            @Parameter(in = ParameterIn.QUERY, required = true,
+                    array = @ArraySchema(minItems = 1, maxItems = 5, schema = @Schema(type = "string",
+                            pattern = CONDITION_PATTERN, example = "bbbbbbbb-0000-0000-0000-000000000001:4")),
+                    description = "One to five conditions, each <skillId>:<minRating>. A skill appears once.")
+            @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
+        return service.holders(conditions.stream().map(CompetenceController::toCondition).toList());
     }
 
     private static SkillCondition toCondition(String condition) {

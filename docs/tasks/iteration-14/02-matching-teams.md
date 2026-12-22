@@ -1,6 +1,6 @@
 # Task 02: Teams that meet a demand
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-2
 
