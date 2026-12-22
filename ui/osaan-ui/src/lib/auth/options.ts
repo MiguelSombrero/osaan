@@ -1,13 +1,19 @@
 import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
+import { decryptOAuthToken } from 'better-auth/oauth2';
 import { genericOAuth } from 'better-auth/plugins';
 import type { Pool } from 'pg';
 import { config } from '../config';
 import { PROVIDER_ID } from './provider';
+import {
+  createSessionTokens,
+  extendSessionTokens,
+  readSessionTokens,
+  removeSessionTokens,
+  type AuthContext,
+} from './session-tokens';
 
 const SESSION_SECONDS = 24 * 60 * 60;
-
-const logoutHintKey = (sessionToken: string) => `logout-hint:${sessionToken}`;
 
 interface KeycloakUserInfo {
   sub: string;
@@ -40,6 +46,23 @@ export function createAuthOptions(
   const { backchannelUrl, clientId, clientSecret } = config.keycloak;
   const urls = keycloakUrls(backchannelUrl);
 
+  // What a sign-in writes to the account, kept per request for the session it then makes. The
+  // account never holds it: it has one row per user, shared by every browser.
+  const signInTokens = new WeakMap<object, Record<string, unknown>>();
+  const takeTokens = async (account: Record<string, unknown>, ctx: object | null | undefined) => {
+    if (!ctx || !account.accessToken) return;
+    signInTokens.set(ctx, { ...account });
+    return {
+      data: {
+        accessToken: null,
+        accessTokenExpiresAt: null,
+        refreshToken: null,
+        refreshTokenExpiresAt: null,
+        idToken: null,
+      },
+    };
+  };
+
   return {
     appName: 'Osaan',
     telemetry: { enabled: false },
@@ -54,7 +77,7 @@ export function createAuthOptions(
       updateAge: 60 * 60,
     },
     account: {
-      // The refresh and access tokens are encrypted with the secret in PostgreSQL
+      // Tokens are encrypted with the secret before they are stored
       encryptOAuthTokens: true,
       // The sign-in state travels in a cookie, so starting a sign-in needs no Valkey
       storeStateStrategy: 'cookie',
@@ -65,52 +88,65 @@ export function createAuthOptions(
     ...(config.auth.trustedProxies.length > 0
       ? { advanced: { ipAddress: { trustedProxies: [...config.auth.trustedProxies] } } }
       : {}),
-    // Keycloak ends the session its logout hint names, and the account holds one ID token per
-    // user: the latest sign-in's. So each session's ID token is kept beside it, in the store for
-    // short-lived values (Valkey when there is one, with its expiry), and sign-out puts it back
-    // in the account before Better Auth builds the logout URL.
+    // Each session has its own Keycloak tokens (session-tokens.ts), so that signing out of one
+    // browser, or a refresh Keycloak rejects, leaves the others signed in
     databaseHooks: {
-      // Better Auth reads `refresh_token_expires_in`, Keycloak sends `refresh_expires_in`: a sign-in
-      // would keep the previous refresh token's expiry, and `tokens.ts` end the session on it
       account: {
-        update: {
-          before: async (account) => {
-            if (account.refreshToken && account.refreshTokenExpiresAt === undefined) {
-              return { data: { refreshTokenExpiresAt: null } };
-            }
-          },
-        },
+        create: { before: takeTokens },
+        update: { before: takeTokens },
       },
       session: {
         create: {
-          // The account holds this sign-in's tokens already: the callback updated it a moment ago
           after: async (session, ctx) => {
-            const accounts = await ctx?.context.internalAdapter.findAccounts(session.userId);
-            const idToken = accounts?.find((account) => account.providerId === PROVIDER_ID)?.idToken;
-            if (!idToken) return;
-            await ctx?.context.internalAdapter.createVerificationValue({
-              identifier: logoutHintKey(session.token),
-              value: idToken,
-              // A session kept alive past this falls back to the account's ID token
-              expiresAt: session.expiresAt,
+            const account = ctx ? signInTokens.get(ctx) : undefined;
+            if (!ctx || !account) return;
+            const context = ctx.context as unknown as AuthContext;
+            const plain = async (token: unknown) =>
+              typeof token === 'string' ? decryptOAuthToken(token, context) : undefined;
+            await createSessionTokens(context, session, {
+              accessToken: (await plain(account.accessToken))!,
+              accessTokenExpiresAt: account.accessTokenExpiresAt as Date | undefined,
+              refreshToken: await plain(account.refreshToken),
+              idToken: account.idToken as string | undefined,
+            });
+          },
+        },
+        update: {
+          // Using the app slides the session's expiry: the tokens' goes with it
+          after: async (session, ctx) => {
+            if (!ctx) return;
+            await extendSessionTokens(ctx.context as unknown as AuthContext, session).catch((error: unknown) => {
+              console.error('[Auth] Failed to extend the session tokens:', error);
             });
           },
         },
       },
     },
     hooks: {
-      before: createAuthMiddleware(async (ctx) => {
+      // Keycloak ends the session its ID token hint names, so the logout URL carries the one of
+      // the session signing out. Its tokens go with it
+      after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/sign-out') return;
-        const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
-        if (!token) return;
-        const { internalAdapter } = ctx.context;
-        const hint = await internalAdapter.findVerificationValue(logoutHintKey(token));
-        if (!hint) return;
-        const session = await internalAdapter.findSession(token);
-        const accounts = session ? await internalAdapter.findAccounts(session.user.id) : [];
-        const account = accounts.find((candidate) => candidate.providerId === PROVIDER_ID);
-        if (account) await internalAdapter.updateAccount(account.id, { idToken: hint.value });
-        await internalAdapter.deleteVerificationByIdentifier(logoutHintKey(token));
+        const sessionToken = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+        const context = ctx.context as unknown as AuthContext;
+        let idToken: string | undefined;
+        if (sessionToken) {
+          try {
+            idToken = (await readSessionTokens(context, sessionToken))?.idToken;
+          } catch (error) {
+            console.error('[Auth] Failed to read the session tokens at sign-out:', error);
+          }
+          await removeSessionTokens(context, sessionToken).catch((error: unknown) => {
+            console.error('[Auth] Failed to remove the session tokens:', error);
+          });
+        }
+        const returned = ctx.context.returned as { url?: string; redirect?: boolean } | undefined;
+        if (!returned?.url) return;
+        const url = new URL(returned.url);
+        url.searchParams.delete('id_token_hint');
+        if (idToken) url.searchParams.set('id_token_hint', idToken);
+        if (returned.redirect) ctx.setHeader('Location', url.toString());
+        return ctx.json({ ...returned, url: url.toString() });
       }),
     },
     onAPIError: { errorURL: '/auth/error' },

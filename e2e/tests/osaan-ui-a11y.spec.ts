@@ -809,8 +809,7 @@ test.describe("keyboard only, as sari", () => {
 });
 
 test.describe("keyboard only, signing out", () => {
-  // A session of its own in each test: signing out ends it. No test may keep a saved session
-  // for this user: osaan-ui holds one refresh token per user, and signing out revokes it.
+  // A session of its own in each test: signing out ends it
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signIn(page, "anna");

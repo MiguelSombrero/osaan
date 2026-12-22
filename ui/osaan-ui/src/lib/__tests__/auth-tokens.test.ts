@@ -2,23 +2,26 @@
 // The Keycloak access token the server sends to the services: kept in
 // PostgreSQL, renewed with the refresh token, never shown to the browser.
 // Real PostgreSQL and Valkey on Compose's images and a fake Keycloak. Needs Docker.
-import { decryptOAuthToken } from 'better-auth/oauth2';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CookieJar, signIn, startAuthStack, type AuthStack, type LoadedAuth } from '@/test/auth-harness';
+import { BASE_URL, CookieJar, signIn, expireAccessTokens, startAuthStack, type AuthStack, type LoadedAuth } from '@/test/auth-harness';
 import { USERS, type FakeUser } from '@/test/fake-keycloak';
 
 type Tokens = typeof import('@/lib/auth/tokens');
 type Errors = typeof import('@/lib/auth/errors');
+type SessionTokensModule = typeof import('@/lib/auth/session-tokens');
+type AuthContext = import('@/lib/auth/session-tokens').AuthContext;
 
 let stack: AuthStack;
 let loaded: LoadedAuth;
 let tokens: Tokens;
 let errors: Errors;
+let sessionTokens: SessionTokensModule;
 
 async function loadAll() {
   loaded = await stack.load();
   tokens = await import('@/lib/auth/tokens');
   errors = await import('@/lib/auth/errors');
+  sessionTokens = await import('@/lib/auth/session-tokens');
   return { loaded, tokens, errors };
 }
 
@@ -29,23 +32,31 @@ async function signedIn(user: FakeUser = USERS.liisa) {
   return { jar, headers: new Headers({ cookie: jar.header }), auth };
 }
 
-async function accountOf(user: FakeUser) {
-  const { rows } = await stack.admin.query(
-    `SELECT a.* FROM auth.account a JOIN auth."user" u ON u.id = a."userId" WHERE u.email = $1`,
-    [user.email]
-  );
-  return rows[0] as { accessToken: string; refreshToken: string; accessTokenExpiresAt: Date; idToken: string };
+/** Every key and value in Valkey, and every row of the tables that can hold a token */
+async function dumpStores(): Promise<string> {
+  const entries: unknown[] = [];
+  for (const key of await stack.inspector!.keys('*')) {
+    if ((await stack.inspector!.type(key)) === 'string') entries.push(key, await stack.inspector!.get(key));
+    else entries.push(key);
+  }
+  const tables = await stack.admin.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'auth'`);
+  for (const { tablename } of tables.rows) {
+    entries.push((await stack.admin.query(`SELECT * FROM auth."${tablename}"`)).rows);
+  }
+  return JSON.stringify(entries);
 }
 
-async function expireAccessToken(user: FakeUser) {
-  await stack.admin.query(
-    `UPDATE auth.account SET "accessTokenExpiresAt" = now() - interval '1 minute'
-     WHERE "userId" = (SELECT id FROM auth."user" WHERE email = $1)`,
-    [user.email]
-  );
+/** The stored tokens of the session these headers carry, in plain text */
+async function tokensOf(headers: Headers) {
+  const auth = await loaded.getAuth();
+  const session = await auth.api.getSession({ headers });
+  const context = (await auth.$context) as unknown as AuthContext;
+  const stored = await sessionTokens.readSessionTokens(context, session!.session.token);
+  return { context, sessionToken: session!.session.token, stored: stored! };
 }
 
-const subjectOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub;
+const claimsOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
+const subjectOf = (jwt: string) => claimsOf(jwt).sub;
 
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -62,6 +73,7 @@ beforeEach(async () => {
   stack.idp.refreshMode = 'ok';
   stack.idp.refreshDelayMs = 0;
   stack.idp.refreshCalls = 0;
+  stack.idp.accessTokenLifetime = 300;
   await loadAll();
 });
 
@@ -83,8 +95,8 @@ describe('a valid access token', () => {
 describe('an expired access token', () => {
   it('is renewed with the refresh token, stored encrypted, and used until it runs out again', async () => {
     const { headers } = await signedIn(USERS.liisa);
-    const before = await accountOf(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
+    const before = (await tokensOf(headers)).stored;
+    await expireAccessTokens(stack);
 
     const renewed = await tokens.getAccessToken(headers);
     const again = await tokens.getAccessToken(headers);
@@ -92,18 +104,16 @@ describe('an expired access token', () => {
     expect(stack.idp.refreshCalls).toBe(1);
     expect(again).toBe(renewed);
     expect(subjectOf(renewed)).toBe(USERS.liisa.sub);
-    const after = await accountOf(USERS.liisa);
-    expect(after.accessToken).not.toBe(before.accessToken);
-    expect(after.accessToken).not.toMatch(/^eyJ/);
+    const after = (await tokensOf(headers)).stored;
+    expect(after.accessToken).toBe(renewed);
     expect(after.refreshToken).not.toBe(before.refreshToken);
-    expect(new Date(after.accessTokenExpiresAt).getTime()).toBeGreaterThan(Date.now());
-    const context = (await (await loaded.getAuth()).$context) as never;
-    expect(await decryptOAuthToken(after.accessToken, context)).toBe(renewed);
+    expect(after.accessTokenExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+    expect(await dumpStores()).not.toContain(after.refreshToken);
   });
 
   it('is renewed once when many requests arrive at once, and they all succeed', async () => {
     const { headers, auth } = await signedIn(USERS.mikko);
-    await expireAccessToken(USERS.mikko);
+    await expireAccessTokens(stack);
     stack.idp.refreshDelayMs = 300;
 
     const results = await Promise.all(Array.from({ length: 12 }, () => tokens.getAccessToken(headers)));
@@ -116,7 +126,7 @@ describe('an expired access token', () => {
   it('succeeds for every request when two replicas renew at once and Keycloak rotates refresh tokens', async () => {
     stack.idp.refreshMode = 'rotate';
     const first = await signedIn(USERS.anna);
-    await expireAccessToken(USERS.anna);
+    await expireAccessTokens(stack);
     stack.idp.refreshDelayMs = 300;
     // The second replica: its own modules, so its own pool and no shared renewals
     const secondTokens = await (async () => {
@@ -140,15 +150,15 @@ describe('an expired access token', () => {
   it('keeps the session of the replica that loses the race when the winner stores the renewed tokens late', async () => {
     stack.idp.refreshMode = 'rotate';
     const first = await signedIn(USERS.anna);
-    await expireAccessToken(USERS.anna);
+    await expireAccessTokens(stack);
     stack.idp.refreshDelayMs = 300;
     const second = await stack.load();
     const secondTokens = await import('@/lib/auth/tokens');
     // Whichever replica Keycloak answers first wins, and its write lands after the loser's rejection
     const writeLate = async (auth: Awaited<ReturnType<LoadedAuth['getAuth']>>) => {
       const { internalAdapter } = await auth.$context;
-      const write = internalAdapter.updateAccount.bind(internalAdapter);
-      vi.spyOn(internalAdapter, 'updateAccount').mockImplementation(async (...args) => {
+      const write = internalAdapter.updateVerificationByIdentifier.bind(internalAdapter);
+      vi.spyOn(internalAdapter, 'updateVerificationByIdentifier').mockImplementation(async (...args) => {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         return write(...args);
       });
@@ -167,32 +177,12 @@ describe('an expired access token', () => {
   });
 });
 
-describe('a sign-in after an earlier renewal', () => {
-  it('renews its own token although the earlier refresh token has since expired', async () => {
-    const first = await signedIn(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
-    await tokens.getAccessToken(first.headers);
-    // Time passes: the refresh token of that renewal is no longer good
-    await stack.admin.query(
-      `UPDATE auth.account SET "refreshTokenExpiresAt" = now() - interval '1 day'
-       WHERE "userId" = (SELECT id FROM auth."user" WHERE email = $1)`,
-      [USERS.liisa.email]
-    );
-
-    const later = await signedIn(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
-
-    expect(subjectOf(await tokens.getAccessToken(later.headers))).toBe(USERS.liisa.sub);
-    expect(stack.idp.refreshCalls).toBe(2);
-  });
-});
-
 // A rejection waits up to REFRESH_TIMEOUT_MS for another replica's write before it ends the session
 describe('a refresh Keycloak rejects', () => {
   it('requires a new sign-in and ends the session', async () => {
     const { headers, auth, jar } = await signedIn(USERS.liisa);
     const sessionToken = decodeURIComponent(jar.header.match(/session_token=([^.;]+)/)![1]);
-    await expireAccessToken(USERS.liisa);
+    await expireAccessTokens(stack);
     stack.idp.refreshMode = 'invalid_grant';
 
     await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.SignInRequiredError);
@@ -204,7 +194,7 @@ describe('a refresh Keycloak rejects', () => {
 
   it('lets the user sign in again and get a working token', async () => {
     const { headers } = await signedIn(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
+    await expireAccessTokens(stack);
     stack.idp.refreshMode = 'invalid_grant';
     await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.SignInRequiredError);
 
@@ -221,14 +211,14 @@ describe('a refresh that fails for a temporary reason', () => {
     ['the connection is reset', 'reset'],
   ] as const)('keeps the session and reports it as retryable when %s', async (_name, mode) => {
     const { headers, auth } = await signedIn(USERS.liisa);
-    const before = await accountOf(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
+    const before = (await tokensOf(headers)).stored;
+    await expireAccessTokens(stack);
     stack.idp.refreshMode = mode;
 
     await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.AuthUnavailableError);
 
     expect(await auth.api.getSession({ headers })).not.toBeNull();
-    expect((await accountOf(USERS.liisa)).refreshToken).toBe(before.refreshToken);
+    expect((await tokensOf(headers)).stored.refreshToken).toBe(before.refreshToken);
 
     // Keycloak is back: the same session carries on
     stack.idp.refreshMode = 'ok';
@@ -237,9 +227,9 @@ describe('a refresh that fails for a temporary reason', () => {
 
   it('keeps the session when the renewed tokens cannot be stored', async () => {
     const { headers, auth } = await signedIn(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
+    await expireAccessTokens(stack);
     const store = vi
-      .spyOn((await auth.$context).internalAdapter, 'updateAccount')
+      .spyOn((await auth.$context).internalAdapter, 'updateVerificationByIdentifier')
       .mockRejectedValueOnce(new Error('Connection terminated'));
 
     await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.AuthUnavailableError);
@@ -250,7 +240,7 @@ describe('a refresh that fails for a temporary reason', () => {
 
   it('keeps the session when Keycloak does not answer in time', async () => {
     const { headers, auth } = await signedIn(USERS.liisa);
-    await expireAccessToken(USERS.liisa);
+    await expireAccessTokens(stack);
     stack.idp.refreshDelayMs = 7000;
 
     const started = Date.now();
@@ -259,6 +249,78 @@ describe('a refresh that fails for a temporary reason', () => {
     expect(Date.now() - started).toBeLessThan(6500);
     expect(await auth.api.getSession({ headers })).not.toBeNull();
   }, 15_000);
+});
+
+// Every access token runs out at once, so each call renews with the session's own refresh token
+describe('two sessions of one user', () => {
+  async function twoSessions() {
+    stack.idp.accessTokenLifetime = 1;
+    const first = await signedIn(USERS.liisa);
+    const second = await signedIn(USERS.liisa);
+    return { first, second };
+  }
+
+  /** Signs out in the app, then follows the Keycloak logout URL as the browser would */
+  async function signOut({ auth, jar }: Awaited<ReturnType<typeof signedIn>>) {
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/sign-out`, {
+        method: 'POST',
+        headers: { origin: BASE_URL, cookie: jar.header, 'content-type': 'application/json' },
+        body: '{}',
+      })
+    );
+    const { url } = (await response.json()) as { url: string };
+    await fetch(url, { redirect: 'manual' });
+    return new URL(url);
+  }
+
+  it('leaves the earlier one signed in and renewing when the later one signs out', async () => {
+    const { first, second } = await twoSessions();
+
+    await signOut(second);
+
+    expect(subjectOf(await tokens.getAccessToken(first.headers))).toBe(USERS.liisa.sub);
+    expect(await first.auth.api.getSession({ headers: first.headers })).not.toBeNull();
+  }, 15_000);
+
+  it('ends only the session whose refresh Keycloak rejects', async () => {
+    const { first, second } = await twoSessions();
+    // Ended in Keycloak alone, as an administrator would
+    const { sid } = claimsOf(await tokens.getAccessToken(first.headers));
+    stack.idp.endSession(sid);
+
+    await expect(tokens.getAccessToken(first.headers)).rejects.toBeInstanceOf(errors.SignInRequiredError);
+
+    expect(await first.auth.api.getSession({ headers: first.headers })).toBeNull();
+    expect(subjectOf(await tokens.getAccessToken(second.headers))).toBe(USERS.liisa.sub);
+  }, 15_000);
+
+  it('gives sessions that sign in at the same moment their own tokens', async () => {
+    await signedIn(USERS.liisa);
+
+    const sessions = await Promise.all(Array.from({ length: 5 }, () => signedIn(USERS.liisa)));
+    const sids = await Promise.all(
+      sessions.map(async ({ headers }) => claimsOf(await tokens.getAccessToken(headers)).sid)
+    );
+
+    expect(new Set(sids).size).toBe(5);
+  });
+
+  it('keeps no token readable in a store, and none of a session that signed out', async () => {
+    const { first, second } = await twoSessions();
+    const sessionToken = decodeURIComponent(second.jar.header.match(/session_token=([^.;]+)/)![1]);
+    await tokens.getAccessToken(second.headers);
+
+    const before = await dumpStores();
+    await signOut(second);
+    const after = await dumpStores();
+
+    expect(before).toContain(sessionToken);
+    expect(before).not.toMatch(/eyJ[\w-]+\.eyJ/);
+    for (const refresh of stack.idp.issuedRefreshTokens) expect(before).not.toContain(refresh);
+    expect(after).not.toContain(sessionToken);
+    expect(await tokens.getAccessToken(first.headers)).toBeTruthy();
+  });
 });
 
 describe('no session', () => {
@@ -274,11 +336,38 @@ describe('no session', () => {
 
   it('is not the same as a session store that is not answering', async () => {
     const { headers } = await signedIn(USERS.liisa);
-    await stack.admin.query('ALTER TABLE auth.account RENAME TO account_away');
-    try {
-      await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.AuthUnavailableError);
-    } finally {
-      await stack.admin.query('ALTER TABLE auth.account_away RENAME TO account');
-    }
+    const context = (await (await loaded.getAuth()).$context) as unknown as AuthContext;
+    const away = vi
+      .spyOn(context.internalAdapter, 'findVerificationValue')
+      .mockRejectedValueOnce(new Error('Connection terminated'));
+
+    await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.AuthUnavailableError);
+    away.mockRestore();
+  });
+
+  // What a browser signed in before tokens were kept per session finds: nothing to renew with
+  it('requires a new sign-in for a session that has no tokens', async () => {
+    const { headers, auth } = await signedIn(USERS.liisa);
+    const { context, sessionToken } = await tokensOf(headers);
+    await sessionTokens.removeSessionTokens(context, sessionToken);
+
+    await expect(tokens.getAccessToken(headers)).rejects.toBeInstanceOf(errors.SignInRequiredError);
+
+    expect(await auth.api.getSession({ headers })).toBeNull();
+  });
+
+  it('keeps the tokens as long as the session, when using the app slides its expiry', async () => {
+    const { headers, auth } = await signedIn(USERS.liisa);
+    const { sessionToken } = await tokensOf(headers);
+    const recordKey = `auth:verification:session-tokens:${sessionToken}`;
+    // As if the sign-in was two hours ago: the next read of the session slides it
+    const stored = JSON.parse((await stack.inspector!.get(`auth:${sessionToken}`))!);
+    stored.session.expiresAt = new Date(Date.now() + 22 * 3_600_000).toISOString();
+    await stack.inspector!.set(`auth:${sessionToken}`, JSON.stringify(stored), { KEEPTTL: true });
+    await stack.inspector!.expire(recordKey, 22 * 3600);
+
+    await auth.api.getSession({ headers });
+
+    expect(await stack.inspector!.ttl(recordKey)).toBeGreaterThan(23 * 3600);
   });
 });

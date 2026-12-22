@@ -129,6 +129,15 @@ export async function startAuthStack(options: { valkey: boolean } = { valkey: tr
   };
 }
 
+/** Makes every session's access token in Valkey one that has run out */
+export async function expireAccessTokens(stack: AuthStack): Promise<void> {
+  for (const key of await stack.inspector!.keys('auth:verification:session-tokens:*')) {
+    const record = JSON.parse((await stack.inspector!.get(key))!);
+    const tokens = { ...JSON.parse(record.value), accessTokenExpiresAt: new Date(0) };
+    await stack.inspector!.set(key, JSON.stringify({ ...record, value: JSON.stringify(tokens) }), { KEEPTTL: true });
+  }
+}
+
 /** The browser's side of a sign-in: start, "sign in at Keycloak", come back with the code */
 export async function signIn(
   auth: { handler: (request: Request) => Promise<Response> },

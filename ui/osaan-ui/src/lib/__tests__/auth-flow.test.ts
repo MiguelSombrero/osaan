@@ -6,6 +6,7 @@ import {
   AUTH_SECRET,
   BASE_URL,
   CookieJar,
+  expireAccessTokens,
   newClientAddress,
   signIn,
   startAuthStack,
@@ -102,10 +103,7 @@ describe('Keycloak callback', () => {
     expect(await isManager(jar)).toBe(true);
 
     user.roles = ['USER'];
-    await stack.admin.query(
-      'UPDATE auth.account SET "accessTokenExpiresAt" = to_timestamp(0) WHERE "accountId" = $1',
-      [user.sub]
-    );
+    await expireAccessTokens(stack);
 
     expect(await isManager(jar)).toBe(false);
   });
@@ -125,7 +123,7 @@ describe('Keycloak callback', () => {
     expect(await isManager(jar)).toBe(false);
   });
 
-  it('keeps the Keycloak tokens in PostgreSQL, encrypted, and out of every browser response', async () => {
+  it('keeps no Keycloak token in the account, and none in a browser response', async () => {
     const { jar, callback } = await signIn(auth, stack.idp, USERS.anna);
 
     const { rows } = await stack.admin.query(
@@ -136,9 +134,8 @@ describe('Keycloak callback', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].providerId).toBe('keycloak');
     expect(rows[0].accountId).toBe(USERS.anna.sub);
-    // Not a JWT, and not the refresh token's plain form
-    expect(rows[0].accessToken).not.toMatch(/^eyJ/);
-    expect(rows[0].refreshToken).not.toMatch(/^refresh-/);
+    // The account has one row per user: a session's tokens are its own
+    expect(rows[0]).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
 
     // Everything the browser is given by signing in: the callback and the session
     const seen = [
@@ -331,10 +328,7 @@ describe('Keycloak behind a back channel', () => {
     expect(authorizeUrl.startsWith(`${PUBLIC}/protocol/openid-connect/auth?`)).toBe(true);
     expect(new URL(callback.headers.get('location')!, BASE_URL).pathname).toBe('/competences');
 
-    await stack.admin.query(
-      'UPDATE auth.account SET "accessTokenExpiresAt" = to_timestamp(0) WHERE "accountId" = $1',
-      [USERS.liisa.sub]
-    );
+    await expireAccessTokens(stack);
     const refreshes = stack.idp.refreshCalls;
     const token = await getAccessToken(new Headers({ cookie: jar.header }));
     expect(stack.idp.refreshCalls).toBe(refreshes + 1);

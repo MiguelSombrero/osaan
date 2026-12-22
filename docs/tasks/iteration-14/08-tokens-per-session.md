@@ -1,6 +1,6 @@
 # Task 08: Signing out of osaan-ui ends only that browser's session
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-8
 

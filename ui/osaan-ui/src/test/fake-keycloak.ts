@@ -31,7 +31,10 @@ export class FakeKeycloak {
   private privateKey!: KeyObject;
   private jwk!: Record<string, unknown>;
   private codes = new Map<string, { user: FakeUser; nonce?: string }>();
-  private refreshTokens = new Map<string, FakeUser>();
+  /** Each refresh token with the Keycloak session it was issued to */
+  private refreshTokens = new Map<string, { user: FakeUser; sid: string }>();
+  /** Every refresh token ever issued, to check that none of them is readable in a store */
+  issuedRefreshTokens: string[] = [];
   port = 0;
 
   refreshMode: RefreshMode = 'ok';
@@ -80,6 +83,11 @@ export class FakeKeycloak {
     return code;
   }
 
+  /** Ends one Keycloak session: a sign-out there, or an administrator's */
+  endSession(sid: string): void {
+    for (const [token, issued] of this.refreshTokens) if (issued.sid === sid) this.refreshTokens.delete(token);
+  }
+
   private jwt(claims: Record<string, unknown>): string {
     const head = b64({ alg: 'RS256', typ: 'JWT', kid: 'test-key' });
     const body = b64({ iss: this.issuer, iat: Math.floor(Date.now() / 1000), ...claims });
@@ -87,9 +95,10 @@ export class FakeKeycloak {
     return `${head}.${body}.${b64(signature)}`;
   }
 
-  private accessToken(user: FakeUser): string {
+  private accessToken(user: FakeUser, sid: string): string {
     return this.jwt({
       sub: user.sub,
+      sid,
       typ: 'Bearer',
       azp: 'osaan-ui',
       preferred_username: user.username,
@@ -99,11 +108,12 @@ export class FakeKeycloak {
     });
   }
 
-  private tokenResponse(user: FakeUser, nonce?: string) {
+  private tokenResponse(user: FakeUser, sid: string, nonce?: string) {
     const refresh = `refresh-${++this.counter}-${randomBytes(4).toString('hex')}`;
-    this.refreshTokens.set(refresh, user);
+    this.refreshTokens.set(refresh, { user, sid });
+    this.issuedRefreshTokens.push(refresh);
     return {
-      access_token: this.accessToken(user),
+      access_token: this.accessToken(user, sid),
       expires_in: this.accessTokenLifetime,
       refresh_token: refresh,
       refresh_expires_in: 1800,
@@ -111,6 +121,7 @@ export class FakeKeycloak {
       scope: 'openid email profile',
       id_token: this.jwt({
         sub: user.sub,
+        sid,
         aud: 'osaan-ui',
         azp: 'osaan-ui',
         exp: Math.floor(Date.now() / 1000) + 300,
@@ -155,6 +166,9 @@ export class FakeKeycloak {
 
     if (path === '/protocol/openid-connect/logout') {
       this.logoutRequests.push(url);
+      // As Keycloak does: the session the hint names ends, and its refresh tokens with it
+      const hint = url.searchParams.get('id_token_hint');
+      if (hint) this.endSession(JSON.parse(Buffer.from(hint.split('.')[1], 'base64url').toString()).sid);
       res.writeHead(302, { location: url.searchParams.get('post_logout_redirect_uri') ?? '/' });
       return void res.end();
     }
@@ -168,7 +182,7 @@ export class FakeKeycloak {
         const issued = this.codes.get(form.get('code') ?? '');
         if (!issued) return json(400, { error: 'invalid_grant', error_description: 'Code not valid' });
         this.codes.delete(form.get('code')!);
-        return json(200, this.tokenResponse(issued.user, issued.nonce));
+        return json(200, this.tokenResponse(issued.user, `session-${++this.counter}`, issued.nonce));
       }
 
       if (form.get('grant_type') === 'refresh_token') {
@@ -176,13 +190,13 @@ export class FakeKeycloak {
         if (this.refreshDelayMs) await new Promise((resolve) => setTimeout(resolve, this.refreshDelayMs));
         if (this.refreshMode === 'reset') return void req.socket.destroy();
         if (this.refreshMode === 'unavailable') return json(503, { error: 'temporarily_unavailable' });
-        const user = this.refreshTokens.get(form.get('refresh_token') ?? '');
-        if (this.refreshMode === 'invalid_grant' || !user) {
+        const issued = this.refreshTokens.get(form.get('refresh_token') ?? '');
+        if (this.refreshMode === 'invalid_grant' || !issued) {
           return json(400, { error: 'invalid_grant', error_description: 'Token is not active' });
         }
         // A realm that revokes a refresh token once it is used
         if (this.refreshMode === 'rotate') this.refreshTokens.delete(form.get('refresh_token')!);
-        return json(200, this.tokenResponse(user));
+        return json(200, this.tokenResponse(issued.user, issued.sid));
       }
     }
 
