@@ -2,7 +2,7 @@
 // Runs at session start (.claude/settings.json, .codex/hooks.json). Read-only, and
 // silent about what it cannot read: a cluster that is off is no news.
 import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { isMainScript } from '../lib/main-script.mjs';
 import { promisify } from 'node:util';
 import { WORKFLOWS } from '../apps.mjs';
 import { summarizeExecutions } from '../cluster-status.mjs';
@@ -41,7 +41,7 @@ async function readRuns() {
   return (await Promise.allSettled(reads)).filter((r) => r.status === 'fulfilled').map((r) => r.value);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const report = failureReport(await readRuns());
   if (report) {
     process.stdout.write(JSON.stringify({

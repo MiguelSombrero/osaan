@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 const STATUSES = ['needs-refinement', 'refined', 'in-progress', 'done', 'dropped'];
 const SECTIONS = ['Why', 'Scope', 'Constraints', 'Open questions', 'Acceptance criteria'];
@@ -241,7 +242,7 @@ export function verifierTableErrors(tasks, body) {
   return [`${names}: set to done, so the pull request body needs a "## ${VERIFIER_SECTION}" section with one PASS, FAIL or UNVERIFIABLE row per acceptance criterion (${needed}); ${found}`];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const pr = process.argv.indexOf('--pr');
   if (pr !== -1) {

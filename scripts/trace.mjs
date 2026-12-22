@@ -2,8 +2,8 @@
 // One request's trace and its log lines, in a few KB. Jaeger 2 answers only on /api/v3 and
 // Loki on /loki/api/v1; both are reached through the API server's service proxy, as testkube-api.mjs does.
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { APP_NAMES } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 
 const GATEWAY = 'istio-ingressgateway';
 const GATEWAY_NAMESPACE = 'istio-system';
@@ -239,4 +239,4 @@ function main() {
   if (lines.length > MAX_LOG_LINES) console.log(`… ${lines.length - MAX_LOG_LINES} more`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isMainScript(import.meta.url)) main();

@@ -2,7 +2,7 @@
 // Keeps docs/architecture.md an overview, so prose cannot grow back into it.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 export const LIMITS = { words: 1500, rowWords: 40 };
 
@@ -39,7 +39,7 @@ export function checkArchitectureDoc(text) {
   return errors;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const root = resolve(process.argv[2] ?? '.');
   const errors = checkArchitectureDoc(readFileSync(resolve(root, FILE), 'utf8'));
   for (const error of errors) console.error(error);

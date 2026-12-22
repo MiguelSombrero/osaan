@@ -19,7 +19,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 // The environment variable lets a test keep its lines apart from the real ones.
 export const trialLogFile = () => process.env.OSAAN_TRIAL_LOG ?? join(homedir(), '.osaan', 'trial-log', 'trials.log');
@@ -82,7 +82,7 @@ function parseArgs(argv) {
   return options;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const lines = readTrials(parseArgs(process.argv.slice(2)));
     if (lines.length > 0) console.log(lines.join('\n'));
