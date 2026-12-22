@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { APPS, APP_NAMES, appNamed, sourcePaths } from './apps.mjs';
 import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
+// A merge that changes only the e2e tests must start their dev run, and a new
+// image tag is what starts one (osaan-dev-test-trigger.yaml). This app builds fastest.
+const E2E_CARRIER = 'osaan-admin-backend';
+const buildPaths = (app) => [...sourcePaths(appNamed(app)), ...(app === E2E_CARRIER ? ['e2e/', ':(exclude,glob)e2e/**/*.md'] : [])];
+
 // No branch yet: every app is built.
 export function recordedTags({ git, cwd, remote }) {
   try {
@@ -21,7 +26,7 @@ export function appsToBuild({ sha, cwd = '.', remote = 'origin', all = false, gi
   if (all) return [...APP_NAMES];
   const recorded = recordedTags({ git, cwd, remote });
   return APP_NAMES.filter((app) => {
-    const lastChange = git(cwd, ['log', '-1', '--format=%H', sha, '--', ...sourcePaths(appNamed(app))]);
+    const lastChange = git(cwd, ['log', '-1', '--format=%H', sha, '--', ...buildPaths(app)]);
     if (lastChange === '') return false;
     const was = recorded[app];
     if (was === undefined || !hasCommit(git, cwd, remote, was)) return true;
