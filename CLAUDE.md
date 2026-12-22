@@ -93,7 +93,7 @@ make verify COMPONENTS=osaan-ui   # named components only; make verify-changed: 
 make doctor                       # read-only: names a missing tool, Docker, low Docker disk or expired mesh certificate before a run hits it
 make cluster-status               # every ArgoCD app Synced and Healthy, no failed Testkube run, no expired mesh certificate, every cert-manager Certificate Ready with 30+ days left
 make test-report WORKFLOW=osaan-ui-e2e   # open a workflow's latest Playwright report
-make cluster-verify               # changed apps: local images to k3d + Testkube, auto-sync restored; code in one app only: says no cluster is needed
+make cluster-verify               # changed config, charts or Dockerfiles: local images to k3d + Testkube, auto-sync restored; code and browser specs: says no cluster is needed
 make cluster-verify COMPONENTS=employee-service   # named ArgoCD apps only
 make cluster-reset                # every ArgoCD app back to what dev declares
 make trace ID=<traceId>           # one request's spans + log lines (Jaeger keeps only minutes); APP=<name> lists recent traces; NS=<ns>
@@ -101,7 +101,7 @@ make process-metrics              # PR metrics since 2026-11-27; BETTERMENT=<mer
 make mutation                   # surviving mutants in the code this branch changed, report-only (PIT, Stryker); BASE=<ref>, TESTS=<PIT test glob>
 make build-services               # package all Maven modules without tests
 make up | down | clean | restart  # Docker Compose: shared infrastructure only
-make preview [APP=osaan-admin-ui] | preview-stop  # this worktree's stack, sign-in on, one per machine: osaan-ui :3000, or the admin UI alone :5173
+make preview [APP=osaan-admin-ui] | preview-stop  # this worktree's stack, sign-in on, one per machine: osaan-ui :3000, or the admin UI alone :5173; e2e-preview [APP=] [ARGS=<spec>]: its browser tests
 make setup-cluster | delete-cluster   # k3d cluster osaan-dev + ArgoCD (which installs the rest) | its removal
 ```
 
