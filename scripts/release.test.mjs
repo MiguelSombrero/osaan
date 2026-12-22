@@ -384,10 +384,10 @@ test('on a pull request nothing is published or promoted, and only a dispatch ca
   assert.match(jobs.plan.if, /refs\/heads\/dev/);
 });
 
-test('the workflow starts Verify on the promotion branch, which Verify accepts', () => {
+test('the workflow starts Verify and CodeQL on the promotion branch, which both accept', () => {
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
   const dispatched = [...release.matchAll(/gh workflow run (\S+)/g)].map((match) => match[1]);
-  assert.deepEqual(dispatched, ['verify.yml']);
+  assert.deepEqual(dispatched, ['verify.yml', 'codeql.yml']);
   for (const file of dispatched) {
     const workflow = workflows(file);
     // YAML 1.1 reads the key `on` as true.

@@ -225,5 +225,7 @@ jobs:
 
       # A pull request opened with GITHUB_TOKEN starts no workflow, but a
       # dispatch does, and its check is attached to the branch's commit.
-      - name: Start Verify on the branch
-        run: gh workflow run verify.yml --ref "release/$VERSION"
+      - name: Start Verify and CodeQL on the branch
+        run: |
+          gh workflow run verify.yml --ref "release/$VERSION"
+          gh workflow run codeql.yml --ref "release/$VERSION"
