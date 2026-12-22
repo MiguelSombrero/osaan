@@ -1,6 +1,6 @@
 # Task 04: Take a matching team into the project
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-4

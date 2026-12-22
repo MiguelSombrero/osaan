@@ -1,6 +1,6 @@
 # Task 03: Demands and their teams in the user UI
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-1, DW-3

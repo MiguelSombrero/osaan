@@ -62,12 +62,12 @@ are in the task files' Constraints.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-14/01-project-demands.md) | Demands of a project | needs-refinement |
-| [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | needs-refinement |
-| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | needs-refinement |
-| [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | needs-refinement |
+| [01](iteration-14/01-project-demands.md) | Demands of a project | refined |
+| [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | refined |
+| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | refined |
+| [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
-| [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | needs-refinement |
+| [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
 
 **Order.** Starts after iteration 13. 01, 02, 03, 04 and 06 follow in that
 order, each on the one before.
