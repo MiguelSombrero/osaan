@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // `make preview`: this checkout's stack on localhost, for the PO to look at a built
 // page: osaan-ui with the deployed services, or `make preview APP=osaan-admin-ui` with
-// skill-catalog-service alone. `make preview-stop` removes it.
+// skill-catalog-service alone. `make preview-stop` removes it. BUILT=true serves the UI's
+// production build instead of its dev server, as CI's browser tests do.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -155,10 +156,17 @@ export async function start({ plan, stateDir = STATE_DIR, run: runner = run, sig
   // The build cleans target/, which a verification in this checkout may be using.
   const lock = acquire({ command: 'preview', maven: true, root: plan.root });
   try {
-    for (const step of plan.prepare) {
-      await must(runner, step.cmd, step.args, { cwd: step.cwd });
-      signal?.throwIfAborted();
-    }
+    const chains = await Promise.allSettled(
+      plan.prepare.map(async (steps) => {
+        for (const step of steps) {
+          await must(runner, step.cmd, step.args, { cwd: step.cwd });
+          signal?.throwIfAborted();
+        }
+      }),
+    );
+    // Every chain has ended by now, so none outlives the lock.
+    const broken = chains.find(({ status }) => status === 'rejected');
+    if (broken) throw broken.reason;
   } finally {
     lock.release();
   }
@@ -263,23 +271,39 @@ function npmCi(...dirs) {
     .map((cwd) => ({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd }));
 }
 
-function osaanUi(root, realm) {
+function osaanUi(root, realm, built) {
   const uiDir = join(root, appNamed('osaan-ui').source);
   const services = DEPLOYED_SERVICE_APPS.map(({ name }) => ({ name, ports: SERVICE_PORTS[name] }));
+  const next = join(uiDir, 'node_modules', '.bin', 'next');
+  const standalone = join(uiDir, '.next', 'standalone');
   return {
     services,
     ports: [{ port: 3000, what: 'osaan-ui' }],
-    prepare: [mavenPackage(root, services), ...npmCi(uiDir)],
+    prepare: [
+      [mavenPackage(root, services)],
+      [
+        ...npmCi(uiDir),
+        ...(built
+          ? [
+              { cmd: next, args: ['build'], cwd: uiDir },
+              // The standalone server leaves these out, as the Dockerfile's copies show.
+              { cmd: 'cp', args: ['-R', join(uiDir, 'public'), standalone], cwd: uiDir },
+              { cmd: 'cp', args: ['-R', join(uiDir, '.next', 'static'), join(standalone, '.next')], cwd: uiDir },
+            ]
+          : []),
+      ],
+    ],
     address: 'http://localhost:3000',
     processes: () => [
       ...services.map((service) => serviceProcess(root, service)),
       {
         name: 'osaan-ui',
-        cmd: join(uiDir, 'node_modules', '.bin', 'next'),
-        args: ['dev', '-H', '127.0.0.1', '-p', '3000'],
-        cwd: uiDir,
+        ...(built
+          ? { cmd: process.execPath, args: ['server.js'], cwd: standalone }
+          : { cmd: next, args: ['dev', '-H', '127.0.0.1', '-p', '3000'], cwd: uiDir }),
         // Set here so that a .env.local in the checkout changes nothing.
         env: {
+          ...(built ? { NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3000' } : {}),
           NEXT_TELEMETRY_DISABLED: '1',
           NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
           BETTER_AUTH_URL: 'http://localhost:3000',
@@ -312,9 +336,10 @@ function osaanUi(root, realm) {
 }
 
 // The admin backend takes port 3000, which osaan-ui's preview takes too: one preview runs at a time.
-function osaanAdminUi(root, realm) {
+function osaanAdminUi(root, realm, built) {
   const frontendDir = join(root, appNamed('osaan-admin-ui').source);
   const backendDir = join(root, appNamed('osaan-admin-backend').source);
+  const vite = join(frontendDir, 'node_modules', '.bin', 'vite');
   const services = [{ name: 'skill-catalog-service', ports: SERVICE_PORTS['skill-catalog-service'] }];
   return {
     services,
@@ -322,7 +347,10 @@ function osaanAdminUi(root, realm) {
       { port: 3000, what: 'osaan-admin-ui backend' },
       { port: 5173, what: 'osaan-admin-ui' },
     ],
-    prepare: [mavenPackage(root, services), ...npmCi(backendDir, frontendDir)],
+    prepare: [
+      [mavenPackage(root, services)],
+      [...npmCi(backendDir, frontendDir), ...(built ? [{ cmd: vite, args: ['build'], cwd: frontendDir }] : [])],
+    ],
     address: 'http://localhost:5173',
     processes: () => [
       ...services.map((service) => serviceProcess(root, service)),
@@ -356,8 +384,9 @@ function osaanAdminUi(root, realm) {
       },
       {
         name: 'osaan-admin-ui',
-        cmd: join(frontendDir, 'node_modules', '.bin', 'vite'),
-        args: ['--host', '127.0.0.1', '--port', '5173', '--strictPort'],
+        cmd: vite,
+        // `vite preview` serves the build through the same proxy.
+        args: [...(built ? ['preview'] : []), '--host', '127.0.0.1', '--port', '5173', '--strictPort'],
         cwd: frontendDir,
         // BACKEND_URL also stops Vite from opening a browser of its own.
         env: { BACKEND_URL: 'http://127.0.0.1:3000' },
@@ -367,11 +396,11 @@ function osaanAdminUi(root, realm) {
   };
 }
 
-export function previewPlan(root = ROOT, app = 'osaan-ui') {
+export function previewPlan(root = ROOT, app = 'osaan-ui', { built = false } = {}) {
   if (!PREVIEWABLE.includes(app)) throw new Error(`cannot preview "${app}"; one of ${PREVIEWABLE.join(', ')}`);
   const compose = readFileSync(join(root, 'docker-compose.yaml'), 'utf8');
   const realm = JSON.parse(readFileSync(join(root, 'keycloak', 'realms', 'osaan-realm.json'), 'utf8'));
-  const { services, ports, prepare, address, processes } = (app === 'osaan-ui' ? osaanUi : osaanAdminUi)(root, realm);
+  const { services, ports, prepare, address, processes } = (app === 'osaan-ui' ? osaanUi : osaanAdminUi)(root, realm, built);
 
   return {
     root,
@@ -385,11 +414,13 @@ export function previewPlan(root = ROOT, app = 'osaan-ui') {
       ...[...compose.matchAll(/"127\.0\.0\.1:(\d+):\d+"/g)].map((m) => ({ port: Number(m[1]), what: 'Compose' })),
     ],
     containers: [...compose.matchAll(/container_name: (\S+)/g)].map((m) => m[1]),
+    // Chains of steps, run side by side.
     prepare,
     waits: [
       // Over TCP: the server that initialises a new database listens only on a socket.
       { name: 'PostgreSQL', compose: ['exec', '-T', 'osaan-db', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'] },
-      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity'] },
+      // Not with rabbitmq-diagnostics: run before the server, it creates the Erlang cookie as root and the server exits.
+      { name: 'RabbitMQ', compose: ['exec', '-T', 'rabbitmq', 'bash', '-c', ': < /dev/tcp/127.0.0.1/5672'] },
       { name: 'Keycloak', url: issuer.replace('localhost', '127.0.0.1') },
     ],
     // After prepare, which builds the jars.
@@ -397,16 +428,17 @@ export function previewPlan(root = ROOT, app = 'osaan-ui') {
   };
 }
 
-async function main(command, app) {
+async function main(command, ...args) {
   const log = (message) => console.log(`preview: ${message}`);
   if (command === 'stop') {
     log((await stop({ log })) ? 'stopped' : 'nothing to stop');
     return 0;
   }
-  if (command !== 'start') throw new Error('usage: node scripts/preview.mjs start [osaan-ui|osaan-admin-ui] | stop');
+  if (command !== 'start') throw new Error('usage: node scripts/preview.mjs start [osaan-ui|osaan-admin-ui] [--built] | stop');
+  const app = args.find((arg) => arg !== '--built');
   const interrupt = new AbortController();
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => interrupt.abort(new Error(`interrupted by ${name}`)));
-  const plan = previewPlan(ROOT, app || undefined);
+  const plan = previewPlan(ROOT, app, { built: args.includes('--built') });
   await start({ plan, signal: interrupt.signal, log });
   log(`ready at ${plan.address}, sign in with a seeded account (README, Test data)`);
   log(`logs in ${STATE_DIR}; stop it with \`make preview-stop\``);
@@ -414,7 +446,7 @@ async function main(command, app) {
 }
 
 if (isMainScript(import.meta.url)) {
-  main(process.argv[2], process.argv[3]).then(
+  main(...process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {
       console.error(`preview: ${err.message}`);
