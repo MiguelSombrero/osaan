@@ -116,10 +116,14 @@ tests among them, and `scripts/memory-budget.mjs` counted 9,336 Mi of the
   - DW-2: the ten-point steps and the eleventh employee (Java and component
     tests, tasks 03 and 05).
   - DW-4: the checks axe cannot see (PRs of tasks 04 and 05).
-- **Not yet run, DW-5:** `project-service` runs in `osaan-dev` and the memory
-  budget counts it, but no release carries it, so the staging rehearsal of
-  such a release has not run. Task 02 rehearsed `v2026.12.3` to
-  `v2026.12.4`, neither of which deploys it.
+- **DW-5:** `project-service` runs in `osaan-dev` and the memory budget
+  counts it. [v2026.12.5](https://github.com/MiguelSombrero/osaan/pull/305),
+  released at `0c6d4ff`, is the first release that carries it.
+  `make staging-rehearsal` upgraded staging from `v2026.12.4`,
+  `project-service` applying its migrations 0 to 3, rolled back on the new
+  schema and passed the staging smoke suite. Marker data, the event sent
+  while its consumer was down and the sessions survived. Staging is back on
+  `v2026.12.4`; merging the promotion pull request moves it.
 - **No criterion's wording changed** at close-out.
 
 Dropped or not taken up:
