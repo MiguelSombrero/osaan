@@ -417,6 +417,9 @@ function e2eFiles() {
   return files;
 }
 
+// The TestTrigger events that deploying a local image causes.
+const ROLLOUT_EVENTS = new Set(['deployment-image-update', 'deployment-generation-modified']);
+
 const runsAWorkflow = (workflows, { name, nameRegex } = {}) =>
   workflows.some((workflow) => (name ? workflow === name : nameRegex ? new RegExp(nameRegex).test(workflow) : false));
 
@@ -441,7 +444,7 @@ export function triggerOps({ command = sh, settle = () => sleep(10_000), workflo
   return {
     async pauseTriggers() {
       const triggers = JSON.parse(kubectlIn('testkube', 'get', TRIGGERS, '-o', 'json')).items.filter(
-        (t) => t.spec.event === 'deployment-image-update' && runsAWorkflow(workflows, t.spec.testSelector),
+        (t) => ROLLOUT_EVENTS.has(t.spec.event) && runsAWorkflow(workflows, t.spec.testSelector),
       );
       const off = triggers.filter((t) => t.spec.disabled).map((t) => t.metadata.name);
       if (off.length > 0) {

@@ -147,8 +147,8 @@ test('a failed fetch removes nothing and still exits 0', () => {
 });
 
 // What Codex does at a session start: it runs, in the session's directory and
-// through a shell, every SessionStart command hook whose matcher, a regular
-// expression, matches the start's source, with the event's payload on stdin.
+// through a shell, the SessionStart hooks whose matcher, a regular expression,
+// matches the start's source, with the event's payload on stdin. Only this script's.
 function codexSessionStart(cwd, source) {
   const { hooks } = JSON.parse(readFileSync(CODEX_HOOKS, 'utf8'));
   const payload = JSON.stringify({
@@ -157,7 +157,7 @@ function codexSessionStart(cwd, source) {
   });
   return (hooks.SessionStart ?? [])
     .filter((entry) => new RegExp(entry.matcher ?? '').test(source))
-    .flatMap((entry) => entry.hooks.filter((hook) => hook.type === 'command'))
+    .flatMap((entry) => entry.hooks.filter((hook) => hook.command?.includes('prune-worktrees')))
     .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], { cwd, env: ENV, encoding: 'utf8', input: payload }));
 }
 
@@ -171,7 +171,7 @@ for (const source of ['startup', 'resume']) {
 
       const results = codexSessionStart(s.repo, source);
 
-      assert.equal(results.length, 1, `one SessionStart command matches ${source}`);
+      assert.equal(results.length, 1, `one SessionStart command prunes on ${source}`);
       const [result] = results;
       assert.equal(result.status, 0, result.stderr);
       assert.equal(s.exists('merged'), false);
@@ -339,14 +339,14 @@ test('syncRoot with dryRun reports the update and moves nothing', () => {
 });
 
 // What Claude Code does at a session start: it runs, in the session's
-// directory, every SessionStart command hook whose matcher matches the source,
-// with CLAUDE_PROJECT_DIR set to the session's own checkout.
+// directory, the SessionStart hooks whose matcher matches the source (only this
+// script's here), with CLAUDE_PROJECT_DIR set to the session's own checkout.
 function claudeSessionStart(cwd, source = 'startup') {
   const { hooks } = JSON.parse(readFileSync(join(cwd, '.claude', 'settings.json'), 'utf8'));
   const payload = JSON.stringify({ hook_event_name: 'SessionStart', source, cwd });
   return hooks.SessionStart
     .filter((entry) => new RegExp(entry.matcher ?? '').test(source))
-    .flatMap((entry) => entry.hooks.filter((hook) => hook.type === 'command'))
+    .flatMap((entry) => entry.hooks.filter((hook) => hook.command?.includes('prune-worktrees')))
     .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], {
       cwd, env: { ...ENV, CLAUDE_PROJECT_DIR: cwd }, encoding: 'utf8', input: payload,
     }));

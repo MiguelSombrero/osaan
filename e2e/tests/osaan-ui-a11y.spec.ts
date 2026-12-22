@@ -659,19 +659,25 @@ const own = (skills: Record<string, string>) => skills[test.info().project.name]
 const keyboardCompetence = { chromium: "heroku", firefox: "digitalocean", webkit: "conflict resolution" };
 const keyboardSubscription = { chromium: "lean", firefox: "safe", webkit: "time management" };
 
+async function read(page: Page, path: string) {
+  const response = await page.request.get(path);
+  expect(response.status(), `GET ${path}`).toBe(200);
+  return response.json();
+}
+
 async function removeKeyboardData(page: Page) {
-  const profile = await (await page.request.get("/api/competences/me")).json();
+  const profile = await read(page, "/api/competences/me");
   for (const competence of profile.competences.filter((c: any) => c.skillName === own(keyboardCompetence))) {
     await page.request.delete(`/api/competences/me/${competence.id}`);
   }
-  const subscriptions = await (await page.request.get("/api/subscriptions")).json();
+  const subscriptions = await read(page, "/api/subscriptions");
   for (const subscription of subscriptions.filter((s: any) => s.conditions.some((c: any) => c.skillName === own(keyboardSubscription)))) {
     await page.request.delete(`/api/subscriptions/${subscription.id}`);
   }
 }
 
-test.describe("keyboard only, as anna", () => {
-  test.use({ storageState: authFile("anna") });
+test.describe("keyboard only, as sari", () => {
+  test.use({ storageState: authFile("sari") });
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await removeKeyboardData(page);
@@ -803,7 +809,8 @@ test.describe("keyboard only, as anna", () => {
 });
 
 test.describe("keyboard only, signing out", () => {
-  // A session of its own in each test: signing out ends it
+  // A session of its own in each test: signing out ends it. No test may keep a saved session
+  // for this user: osaan-ui holds one refresh token per user, and signing out revokes it.
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signIn(page, "anna");
