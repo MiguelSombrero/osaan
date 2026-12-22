@@ -335,7 +335,9 @@ function osaanAdminUi(root, realm) {
           NODE_ENV: 'development',
           PORT: '3000',
           BASE_URL: 'http://localhost:3000',
-          LOGIN_REDIRECT_URL: 'http://localhost:5173/',
+          LOGIN_REDIRECT_URL: 'http://localhost:5173/skills',
+          // On localhost the browser tests pass the default of 120 requests a minute.
+          ADMIN_API_RATE_LIMIT: '1000',
           TARGET_API: 'http://127.0.0.1:8092',
           SESSION_SECRET: randomBytes(32).toString('base64'),
           KEYCLOAK_ENABLED: 'true',

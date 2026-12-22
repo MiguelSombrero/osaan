@@ -58,9 +58,11 @@ test.describe("keyboard only, as anna", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/order=desc/);
     await expect(firstSkill()).not.toHaveText(before!);
-    // The page size is a select: the arrow keys change it, and the list follows
+    // The page size is a select: the arrow keys change it, and the list follows. On macOS an
+    // arrow key only opens a native select, so there the option is typed.
     await tab(page, page.getByRole("combobox", { name: rowsPerPage }));
-    await page.keyboard.press("ArrowUp");
+    if (process.platform === "darwin") await page.keyboard.type("10");
+    else await page.keyboard.press("ArrowUp");
     await expect(page).toHaveURL(/size=10/);
     await tab(page, page.getByRole("button", { name: nextPage }));
     await page.keyboard.press("Space");
