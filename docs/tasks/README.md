@@ -66,14 +66,18 @@ The product owner (PO) decides; agents write all code and docs and advise.
      No cluster needed. No push without it; CI runs it on every PR. A branch
      that changes only Markdown, such as a refinement, runs
      `make verify-changed` instead.
-   - `make cluster-verify` — always run it for a task; it decides. A change
-     inside one app's source (a lockfile or `pom.xml` too, a Dockerfile not)
-     needs no cluster: it says so and touches nothing, and a failed dev Testkube run
-     after the merge is fixed forward at once. Anything else deployable or
-     deployed builds the changed images locally, imports them into k3d,
-     pauses ArgoCD auto-sync for those apps, deploys the branch's chart, runs
-     the Testkube smoke and e2e workflows, and restores auto-sync.
+   - `make e2e-preview` — the browser tests against `make preview`, for a
+     change to a UI, an API a UI calls or a browser spec. No cluster needed.
+   - `make cluster-verify` — run it once for a task, before its PR opens; it
+     decides. Code, in any number of apps, and browser specs need no cluster:
+     it says so and touches nothing, and a failed dev Testkube run after the
+     merge is fixed forward at once. Deployed configuration, a Dockerfile or
+     a smoke test does: it builds the changed images locally, imports them
+     into k3d, pauses ArgoCD auto-sync for those apps, deploys the branch's
+     chart, runs the Testkube smoke and e2e workflows, and restores auto-sync.
      A branch that changes only Markdown needs no cluster and need not run it.
+     **Never run it again for a merge of `dev`, a conflict or a review fix**,
+     unless that commit itself changes one of those files by hand.
    - Tasks that change the ArgoCD apps themselves also verify with ArgoCD
      pointed at the branch.
 7. **Upgrades follow the `upgrade-component` skill:** read the target
