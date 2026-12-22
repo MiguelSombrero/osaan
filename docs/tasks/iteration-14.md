@@ -73,7 +73,7 @@ are in the task files' Constraints.
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
 | [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | refined |
-| [08](iteration-14/08-tokens-per-session.md) | Signing out of osaan-ui ends only that browser's session | in-progress |
+| [08](iteration-14/08-tokens-per-session.md) | Signing out of osaan-ui ends only that browser's session | done |
 
 **Order.** Starts after iteration 13. 01, 02, 03, 04, 06 and 07 follow in
 that order, each on the one before. 08 depends on none of them and can run
