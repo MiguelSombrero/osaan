@@ -12,9 +12,10 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { REGISTRY_FILE, deployedApps } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 import { expandTemplate, parseDocuments } from './memory-budget.mjs';
 import { RELEASE_FILE, hubRegistry, parseRelease } from './release.mjs';
-import { parseYaml } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const APPSET_FILE = 'argocd/apps/staging-apps-appset.yaml';
@@ -93,7 +94,7 @@ export async function releaseProblems({ text, appset, tagFiles, registry }) {
   return [...new Set(problems)];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const problems = await releaseProblems({
       text: readFileSync(join(ROOT, RELEASE_FILE), 'utf8'),

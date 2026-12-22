@@ -4,6 +4,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 import { latestExecution, readExecutions } from './testkube-api.mjs';
 
 export function planDownload(execution, dir) {
@@ -29,7 +30,7 @@ function option(name) {
   return at > -1 ? process.argv[at + 1] : undefined;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const workflow = option('--workflow');
   const context = option('--context') ?? 'k3d-osaan-dev';
   if (!workflow) {

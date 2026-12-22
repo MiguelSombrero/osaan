@@ -6,28 +6,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { syncRoot } from './prune-worktrees.mjs';
+import { git } from './test-support/git.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'prune-worktrees.mjs');
 const CLAUDE_SETTINGS = join(dirname(SCRIPT), '..', '.claude', 'settings.json');
 const CODEX_HOOKS = join(dirname(SCRIPT), '..', '.codex', 'hooks.json');
-
-// Git with no user or system configuration, so signing or hooks set on the
-// host cannot change what the sandbox does.
-const ENV = {
-  ...process.env,
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_NOSYSTEM: '1',
-  GIT_AUTHOR_NAME: 'Test',
-  GIT_AUTHOR_EMAIL: 'test@example.com',
-  GIT_COMMITTER_NAME: 'Test',
-  GIT_COMMITTER_EMAIL: 'test@example.com',
-};
-
-function git(cwd, ...args) {
-  const result = spawnSync('git', args, { cwd, env: ENV, encoding: 'utf8' });
-  assert.equal(result.status, 0, `git ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout.trim();
-}
 
 // Merges as GitHub does: a merge commit whose second parent is the branch tip.
 function sandbox() {
@@ -55,11 +38,11 @@ function sandbox() {
     return path;
   };
   const exists = (name) => existsSync(join(repo, '.claude', 'worktrees', name));
-  const branch = (name) => spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/iteration-1/${name}`], { cwd: repo, env: ENV }).status === 0;
+  const branch = (name) => spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/iteration-1/${name}`], { cwd: repo }).status === 0;
   // Runs the copy of the script in `from`, a worktree, from outside every
   // worktree, so only the script's own path makes `from` the current one.
   const run = (from, args = [], input = '') => spawnSync(process.execPath, [join(from, 'scripts', 'prune-worktrees.mjs'), ...args], {
-    cwd: root, env: ENV, encoding: 'utf8', input,
+    cwd: root, encoding: 'utf8', input,
   });
   return { root, repo, worktree, exists, branch, run, push: () => git(repo, 'push', '--quiet', 'origin', 'dev'), cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
@@ -158,7 +141,7 @@ function codexSessionStart(cwd, source) {
   return (hooks.SessionStart ?? [])
     .filter((entry) => new RegExp(entry.matcher ?? '').test(source))
     .flatMap((entry) => entry.hooks.filter((hook) => hook.command?.includes('prune-worktrees')))
-    .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], { cwd, env: ENV, encoding: 'utf8', input: payload }));
+    .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], { cwd, encoding: 'utf8', input: payload }));
 }
 
 for (const source of ['startup', 'resume']) {
@@ -348,7 +331,7 @@ function claudeSessionStart(cwd, source = 'startup') {
     .filter((entry) => new RegExp(entry.matcher ?? '').test(source))
     .flatMap((entry) => entry.hooks.filter((hook) => hook.command?.includes('prune-worktrees')))
     .map((hook) => spawnSync('/bin/sh', ['-c', hook.command], {
-      cwd, env: { ...ENV, CLAUDE_PROJECT_DIR: cwd }, encoding: 'utf8', input: payload,
+      cwd, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd }, encoding: 'utf8', input: payload,
     }));
 }
 

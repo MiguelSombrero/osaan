@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { appendFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { APPS } from './apps.mjs';
 import { recordedTags } from './changed-apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { IMAGES_BRANCH, defaultGit } from './record-image-tags.mjs';
 
 export function runningImages({ cwd = '.', remote = 'origin', git = defaultGit } = {}) {
@@ -13,7 +13,7 @@ export function runningImages({ cwd = '.', remote = 'origin', git = defaultGit }
   return images;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const outputs = `matrix=${JSON.stringify(runningImages())}\n`;
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputs);

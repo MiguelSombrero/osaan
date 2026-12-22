@@ -63,7 +63,7 @@ export function readFloors(root = ROOT) {
   return { nodeMajor, javaMajor, renovateRange: renovateNodeRange(read('scripts/renovate.test.mjs')) };
 }
 
-// The Node minor `.node-version` does not pin: Renovate, run by the scripts tests, declares it
+// The Node minor `.node-version` does not pin: Renovate, run by renovate.test.mjs, declares it
 // (docs/common-failures.md, renovate-node-version). It is in npm's cache once the tests ran.
 function renovateNodeRange(source) {
   const version = /const RENOVATE = 'renovate@(\d+\.\d+\.\d+)'/.exec(source)?.[1];
@@ -122,8 +122,8 @@ export function planVerify(components, { floors = readFloors() } = {}) {
   const wanted = new Map();
   for (const component of components) {
     for (const name of [...stepTools(component), ...(component.tools ?? [])]) {
-      // Renovate runs in the scripts component alone: it alone needs a Node minor.
-      const range = name === 'node' && component.name === 'scripts' ? floors.renovateRange : undefined;
+      // Renovate runs in its own component: it alone needs a Node minor.
+      const range = name === 'node' && component.name === 'renovate' ? floors.renovateRange : undefined;
       const key = `${name}|${range ?? ''}`;
       wanted.set(key, { name, range, components: [...(wanted.get(key)?.components ?? []), component.name] });
     }
@@ -214,7 +214,7 @@ async function toolsProbe({ tools }, ctx) {
       return [finding('tools', 'stop', need.step, `${need.name} ${version} is older than ${need.minMajor}`, installAdvice(need))];
     }
     if (need.range && satisfiesNode(version, need.range) === false) {
-      return [finding('tools', 'stop', need.step, `${need.name} ${version} does not satisfy ${need.range}, which Renovate (run by the scripts tests) needs`, `Use the newest ${need.minMajor}.x; see common failure renovate-node-version.`)];
+      return [finding('tools', 'stop', need.step, `${need.name} ${version} does not satisfy ${need.range}, which Renovate needs`, `Use the newest ${need.minMajor}.x; see common failure renovate-node-version.`)];
     }
     return [];
   };

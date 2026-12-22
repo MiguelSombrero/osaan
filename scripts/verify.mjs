@@ -5,12 +5,12 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const TSCONFIG_FILE = /(?:^|\/)tsconfig(?:[.-][^/]+)?\.json$/i;
 
 const run = (cmd, ...args) => ({ cmd, args });
 const npmCi = { kind: 'npm-ci' };
@@ -36,9 +36,8 @@ export const COMPONENTS = [
     // Selected by every change (see selectComponents).
     paths: [],
     steps: [
-      // The one dependency of the scripts themselves, for check-secrets
       { ...npmCi, dir: 'scripts' },
-      run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
+      run('node', '--test', 'scripts/!(renovate|maven-retry).test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
       run('node', 'scripts/check-common-failures.mjs'),
       run('node', 'scripts/check-markdown-links.mjs'),
@@ -50,12 +49,35 @@ export const COMPONENTS = [
       run('node', 'scripts/memory-budget.mjs'),
     ],
   },
+  // Downloads and runs the real Renovate, so only a change to what its test reads selects it.
+  {
+    name: 'renovate',
+    dir: '.',
+    paths: [
+      'renovate.json',
+      'scripts/renovate.test.mjs',
+      /(?:^|\/)(?:package\.json|pom\.xml|Dockerfile)$/,
+      'docker-compose.yaml',
+      'setup-cluster.sh',
+      'argocd/apps/',
+      ...['keycloak-realm', 'operators', 'platform', 'testkube'].map((dir) => `environments/osaan-dev/${dir}/`),
+    ],
+    steps: [run('node', '--test', 'scripts/renovate.test.mjs')],
+  },
+  // Runs the real Maven Wrapper with .mvn/maven.config against a stub repository.
+  {
+    name: 'maven-retry',
+    tools: ['java'],
+    dir: '.',
+    paths: ['microservices/.mvn/', 'microservices/mvnw', 'scripts/maven-retry.test.mjs'],
+    steps: [run('node', '--test', 'scripts/maven-retry.test.mjs')],
+  },
   // Needs the network (git and the registry), so only a change to the file it checks selects it.
   {
     name: 'release',
     dir: '.',
     paths: [RELEASE_FILE],
-    steps: [run('node', 'scripts/check-release.mjs')],
+    steps: [{ ...npmCi, dir: 'scripts' }, run('node', 'scripts/check-release.mjs')],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
@@ -129,12 +151,15 @@ const GATE_DIRS = ['.github/workflows/'];
 
 const NAMES = COMPONENTS.map((c) => c.name);
 
+// A path is a file, a directory's prefix or a pattern.
+const touches = (path, file) => (path instanceof RegExp ? path.test(file) : file === path || file.startsWith(path));
+
 export function selectComponents(changedFiles) {
   if (changedFiles.some((f) => GATE_FILES.includes(f) || GATE_DIRS.some((d) => f.startsWith(d)))) return NAMES;
   if (changedFiles.length === 0) return [];
   // Its tests read files all over the repository; a path list went stale and
   // let a breaking change pass.
-  return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => f === p || f.startsWith(p)))).map((c) => c.name);
+  return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => touches(p, f)))).map((c) => c.name);
 }
 
 export function parseArgs(argv) {
@@ -199,18 +224,20 @@ function exec({ cmd, args, cwd }) {
   return result.status === 0;
 }
 
+// False when npm failed. `ci` installs even over an up-to-date install.
+export function installPackages(cwd, { ci = Boolean(process.env.CI) } = {}) {
+  const dir = join(ROOT, cwd);
+  const install = {
+    ci,
+    installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')),
+    lockfileAt: mtime(join(dir, 'package-lock.json')),
+  };
+  return !needsNpmCi(install) || exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd });
+}
+
 function runStep(step, component) {
   const cwd = step.dir ?? component.dir;
-  if (step.kind === 'npm-ci') {
-    const dir = join(ROOT, cwd);
-    const install = {
-      ci: Boolean(process.env.CI),
-      installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')),
-      lockfileAt: mtime(join(dir, 'package-lock.json')),
-    };
-    if (!needsNpmCi(install)) return true;
-    return exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd });
-  }
+  if (step.kind === 'npm-ci') return installPackages(cwd);
   if (step.kind === 'generated-unchanged') {
     const generated = join(cwd, step.path);
     const advice =
@@ -269,7 +296,7 @@ async function main() {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     process.exit(await main());
   } catch (err) {

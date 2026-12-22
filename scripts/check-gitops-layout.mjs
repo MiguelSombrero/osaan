@@ -3,13 +3,16 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
+import { documentsOfFile } from './lib/yaml.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const YAML = /\.(ya?ml)(\.example)?$/;
 
-const documents = (content) => content.split(/^---[ \t]*$/m);
-const metadataName = (doc) => doc.match(/^ {2}name:[ \t]*(\S+)/m)?.[1];
-const field = (doc, name) => doc.match(new RegExp(`^${name}:[ \\t]*["']?([^\\s"'#]+)`, 'm'))?.[1];
+const PROJECT_OF = {
+  Application: (resource) => resource.spec?.project,
+  ApplicationSet: (resource) => resource.spec?.template?.spec?.project,
+};
 
 export function findProblems(files, read) {
   const problems = [];
@@ -31,19 +34,27 @@ export function findProblems(files, read) {
   const declaredProjects = new Set();
   const usedProjects = [];
   for (const file of files.filter((f) => YAML.test(f))) {
-    for (const doc of documents(read(file))) {
-      const group = field(doc, 'apiVersion')?.split('/')[0];
-      if (group !== 'argoproj.io' && !group?.endsWith('.argoproj.io')) continue;
-      const kind = field(doc, 'kind');
+    let resources;
+    try {
+      resources = documentsOfFile(file, read(file));
+    } catch (error) {
+      problems.push(`${file}: cannot be read as YAML, so its layout cannot be checked: ${error.message.split('\n')[0]}`);
+      continue;
+    }
+    for (const resource of resources) {
+      const group = String(resource?.apiVersion ?? '').split('/')[0];
+      if (group !== 'argoproj.io' && !group.endsWith('.argoproj.io')) continue;
+      const { kind } = resource;
+      const name = resource.metadata?.name;
       if (!file.startsWith('argocd/')) {
         problems.push(`${file}: ${kind} is an ArgoCD resource; every one lives under argocd/`);
         continue;
       }
-      if (kind === 'AppProject') declaredProjects.add(metadataName(doc));
-      if (kind === 'Application' || kind === 'ApplicationSet') {
-        const projects = [...doc.matchAll(/^[ \t]+project:[ \t]*["']?([^\s"'#]+)/gm)].map((m) => m[1]);
-        if (projects.length === 0) problems.push(`${file}: ${metadataName(doc)} names no project, so it uses default`);
-        for (const project of projects) usedProjects.push({ file, project });
+      if (kind === 'AppProject') declaredProjects.add(name);
+      if (Object.hasOwn(PROJECT_OF, kind)) {
+        const project = PROJECT_OF[kind](resource);
+        if (project) usedProjects.push({ file, project });
+        else problems.push(`${file}: ${name} names no project, so it uses default`);
       }
     }
   }
@@ -59,7 +70,7 @@ function repositoryFiles() {
   return list.split('\n').filter((f) => f && existsSync(join(ROOT, f)));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const problems = findProblems(repositoryFiles(), (file) => readFileSync(join(ROOT, file), 'utf8'));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) {

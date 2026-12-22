@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { git } from './git.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STUB = join(HERE, 'lock-stub.mjs');
@@ -18,9 +19,7 @@ const shim = (path, tool) => {
   chmodSync(path, 0o755);
 };
 
-// `without` names tools the checkout does not have: its PATH then holds only the stand-ins and
-// the system tools the scripts themselves run.
-export function createFixture({ home, without = [] } = {}) {
+export function createFixture({ home } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'lock-fixture-'));
   const root = join(base, 'checkout');
   const stubs = join(base, 'stubs');
@@ -30,8 +29,10 @@ export function createFixture({ home, without = [] } = {}) {
 
   cpSync(join(SOURCE, 'scripts'), join(root, 'scripts'), {
     recursive: true,
-    filter: (path) => !/node_modules|test-support|hooks|\.test\.mjs$/.test(path),
+    // Without the lockfile no command starts an npm ci, which would empty the linked node_modules.
+    filter: (path) => !/node_modules|package-lock|test-support|hooks|\.test\.mjs$/.test(path),
   });
+  symlinkSync(join(SOURCE, 'scripts', 'node_modules'), join(root, 'scripts', 'node_modules'));
   for (const file of ['apps.json', 'Makefile', 'setup-cluster.sh']) cpSync(join(SOURCE, file), join(root, file));
   mkdirSync(join(root, 'microservices'));
   // The versions the prerequisite check reads.
@@ -46,16 +47,12 @@ export function createFixture({ home, without = [] } = {}) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  for (const tool of ['kubectl', 'docker', 'k3d', 'helm', 'testkube', 'java', 'istioctl']) if (!without.includes(tool)) shim(join(bin, tool), tool);
-  if (without.length > 0) {
-    for (const tool of ['git', 'ps', 'sh']) symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), join(bin, tool));
-  }
+  for (const tool of ['kubectl', 'docker', 'k3d', 'helm', 'testkube', 'java', 'istioctl']) shim(join(bin, tool), tool);
 
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, stdio: 'ignore' });
-  git('init', '-b', 'fixture/branch');
-  git('add', '-A');
-  git('commit', '-m', 'fixture');
-  git('update-ref', 'refs/remotes/origin/dev', 'HEAD');
+  git(root, 'init', '--quiet', '-b', 'fixture/branch');
+  git(root, 'add', '-A');
+  git(root, 'commit', '--quiet', '-m', 'fixture');
+  git(root, 'update-ref', 'refs/remotes/origin/dev', 'HEAD');
 
   const runs = [];
   const env = (tag, hold, extra = {}) => ({
@@ -65,7 +62,7 @@ export function createFixture({ home, without = [] } = {}) {
     // Maven would use it; the prerequisite check does too.
     JAVA_HOME: '',
     HOME: homeDir,
-    PATH: without.length > 0 ? bin : `${bin}${delimiter}${process.env.PATH}`,
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
     STUB_DIR: stubs,
     STUB_TAG: tag,
     STUB_HOLD: hold ?? '',

@@ -49,6 +49,56 @@ export interface AvailabilityResponse {
   free: number;
 }
 
+export interface DemandCompetenceRequest {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  /**
+     * The skill's ID in skill-catalog-service
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
+  skillId: string;
+}
+
+export interface DemandCompetenceResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId: string;
+  skillName: string;
+}
+
+export interface DemandRequest {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     */
+  competences: DemandCompetenceRequest[];
+  /**
+     * The most people who may share the demand, at most the number of competences; 1 when left out
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  people?: number | null;
+}
+
+export interface DemandResponse {
+  competences: DemandCompetenceResponse[];
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  people: number;
+}
+
 export interface MemberResponse {
   /**
      * @minimum 0
@@ -102,6 +152,45 @@ export interface ProjectResponse {
      * @maxLength 100
      */
   name: string;
+}
+
+export interface TeamRatingResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId: string;
+  skillName: string;
+}
+
+export interface TeamPersonResponse {
+  /** Their rating in each of the demand's competences they meet */
+  competences: TeamRatingResponse[];
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId: string;
+  firstName: string;
+  /**
+     * The percentage of their time no allocation takes
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+  lastName: string;
+}
+
+export interface TeamResponse {
+  /** In name order */
+  people: TeamPersonResponse[];
+}
+
+export interface TeamsResponse {
+  /** Whether there are teams beyond these */
+  more: boolean;
+  teams: TeamResponse[];
+  /** The competences nobody outside the project has at the minimum */
+  unmetCompetences: DemandCompetenceResponse[];
 }
 
 /**

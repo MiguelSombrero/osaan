@@ -43,9 +43,10 @@ still applies to cross-origin writes and form content types.
 
 To validate access tokens of the Compose Keycloak and apply the role checks,
 also set `APP_AUTH_DISABLED=false`. Set it for every service the UI calls:
-competence-profile-service passes the token on to employee-service and
-skill-catalog-service, and project-service to employee-service. The signed-in user then owns what they read and write;
-the [seeded users](../README.md#test-data) work. The services accept only tokens
+competence-profile-service and project-service pass the token on to
+employee-service and skill-catalog-service, and project-service to
+competence-profile-service too. The signed-in user then owns what
+they read and write; the [seeded users](../README.md#test-data) work. The services accept only tokens
 whose audience is `osaan-services`, which the Compose realm gives the UI clients'
 and Swagger's tokens: a Keycloak volume from an earlier checkout needs `make clean`.
 

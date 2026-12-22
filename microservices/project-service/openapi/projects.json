@@ -68,6 +68,85 @@
         "required" : [ "employeeId", "free" ],
         "type" : "object"
       },
+      "DemandCompetenceRequest" : {
+        "properties" : {
+          "minimumRating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "skillId" : {
+            "description" : "The skill's ID in skill-catalog-service",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "minimumRating", "skillId" ],
+        "type" : "object"
+      },
+      "DemandCompetenceResponse" : {
+        "properties" : {
+          "minimumRating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "minimumRating", "skillId", "skillName" ],
+        "type" : "object"
+      },
+      "DemandRequest" : {
+        "properties" : {
+          "competences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DemandCompetenceRequest"
+            },
+            "maxItems" : 5,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "people" : {
+            "description" : "The most people who may share the demand, at most the number of competences; 1 when left out",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "competences" ],
+        "type" : "object"
+      },
+      "DemandResponse" : {
+        "properties" : {
+          "competences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DemandCompetenceResponse"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "people" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "competences", "id", "people" ],
+        "type" : "object"
+      },
       "MemberResponse" : {
         "properties" : {
           "allocation" : {
@@ -163,6 +242,91 @@
           }
         },
         "required" : [ "id", "memberCount", "members", "name" ],
+        "type" : "object"
+      },
+      "TeamPersonResponse" : {
+        "properties" : {
+          "competences" : {
+            "description" : "Their rating in each of the demand's competences they meet",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamRatingResponse"
+            },
+            "type" : "array"
+          },
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "free" : {
+            "description" : "The percentage of their time no allocation takes",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "competences", "employeeId", "firstName", "free", "lastName" ],
+        "type" : "object"
+      },
+      "TeamRatingResponse" : {
+        "properties" : {
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "skillId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "rating", "skillId", "skillName" ],
+        "type" : "object"
+      },
+      "TeamResponse" : {
+        "properties" : {
+          "people" : {
+            "description" : "In name order",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamPersonResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "people" ],
+        "type" : "object"
+      },
+      "TeamsResponse" : {
+        "properties" : {
+          "more" : {
+            "description" : "Whether there are teams beyond these",
+            "type" : "boolean"
+          },
+          "teams" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TeamResponse"
+            },
+            "type" : "array"
+          },
+          "unmetCompetences" : {
+            "description" : "The competences nobody outside the project has at the minimum",
+            "items" : {
+              "$ref" : "#/components/schemas/DemandCompetenceResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "more", "teams", "unmetCompetences" ],
         "type" : "object"
       }
     },
@@ -686,6 +850,392 @@
         } ],
         "summary" : "Replace the name and description of a project owned by the caller",
         "tags" : [ "Project" ]
+      }
+    },
+    "/v1/projects/{projectId}/demands" : {
+      "get" : {
+        "description" : "A demand with a skill that has been deleted from the catalog is removed by this read.",
+        "operationId" : "listDemands",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DemandResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid project ID"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project not found"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "skill-catalog-service does not answer, so nothing is read or removed: retry"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "List the demands of a project owned by the caller, oldest first",
+        "tags" : [ "Project demand" ]
+      },
+      "post" : {
+        "operationId" : "addDemand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemandRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemandResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request, or refused with the problem type in `type`: urn:osaan:problem:demand-competence-count, urn:osaan:problem:demand-skill-repeated, urn:osaan:problem:demand-rating-invalid, urn:osaan:problem:demand-people-invalid or urn:osaan:problem:demand-too-many-people"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project not found, or no such skill (urn:osaan:problem:demand-skill-unknown)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "urn:osaan:problem:demand-limit-reached or urn:osaan:problem:demand-duplicate"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "skill-catalog-service does not answer, so the skills cannot be checked: retry"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Add a demand to a project owned by the caller",
+        "tags" : [ "Project demand" ]
+      }
+    },
+    "/v1/projects/{projectId}/demands/{demandId}" : {
+      "delete" : {
+        "operationId" : "removeDemand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "demandId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project or demand in the project not found"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove a demand from a project owned by the caller",
+        "tags" : [ "Project demand" ]
+      }
+    },
+    "/v1/projects/{projectId}/demands/{demandId}/teams" : {
+      "get" : {
+        "description" : "A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.",
+        "operationId" : "teams",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "demandId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project or demand in the project not found"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A service that is asked for skills, ratings or names does not answer: retry"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Find the teams that meet a demand of a project owned by the caller",
+        "tags" : [ "Project demand" ]
       }
     },
     "/v1/projects/{projectId}/members" : {

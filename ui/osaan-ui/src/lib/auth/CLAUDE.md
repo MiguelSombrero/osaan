@@ -1,7 +1,7 @@
 # Sign-in, sessions and tokens — agent conventions
 
-Better Auth with Keycloak (Generic OAuth). Sessions live in Valkey, accounts and tokens in the
-`auth` PostgreSQL schema ([where](../../../README.md#where-the-sign-in-data-lives)).
+Better Auth with Keycloak (Generic OAuth). Sessions and their Keycloak tokens live in Valkey
+(PostgreSQL when it is off), accounts in the `auth` PostgreSQL schema ([where](../../../README.md#where-the-sign-in-data-lives)).
 
 ## Rules
 
@@ -10,7 +10,8 @@ Better Auth with Keycloak (Generic OAuth). Sessions live in Valkey, accounts and
   answers the rest 404, as some return tokens
 - `getAuth()` makes the instance on first use, never on import
 - `getAccessToken(headers)` gives the token for a service call and renews it when it has run out
-- The logout hint is kept per session, apart from the account's, which holds only the latest sign-in's
+- Never keep tokens on the account row, which is one per user: `session-tokens.ts` keeps each
+  session's own, encrypted, so a sign-out or a refused refresh ends only that session
 - Never answer "no session" when it could not be checked: Valkey or PostgreSQL away is a retryable
   503, a missing or refused session a 401
   ([shared contract](../../../../../docs/architecture.md#sign-in-failures))

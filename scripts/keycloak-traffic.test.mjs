@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { effectiveValues, SERVICES } from './render-chart.mjs';
-import { readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ENVIRONMENT = join(fileURLToPath(new URL('..', import.meta.url)), 'environments/osaan-dev');
 const keycloak = readYaml(join(ENVIRONMENT, 'platform/keycloak/keycloak.yaml'));

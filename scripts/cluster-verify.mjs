@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS, DEPLOYED_APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { diskVerdict, logProbe, planCluster, preflight } from './prerequisites.mjs';
-import { changedFiles } from './verify.mjs';
+import { changedFiles, installPackages } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLUSTER = 'osaan-dev';
@@ -822,6 +823,8 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   }
   // Before the first build or change; the staged disk checks stay where the space may have changed.
   if (!(await preflight(planCluster(selection, { context: CONTEXT })))) return 2;
+  // A deploy reads the ApplicationSets with the scripts' YAML package.
+  if (selection.apps.length > 0 && !installPackages('scripts', { ci: false })) throw new Error('npm ci in scripts/ failed');
 
   let interrupted = false;
   const onSignal = (signal) => {
@@ -858,7 +861,7 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

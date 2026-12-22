@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const END = String.raw`(?: +#.*)?$`;
@@ -85,7 +86,7 @@ export function composeServices() {
   return JSON.parse(execFileSync('docker', args, { cwd: ROOT, encoding: 'utf8' })).services;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const problems = findProblems(composeServices(), (file) => readFileSync(join(ROOT, file), 'utf8'));
     if (problems.length > 0) {

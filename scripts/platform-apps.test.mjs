@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseYaml, readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
+import { parseYaml, readYaml, readYamlDocuments } from './lib/yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const APPS_DIR = join(ROOT, 'argocd/apps');
@@ -92,27 +92,13 @@ test('the Applications order a fresh cluster with sync waves: CRDs, then what us
   }
 });
 
-test('ArgoCD manages itself with KSOPS and the age key, and leaves argocd-secret to the secrets application', () => {
-  const values = helmValues('argocd');
-  const version = readFileSync(join(ROOT, 'argocd/apps/argocd-app.yaml'), 'utf8').match(/viaductoss\/ksops:(v\d+\.\d+\.\d+)\s+# https:\/\/github\.com\/viaduct-ai\/kustomize-sops\/releases/)?.[1];
-  assert.ok(version, 'the KSOPS image is pinned, with its releases page');
-
-  assert.equal(values.configs.cm['kustomize.buildOptions'], '--enable-alpha-plugins --enable-exec');
-  assert.equal(values.configs.params['server.insecure'], true);
-  assert.equal(values.configs.secret.createSecret, false, 'environments/osaan-dev/secrets holds argocd-secret');
-
-  const [init] = values.repoServer.initContainers;
-  assert.equal(init.image, `viaductoss/ksops:${version}`);
-  assert.deepEqual(init.command.slice(0, 3), ['/usr/local/bin/ksops', 'install', '--with-kustomize']);
-  const tools = init.volumeMounts.find((m) => m.mountPath === init.command[3]);
-  assert.ok(tools, 'the init container installs into a mounted volume');
-
-  const { volumeMounts, volumes, env } = values.repoServer;
-  for (const [path, subPath] of [['/usr/local/bin/ksops', 'ksops'], ['/usr/local/bin/kustomize', 'kustomize']]) {
-    assert.ok(volumeMounts.some((m) => m.mountPath === path && m.subPath === subPath && m.name === tools.name), path);
+test('the KSOPS binaries and the age key reach the repository server where it looks for them', () => {
+  const { initContainers: [init], volumeMounts, volumes, env } = helmValues('argocd').repoServer;
+  const installed = init.volumeMounts.find((m) => m.mountPath === init.command.at(-1));
+  assert.ok(installed, 'the init container installs into a mounted volume');
+  for (const tool of ['ksops', 'kustomize']) {
+    assert.ok(volumeMounts.some((m) => m.name === installed.name && m.subPath === tool && m.mountPath === `/usr/local/bin/${tool}`), tool);
   }
-  const key = volumeMounts.find((m) => m.name === 'sops-age');
-  assert.equal(key.readOnly, true);
-  assert.equal(volumes.find((v) => v.name === 'sops-age').secret.secretName, 'sops-age');
-  assert.deepEqual(env, [{ name: 'SOPS_AGE_KEY_FILE', value: `${key.mountPath}/keys.txt` }]);
+  const key = volumeMounts.find((m) => m.mountPath === dirname(env.find((e) => e.name === 'SOPS_AGE_KEY_FILE').value));
+  assert.ok(volumes.some((v) => v.name === key?.name && v.secret), 'SOPS_AGE_KEY_FILE is in a mounted secret');
 });

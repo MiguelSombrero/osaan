@@ -1,12 +1,9 @@
 // Offline: a bare repository holds releases as tags, and the registry is a stub.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { filesAtTag, releaseProblems, stagingApplicationSet } from './check-release.mjs';
 import { RELEASE_FILE } from './release.mjs';
+import { bareRepository, commitTo, git, scratchDirectory } from './test-support/git.mjs';
 import { COMPONENTS, selectComponents } from './verify.mjs';
 
 const appset = stagingApplicationSet();
@@ -48,37 +45,16 @@ const registry = {
 const releaseText = (version, apps = JSON.parse(RELEASES[version]['apps.json']).map((a) => a.name), digests = {}) =>
   `version: ${version}\ndigests:\n${apps.map((name) => `  ${name}: ${digests[name] ?? digestFor(name, version)}\n`).join('')}`;
 
-let scratch;
-let origin;
-let clone;
-before(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'check-release-'));
-  origin = join(scratch, 'origin.git');
-  const work = join(scratch, 'work');
-  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'ignore' });
-  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', origin);
-  git(scratch, 'clone', '--quiet', origin, work);
-  const commit = (files, message) => {
-    git(work, 'rm', '-r', '-q', '--ignore-unmatch', '.');
-    for (const [path, content] of Object.entries(files)) {
-      mkdirSync(dirname(join(work, path)), { recursive: true });
-      writeFileSync(join(work, path), content);
-    }
-    git(work, 'add', '-A');
-    git(work, 'commit', '--quiet', '-m', message);
-  };
-  for (const [version, files] of Object.entries(RELEASES)) {
-    commit(files, version);
-    // Annotated or not, a tag resolves to its commit.
-    git(work, 'tag', ...(version === 'v2026.12.2' ? ['-a', '-m', version] : []), version);
-  }
-  commit(releaseFiles(DEV), 'dev');
-  git(work, 'push', '--quiet', 'origin', 'dev', '--tags');
-  // As a CI checkout: one commit and no tags.
-  clone = join(scratch, 'shallow');
-  git(scratch, 'clone', '--quiet', '--depth=1', '--no-tags', `file://${origin}`, clone);
+const scratch = scratchDirectory('check-release');
+const origin = bareRepository(scratch.path('origin'));
+const commits = commitTo(origin, 'dev', [...Object.values(RELEASES), releaseFiles(DEV)].map((files) => ({ files, only: true })), { parent: null });
+Object.keys(RELEASES).forEach((version, i) => {
+  // Annotated or not, a tag resolves to its commit.
+  git(origin, 'tag', ...(version === 'v2026.12.2' ? ['-a', '-m', version] : []), version, commits[i]);
 });
-after(() => rmSync(scratch, { recursive: true, force: true }));
+// As a CI checkout: one commit and no tags.
+const clone = scratch.path('shallow');
+git('.', 'clone', '--quiet', '--depth=1', '--no-tags', `file://${origin}`, clone);
 
 const check = (text, overrides = {}) =>
   releaseProblems({ text, appset, tagFiles: (version) => filesAtTag(version, { cwd: clone }), registry, ...overrides });
@@ -131,7 +107,7 @@ test('a version tag that is not in the registry is refused, and every problem is
 test('a registry or a remote that cannot answer fails the check instead of passing it', async () => {
   const failing = { digest: async () => { throw new Error('the registry answered 500'); } };
   await assert.rejects(check(releaseText('v2026.12.2'), { registry: failing }), /500/);
-  await assert.rejects(filesAtTag('v2026.12.2', { cwd: clone, remote: join(scratch, 'nowhere.git') }));
+  await assert.rejects(filesAtTag('v2026.12.2', { cwd: clone, remote: scratch.path('nowhere') }));
 });
 
 test('only a change to release.yaml selects the check', () => {

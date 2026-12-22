@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 const CONTEXT = 'k3d-osaan-dev';
 const NAMESPACE = 'osaan-dev';
@@ -91,7 +91,7 @@ export async function verifyClientAddress(options = {}) {
   return result;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   verifyClientAddress().then(
     ({ outside, mesh }) => {
       console.log(`outside the mesh: ${JSON.stringify(outside)}\ninside the mesh:  ${JSON.stringify(mesh)}\nok`);

@@ -1,23 +1,24 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { git } from './test-support/git.mjs';
 
 const checker = fileURLToPath(new URL('./check-markdown-links.mjs', import.meta.url));
 
 function fixture(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'osaan-markdown-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  execFileSync('git', ['init', '--quiet'], { cwd: root });
+  git(root, 'init', '--quiet');
   for (const [name, contents] of Object.entries(files)) {
     const path = join(root, name);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, contents);
   }
-  execFileSync('git', ['add', '--', '.'], { cwd: root });
+  git(root, 'add', '--', '.');
   return { root, check: () => spawnSync(process.execPath, [checker, root], { encoding: 'utf8' }) };
 }
 

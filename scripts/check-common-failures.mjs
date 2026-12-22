@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isMainScript } from './lib/main-script.mjs';
 
 const FILE = 'docs/common-failures.md';
 const COLUMNS = ['ID', 'Seen', 'Cause status', 'Symptom', 'Cause', 'Fix'];
@@ -56,7 +56,7 @@ export function checkCommonFailures(text) {
   return errors;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const errors = checkCommonFailures(readFileSync(new URL(`../${FILE}`, import.meta.url), 'utf8'));
   for (const error of errors) console.error(error);
   if (errors.length) process.exit(1);

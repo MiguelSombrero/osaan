@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import java.time.Instant;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
@@ -323,6 +324,29 @@ class CompetenceControllerTest {
         mockMvc.perform(get(COMPETENCES + "/search").param("condition", six))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void getHolders_conditions_returns200WithTheRatingsOfEachHolder() throws Exception {
+        UUID holder = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
+        when(service.holders(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
+                .thenReturn(List.of(new CompetenceHolder(holder, List.of(new CompetenceHolder.Rating(SKILL_ID, 5)))));
+
+        mockMvc.perform(get(COMPETENCES + "/holders")
+                        .param("condition", SKILL_ID + ":3").param("condition", OTHER_SKILL_ID + ":4"))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/holders"))
+                .andExpect(jsonPath("$[0].employeeId").value(holder.toString()))
+                .andExpect(jsonPath("$[0].ratings[0].rating").value(5));
+    }
+
+    @Test
+    void getHolders_noCondition_returns400() throws Exception {
+        mockMvc.perform(get(COMPETENCES + "/holders"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/holders"));
 
         verifyNoInteractions(service);
     }

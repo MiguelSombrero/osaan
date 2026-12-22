@@ -4,9 +4,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { parseDocuments, renderSource } from './memory-budget.mjs';
 import { APP_NAMES, renderDeployment } from './render-chart.mjs';
-import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ENVIRONMENT = fileURLToPath(new URL('../environments/osaan-dev', import.meta.url));
 const NAMESPACE = 'osaan-dev';

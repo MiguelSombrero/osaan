@@ -63,6 +63,9 @@ Valkey, and Vite's dev server at [localhost:5173](http://localhost:5173).
 Sign in as `anna`. A change to the frontend shows at once; one to the
 backend or the service needs `make preview-stop` and a new start.
 
+`BUILT=true` with either serves the UI's production build instead of its dev
+server, as the browser tests in CI do; a change then needs a new start.
+
 One preview runs at a time, as the ports are fixed: it refuses to start while
 one is taken, or while `make up`'s containers exist (`make down`). Logs are in
 `~/.osaan/preview/`.
@@ -287,8 +290,8 @@ repository script, documentation, Helm chart and GitOps layout checks.
 Renovate opens dependency PRs against `dev` on Monday mornings Helsinki
 time, with at most five open. It groups related updates and waits at least
 three days after publication. Releases without a timestamp stay pending.
-The scripts check validates `renovate.json` and runs a local extraction
-with the pinned CLI.
+The `renovate` component validates `renovate.json` and runs a local
+extraction with the pinned CLI when a file Renovate reads changes.
 Run `make cluster-verify` on platform PRs and follow the
 [upgrade procedure](.claude/skills/upgrade-component/SKILL.md) for major
 updates. The maintainer reviews and merges the PRs. A security fix does not

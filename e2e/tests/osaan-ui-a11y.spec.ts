@@ -659,6 +659,18 @@ const own = (skills: Record<string, string>) => skills[test.info().project.name]
 const keyboardCompetence = { chromium: "heroku", firefox: "digitalocean", webkit: "conflict resolution" };
 const keyboardSubscription = { chromium: "lean", firefox: "safe", webkit: "time management" };
 
+// Other skills can contain the name, as javascript does java: arrow down until the skill itself is active
+async function chooseSkill(page: Page, skill: string) {
+  await page.keyboard.type(skill);
+  await expect(page.getByRole("option", { name: skill, exact: true })).toBeVisible();
+  const active = page.getByRole("option", { name: skill, exact: true, selected: true });
+  for (let presses = 0; presses < 8 && (await active.count()) === 0; presses++) {
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(active).toHaveCount(1);
+  await page.keyboard.press("Enter");
+}
+
 async function read(page: Page, path: string) {
   const response = await page.request.get(path);
   expect(response.status(), `GET ${path}`).toBe(200);
@@ -757,14 +769,7 @@ test.describe("keyboard only, as sari", () => {
     await expect(page).toHaveURL(/\/manager$/);
 
     await tabTo(page, page.getByPlaceholder(addSkill));
-    await page.keyboard.type("java");
-    await expect(page.getByRole("option", { name: "java", exact: true })).toBeVisible();
-    // The catalogue also has javascript: arrow down until java itself is the active option
-    const java = page.locator('[role="option"][aria-selected="true"]').filter({ hasText: /^java$/i });
-    for (let presses = 0; presses < 5 && (await java.count()) === 0; presses++) {
-      await page.keyboard.press("ArrowDown");
-    }
-    await page.keyboard.press("Enter");
+    await chooseSkill(page, "java");
     // The chosen skill is a condition now, with its level in focus
     await tabTo(page, page.getByRole("button", { name: rate(4) }));
     await page.keyboard.press("Space");
@@ -783,10 +788,7 @@ test.describe("keyboard only, as sari", () => {
     await visit(page, "/manager");
 
     await tabTo(page, page.getByPlaceholder(addSkill));
-    await page.keyboard.type(skill);
-    await expect(page.getByRole("option", { name: skill })).toBeVisible();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
+    await chooseSkill(page, skill);
     await tabTo(page, page.getByRole("button", { name: rate(4) }));
     await page.keyboard.press("Enter");
     const subscribe = page.getByRole("button", { name: subscribeSearch });
@@ -809,8 +811,7 @@ test.describe("keyboard only, as sari", () => {
 });
 
 test.describe("keyboard only, signing out", () => {
-  // A session of its own in each test: signing out ends it. No test may keep a saved session
-  // for this user: osaan-ui holds one refresh token per user, and signing out revokes it.
+  // A session of its own in each test: signing out ends it
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signIn(page, "anna");

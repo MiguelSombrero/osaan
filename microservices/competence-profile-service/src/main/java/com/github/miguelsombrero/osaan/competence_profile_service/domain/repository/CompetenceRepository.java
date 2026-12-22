@@ -34,6 +34,9 @@ public interface CompetenceRepository {
      */
     List<Competence> findOfEmployeesMeeting(List<SkillCondition> conditions);
 
+    /** The competences that meet any of the conditions: a rating in its skill of at least its minimum. */
+    List<Competence> findMeetingAny(List<SkillCondition> conditions);
+
     /** Newest first, without the excluded employee's; a null excludes nobody. Ratings with no time are left out. */
     List<RatedCompetence> findLatestRated(UUID excludedEmployeeId, int limit);
 }

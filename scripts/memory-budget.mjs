@@ -7,6 +7,8 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APP_NAMES } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
+import { documentsOf } from './lib/yaml.mjs';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 
@@ -151,29 +153,7 @@ export function report({ rows, total, budget }, allocatable) {
   return lines.join('\n');
 }
 
-// Helm parses the YAML: scripts install no packages.
-export function parseDocuments(text) {
-  const decoder = mkdtempSync(join(tmpdir(), 'memory-budget-'));
-  try {
-    mkdirSync(join(decoder, 'templates'));
-    writeFileSync(join(decoder, 'Chart.yaml'), 'apiVersion: v2\nname: decoder\nversion: 0.1.0\n');
-    writeFileSync(join(decoder, 'templates/documents.yaml'), [
-      '{{- $documents := list -}}',
-      '{{- range regexSplit "(?m)^---[ \\t]*$" .Values.text -1 -}}',
-      '{{- $document := . | fromYaml -}}',
-      '{{- if hasKey $document "Error" }}{{ fail (printf "invalid YAML: %s" $document.Error) }}{{ end -}}',
-      '{{- if $document.kind }}{{ $documents = append $documents $document }}{{ end -}}',
-      '{{- end -}}',
-      '{{ dict "documents" $documents | mustToJson }}',
-    ].join('\n'));
-    writeFileSync(join(decoder, 'input.yaml'), text);
-    const output = execFileSync('helm', ['template', 'decoder', decoder, '--set-file', `text=${join(decoder, 'input.yaml')}`],
-      { encoding: 'utf8', maxBuffer: 256 * MIB });
-    return JSON.parse(output.replace(/^---\r?\n# Source: [^\n]*\n/, '')).documents;
-  } finally {
-    rmSync(decoder, { recursive: true, force: true });
-  }
-}
+export const parseDocuments = (text) => documentsOf(text).filter((document) => document?.kind);
 
 const chartCache = () => process.env.OSAAN_CHART_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'osaan-charts');
 
@@ -414,7 +394,7 @@ ${report(result, allocatable)}`);
   return problems.size === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMainScript(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

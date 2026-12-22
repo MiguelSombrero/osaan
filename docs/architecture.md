@@ -45,7 +45,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
 | competence-profile-service | Employees' rated competences | `competences` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
-| project-service | Manager-owned projects, their people and allocations; names its people through employee-service | `projects`, `project_members` |
+| project-service | Manager-owned projects, their people, allocations and demands | `projects`, `project_members`, `demands`, `demand_competences` |
 
 ### UIs
 
@@ -76,6 +76,7 @@ Synchronous calls, REST with the caller's token:
 |---|---|---|
 | competence-profile-service | employee-service, skill-catalog-service | The profile's employee and the skills it rates |
 | competence-matching-service | skill-catalog-service | The skill id of a new subscription |
+| project-service | employee-service, skill-catalog-service, competence-profile-service | The names of its people and of a demand's skills; who has a demand's competences, for its teams |
 
 Events on RabbitMQ; `osaan-core`'s test jar holds one example message per
 event, the contract both sides are tested against:
@@ -120,6 +121,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | One layered Dockerfile over the jar Maven built | Buildpacks, Jib | Plain; an unchanged layer keeps its digest |
 | Each service migrates its own tables with Flyway, own history table | A schema and role per service | Enough for one shared database |
 | Projects live in project-service | Storing projects with employees | Project ownership and cross-project allocation limits share one database boundary |
+| project-service computes a demand's teams from ratings competence-profile-service lists | Computing them in competence-profile-service | The order needs the members and allocations project-service owns |
 | Locks on the project and on the person hold the 100% limit | Check the sum, then write; serializable transactions | Managers who cannot see each other's projects take turns on the person |
 | Shared settings in `osaan-core`, environment variables for differences | Env files; per-service copies | One way to set a value, no drift |
 | A backend for each frontend | Browsers calling services | No service exposed, token handling in one place |
@@ -128,7 +130,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Every error is `application/problem+json`, tested against the spec, through to the browser | Per-controller annotations; an own osaan-ui error body | One error contract |
 | Domain events on RabbitMQ with broker confirms | REST callbacks | Publishers do not depend on consumers' availability |
 | A rated competence is published best effort after the save | An outbox | A missed email costs less than an outbox |
-| A deleted skill is cleaned up by `SkillDeletedEvent`; competence-profile also removes a left-over it finds | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
+| A deleted skill is cleaned up by `SkillDeletedEvent`, or when next read; a project's demand only the latter | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
 | A subscription keeps its owner's email, written from their token | Resolving it when sending | Event handlers hold no token |
 | A rated event carries the person's skills, so the matcher meets several conditions from it alone | The matcher calling the profile service | Event handlers hold no token |
 | An example message per event, tested on both sides | A test running both services | End to end is k3d's to cover |
@@ -147,7 +149,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Workloads request what they use; `make verify` caps requests at 75% of the node | No reserve | Random OOM kills |
 | Istio ambient mode, one waypoint, Gateway API ingress | Sidecars; Istio's `Gateway` | 64 Mi per pod; Gateway API preferred |
 | One OpenTelemetry Collector to Jaeger and Loki | Exporting from each producer | A new backend changes one place |
-| Better Auth: opaque cookie, Valkey sessions, tokens in PostgreSQL | NextAuth; tokens in a cookie | Maintained, refreshes, revocable |
+| Better Auth: opaque cookie; each session's Keycloak tokens encrypted beside it in Valkey | NextAuth; tokens in a cookie; one set per user | Maintained, refreshes, revocable; a sign-out ends one browser's |
 | One cluster CA from trust-manager; every TLS client verifies, PostgreSQL included | Disabling checks; CA in SOPS; CloudNativePG's CA | One CA, no key in git |
 
 ## Where details live

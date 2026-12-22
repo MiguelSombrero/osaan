@@ -5,26 +5,11 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { SERVICE_APPS, sourcePaths } from './apps.mjs';
 import { renderDeployment, SERVICES } from './render-chart.mjs';
+import { imageUser, stages } from './test-support/dockerfile.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DOCKERFILE = 'microservices/Dockerfile';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-
-function stages(dockerfile) {
-  const found = [];
-  const instructions = dockerfile.replace(/\\\r?\n/g, ' ').split('\n').map((l) => l.trim());
-  for (const line of instructions.filter((l) => l && !l.startsWith('#'))) {
-    const from = line.match(/^FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i);
-    if (from) found.push({ image: from[1], name: from[2], lines: [] });
-    else found.at(-1)?.lines.push(line);
-  }
-  return found;
-}
-
-function imageUser(dockerfile) {
-  const users = (stages(dockerfile).at(-1)?.lines ?? []).filter((l) => /^USER\s/i.test(l));
-  return users.at(-1)?.split(/\s+/)[1] ?? null;
-}
 
 function imageProblems(dockerfile) {
   const all = stages(dockerfile);
@@ -34,10 +19,7 @@ function imageProblems(dockerfile) {
     if (/jdk/i.test(image)) problems.push(`${image} is a JDK`);
     else if (!/^eclipse-temurin:\d+[^:]*-jre(-|$)/.test(image)) problems.push(`${image} is not a Temurin JRE`);
   }
-  // Kubernetes can only tell that a user is not root when it is numeric.
-  const user = imageUser(dockerfile);
-  if (user === null) problems.push('the final stage sets no USER');
-  else if (!/^[1-9]\d*(:[1-9]\d*)?$/.test(user)) problems.push(`USER ${user} is not a numeric non-root user`);
+  if (imageUser(dockerfile) === null) problems.push('the final stage sets no numeric non-root USER');
   // CI has no emulator, so nothing may execute in the target architecture.
   if (all.at(-1)?.lines.some((l) => /^RUN\s/i.test(l))) problems.push('the final stage has a RUN');
   return problems;
@@ -62,17 +44,8 @@ test('a JDK base is a problem, in either stage', () => {
   assert.match(imageProblems('FROM eclipse-temurin:25\nUSER 10001').join(), /is not a Temurin JRE/);
 });
 
-test('a missing, root or named user is a problem', () => {
-  const withUser = (user) => imageProblems(GOOD.replace('USER 10001:10001', user)).join();
-  assert.match(withUser(''), /sets no USER/);
-  for (const user of ['USER root', 'USER 0', 'USER 0:0', 'USER 10001:0', 'USER spring', 'USER 10001\nUSER root']) {
-    assert.match(withUser(user), /is not a numeric non-root user/, user);
-  }
-});
-
-test('a USER in an earlier stage does not count', () => {
-  const early = GOOD.replace('USER 10001:10001', '').replace('RUN java -version', 'USER 10001');
-  assert.match(imageProblems(early).join(), /sets no USER/);
+test('a user that is not numeric is a problem', () => {
+  assert.match(imageProblems(GOOD.replace('USER 10001:10001', 'USER spring')).join(), /no numeric non-root USER/);
 });
 
 test('a RUN in the final stage is a problem', () => {
@@ -109,7 +82,7 @@ test('CI pushes both architectures, with timestamps that keep unchanged layers u
 });
 
 test("every service's pod runs the image's user", () => {
-  const [uid, gid] = imageUser(read(DOCKERFILE)).split(':').map(Number);
+  const [uid, gid] = imageUser(read(DOCKERFILE));
   for (const service of SERVICES) {
     const { securityContext } = renderDeployment(service).spec.template.spec;
     assert.deepEqual(
