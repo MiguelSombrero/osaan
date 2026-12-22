@@ -1,8 +1,8 @@
 # Task 05: Mail about new matching teams
 
-- **Status:** needs-refinement
+- **Status:** dropped
 - **Iteration:** [14](../iteration-14.md)
-- **Covers:** DW-5
+- **Covers:** none
 
 ## Why
 
@@ -26,6 +26,10 @@ have, and an event handler holds no token to ask for them.
 
 ## Constraints
 
+- **Dropped at refinement.** The PO chose, 2026-12-22, "Drop it": the
+  request never asked for mail, and it needs everyone's ratings without a
+  signed-in user's token. The owner sees the current teams when they open
+  the project.
 - The mail goes to the address the owner's token last carried, as for
   subscriptions: event handlers hold no token
   ([architecture](../../architecture.md#key-decisions)).
@@ -36,26 +40,7 @@ have, and an event handler holds no token to ask for them.
 
 ## Open questions
 
-1. **Is mail wanted at all in this iteration?** The request describes
-   looking at teams and never mentions mail. Recommended: decide it here and
-   not by default. Dropping this task also drops DW-5 and leaves the rest of
-   the iteration whole.
-2. **When is it news?** Recommended: when the change makes a team possible
-   that was not before. The alternative mails only when the demand had no
-   team at all, which is quieter and misses a better match.
-3. **Who computes it?** It needs everyone's ratings without a user's token.
-   - **competence-profile-service**, where the ratings are (recommended): it
-     would need to know the demands, through events from whoever owns them.
-   - **competence-matching-service**, with its own copy of the ratings kept
-     from the events. A lost event leaves the copy wrong, and events are
-     published best effort.
-   - **A service account** that lets the matcher ask. The PO turned that
-     cost down for subscriptions on 2026-12-16.
-4. **Do free time and project members count as they do on the page?**
-   Recommended: the mail follows only the ratings, as allocations change
-   often and would send mails of their own.
-5. **Does freeing a person's allocation also make news?** Recommended: no,
-   only a rating does.
+**None.**
 
 ## Acceptance criteria
 
