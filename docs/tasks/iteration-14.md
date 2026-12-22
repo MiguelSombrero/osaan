@@ -14,8 +14,8 @@ projects an owner, employees and allocations. This one gives them demands.
 
 The PO set the scope on 2026-12-20. These files call a project's
 subscription a **demand**, after the PO's "Subscription for the project
-context is the demand of competence". The word users read is an open question
-of [task 03](iteration-14/03-demands-in-the-ui.md).
+context is the demand of competence". Users read "osaamistarve"
+in Finnish and "demand" in English.
 
 - **A project has any number of demands**, each with one or more
   competences at a minimum rating and a number of employees.
@@ -36,6 +36,11 @@ of [task 03](iteration-14/03-demands-in-the-ui.md).
   project subscriptions will live separately from employee subscriptions."
   The PO wants to see different versions.
 
+At refinement, on 2026-12-22, the PO settled what a team is (nobody in it can
+be left out, and all are new to the project), dropped mail, and asked for two
+ways to take people in: the whole team, or one person at a time. The answers
+are in the task files' Constraints.
+
 ## Done when
 
 - **DW-1:** The owner of a project adds a demand of one to five competences
@@ -43,14 +48,15 @@ of [task 03](iteration-14/03-demands-in-the-ui.md).
   removes it. A demand for more people than competences is refused.
 - **DW-2:** A demand lists the teams that meet it: each has at most the
   demanded number of people, and each competence is met by one of its
-  members alone. The PO's four examples run as tests.
+  members alone, and nobody in it can be left out. The PO's four examples
+  run as tests.
 - **DW-3:** Adding demands to a project and looking at their teams are built
   to a direction the PO chose among versions that place them differently,
   work at both widths and pass the accessibility gate.
 - **DW-4:** The owner takes a matching team into the project, within the ten
   places and everyone's 100%.
-- **DW-5:** The owner is mailed when a rating change makes a new team
-  possible for a demand, once per change.
+- **DW-6:** The owner adds one person from a matching team and can narrow the
+  demand to what is still missing.
 
 ## Tasks
 
@@ -60,8 +66,11 @@ of [task 03](iteration-14/03-demands-in-the-ui.md).
 | [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | needs-refinement |
 | [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | needs-refinement |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | needs-refinement |
-| [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | needs-refinement |
+| [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
+| [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | needs-refinement |
 
-**Order.** Starts after iteration 13. 01 and 02 are independent and go
-first, then 03, then 04. 05 needs 01 and 02, and the PO may drop it: the
-request does not ask for mail, only the word "subscription" suggests it.
+**Order.** Starts after iteration 13. 01, 02, 03, 04 and 06 follow in that
+order, each on the one before.
+
+DW-5, mail when a rating change makes a new team possible, was dropped with
+[task 05](iteration-14/05-demand-notifications.md) at refinement.
