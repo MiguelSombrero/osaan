@@ -137,3 +137,17 @@ docker run -p 3000:3000 \\
   -e PROJECT_API_URL=http://host.docker.internal:8095 \\
   osaan-ui
 ```
+
+## Modern Web Guidance
+
+Chrome's optional agent skill for current web practice. `.mwgrc` at the
+repository root turns its telemetry off; it sends search queries to Google otherwise.
+
+```bash
+# In Claude Code
+/plugin marketplace add GoogleChrome/modern-web-guidance
+/plugin install modern-web-guidance@googlechrome
+# Codex
+codex plugin marketplace add GoogleChrome/modern-web-guidance
+codex plugin add modern-web-guidance@googlechrome
+```
