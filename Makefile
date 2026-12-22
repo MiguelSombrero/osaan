@@ -47,7 +47,7 @@ cluster-verify:
 	@node scripts/cluster-verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),--changed $(or $(BASE),origin/dev))
 
 cluster-reset:
-	@node scripts/cluster-verify.mjs --reset
+	@node scripts/cluster-reset.mjs
 
 # A promotion pull request's branch, pushed; the current branch when BRANCH is empty.
 # BASE_BRANCH stands in for dev, to rehearse when no newer release exists.

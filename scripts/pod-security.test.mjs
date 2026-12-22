@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
-import { parseDocuments, renderSource } from './memory-budget.mjs';
+import { renderSource } from './lib/render.mjs';
+import { parseManifests, parseYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { APP_NAMES, renderDeployment } from './render-chart.mjs';
 
 const ENVIRONMENT = fileURLToPath(new URL('../environments/osaan-dev', import.meta.url));
@@ -64,7 +64,7 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) 
 const declaredIn = (environment, namespace) => walk(environment)
   .filter((file) => /\.ya?ml$/.test(file))
   .filter((file) => /^kind:[ \t]*(Pod|Deployment|ReplicaSet|StatefulSet|DaemonSet|Job|CronJob|Gateway|ConfigMap)\b/m.test(readFileSync(file, 'utf8')))
-  .flatMap((file) => parseDocuments(readFileSync(file, 'utf8')).filter(({ metadata }) =>
+  .flatMap((file) => parseManifests(readFileSync(file, 'utf8')).filter(({ metadata }) =>
     (metadata?.namespace ?? (relative(environment, file).startsWith('platform/') ? namespace : undefined)) === namespace));
 const declared = declaredIn(ENVIRONMENT, NAMESPACE);
 
@@ -106,13 +106,13 @@ test('every workload the environment declares for osaan-staging meets the restri
   assert.deepEqual(restrictedViolations(overlaid(GENERATED_WAYPOINT, overlay)), []);
 });
 
-test('every chart an Application installs into osaan-dev meets the restricted level', () => {
+test('every chart an Application installs into osaan-dev meets the restricted level', async () => {
   const apps = fileURLToPath(new URL('../argocd/apps', import.meta.url));
   const charts = readdirSync(apps).flatMap((file) => readYamlDocuments(join(apps, file)))
     .filter(({ kind, spec }) => kind === 'Application' && spec.source.chart && spec.destination.namespace === NAMESPACE);
   assert.ok(charts.some((app) => app.metadata.name === 'reloader'), 'Reloader is among them');
   for (const { metadata, spec } of charts) {
-    const workloads = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name })
+    const workloads = (await renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }))
       .filter((d) => d.metadata.annotations?.['helm.sh/hook'] !== 'test' && podSpecOf(d));
     assert.ok(workloads.length > 0, metadata.name);
     for (const workload of workloads) assert.deepEqual(restrictedViolations(podSpecOf(workload)), [], workload.metadata.name);

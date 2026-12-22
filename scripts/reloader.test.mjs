@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { renderSource } from './lib/render.mjs';
 import { readYaml } from './lib/yaml.mjs';
-import { renderSource } from './memory-budget.mjs';
 import { APP_NAMES, renderDeployment } from './render-chart.mjs';
 
 const ANNOTATION = 'secret.reloader.stakater.com/auto';
@@ -24,9 +24,9 @@ test('every app that reads a Secret restarts when it changes', () => {
 
 // Valkey reads the apps' passwords only when it starts: restarting the apps
 // alone would leave it refusing them.
-test('Valkey restarts when the passwords of its users change', () => {
+test('Valkey restarts when the passwords of its users change', async () => {
   const { spec } = readYaml(fileURLToPath(new URL('../argocd/apps/valkey-app.yaml', import.meta.url)));
-  const deployment = renderSource(spec.source, { namespace: spec.destination.namespace, name: 'valkey' })
+  const deployment = (await renderSource(spec.source, { namespace: spec.destination.namespace, name: 'valkey' }))
     .find((d) => d.kind === 'Deployment');
   assert.ok(secretsRead(deployment.spec.template.spec).includes('redis-secret'));
   assert.ok(restartsWithItsSecrets(deployment), 'valkey carries no Reloader annotation');

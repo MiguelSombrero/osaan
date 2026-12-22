@@ -27,7 +27,7 @@ function assertNamesOwner(result, owner, { resource, command }) {
 // The commands that change the cluster, each racing the holder.
 const RIVALS = [
   ['verify', CLUSTER],
-  ['reset', ['node', 'scripts/cluster-verify.mjs', '--reset']],
+  ['reset', ['node', 'scripts/cluster-reset.mjs']],
   ['rehearsal', ['node', 'scripts/staging-rehearsal.mjs']],
   ['setup', ['make', 'setup-cluster']],
   ['delete', ['make', 'delete-cluster']],
