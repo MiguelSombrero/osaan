@@ -37,7 +37,6 @@ export const COMPONENTS = [
     // Selected by every change (see selectComponents).
     paths: [],
     steps: [
-      // The one dependency of the scripts themselves, for check-secrets
       { ...npmCi, dir: 'scripts' },
       run('node', '--test', 'scripts/*.test.mjs', 'scripts/hooks/*.test.mjs'),
       run('node', 'scripts/check-tasks.mjs'),
@@ -56,7 +55,7 @@ export const COMPONENTS = [
     name: 'release',
     dir: '.',
     paths: [RELEASE_FILE],
-    steps: [run('node', 'scripts/check-release.mjs')],
+    steps: [{ ...npmCi, dir: 'scripts' }, run('node', 'scripts/check-release.mjs')],
   },
   // LocalUserFilterTest compares the seeded user with the Compose realm.
   mavenModule('osaan-core', 'keycloak/realms/'),
@@ -200,18 +199,20 @@ function exec({ cmd, args, cwd }) {
   return result.status === 0;
 }
 
+// False when npm failed. `ci` installs even over an up-to-date install.
+export function installPackages(cwd, { ci = Boolean(process.env.CI) } = {}) {
+  const dir = join(ROOT, cwd);
+  const install = {
+    ci,
+    installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')),
+    lockfileAt: mtime(join(dir, 'package-lock.json')),
+  };
+  return !needsNpmCi(install) || exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd });
+}
+
 function runStep(step, component) {
   const cwd = step.dir ?? component.dir;
-  if (step.kind === 'npm-ci') {
-    const dir = join(ROOT, cwd);
-    const install = {
-      ci: Boolean(process.env.CI),
-      installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')),
-      lockfileAt: mtime(join(dir, 'package-lock.json')),
-    };
-    if (!needsNpmCi(install)) return true;
-    return exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd });
-  }
+  if (step.kind === 'npm-ci') return installPackages(cwd);
   if (step.kind === 'generated-unchanged') {
     const generated = join(cwd, step.path);
     const advice =

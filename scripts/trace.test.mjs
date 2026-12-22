@@ -6,8 +6,8 @@ import { matchesGlob } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APP_NAMES } from './apps.mjs';
+import { parseYaml, readYaml } from './lib/yaml.mjs';
 import { inNamespace, logLines, spansOf, summarize, traceWithLogs, treeRows } from './trace.mjs';
-import { parseYaml, readYaml } from './test-support/read-yaml.mjs';
 
 // Recorded from osaan-dev on 2026-12-11 and trimmed to the fields the script reads:
 // Jaeger's /api/v3 search response holds two traces, both with the mesh's spans,
