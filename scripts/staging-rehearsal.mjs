@@ -12,20 +12,12 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { REGISTRY_FILE, deployedApps } from './apps.mjs';
-import {
-  ROOT_APP,
-  disableAutoSync,
-  getJson,
-  isAutoSyncOn,
-  kubectl,
-  patch,
-  pinnedKubeconfig,
-  sh,
-  triggerOps,
-  waitFor,
-} from './cluster-verify.mjs';
+import { ROOT_APP, disableAutoSync, isAutoSyncOn } from './lib/argocd.mjs';
 import { CONTEXT } from './lib/cluster.mjs';
+import { getJson, kubectl, patch, pinnedKubeconfig, sh, waitFor } from './lib/kubernetes.mjs';
 import { runMain } from './lib/main-script.mjs';
+import { triggerOps } from './lib/test-triggers.mjs';
+import { undoableRun, watchInterrupts } from './lib/undoable-run.mjs';
 import { acquire } from './locks.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 import * as probes from './staging-probes.mjs';
@@ -39,12 +31,6 @@ const DATABASE = 'osaan-db';
 const FAILING = ['CrashLoopBackOff', 'ImagePullBackOff', 'ErrImagePull', 'CreateContainerConfigError', 'InvalidImageName'];
 const ROLLOUT_SECONDS = 8 * 60;
 
-class Interrupted extends Error {
-  constructor() {
-    super('interrupted');
-  }
-}
-
 const sameVersions = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // `release` is { branch, base, previous, original, target }: the releases as
@@ -57,16 +43,10 @@ const sameVersions = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // or an interrupt leaves changed is in `stillChanged`, and a dump that could
 // not be restored in `keptDump`.
 export async function runRehearsal(release, ops, { log = console.log, interrupted = () => false } = {}) {
-  const undo = [];
+  const run = undoableRun({ log, interrupted });
+  const { step } = run;
   const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [], stillChanged: [], keptDump: null };
-  // An interrupt is acted on before a step, never between its change and the
-  // registering of its undo.
-  const step = async (label, fn) => {
-    if (interrupted()) throw new Interrupted();
-    log(label);
-    return fn();
-  };
-  const register = (what, restore, fix = 'run make cluster-reset') => undo.push({ what, restore, fix });
+  const register = (what, restore) => run.register({ what, restore, fix: 'run make cluster-reset' });
   const failedRestore = (what, fix, err) => {
     result.restoreErrors.push(new Error(`${what}: ${err.message}`, { cause: err }));
     result.stillChanged.push({ what, fix });
@@ -87,7 +67,7 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     register(`auto-sync of ${ROOT_APP}, which is off`, await step(`pause auto-sync of ${ROOT_APP}`, () => ops.disableAutoSync(ROOT_APP)));
     // Before the marker data, so that putting it back also removes that.
     const snapshot = await step('dump the database', () => ops.snapshotDatabase(original));
-    undo.push({
+    run.register({
       what: 'the database, which holds what the release migrated',
       fix: 'restore the dump, which is kept',
       keep: { file: snapshot.file, command: snapshot.restoreCommand },
@@ -141,19 +121,15 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
     result.ok = true;
   } catch (err) {
     result.error = err;
-    result.interrupted = err instanceof Interrupted || interrupted();
+    result.interrupted = run.stoppedBy(err);
   }
-  if (undo.length > 0) log('restore staging');
-  for (const { what, restore, fix, keep } of undo.reverse()) {
-    try {
-      await restore();
-    } catch (err) {
-      failedRestore(what, fix, err);
-      if (keep) result.keptDump = keep;
-    }
-  }
+  if (run.hasChanges()) log('restore staging');
+  await run.restore(({ what, fix, keep }, err) => {
+    failedRestore(what, fix, err);
+    if (keep) result.keptDump = keep;
+  });
   const restored = result.restoreErrors.length === 0;
-  if (restored && !result.interrupted && undo.length > 0) {
+  if (restored && !result.interrupted && run.hasChanges()) {
     log(`wait for staging to run ${original.version}`);
     try {
       await ops.waitForStaging(original);
@@ -161,7 +137,7 @@ export async function runRehearsal(release, ops, { log = console.log, interrupte
       failedRestore(`staging's rollout back to ${original.version}`, 'make cluster-status shows what is not yet Synced and Healthy', err);
     }
   }
-  if (result.interrupted && restored && undo.length > 0) {
+  if (result.interrupted && restored && run.hasChanges()) {
     result.stillChanged.push({
       what: `staging, which may still be rolling out ${original.version}`,
       fix: 'make cluster-status shows when it is Synced and Healthy',
@@ -483,13 +459,7 @@ async function rehearse(argv, lock, setRestored) {
   kubectl(['config', 'get-contexts', CONTEXT], { capture: true });
   preflight(release);
 
-  let interrupted = false;
-  const onSignal = (signal) => {
-    if (!interrupted) console.error(`\nstaging-rehearsal: ${signal}; finishing the current step, then restoring staging`);
-    interrupted = true;
-  };
-  process.on('SIGINT', onSignal);
-  process.on('SIGTERM', onSignal);
+  const interrupted = watchInterrupts('staging-rehearsal', 'staging');
 
   const dir = mkdtempSync(join(tmpdir(), 'staging-rehearsal-'));
   const runId = `${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}-${process.pid}`;
@@ -504,7 +474,7 @@ async function rehearse(argv, lock, setRestored) {
   };
   let result;
   try {
-    result = await runRehearsal(release, ops, { log, interrupted: () => interrupted });
+    result = await runRehearsal(release, ops, { log, interrupted });
   } finally {
     ops.dispose();
     // The dump is the only copy of the data a failed restore did not bring back.

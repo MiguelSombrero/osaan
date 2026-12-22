@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS } from './apps.mjs';
+import { applicationsIn, plannedRelease } from './lib/applications.mjs';
+import { mapLimit } from './lib/map-limit.mjs';
+import { renderSource } from './lib/render.mjs';
 import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
-import { applicationsIn, plannedRelease, renderSource } from './memory-budget.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const NAMESPACE = 'osaan-staging';
@@ -19,6 +21,9 @@ const project = argocd.find((d) => d.kind === 'AppProject' && d.metadata.name ==
 // release.yaml does not exist before the first promotion: the test then renders a planned release.
 const release = plannedRelease();
 const applications = applicationsIn(argocd.filter((d) => d.kind === 'ApplicationSet' && d.metadata.name === 'osaan-staging-apps'));
+const render = ({ metadata, spec }) => renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name });
+const renderedApps = await mapLimit(applications, async (app) => ({ name: app.metadata.name, documents: await render(app) }));
+const documentOf = (name, kind) => renderedApps.find((app) => app.name === name).documents.find((d) => d.kind === kind);
 
 test('a project allows osaan-staging and no other namespace', () => {
   assert.ok(project, 'argocd/projects declares the AppProject osaan-staging');
@@ -70,12 +75,12 @@ test('no staging Application renders for an app that is not in the registry', ()
 
 // Dev's values at the tag leave names that mean osaan-dev, and a realm name, wherever the overlay misses one.
 test('nothing a staging app renders points at osaan-dev or at the osaan realm', () => {
-  for (const { metadata, spec } of applications) {
-    const rendered = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).filter((d) => d.kind === 'ConfigMap' || d.kind === 'Deployment');
-    assert.ok(rendered.length >= 2, metadata.name);
+  for (const { name, documents } of renderedApps) {
+    const rendered = documents.filter((d) => d.kind === 'ConfigMap' || d.kind === 'Deployment');
+    assert.ok(rendered.length >= 2, name);
     const text = JSON.stringify(rendered);
-    assert.doesNotMatch(text, /osaan-dev/, metadata.name);
-    assert.doesNotMatch(text, /\/realms\/osaan(?!-staging)/, metadata.name);
+    assert.doesNotMatch(text, /osaan-dev/, name);
+    assert.doesNotMatch(text, /\/realms\/osaan(?!-staging)/, name);
   }
 });
 
@@ -93,16 +98,15 @@ test("staging's apps find the waypoint their Services name, in their own namespa
   const waypoint = readYamlDocuments(join(ROOT, 'environments/osaan-staging/platform/istio/waypoint.yaml')).find((d) => d.kind === 'Gateway');
   assert.equal(waypoint.metadata.namespace, NAMESPACE);
   assert.equal(waypoint.spec.gatewayClassName, 'istio-waypoint');
-  for (const { metadata, spec } of applications) {
-    const service = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).find((d) => d.kind === 'Service');
-    assert.equal(service.metadata.labels['istio.io/use-waypoint'], waypoint.metadata.name, metadata.name);
+  for (const { name } of renderedApps) {
+    assert.equal(documentOf(name, 'Service').metadata.labels['istio.io/use-waypoint'], waypoint.metadata.name, name);
   }
 });
 
 // A route whose Service is missing is Degraded, so staging-platform, which runs before
 // any release exists, must route only to what it deploys itself.
 test("staging's platform routes to no Service that an app creates", () => {
-  const appServices = new Set(applications.flatMap(({ metadata, spec }) => renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).filter((d) => d.kind === 'Service').map((d) => d.metadata.name)));
+  const appServices = new Set(renderedApps.flatMap(({ documents }) => documents.filter((d) => d.kind === 'Service').map((d) => d.metadata.name)));
   const routes = readdirSync(join(ROOT, 'environments/osaan-staging/platform/routes')).flatMap((f) => readYamlDocuments(join(ROOT, 'environments/osaan-staging/platform/routes', f)));
   const backends = routes.flatMap((r) => r.spec.rules.flatMap((rule) => rule.backendRefs.map((b) => b.name)));
   assert.ok(backends.length > 0);
@@ -135,11 +139,11 @@ test("the realm's seed users are dev's, without their ids or emails", () => {
   }
 });
 
-test("the Valkey the apps are told to reach is the Service staging's Valkey makes", () => {
-  const { metadata, spec } = argocd.find((d) => d.kind === 'Application' && d.metadata.name === 'staging-valkey');
-  const service = renderSource(spec.source, { namespace: NAMESPACE, name: metadata.name }).find((d) => d.kind === 'Service');
+test("the Valkey the apps are told to reach is the Service staging's Valkey makes", async () => {
+  const valkey = argocd.find((d) => d.kind === 'Application' && d.metadata.name === 'staging-valkey');
+  const service = (await render(valkey)).find((d) => d.kind === 'Service');
   const hosts = ['osaan-ui', 'osaan-admin-backend', 'skill-catalog-service'].map((app) => {
-    const { data } = renderSource(applications.find((a) => a.metadata.name === `staging-${app}`).spec.source, { namespace: NAMESPACE, name: app }).find((d) => d.kind === 'ConfigMap');
+    const { data } = documentOf(`staging-${app}`, 'ConfigMap');
     return data.REDIS_HOST ?? data.SPRING_DATA_REDIS_HOST;
   });
   assert.deepEqual(hosts, Array(3).fill(`${service.metadata.name}.${NAMESPACE}.svc.cluster.local`));
