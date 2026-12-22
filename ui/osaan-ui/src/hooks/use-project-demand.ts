@@ -17,11 +17,11 @@ export function useProjectDemand(projectId: string) {
   };
 }
 
-export function useDemandTeams(projectId: string, demandId: string) {
+export function useDemandTeams(projectId: string, demandId: string | undefined) {
   const client = useQueryClient();
   // The demand's id is in the key: a saved demand is a new one, whose teams the old ones are not
   const query = useGetDemandTeams(projectId, {
-    query: { queryKey: [...getGetDemandTeamsQueryKey(projectId), demandId] },
+    query: { queryKey: [...getGetDemandTeamsQueryKey(projectId), demandId], enabled: !!demandId },
   });
   const gone = query.error?.status === 404;
   useEffect(() => {

@@ -81,6 +81,16 @@ describe('ProjectDemand', () => {
     expect(screen.getByText('Osaamistarve tallennettu.')).toBeInTheDocument();
   });
 
+  it('announces the finding and then the count in the same status region', async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    setup({ instead: [getGetDemandTeamsMockHandler(async () => { await held; return found; })] });
+    const region = (await screen.findByText('Etsitään tiimejä…')).closest('[role="status"]');
+    expect(region).not.toBeNull();
+    answer();
+    expect((await screen.findByText('2 tiimiä')).closest('[role="status"]')).toBe(region);
+  });
+
   it('shows each team with its people, what they cover and how free they are', async () => {
     setup();
     const team = (await screen.findByRole('heading', { name: 'Tiimi 1 · 2 henkilöä' })).closest('li')!;

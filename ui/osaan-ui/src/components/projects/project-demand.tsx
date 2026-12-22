@@ -148,13 +148,8 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
 
       <section aria-labelledby={teamsHeading} className="grid min-w-0 gap-3">
         <h2 id={teamsHeading} className={heading}>{t('demand.matches')}</h2>
-        {demand ? (
-          <>
-            {dirty && <p className="rounded-field bg-tint p-3 text-sm">{t('demand.showingSaved')}</p>}
-            <DemandTeams projectId={projectId} demandId={demand.id} people={demand.people}
-              placesLeft={getProjectResponseMemberCountMax - memberCount} />
-          </>
-        ) : <p className="rounded-card bg-surface p-5 text-center text-sm shadow-card">{t('demand.saveFirst')}</p>}
+        {dirty && <p className="rounded-field bg-tint p-3 text-sm">{t('demand.showingSaved')}</p>}
+        <DemandTeams projectId={projectId} demand={demand} placesLeft={getProjectResponseMemberCountMax - memberCount} />
       </section>
     </div>
   );

@@ -10,59 +10,65 @@ import { cn } from '@/lib/cn';
 /** Below this share of free time a person shows as booked, as the service orders them */
 const BOOKED_BELOW = 10;
 
-export function DemandTeams({ projectId, demandId, people, placesLeft }: {
+export function DemandTeams({ projectId, demand, placesLeft }: {
   projectId: string;
-  demandId: string;
-  people: number;
+  /** The saved demand, or nothing: the status region is there before there is anything to announce */
+  demand: { id: string; people: number } | null;
   placesLeft: number;
 }) {
   const { t } = useTranslation();
-  const teams = useDemandTeams(projectId, demandId);
-
-  if (teams.data) return <Teams result={teams.data} people={people} placesLeft={placesLeft} />;
-  if (teams.isError) {
-    return (
-      <div role="alert" className="grid justify-items-start gap-2 rounded-card bg-surface p-5 shadow-card">
-        <p className="text-sm text-error">{t('demand.teamsError')}</p>
-        <Button variant="secondary" size="sm" onClick={() => void teams.refetch()}>{t('retryAction')}</Button>
-      </div>
-    );
-  }
-  return (
-    <div className="grid justify-items-center gap-2 rounded-card bg-surface p-8 shadow-card">
-      <Spinner />
-      <p className="text-sm text-muted">{t('demand.finding')}</p>
-    </div>
-  );
-}
-
-function Teams({ result, people, placesLeft }: { result: TeamsResponse; people: number; placesLeft: number }) {
-  const { t } = useTranslation();
-  const { teams, more, unmetCompetences } = result;
-
-  if (!teams.length) {
-    const unmet = unmetCompetences
-      .map((competence) => t('demand.atLeast', { skill: competence.skillName, rating: competence.minimumRating }))
-      .join(', ');
-    return (
-      <div role="status" className="rounded-card bg-tint p-4 text-sm">
-        <p className="font-semibold">{t('demand.noTeams')}</p>
-        <p>{unmet ? t('demand.unmet', { competences: unmet }) : t('demand.morePeople', { count: people })}</p>
-      </div>
-    );
-  }
+  const query = useDemandTeams(projectId, demand?.id);
+  const result = demand ? query.data : undefined;
+  const loading = !!demand && !result && !query.isError;
+  const none = result && !result.teams.length;
 
   return (
     <>
-      <p role="status" className="text-sm text-muted">
-        {more ? t('demand.firstTeams', { count: teams.length }) : t('demand.teamCount', { count: teams.length })}
-      </p>
-      <ol className="grid gap-3">
-        {teams.map((team, index) => (
-          <Team key={team.people.map((person) => person.employeeId).join()} team={team} number={index + 1}
-            placesLeft={placesLeft} />
-        ))}
-      </ol>
+      <div role="status" className={cn(
+        !demand || query.isError ? 'sr-only' : 'text-sm',
+        none && 'rounded-card bg-tint p-4',
+        loading && 'grid justify-items-center gap-2 rounded-card bg-surface p-8 text-muted shadow-card',
+        !none && !loading && 'text-muted',
+      )}>
+        {loading && (
+          <>
+            <span aria-hidden="true"><Spinner /></span>
+            <p>{t('demand.finding')}</p>
+          </>
+        )}
+        {none && <NoTeams result={result} people={demand!.people} />}
+        {result && !none && (
+          <p>{t(result.more ? 'demand.firstTeams' : 'demand.teamCount', { count: result.teams.length })}</p>
+        )}
+      </div>
+      {!demand && <p className="rounded-card bg-surface p-5 text-center text-sm shadow-card">{t('demand.saveFirst')}</p>}
+      {demand && !result && query.isError && (
+        <div role="alert" className="grid justify-items-start gap-2 rounded-card bg-surface p-5 shadow-card">
+          <p className="text-sm text-error">{t('demand.teamsError')}</p>
+          <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>{t('retryAction')}</Button>
+        </div>
+      )}
+      {!!result?.teams.length && (
+        <ol className="grid gap-3">
+          {result.teams.map((team, index) => (
+            <Team key={team.people.map((person) => person.employeeId).join()} team={team} number={index + 1}
+              placesLeft={placesLeft} />
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+function NoTeams({ result, people }: { result: TeamsResponse; people: number }) {
+  const { t } = useTranslation();
+  const unmet = result.unmetCompetences
+    .map((competence) => t('demand.atLeast', { skill: competence.skillName, rating: competence.minimumRating }))
+    .join(', ');
+  return (
+    <>
+      <p className="font-semibold">{t('demand.noTeams')}</p>
+      <p>{unmet ? t('demand.unmet', { competences: unmet }) : t('demand.morePeople', { count: people })}</p>
     </>
   );
 }
