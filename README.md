@@ -63,6 +63,9 @@ Valkey, and Vite's dev server at [localhost:5173](http://localhost:5173).
 Sign in as `anna`. A change to the frontend shows at once; one to the
 backend or the service needs `make preview-stop` and a new start.
 
+`BUILT=true` with either serves the UI's production build instead of its dev
+server, as the browser tests in CI do; a change then needs a new start.
+
 One preview runs at a time, as the ports are fixed: it refuses to start while
 one is taken, or while `make up`'s containers exist (`make down`). Logs are in
 `~/.osaan/preview/`.

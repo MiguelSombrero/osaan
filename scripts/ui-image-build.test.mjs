@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildMatrix } from './changed-apps.mjs';
-import { parseYaml } from './test-support/read-yaml.mjs';
+import { parseYaml } from './lib/yaml.mjs';
 
 const read = (path) => readFileSync(new URL(`../.github/workflows/${path}`, import.meta.url), 'utf8');
 const build = parseYaml(read('build.yml'));
@@ -28,7 +28,7 @@ test('every image is built by that workflow, and only the commit tag points at a
   const callers = Object.values(build.jobs).filter((job) => job.uses);
   assert.deepEqual(callers.map((job) => job.uses), ['./.github/workflows/build-image.yml']);
   // Every input of the called workflow comes from the registry's matrix.
-  // YAML 1.1, which Helm parses, reads the key `on` as true.
+  // YAML 1.1 reads the key `on` as true.
   const inputs = Object.keys(image.true.workflow_call.inputs);
   const [entry] = buildMatrix(['osaan-ui']);
   assert.deepEqual(Object.keys(entry).sort(), [...inputs].sort());

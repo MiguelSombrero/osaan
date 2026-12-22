@@ -56,9 +56,11 @@ this orders them.
 7. **Watch it work.** For a change to a UI, an API a UI calls or a browser
    spec, first search `e2e/` (the accessibility spec included) for the text,
    labels, routes and i18n keys the change removed or renamed, and fix those.
-   Then run the browser tests against `make preview` with `make e2e-preview`
-   ([how](../../../e2e/README.md#run-against-make-preview)): the changed specs
-   while working, the whole suite once before the PR.
+   Then run the specs that cover the change against `make preview` with
+   `make e2e-preview` ([how](../../../e2e/README.md#run-against-make-preview)).
+   Never run the whole suite locally before a PR: the `browser` jobs of the
+   PR's `Verify` run do, and `verify-passed` needs them. Fix a red one before
+   the PR is ready.
    Run `make cluster-verify` once, before the PR opens, and let it decide:
    code, in any number of apps, and browser specs print that no cluster is
    needed and touch nothing; deployed configuration, a Dockerfile or a smoke
