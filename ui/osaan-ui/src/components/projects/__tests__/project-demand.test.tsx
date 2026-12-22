@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'msw';
 import { describe, expect, it } from 'vitest';
 import {
-  getGetDemandMockHandler, getGetDemandMockHandler503, getGetDemandTeamsMockHandler, getGetDemandTeamsMockHandler503,
+  getGetDemandMockHandler, getGetDemandMockHandler503, getGetDemandTeamsMockHandler, getGetDemandTeamsMockHandler503, getGetDemandTeamsMockHandler404, getSaveDemandMockHandler503,
   getRemoveDemandMockHandler, getSaveDemandMockHandler, getSaveDemandMockHandler400,
 } from '@/api/generated/projects/projects.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
@@ -132,6 +132,74 @@ describe('ProjectDemand', () => {
     expect(screen.getByText(/Näytetään tallennetun tarpeen tulokset/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Peru' }));
     expect(screen.queryByText(/Näytetään tallennetun tarpeen tulokset/)).not.toBeInTheDocument();
+  });
+
+  it('saves only what changed, whatever the order the skills were chosen in', async () => {
+    let saves = 0;
+    const user = setup();
+    server.use(getSaveDemandMockHandler(() => { saves += 1; return demand; }));
+    const save = await screen.findByRole('button', { name: 'Tallenna muutokset' });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('button', { name: 'Poista ehto: java' }));
+    await addSkill(user, 'java');
+    await user.click(within(screen.getByRole('group', { name: 'Vähimmäistaso: java' })).getByRole('button', { name: /^4/ }));
+    // Removing a skill lowered the number of people, which is a change until it is put back
+    expect(save).not.toHaveAttribute('aria-disabled');
+    await user.click(more());
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    await user.click(save);
+    expect(saves).toBe(0);
+  });
+
+  it('keeps the number of people within its bounds when the stopped buttons are pressed', async () => {
+    const user = setup({ saved: null });
+    expect(await screen.findByRole('button', { name: 'Tallenna tarve' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(/Mitä osaamista projektiin tarvitaan/)).toBeVisible();
+    await addSkill(user, 'java');
+    expect(screen.queryByText(/Mitä osaamista projektiin tarvitaan/)).not.toBeInTheDocument();
+    await user.click(more());
+    expect(count()).toBe('1');
+    await user.click(people().getByRole('button', { name: 'Vähennä henkilöitä' }));
+    expect(count()).toBe('1');
+    await addSkill(user, 'python');
+    await user.click(more());
+    await user.click(people().getByRole('button', { name: 'Vähennä henkilöitä' }));
+    expect(count()).toBe('1');
+  });
+
+  it('sends one save however often the button is pressed while it is under way', async () => {
+    let saves = 0;
+    const user = setup({ saved: null });
+    server.use(getSaveDemandMockHandler(async () => {
+      saves += 1;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return demand;
+    }));
+    await addSkill(user, 'java');
+    const save = screen.getByRole('button', { name: 'Tallenna tarve' });
+    await user.click(save);
+    await user.click(save);
+    expect(await screen.findByText('Osaamistarve tallennettu.')).toBeInTheDocument();
+    expect(saves).toBe(1);
+  });
+
+  it('says the service is not responding when a save fails without a reason of its own', async () => {
+    const user = setup({ saved: null });
+    server.use(getSaveDemandMockHandler503({ title: 'Unavailable', status: 503 }));
+    await addSkill(user, 'java');
+    await user.click(screen.getByRole('button', { name: 'Tallenna tarve' }));
+    await waitFor(() => expect(screen.getAllByRole('alert').map((alert) => alert.textContent).join('')).not.toBe(''));
+    expect(screen.queryByText(/Valitse 1–5 osaamista/)).not.toBeInTheDocument();
+  });
+
+  it('reads the demand again when its teams are no longer found', async () => {
+    let reads = 0;
+    setup({ instead: [
+      getGetDemandMockHandler(() => ({ demand: (reads += 1) === 1 ? demand : null })),
+      getGetDemandTeamsMockHandler404({ title: 'Not Found', status: 404 }),
+    ] });
+    expect(await screen.findByText('Tallenna osaamistarve, niin näet sopivat tekijät.')).toBeVisible();
+    expect(reads).toBe(2);
   });
 
   it('removes the demand and brings it back on undo', async () => {

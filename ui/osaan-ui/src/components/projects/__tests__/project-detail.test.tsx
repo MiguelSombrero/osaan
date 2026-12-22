@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAddMemberMockHandler, getAddMemberMockHandler409, getAvailabilityMockHandler, getAvailabilityMockHandler503,
   getChangeAllocationMockHandler, getDeleteProjectMockHandler, getGetProjectMockHandler, getGetProjectMockHandler404,
-  getGetProjectMockHandler500, getRemoveMemberMockHandler, getGetDemandMockHandler,
+  getGetProjectMockHandler500, getRemoveMemberMockHandler, getGetDemandMockHandler, getGetDemandTeamsMockHandler,
 } from '@/api/generated/projects/projects.msw';
 import { getGetEmployeeCompetencesMockHandler } from '@/api/generated/competences/competences.msw';
 import { getFindEmployeesByNameMockHandler } from '@/api/generated/employees/employees.msw';
@@ -58,6 +58,27 @@ describe('ProjectDetail', () => {
     expect(screen.getByText('Tallennettu kuvaus')).toBeVisible();
     expect(screen.getByText('Jari Mäkinen')).toBeVisible();
     expect(screen.getByText(/^100\s%$/)).toBeVisible();
+  });
+
+  it('looks for the demand\'s teams again when a member leaves', async () => {
+    const user = userEvent.setup();
+    let searches = 0;
+    server.use(
+      getGetProjectMockHandler({
+        id, name: 'A', memberCount: 1,
+        members: [{ employeeId: candidate.id, firstName: 'Liisa', lastName: 'Laine', allocation: 50 }],
+      }),
+      getGetDemandMockHandler({ demand: {
+        id, people: 1, competences: [{ skillId: id, skillName: 'java', minimumRating: 4 }],
+      } }),
+      getGetDemandTeamsMockHandler(() => { searches += 1; return { teams: [], more: false, unmetCompetences: [] }; }),
+      getGetEmployeeCompetencesMockHandler([]),
+      getRemoveMemberMockHandler(),
+    );
+    renderWithProviders(<ProjectDetail id={id} />);
+    await waitFor(() => expect(searches).toBe(1));
+    await user.click(screen.getByRole('button', { name: 'Poista Liisa Laine' }));
+    await waitFor(() => expect(searches).toBe(2));
   });
 
   it('refreshes availability after a refusal and preserves the attempted allocation', async () => {
