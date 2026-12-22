@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { applicationsIn, parseDocuments } from './memory-budget.mjs';
-import { readYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 

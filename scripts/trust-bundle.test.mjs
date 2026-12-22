@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
+import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { effectiveValues, renderDeployment, SERVICES } from './render-chart.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));

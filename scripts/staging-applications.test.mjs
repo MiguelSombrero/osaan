@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS } from './apps.mjs';
+import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { applicationsIn, plannedRelease, renderSource } from './memory-budget.mjs';
-import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const NAMESPACE = 'osaan-staging';

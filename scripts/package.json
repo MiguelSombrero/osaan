@@ -1,7 +1,7 @@
 {
   "name": "osaan-scripts",
   "private": true,
-  "description": "What the repository scripts need besides Node. make verify and CI install it.",
+  "description": "What the repository scripts need besides Node. make verify, make cluster-verify and CI install it.",
   "dependencies": {
     "yaml": "^2.9.1"
   }

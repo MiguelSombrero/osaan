@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parseYaml, readYamlDocuments } from './lib/yaml.mjs';
 import { APP_NAMES, effectiveValues } from './render-chart.mjs';
-import { parseYaml, readYamlDocuments } from './test-support/read-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const application = (file) => readYamlDocuments(join(ROOT, file)).find((d) => d.kind === 'Application');
