@@ -1,62 +1,38 @@
 // Runs against bare repositories, a fake registry and a fake GitHub: no network, never origin.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS, DEPLOYED_APP_NAMES as APP_NAMES } from './apps.mjs';
 import { parseYaml } from './lib/yaml.mjs';
-import { IMAGES_BRANCH, recordImageTags, withTags } from './record-image-tags.mjs';
+import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 import { nextVersion, parseRelease, planRelease, renderRelease } from './release.mjs';
+import { bareRepository, clone as cloneTo, commitTo, git, scratchDirectory } from './test-support/git.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./release.mjs', import.meta.url));
 const USER = 'osaanhub';
 const NOW = new Date('2026-12-10T10:00:00Z');
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const digestOf = (text) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 const repoOf = (app) => `${USER}/${APPS.find((a) => a.name === app).image}`;
 
-let scratch;
-let counter = 0;
-before(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'release-'));
-});
-after(() => rmSync(scratch, { recursive: true, force: true }));
+const scratch = scratchDirectory('release');
+const clone = (remote) => cloneTo(remote, scratch.path('clone'));
+const imagesFile = (text) => [{ files: { 'images.yaml': text } }];
 
-function clone(remote) {
-  const dir = join(scratch, `clone-${++counter}`);
-  git(scratch, 'clone', '--quiet', remote, dir);
-  git(dir, 'config', 'user.name', 'tester');
-  git(dir, 'config', 'user.email', 'tester@example.com');
-  return dir;
-}
-
-// dev with `count` commits, and osaan-dev-images seeded with every app at the first of them.
-function origin(count = 4) {
-  const remote = join(scratch, `origin-${++counter}`);
-  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
-  const work = clone(remote);
-  const commits = [];
-  writeFileSync(join(work, 'apps.json'), JSON.stringify(APPS));
-  git(work, 'add', 'apps.json');
-  for (let i = 0; i < count; i++) {
-    git(work, 'commit', '--quiet', '--allow-empty', '-m', `change ${i}`);
-    commits.push(git(work, 'rev-parse', 'HEAD'));
-  }
-  git(work, 'push', '--quiet', 'origin', 'dev');
-  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-  writeFileSync(join(work, 'images.yaml'), withTags('', Object.fromEntries(APP_NAMES.map((app) => [app, commits[0]]))));
-  git(work, 'add', 'images.yaml');
-  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+// dev with four commits, and osaan-dev-images seeded with every app at the first of them.
+function origin() {
+  const remote = bareRepository(scratch.path('origin'));
+  const inventory = { 'apps.json': JSON.stringify(APPS) };
+  const commits = commitTo(remote, 'dev', Array.from({ length: 4 }, (_, i) => ({ files: inventory, message: `change ${i}` })), { parent: null });
+  commitTo(remote, IMAGES_BRANCH, imagesFile(withTags('', Object.fromEntries(APP_NAMES.map((app) => [app, commits[0]])))), { parent: null });
   return { remote, commits };
 }
 
-const record = (remote, tags) => recordImageTags({ cwd: clone(remote), tags });
+const record = (remote, tags) => commitTo(remote, IMAGES_BRANCH, imagesFile(withTags(git(remote, 'show', `${IMAGES_BRANCH}:images.yaml`), tags)));
 const tag = (remote, name, commit) => git(remote, 'tag', name, commit);
 
 // Every recorded tag is in the registry, with its attestations, unless the test removes it.
@@ -94,15 +70,12 @@ test('the candidate is the newest recorded commit, and each app gets the digest 
 
 test('a build-only service tag neither selects a release commit nor adds a digest', async () => {
   const { remote, commits } = origin();
-  const work = clone(remote);
   const project = APPS.find((app) => app.name === 'project-service');
   const inventory = APPS.map((app) => app === project ? { ...app, buildOnly: true } : app);
-  writeFileSync(join(work, 'apps.json'), JSON.stringify(inventory));
-  git(work, 'commit', '--quiet', '--allow-empty', '-am', 'Set up build-only inventory');
-  const deployed = git(work, 'rev-parse', 'HEAD');
-  git(work, 'commit', '--quiet', '--allow-empty', '-m', 'Change only project-service');
-  const buildOnly = git(work, 'rev-parse', 'HEAD');
-  git(work, 'push', '--quiet', 'origin', 'dev');
+  const [deployed, buildOnly] = commitTo(remote, 'dev', [
+    { files: { 'apps.json': JSON.stringify(inventory) }, message: 'Set up build-only inventory' },
+    { message: 'Change only project-service' },
+  ]);
   record(remote, { 'employee-service': deployed, 'project-service': buildOnly });
 
   const release = await plan(remote);
@@ -223,14 +196,10 @@ test('a dry run still refuses what a release refuses', async () => {
 // The promotion check holds release.yaml to the tag's apps.json, so the plan must write those apps.
 test("a release lists the apps of the candidate's apps.json, not the checkout's", async () => {
   const { remote, commits } = origin();
-  const work = clone(remote);
-  writeFileSync(join(work, 'apps.json'), JSON.stringify(APPS.slice(1)));
-  git(work, 'commit', '--quiet', '-am', 'Remove an app');
-  git(work, 'push', '--quiet', 'origin', 'dev');
+  const [without] = commitTo(remote, 'dev', [{ files: { 'apps.json': JSON.stringify(APPS.slice(1)) }, message: 'Remove an app' }]);
   const release = await plan(remote, { commit: commits[0] });
   assert.deepEqual(Object.keys(parseRelease(release.releaseYaml).digests), APP_NAMES);
 
-  const without = git(work, 'rev-parse', 'HEAD');
   record(remote, { 'osaan-ui': without });
   const later = await plan(remote, { commit: without });
   assert.deepEqual(Object.keys(parseRelease(later.releaseYaml).digests), APP_NAMES.slice(1));
@@ -238,11 +207,8 @@ test("a release lists the apps of the candidate's apps.json, not the checkout's"
 });
 
 test('there is nothing to release while osaan-dev-images does not exist', async () => {
-  const remote = join(scratch, `origin-${++counter}`);
-  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
-  const work = clone(remote);
-  git(work, 'commit', '--quiet', '--allow-empty', '-m', 'dev');
-  git(work, 'push', '--quiet', 'origin', 'dev');
+  const remote = bareRepository(scratch.path('origin'));
+  commitTo(remote, 'dev', [{}], { parent: null });
   await assert.rejects(planRelease({ cwd: clone(remote), user: USER, now: NOW, registry: {}, builds: succeeded }), /osaan-dev-images/);
 });
 
@@ -328,8 +294,8 @@ test('the command resolves digests over HTTP and writes release.yaml, the plan a
   record(remote, { 'osaan-ui': commits[1] });
   const { server, requests, base } = await fakeServer({ remote });
   try {
-    const out = join(scratch, `out-${++counter}`);
-    const outputs = join(scratch, `outputs-${counter}`);
+    const out = scratch.path('out');
+    const outputs = scratch.path('outputs');
     const result = await run(['plan', '--user', USER, '--out', out, '--dry-run'], {
       GITHUB_REPOSITORY: 'o/r',
       GITHUB_TOKEN: 'token',
@@ -361,7 +327,7 @@ test('the command exits non-zero and writes no release.yaml when the Build faile
   for (const options of [{ buildConclusion: 'failure' }, { attested: false }]) {
     const { server, base } = await fakeServer({ remote, ...options });
     try {
-      const out = join(scratch, `out-${++counter}`);
+      const out = scratch.path('out');
       const result = await run(['plan', '--user', USER, '--out', out], {
         GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'token', OSAAN_REGISTRY_URL: base, OSAAN_REGISTRY_AUTH_URL: `${base}/token`, OSAAN_GITHUB_API_URL: base,
       }, clone(remote));
@@ -397,7 +363,7 @@ test('the workflow starts Verify and CodeQL on the promotion branch, which both 
 
 // The step runs under `bash -e`, where a failed `cosign sign` must reach the retry and not end the step.
 function sign({ failing = '', failures = 0, verified = [] } = {}) {
-  const dir = mkdtempSync(join(scratch, 'sign-'));
+  const dir = mkdtempSync(join(scratch.dir, 'sign-'));
   mkdirSync(join(dir, 'bin'));
   mkdirSync(join(dir, 'plan'));
   writeFileSync(join(dir, 'plan/images.txt'), 'osaan-ui sha256:aaa\nosaan-employee-service sha256:bbb\n');

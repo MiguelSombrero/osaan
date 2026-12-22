@@ -1,68 +1,38 @@
 // Runs against bare repositories, without CI or GitHub.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { APP_NAMES } from './apps.mjs';
 import { IMAGES_BRANCH, parseImages, pushedApps, recordImageTags, withTags } from './record-image-tags.mjs';
+import { bareRepository, clone as cloneTo, commitTo, git, scratchDirectory } from './test-support/git.mjs';
 
 const exec = promisify(execFile);
 const SCRIPT = fileURLToPath(new URL('./record-image-tags.mjs', import.meta.url));
 const sha = (n) => String(n).repeat(40).slice(0, 40);
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 // The seeded file the PO commits to the branch: every app at some commit.
 const seeded = (tag = sha(1)) => withTags('', Object.fromEntries(APP_NAMES.map((app) => [app, tag])));
 
-let scratch;
-let counter = 0;
-
-before(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'record-image-tags-'));
-});
-after(() => rmSync(scratch, { recursive: true, force: true }));
+const scratch = scratchDirectory('record-image-tags');
+const clone = (remote) => cloneTo(remote, scratch.path('clone'));
 
 // A bare "GitHub" holding dev, plus the osaan-dev-images branch when seeded.
 function origin({ seed = seeded() } = {}) {
-  const dir = join(scratch, `origin-${++counter}`);
-  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', dir);
-  const work = clone(dir);
-  git(work, 'commit', '--quiet', '--allow-empty', '-m', 'dev');
-  git(work, 'push', '--quiet', 'origin', 'dev');
-  if (seed !== null) {
-    git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-    writeFileSync(join(work, 'images.yaml'), seed);
-    git(work, 'add', 'images.yaml');
-    git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-    git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
-  }
-  return dir;
+  const remote = bareRepository(scratch.path('origin'));
+  commitTo(remote, 'dev', [{ files: { 'README.md': 'dev' } }], { parent: null });
+  if (seed !== null) seedImages(remote, seed);
+  return remote;
 }
 
-function clone(remote) {
-  const dir = join(scratch, `clone-${++counter}`);
-  git(scratch, 'clone', '--quiet', remote, dir);
-  git(dir, 'config', 'user.name', 'tester');
-  git(dir, 'config', 'user.email', 'tester@example.com');
-  return dir;
-}
+const seedImages = (remote, text) => commitTo(remote, IMAGES_BRANCH, [{ files: { 'images.yaml': text } }], { parent: null });
 
 // Commits on dev, oldest first, as the SHAs a build would carry. Make them
 // before cloning, or fetch them into a clone that is already there.
-function commitsOnDev(remote, count) {
-  const work = clone(remote);
-  const shas = [];
-  for (let i = 0; i < count; i++) {
-    git(work, 'commit', '--quiet', '--allow-empty', '-m', `change ${i}`);
-    shas.push(git(work, 'rev-parse', 'HEAD'));
-  }
-  git(work, 'push', '--quiet', 'origin', 'dev');
-  return shas;
-}
+const commitsOnDev = (remote, count) => commitTo(remote, 'dev', Array.from({ length: count }, (_, i) => ({ message: `change ${i}` })));
 
 const branchFile = (remote) => git(remote, 'show', `${IMAGES_BRANCH}:images.yaml`);
 const tagsOn = (remote) => parseImages(branchFile(remote));
@@ -233,12 +203,7 @@ const everyAppAt = (tag) => seeded(tag);
 test('a build that finishes late records nothing over a newer commit, and says which tag it kept', () => {
   const remote = origin({ seed: null });
   const [, older, newer] = commitsOnDev(remote, 3);
-  const work = clone(remote);
-  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-  writeFileSync(join(work, 'images.yaml'), everyAppAt(newer));
-  git(work, 'add', 'images.yaml');
-  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+  seedImages(remote, everyAppAt(newer));
 
   const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': older } });
   assert.equal(result.pushed, false);
@@ -250,12 +215,7 @@ test('a build that finishes late records nothing over a newer commit, and says w
 test('a build records the apps whose tag it moves forward and keeps the ones it would move back', () => {
   const remote = origin({ seed: null });
   const [first, second, third] = commitsOnDev(remote, 3);
-  const work = clone(remote);
-  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-  writeFileSync(join(work, 'images.yaml'), withTags(everyAppAt(first), { 'osaan-ui': third }));
-  git(work, 'add', 'images.yaml');
-  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+  seedImages(remote, withTags(everyAppAt(first), { 'osaan-ui': third }));
 
   const result = recordImageTags({ cwd: clone(remote), tags: { 'osaan-ui': second, 'osaan-admin-ui': second } });
   assert.equal(result.pushed, true);
@@ -291,12 +251,7 @@ test('a recorded commit that landed on dev after the checkout was made still cou
   const [first, second] = commitsOnDev(remote, 2);
   const cwd = clone(remote); // the CI job's checkout: dev as of `second`
   const [third] = commitsOnDev(remote, 1); // a later push, built and recorded meanwhile
-  const work = clone(remote);
-  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-  writeFileSync(join(work, 'images.yaml'), withTags(everyAppAt(first), { 'osaan-ui': third }));
-  git(work, 'add', 'images.yaml');
-  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+  seedImages(remote, withTags(everyAppAt(first), { 'osaan-ui': third }));
 
   const result = recordImageTags({ cwd, tags: { 'osaan-ui': second } });
   assert.deepEqual(result.kept, { 'osaan-ui': third });
@@ -315,19 +270,14 @@ test('a recorded commit that no longer exists is replaced, as it cannot be compa
 test('the command says which apps it kept at a newer commit', () => {
   const remote = origin({ seed: null });
   const [, older, newer] = commitsOnDev(remote, 3);
-  const work = clone(remote);
-  git(work, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-  writeFileSync(join(work, 'images.yaml'), everyAppAt(newer));
-  git(work, 'add', 'images.yaml');
-  git(work, 'commit', '--quiet', '-m', 'Seed the image tags');
-  git(work, 'push', '--quiet', 'origin', IMAGES_BRANCH);
+  seedImages(remote, everyAppAt(newer));
 
   const out = execFileSync('node', [SCRIPT, '--sha', older, 'osaan-ui'], { cwd: clone(remote), encoding: 'utf8' });
   assert.match(out, new RegExp(`keeping osaan-ui at ${newer}.*${older.slice(0, 7)}`));
 });
 
 test('the apps to record are the ones whose image a build leg pushed, whatever happened to the other legs', () => {
-  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  const dir = mkdtempSync(join(scratch.dir, 'pushed-'));
   // The services matrix ran four legs and competence-matching-service failed:
   // it left no marker, the other three did.
   for (const app of ['skill-catalog-service', 'employee-service', 'competence-profile-service', 'osaan-ui']) writeFileSync(join(dir, app), '');
@@ -335,12 +285,12 @@ test('the apps to record are the ones whose image a build leg pushed, whatever h
 });
 
 test('no marker, or no directory because no leg ran, means nothing to record', () => {
-  assert.deepEqual(pushedApps(mkdtempSync(join(scratch, 'pushed-'))), []);
-  assert.deepEqual(pushedApps(join(scratch, 'never-downloaded')), []);
+  assert.deepEqual(pushedApps(mkdtempSync(join(scratch.dir, 'pushed-'))), []);
+  assert.deepEqual(pushedApps(join(scratch.dir, 'never-downloaded')), []);
 });
 
 test('a marker for an app that no ArgoCD application deploys is refused', () => {
-  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  const dir = mkdtempSync(join(scratch.dir, 'pushed-'));
   writeFileSync(join(dir, 'osaan-ui-e2e'), '');
   assert.throws(() => pushedApps(dir), /unknown app "osaan-ui-e2e"/);
 });
@@ -348,7 +298,7 @@ test('a marker for an app that no ArgoCD application deploys is refused', () => 
 test('the command records the apps in the pushed directory, and nothing when there are none', () => {
   const remote = origin();
   const cwd = clone(remote);
-  const dir = mkdtempSync(join(scratch, 'pushed-'));
+  const dir = mkdtempSync(join(scratch.dir, 'pushed-'));
   const empty = execFileSync('node', [SCRIPT, '--sha', sha(4), '--pushed', dir], { cwd, encoding: 'utf8' });
   assert.match(empty, /no image to record/i);
   assert.equal(git(remote, 'rev-list', '--count', IMAGES_BRANCH), '1');
