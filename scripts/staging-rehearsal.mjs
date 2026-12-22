@@ -10,7 +10,6 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { REGISTRY_FILE, deployedApps } from './apps.mjs';
 import {
   CONTEXT,
@@ -25,6 +24,7 @@ import {
   triggerOps,
   waitFor,
 } from './cluster-verify.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 import * as probes from './staging-probes.mjs';
@@ -526,7 +526,7 @@ async function rehearse(argv, lock, setRestored) {
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

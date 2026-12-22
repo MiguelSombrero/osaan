@@ -2,8 +2,8 @@
 // A check that could not run fails too: unchecked is not good.
 import { execFile, execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { isMainScript } from './lib/main-script.mjs';
 import { declaredWorkflows, latestExecution, readExecutions } from './testkube-api.mjs';
 
 // Queued, starting, running and paused executions are still going.
@@ -195,7 +195,7 @@ function readWorkflowExecutions(context) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const contextFlag = process.argv.indexOf('--context');
   const context = contextFlag > -1 ? process.argv[contextFlag + 1] : 'k3d-osaan-dev';
   if (!context) {

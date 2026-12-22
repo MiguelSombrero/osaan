@@ -82,7 +82,7 @@ test('a taken port is refused and named before anything is run', async (t) => {
   const port = await listening(t);
   const { calls, run } = commands();
   await assert.rejects(
-    start({ plan: plan(dir, { ports: [{ port, what: 'osaan-ui' }], prepare: [{ cmd: 'mvnw', args: [] }] }), stateDir: dir, run }),
+    start({ plan: plan(dir, { ports: [{ port, what: 'osaan-ui' }], prepare: [[{ cmd: 'mvnw', args: [] }]] }), stateDir: dir, run }),
     new RegExp(`port ${port} \\(osaan-ui\\) is taken`),
   );
   assert.deepEqual(calls, []);
@@ -166,11 +166,28 @@ test('a preview recorded while this one was building is neither overwritten nor 
     return { status: 0, stdout: '' };
   };
   await assert.rejects(
-    start({ plan: plan(dir, { prepare: [{ cmd: 'mvnw', args: [] }] }), stateDir: dir, run }),
+    start({ plan: plan(dir, { prepare: [[{ cmd: 'mvnw', args: [] }]] }), stateDir: dir, run }),
     /a preview of \/elsewhere is already recorded/,
   );
   assert.deepEqual(calls, ['mvnw']);
   assert.equal(readFileSync(join(dir, 'state.json'), 'utf8'), other);
+});
+
+test('a failed build stops the start only after the build beside it has ended', async (t) => {
+  const dir = sandbox(t);
+  let ended = false;
+  const run = async (cmd) => {
+    if (cmd === 'mvnw') return { status: 1, stdout: '', stderr: 'no jar' };
+    await sleep(50);
+    ended = true;
+    return { status: 0, stdout: '' };
+  };
+  await assert.rejects(
+    start({ plan: plan(dir, { prepare: [[{ cmd: 'mvnw', args: [] }], [{ cmd: 'npm', args: [] }]] }), stateDir: dir, run }),
+    /mvnw.*no jar/,
+  );
+  assert.ok(ended);
+  assert.equal(existsSync(join(dir, 'state.json')), false);
 });
 
 test('the admin preview refuses a taken Vite port, names it and runs nothing', async (t) => {

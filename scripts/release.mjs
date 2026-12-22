@@ -8,8 +8,8 @@
 // the clients elsewhere, which the tests use.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APP_NAMES, REGISTRY_FILE, deployedApps } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
 export const RELEASE_FILE = 'environments/osaan-staging/release.yaml';
@@ -315,7 +315,7 @@ function summary({ version, previous, commit, images, warnings }, dryRun) {
   ].join('\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const release = await planRelease({
