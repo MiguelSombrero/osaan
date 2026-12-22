@@ -57,6 +57,8 @@ are in the task files' Constraints.
   places and everyone's 100%.
 - **DW-6:** The owner adds one person from a matching team and can narrow the
   demand to what is still missing.
+- **DW-7:** Both UIs' e2e tests fail on an uncaught page error, and the PO
+  has decided from a trial's findings whether Bombadil stays.
 
 ## Tasks
 
@@ -68,9 +70,10 @@ are in the task files' Constraints.
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
+| [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | needs-refinement |
 
-**Order.** Starts after iteration 13. 01, 02, 03, 04 and 06 follow in that
-order, each on the one before.
+**Order.** Starts after iteration 13. 01, 02, 03, 04, 06 and 07 follow in
+that order, each on the one before.
 
 DW-5, mail when a rating change makes a new team possible, was dropped with
 [task 05](iteration-14/05-demand-notifications.md) at refinement.
