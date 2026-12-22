@@ -58,8 +58,7 @@ export async function readSessionTokens(
   sessionToken: string
 ): Promise<SessionTokens | null> {
   const stored = await context.internalAdapter.findVerificationValue(identifier(sessionToken));
-  // PostgreSQL removes expired rows later
-  if (!stored || new Date(stored.expiresAt).getTime() <= Date.now()) return null;
+  if (!stored) return null;
   const tokens = JSON.parse(stored.value) as Record<keyof SessionTokens, string | undefined>;
   return {
     accessToken: await decrypt(tokens.accessToken!, context),

@@ -143,7 +143,6 @@ export function createAuthOptions(
         const returned = ctx.context.returned as { url?: string; redirect?: boolean } | undefined;
         if (!returned?.url) return;
         const url = new URL(returned.url);
-        url.searchParams.delete('id_token_hint');
         if (idToken) url.searchParams.set('id_token_hint', idToken);
         if (returned.redirect) ctx.setHeader('Location', url.toString());
         return ctx.json({ ...returned, url: url.toString() });

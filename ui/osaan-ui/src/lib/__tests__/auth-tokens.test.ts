@@ -55,6 +55,20 @@ async function tokensOf(headers: Headers) {
   return { context, sessionToken: session!.session.token, stored: stored! };
 }
 
+/** Signs out in the app, then follows the Keycloak logout URL as the browser would */
+async function signOut({ auth, jar }: Awaited<ReturnType<typeof signedIn>>) {
+  const response = await auth.handler(
+    new Request(`${BASE_URL}/api/auth/sign-out`, {
+      method: 'POST',
+      headers: { origin: BASE_URL, cookie: jar.header, 'content-type': 'application/json' },
+      body: '{}',
+    })
+  );
+  const { url } = (await response.json()) as { url: string };
+  await fetch(url, { redirect: 'manual' });
+  return new URL(url);
+}
+
 const claimsOf = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString());
 const subjectOf = (jwt: string) => claimsOf(jwt).sub;
 
@@ -260,20 +274,6 @@ describe('two sessions of one user', () => {
     return { first, second };
   }
 
-  /** Signs out in the app, then follows the Keycloak logout URL as the browser would */
-  async function signOut({ auth, jar }: Awaited<ReturnType<typeof signedIn>>) {
-    const response = await auth.handler(
-      new Request(`${BASE_URL}/api/auth/sign-out`, {
-        method: 'POST',
-        headers: { origin: BASE_URL, cookie: jar.header, 'content-type': 'application/json' },
-        body: '{}',
-      })
-    );
-    const { url } = (await response.json()) as { url: string };
-    await fetch(url, { redirect: 'manual' });
-    return new URL(url);
-  }
-
   it('leaves the earlier one signed in and renewing when the later one signs out', async () => {
     const { first, second } = await twoSessions();
 
@@ -356,15 +356,48 @@ describe('no session', () => {
     expect(await auth.api.getSession({ headers })).toBeNull();
   });
 
+  it('signs out a session that has no tokens without naming any to Keycloak', async () => {
+    const session = await signedIn(USERS.liisa);
+    const { context, sessionToken } = await tokensOf(session.headers);
+    await sessionTokens.removeSessionTokens(context, sessionToken);
+
+    const logout = await signOut(session);
+
+    expect(logout.searchParams.has('id_token_hint')).toBe(false);
+  });
+
+  it('gives no tokens back to a session that signs out while they are being renewed', async () => {
+    const session = await signedIn(USERS.liisa);
+    const { sessionToken } = await tokensOf(session.headers);
+    await expireAccessTokens(stack);
+    const { valkeySecondaryStorage } = await import('@/lib/auth/secondary-storage');
+    const read = valkeySecondaryStorage.get.bind(valkeySecondaryStorage);
+    const recordKey = `verification:session-tokens:${sessionToken}`;
+    let reads = 0;
+    const racing = vi.spyOn(valkeySecondaryStorage, 'get').mockImplementation(async (key) => {
+      const value = await read(key);
+      // The second read is the store's own, between which and its write the sign-out falls
+      if (key === recordKey && ++reads === 2) await signOut(session);
+      return value;
+    });
+
+    await tokens.getAccessToken(session.headers);
+    racing.mockRestore();
+
+    expect(await stack.inspector!.exists(`auth:${recordKey}`)).toBe(0);
+  });
+
   it('keeps the tokens as long as the session, when using the app slides its expiry', async () => {
     const { headers, auth } = await signedIn(USERS.liisa);
     const { sessionToken } = await tokensOf(headers);
     const recordKey = `auth:verification:session-tokens:${sessionToken}`;
     // As if the sign-in was two hours ago: the next read of the session slides it
     const stored = JSON.parse((await stack.inspector!.get(`auth:${sessionToken}`))!);
-    stored.session.expiresAt = new Date(Date.now() + 22 * 3_600_000).toISOString();
+    const earlier = new Date(Date.now() + 22 * 3_600_000).toISOString();
+    stored.session.expiresAt = earlier;
     await stack.inspector!.set(`auth:${sessionToken}`, JSON.stringify(stored), { KEEPTTL: true });
-    await stack.inspector!.expire(recordKey, 22 * 3600);
+    const record = JSON.parse((await stack.inspector!.get(recordKey))!);
+    await stack.inspector!.set(recordKey, JSON.stringify({ ...record, expiresAt: earlier }), { EX: 22 * 3600 });
 
     await auth.api.getSession({ headers });
 
