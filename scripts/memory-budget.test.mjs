@@ -7,8 +7,11 @@ import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { applicationsIn } from './lib/applications.mjs';
+import { mapLimit } from './lib/map-limit.mjs';
+import { chartDirectory, renderSource } from './lib/render.mjs';
 import {
-  applicationsIn, chartDirectory, containerRequest, evaluate, gatewayResources, nodeAllocatableBytes, parseQuantity, podMemory, podsOf, renderSource,
+  containerRequest, evaluate, gatewayResources, nodeAllocatableBytes, parseQuantity, podMemory, podsOf,
 } from './memory-budget.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -153,18 +156,18 @@ test('an ApplicationSet template the budget cannot expand is refused, not guesse
 
 const osaan = 'https://github.com/MiguelSombrero/osaan.git';
 
-test("a service's pod is rendered from its chart and the environment's values", () => {
+test("a service's pod is rendered from its chart and the environment's values", async () => {
   const source = {
     repoURL: osaan,
     path: 'charts/osaan-app',
     helm: { valueFiles: ['/environments/osaan-dev/app-defaults/java-service.yaml', '/environments/osaan-dev/values/employee-service.yaml'], parameters: [{ name: 'image.tag', value: 'abc', forceString: true }] },
   };
-  const [pod] = podsOf(renderSource(source, { namespace: 'osaan-dev', name: 'employee-service' }));
+  const [pod] = podsOf(await renderSource(source, { namespace: 'osaan-dev', name: 'employee-service' }));
   assert.equal(pod.name, 'employee-service-dep');
   assert.ok(pod.bytes > 0 && pod.missing.length === 0);
 });
 
-test('a Kustomize directory and a plain directory are rendered as ArgoCD does', () => {
+test('a Kustomize directory and a plain directory are rendered as ArgoCD does', async () => {
   const root = mkdtempSync(join(tmpdir(), 'memory-budget-test-'));
   try {
     mkdirSync(join(root, 'kust'));
@@ -176,23 +179,23 @@ test('a Kustomize directory and a plain directory are rendered as ArgoCD does', 
     writeFileSync(join(root, 'plain/top.yaml'), `${app('one', '1Mi')}---\n${app('two', '2Mi')}`);
     writeFileSync(join(root, 'plain/nested/deep.yaml'), app('deep', '4Mi'));
     writeFileSync(join(root, 'plain/skipped.yaml'), app('skipped', '8Mi'));
-    const total = (source) => podsOf(renderSource({ repoURL: osaan, ...source }, { root, namespace: 'n', name: 'x' })).reduce((sum, p) => sum + p.bytes * p.replicas, 0);
-    assert.equal(total({ path: 'kust' }), 20 * MI, 'the patch applies, and the KSOPS generator, which only makes Secrets, is left out');
-    assert.equal(total({ path: 'plain' }), 11 * MI, 'a directory is not recursive unless it says so, and every document of a file counts');
-    assert.equal(total({ path: 'plain', directory: { recurse: true, exclude: 'skipped.yaml' } }), 7 * MI);
+    const total = async (source) => podsOf(await renderSource({ repoURL: osaan, ...source }, { root, namespace: 'n', name: 'x' })).reduce((sum, p) => sum + p.bytes * p.replicas, 0);
+    assert.equal(await total({ path: 'kust' }), 20 * MI, 'the patch applies, and the KSOPS generator, which only makes Secrets, is left out');
+    assert.equal(await total({ path: 'plain' }), 11 * MI, 'a directory is not recursive unless it says so, and every document of a file counts');
+    assert.equal(await total({ path: 'plain', directory: { recurse: true, exclude: 'skipped.yaml' } }), 7 * MI);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('a chart downloaded before is used without the network; a source it cannot render is an error', () => {
+test('a chart downloaded before is used without the network; a source it cannot render is an error', async () => {
   const cache = mkdtempSync(join(tmpdir(), 'memory-budget-cache-'));
   try {
     mkdirSync(join(cache, 'demo-1.0.0/demo'), { recursive: true });
     writeFileSync(join(cache, 'demo-1.0.0/demo/Chart.yaml'), 'apiVersion: v2\nname: demo\nversion: 1.0.0\n');
-    assert.equal(chartDirectory({ repoURL: 'https://charts.invalid', chart: 'demo', targetRevision: '1.0.0' }, cache), join(cache, 'demo-1.0.0/demo'));
-    assert.throws(() => chartDirectory({ repoURL: 'oci://registry.invalid/demo', chart: 'demo', targetRevision: '1.0.0' }, cache), /only HTTP Helm repositories/);
-    assert.throws(() => renderSource({ repoURL: 'https://github.com/other/repo.git', path: 'x' }, { name: 'ext' }), /list the Application in NO_PODS/);
+    assert.equal(await chartDirectory({ repoURL: 'https://charts.invalid', chart: 'demo', targetRevision: '1.0.0' }, cache), join(cache, 'demo-1.0.0/demo'));
+    await assert.rejects(chartDirectory({ repoURL: 'oci://registry.invalid/demo', chart: 'demo', targetRevision: '1.0.0' }, cache), /only HTTP Helm repositories/);
+    await assert.rejects(renderSource({ repoURL: 'https://github.com/other/repo.git', path: 'x' }, { name: 'ext' }), /list the Application in NO_PODS/);
   } finally {
     rmSync(cache, { recursive: true, force: true });
   }
@@ -228,8 +231,8 @@ test('calls that find a chart missing at once never remove or replace the one th
     // The first caller marks its chart: the mark is gone if anyone replaces the directory.
     const caller = `
       import { writeFileSync } from 'node:fs';
-      import { chartDirectory } from ${JSON.stringify(new URL('./memory-budget.mjs', import.meta.url).href)};
-      const directory = chartDirectory({ repoURL: 'https://charts.invalid', chart: 'demo', targetRevision: '1.0.0' }, process.env.CACHE);
+      import { chartDirectory } from ${JSON.stringify(new URL('./lib/render.mjs', import.meta.url).href)};
+      const directory = await chartDirectory({ repoURL: 'https://charts.invalid', chart: 'demo', targetRevision: '1.0.0' }, process.env.CACHE);
       if (process.env.CALLER === '0') {
         writeFileSync(directory + '/in-place', '');
         writeFileSync(process.env.SIGNALS + '/first-done', '');
@@ -246,4 +249,26 @@ test('calls that find a chart missing at once never remove or replace the one th
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('parallel work keeps its order, and a failure starts nothing new and waits for what runs', async () => {
+  const running = new Set();
+  let most = 0;
+  const started = [];
+  const work = async (n) => {
+    started.push(n);
+    running.add(n);
+    most = Math.max(most, running.size);
+    // Later items end first.
+    await new Promise((resolve) => setTimeout(resolve, 40 - n * 10));
+    running.delete(n);
+    if (n === 1) throw new Error(`failed ${n}`);
+    return n * 2;
+  };
+  assert.deepEqual(await mapLimit([0, 2, 3], work, 2), [0, 4, 6]);
+  assert.equal(most, 2);
+  started.length = 0;
+  await assert.rejects(mapLimit([0, 1, 2, 3], work, 2), /failed 1/);
+  assert.equal(running.size, 0, 'the first item was left running');
+  assert.deepEqual(started, [0, 1]);
 });

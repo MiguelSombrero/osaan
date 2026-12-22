@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { APPS, DEPLOYED_APP_NAMES as APP_NAMES, REGISTRY_FILE } from './apps.mjs';
 import { readYamlDocuments } from './lib/yaml.mjs';
-import { applicationsIn } from './memory-budget.mjs';
+import { applicationsIn } from './lib/applications.mjs';
 import { IMAGES_BRANCH, withTags } from './record-image-tags.mjs';
 import { APP_CHART, applicationOf, renderDeployment, valueFiles } from './render-chart.mjs';
 
