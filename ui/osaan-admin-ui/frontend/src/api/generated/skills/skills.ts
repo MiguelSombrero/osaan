@@ -85,7 +85,12 @@ export const getSkills = async (
 };
 
 export const getGetSkillsQueryKey = (params?: GetSkillsParams) => {
-  return [`/v1/skills`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/v1/skills`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getSkills>>,
+    ErrorType<ProblemDetail>
+  >;
 };
 
 export const getGetSkillsQueryOptions = <
@@ -109,7 +114,7 @@ export const getGetSkillsQueryOptions = <
     Awaited<ReturnType<typeof getSkills>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError> };
 };
 
 export type GetSkillsQueryResult = NonNullable<Awaited<ReturnType<typeof getSkills>>>;
@@ -137,7 +142,9 @@ export function useGetSkills<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError>;
+};
 /**
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
@@ -160,7 +167,9 @@ export function useGetSkills<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError>;
+};
 /**
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
@@ -175,7 +184,9 @@ export function useGetSkills<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError>;
+};
 /**
  * Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.
  * @summary Get skills
@@ -190,11 +201,13 @@ export function useGetSkills<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError>;
+} {
   const queryOptions = getGetSkillsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkills>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -240,7 +253,12 @@ export const getSkillsByIds = async (
 };
 
 export const getGetSkillsByIdsQueryKey = (params?: GetSkillsByIdsParams) => {
-  return [`/v1/skills/by-ids`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/v1/skills/by-ids`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getSkillsByIds>>,
+    ErrorType<ProblemDetail>
+  >;
 };
 
 export const getGetSkillsByIdsQueryOptions = <
@@ -264,7 +282,7 @@ export const getGetSkillsByIdsQueryOptions = <
     Awaited<ReturnType<typeof getSkillsByIds>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError> };
 };
 
 export type GetSkillsByIdsQueryResult = NonNullable<Awaited<ReturnType<typeof getSkillsByIds>>>;
@@ -292,7 +310,9 @@ export function useGetSkillsByIds<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError>;
+};
 /**
  * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
  * @summary Get skills by IDs
@@ -315,7 +335,9 @@ export function useGetSkillsByIds<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError>;
+};
 /**
  * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
  * @summary Get skills by IDs
@@ -330,7 +352,9 @@ export function useGetSkillsByIds<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError>;
+};
 /**
  * Get the skills with the given IDs in one call. An ID with no skill is left out of the answer.
  * @summary Get skills by IDs
@@ -345,11 +369,13 @@ export function useGetSkillsByIds<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError>;
+} {
   const queryOptions = getGetSkillsByIdsQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillsByIds>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -386,7 +412,12 @@ export const getSkillByName = async (
 };
 
 export const getGetSkillByNameQueryKey = (params?: GetSkillByNameParams) => {
-  return [`/v1/skills/by-name`, ...(params ? [params] : [])] as const;
+  const queryKey = [`/v1/skills/by-name`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getSkillByName>>,
+    ErrorType<ProblemDetail>
+  >;
 };
 
 export const getGetSkillByNameQueryOptions = <
@@ -410,7 +441,7 @@ export const getGetSkillByNameQueryOptions = <
     Awaited<ReturnType<typeof getSkillByName>>,
     TError,
     TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError> };
 };
 
 export type GetSkillByNameQueryResult = NonNullable<Awaited<ReturnType<typeof getSkillByName>>>;
@@ -438,7 +469,9 @@ export function useGetSkillByName<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError>;
+};
 /**
  * Get a skill by its exact name, ignoring case
  * @summary Get skill by name
@@ -461,7 +494,9 @@ export function useGetSkillByName<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError>;
+};
 /**
  * Get a skill by its exact name, ignoring case
  * @summary Get skill by name
@@ -476,7 +511,9 @@ export function useGetSkillByName<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError>;
+};
 /**
  * Get a skill by its exact name, ignoring case
  * @summary Get skill by name
@@ -491,11 +528,13 @@ export function useGetSkillByName<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError>;
+} {
   const queryOptions = getGetSkillByNameQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkillByName>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
@@ -520,7 +559,12 @@ export const getSkill = async (
 };
 
 export const getGetSkillQueryKey = (skillId: string) => {
-  return [`/v1/skills/${skillId}`] as const;
+  const queryKey = [`/v1/skills/${skillId}`] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getSkill>>,
+    ErrorType<ProblemDetail>
+  >;
 };
 
 export const getGetSkillQueryOptions = <
@@ -546,7 +590,7 @@ export const getGetSkillQueryOptions = <
     enabled: skillId !== null && skillId !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof getSkill>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
   };
 };
 
@@ -575,7 +619,9 @@ export function useGetSkill<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
+};
 /**
  * Get skill by ID
  * @summary Get skill
@@ -598,7 +644,9 @@ export function useGetSkill<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
+};
 /**
  * Get skill by ID
  * @summary Get skill
@@ -613,7 +661,9 @@ export function useGetSkill<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
+};
 /**
  * Get skill by ID
  * @summary Get skill
@@ -628,11 +678,13 @@ export function useGetSkill<
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient
-): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
+} {
   const queryOptions = getGetSkillQueryOptions(skillId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSkill>>, TError>;
   };
 
   return withQueryKey(query, queryOptions.queryKey);
