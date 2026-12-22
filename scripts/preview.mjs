@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_SERVICE_APPS, appNamed } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire, processStart as startedAt } from './locks.mjs';
 import { needsNpmCi } from './verify.mjs';
 
@@ -444,7 +445,7 @@ async function main(command, ...args) {
   return 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   main(...process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

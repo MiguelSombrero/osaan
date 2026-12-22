@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TASK_FILE, metaValue, sectionsOf } from './check-tasks.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 
 export const SINCE = '2026-11-27';
 export const WINDOW_SIZE = 10;
@@ -276,7 +277,7 @@ function parseArgs(argv) {
   return { since: value('--since') ?? SINCE, betterment: value('--betterment') };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const { since, betterment } = parseArgs(process.argv.slice(2));
   const prs = readPrs(since);
   const context = { reworked: reworkedAfterMerge(prs), reRefined: reRefinements(prs) };

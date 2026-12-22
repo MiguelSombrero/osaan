@@ -5,6 +5,7 @@ import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
@@ -269,7 +270,7 @@ async function main() {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     process.exit(await main());
   } catch (err) {

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS, DEPLOYED_APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { diskVerdict, logProbe, planCluster, preflight } from './prerequisites.mjs';
 import { changedFiles } from './verify.mjs';
@@ -858,7 +859,7 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {

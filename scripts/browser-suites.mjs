@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prints the matrix of browser test jobs a pull request needs: node scripts/browser-suites.mjs <base>
-import { fileURLToPath } from 'node:url';
 import { DEPLOYED_SERVICE_APPS, appNamed, sourcePaths } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { baseExists, changedFiles } from './verify.mjs';
 
 const sources = (...names) => names.flatMap((name) => sourcePaths(appNamed(name)));
@@ -35,7 +35,7 @@ export function selectSuites(files) {
   return SUITES.filter(({ paths }) => relevant.some((file) => matches(file, [...paths, ...SHARED_PATHS]))).flatMap(jobs);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const base = process.argv[2];
   if (!base) {
     console.error('usage: node scripts/browser-suites.mjs <base>');

@@ -7,6 +7,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APP_NAMES } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { IMAGES_BRANCH } from './record-image-tags.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 
@@ -414,7 +415,7 @@ ${report(result, allocatable)}`);
   return problems.size === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMainScript(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

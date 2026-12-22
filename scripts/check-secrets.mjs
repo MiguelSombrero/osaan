@@ -4,23 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseAllDocuments } from 'yaml';
+import { isMainScript } from './lib/main-script.mjs';
+import { documentsOf, documentsOfFile } from './lib/yaml.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const YAML = /\.(ya?ml)(\.example)?$/;
 const TEMPLATE = 'secrets-template.yaml.example';
 const ENCRYPTED_FILE = /\.enc\.ya?ml$/;
-
-// A Helm template is YAML once its actions are gone.
-const helmless = (content) =>
-  content.replace(/^[ \t]*(?:\{\{(?:(?!\{\{)[\s\S])*?\}\}[ \t]*)+\n/gm, '').replace(/\{\{[\s\S]*?\}\}/g, 'TEMPLATED');
-
-function documentsOf(text) {
-  return [...parseAllDocuments(text, { merge: true })].map((document) => {
-    if (document.errors.length > 0) throw document.errors[0];
-    return document.toJS();
-  });
-}
 
 // Including YAML held in strings, such as a realm in a ConfigMap.
 function* maps(value) {
@@ -79,8 +69,7 @@ export function findProblems(files, read) {
     if (!YAML.test(file) && !inEnvironment) continue;
     let documents;
     try {
-      const content = read(file);
-      documents = documentsOf(/(^|\/)templates\//.test(file) ? helmless(content) : content);
+      documents = documentsOfFile(file, read(file));
     } catch (error) {
       problems.push(`${file}: cannot be read as YAML, so it cannot be checked for secrets: ${error.message.split('\n')[0]}`);
       continue;
@@ -114,7 +103,7 @@ function repositoryFiles() {
   return list.split('\n').filter((f) => f && existsSync(join(ROOT, f)));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   const problems = findProblems(repositoryFiles(), (file) => readFileSync(join(ROOT, file), 'utf8'));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) {

@@ -2,8 +2,8 @@
 // Compares with the recorded commit, not the latest push, so a failed or
 // overtaken build is retried by the next run.
 import { appendFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { APPS, APP_NAMES, appNamed, sourcePaths } from './apps.mjs';
+import { isMainScript } from './lib/main-script.mjs';
 import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
 
 // A merge that changes only the e2e tests must start their dev run, and a new
@@ -51,7 +51,7 @@ export function buildMatrix(apps) {
   }));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainScript(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
     const shaAt = args.indexOf('--sha');

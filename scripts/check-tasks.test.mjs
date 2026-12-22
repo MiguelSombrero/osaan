@@ -461,8 +461,10 @@ function prCheck({ before, after, body }) {
     assert.equal(result.status, 0, result.stderr);
   };
   try {
-    mkdirSync(join(root, 'scripts'));
-    writeFileSync(join(root, 'scripts', 'check-tasks.mjs'), readFileSync(join(REPO, 'scripts', 'check-tasks.mjs')));
+    mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
+    for (const file of ['check-tasks.mjs', 'lib/main-script.mjs']) {
+      writeFileSync(join(root, 'scripts', file), readFileSync(join(REPO, 'scripts', file)));
+    }
     mkdirSync(join(root, 'docs', 'tasks', 'iteration-0'), { recursive: true });
     const task = join(root, 'docs', 'tasks', 'iteration-0', '01-thing.md');
     git('init', '--quiet', '-b', 'dev');
