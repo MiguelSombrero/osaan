@@ -485,11 +485,14 @@ test.describe("signed in as petri", () => {
       await dialog.getByRole("button", { name: saveProfile }).click();
       await started;
 
-      // The dialog's own flag, read at once: a closed one is removed from the page a render later
+      // Read at once, the flag and the page: React removes a dialog it closes, and `open` stays true on it
       const handle = await dialog.elementHandle();
       for (const press of [1, 2, 3]) {
         await page.keyboard.press("Escape");
-        expect(await handle!.evaluate((d) => (d as HTMLDialogElement).open), `open after Escape #${press}`).toBe(true);
+        expect(
+          await handle!.evaluate((d) => d.isConnected && (d as HTMLDialogElement).open),
+          `open after Escape #${press}`,
+        ).toBe(true);
       }
 
       release();

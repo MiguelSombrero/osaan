@@ -1,6 +1,6 @@
 # Task 06: Find why the save dialog's Escape test fails its first attempt
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [13](../iteration-13.md)
 - **Covers:** none
 
@@ -58,16 +58,16 @@ guards, and the retry hides the flake from the Testkube result.
 
 ## Acceptance criteria
 
-- [ ] Record the failure count on today's code after 20 runs with no retry.
+- [x] Record the failure count on today's code after 20 runs with no retry.
       From `e2e/`, run `npx playwright test tests/osaan-ui.spec.ts -g "stays open on repeated Escape" --project=chromium --repeat-each=20 --retries=0`
       against the cluster. If all attempts pass, report that result and use
       the historical failures as evidence of the symptom.
-- [ ] The PR gives the evidence that distinguishes a dialog bug from a test
+- [x] The PR gives the evidence that distinguishes a dialog bug from a test
       issue, such as a first-failure trace or a controlled reproduction.
-- [ ] The branch spec passes 20 of 20 with the same Playwright options,
+- [x] The branch spec passes 20 of 20 with the same Playwright options,
       against signed-in preview for a UI change or deployed dev for a
       test-only change. If the dialog had a race, a regression test fails
       without the fix and passes with it. Run `npm test` in `ui/osaan-ui`
       for any component test.
-- [ ] The Escape test passes on its first attempt in `make cluster-verify`.
-- [ ] `make verify` is green.
+- [x] The Escape test passes on its first attempt in `make cluster-verify`.
+- [x] `make verify` is green.
