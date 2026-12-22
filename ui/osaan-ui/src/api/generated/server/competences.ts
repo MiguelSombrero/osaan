@@ -23,6 +23,16 @@ export interface CompetenceDetail {
   skillName?: string;
 }
 
+export interface Rating {
+  rating?: number;
+  skillId?: string;
+}
+
+export interface CompetenceHolder {
+  employeeId?: string;
+  ratings?: Rating[];
+}
+
 export interface Employee {
   email?: string;
   firstName?: string;
@@ -92,6 +102,16 @@ export type GetEmployeeCompetencesParams = {
    * @maxItems 20
    */
   employeeIds: string[];
+};
+
+export type GetHoldersParams = {
+  /**
+   * One to five conditions, each <skillId>:<minRating>. A skill appears once.
+   * @minItems 1
+   * @maxItems 5
+   * @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$
+   */
+  condition: string[];
 };
 
 export type SearchParams = {
@@ -201,6 +221,44 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
 
   return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetHoldersUrl = (params: GetHoldersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["condition"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/competences/holders?${stringifiedParams}` : `/v1/competences/holders`
+}
+
+/**
+ * Everyone with a rating of at least the minimum in one of the skills, with the ratings that do, in no set order
+ * @summary Read who meets any of the conditions, for managers
+ */
+export const getHolders = async (params: GetHoldersParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<CompetenceHolder[]> => {
+
+  return competenceProfileFetch<CompetenceHolder[]>(getGetHoldersUrl(params),
   {
     ...options,
     method: 'GET'
