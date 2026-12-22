@@ -1,6 +1,6 @@
 # Task 03: Demands and their teams in the user UI
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-1, DW-3
@@ -93,27 +93,33 @@ teams is also new: every result in Osaan today is one person.
       tekijät\". \"Kuvaus\" is removed from the body and inserted below the
       projects name in up. Remove \"10 vapaata paikkaa\" text.", and "Put
       \"Tiimin osaamiset\" after the \"Projektin jäsenet\", otherwise its
-      good. No need to prototype, just build it"
-- [ ] Tests show that saving replaces a project's demand, that two saves at
+      good. No need to prototype, just build it". After
+      trying the built page: "When saving there is text \"Osaamistarve
+      tallennettu.\". This should be notification like the other save
+      functionalities, not plain text that does not go away. Also, add little
+      more padding after \"Henkilöitä enintään\" and \"Enintään yhtä monta kuin
+      osaamisia: jokaisella henkilöllä on oltava tiimissä oma osaamisensa.\".
+      Otherwise OK"
+- [x] Tests show that saving replaces a project's demand, that two saves at
       the same moment leave one, and that a project without one answers 204,
       with `./mvnw verify` in `microservices`.
-- [ ] An e2e test shows `mikko` saves a demand for Java 4, Python 4 and Scrum
+- [x] An e2e test shows `mikko` saves a demand for Java 4, Python 4 and Scrum
       4 with at most three people in a new project, sees Petri and Sari,
       Emilia and Sari, and Jari and Sari as three entries in that order, and
       removes the demand, with `make e2e-preview`.
-- [ ] Component tests show the number of people starts at 1, stops at the
+- [x] Component tests show the number of people starts at 1, stops at the
       number of competences and follows when a competence is removed, with
       `npm test` in `ui/osaan-ui`.
-- [ ] Component and BFF route tests cover saving, each refusal's text,
+- [x] Component and BFF route tests cover saving, each refusal's text,
       removing and undoing it, no team with and without a missing competence,
       more than 50 teams, a team that does not fit and a failed load, with
       `npm test` in `ui/osaan-ui`.
-- [ ] The e2e tests of Find talent's own search and subscriptions still
+- [x] The e2e tests of Find talent's own search and subscriptions still
       pass, with `make e2e-preview`.
-- [ ] The accessibility gate scans a demand with teams, one with none and
+- [x] The accessibility gate scans a demand with teams, one with none and
       one being added, at both widths and at 320 px, with `make e2e-preview`.
-- [ ] A keyboard-only e2e run adds a demand and opens its teams, with
+- [x] A keyboard-only e2e run adds a demand and opens its teams, with
       `make e2e-preview`.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

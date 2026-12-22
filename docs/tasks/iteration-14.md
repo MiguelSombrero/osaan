@@ -70,7 +70,7 @@ are in the task files' Constraints.
 |---|---|---|
 | [01](iteration-14/01-project-demands.md) | Demands of a project | done |
 | [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | done |
-| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | in-progress |
+| [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | done |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
