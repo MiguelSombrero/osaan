@@ -23,8 +23,13 @@ test('the ApplicationSets render one Application for every deployed app of the r
 test("build.yml builds the registry's apps, from the matrix the script writes", () => {
   const matrix = buildMatrix(appsToBuild({ sha: 'unused', all: true }));
   assert.deepEqual(matrix.map((entry) => entry.app), APP_NAMES);
-  const { jobs } = parseYaml(readFileSync(`${ROOT}.github/workflows/build.yml`, 'utf8'));
-  assert.equal(jobs['build-and-push'].strategy.matrix.image, '${{ fromJson(needs.detect-changes.outputs.matrix) }}');
+  const workflow = (name) => parseYaml(readFileSync(`${ROOT}.github/workflows/${name}`, 'utf8'));
+  const job = workflow('build.yml').jobs['build-and-push'];
+  assert.equal(job.strategy.matrix.image, '${{ fromJson(needs.detect-changes.outputs.matrix) }}');
+  // GitHub passes an input the matrix lacks as an empty string. YAML 1.1 reads the key `on` as true.
+  const inputs = Object.keys(workflow('build-image.yml').true.workflow_call.inputs);
+  assert.deepEqual(sorted(Object.keys(matrix[0])), sorted(inputs));
+  assert.deepEqual(job.with, Object.fromEntries(inputs.map((input) => [input, `\${{ matrix.image.${input} }}`])));
 });
 
 test("cluster-verify selects the registry's deployed apps, all of them when the registry changes", () => {

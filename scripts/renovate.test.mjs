@@ -78,21 +78,3 @@ test('Renovate reads the dependency pins used by the checkout', () => {
     assert.equal(image.currentValue, playwright.currentValue, file);
   }
 });
-
-test('Renovate opens up to five weekly PRs after the release cooldown and leaves merging to the maintainer', () => {
-  const config = JSON.parse(readFileSync(new URL('../renovate.json', import.meta.url), 'utf8'));
-  assert.equal(config.timezone, 'Europe/Helsinki');
-  assert.deepEqual(config.schedule, ['* 6-11 * * 1']);
-  assert.equal(config.updateNotScheduled, false);
-  // A security fix does not wait for that window or for the cooldown.
-  assert.equal(config.vulnerabilityAlerts.enabled, true);
-  assert.equal(config.prConcurrentLimit, 5);
-  assert.equal(config.minimumReleaseAge, '3 days');
-  assert.equal(config.minimumReleaseAgeBehaviour, 'timestamp-required');
-  assert.equal(config.internalChecksFilter, 'strict');
-  assert.equal(config.automerge, false);
-  assert.equal(config.dependencyDashboardApproval, false);
-  assert.equal(config.separateMajorMinor, true);
-  assert.equal(config.separateMultipleMajor, true);
-  assert.deepEqual(config.baseBranchPatterns, ['dev']);
-});

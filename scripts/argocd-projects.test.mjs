@@ -33,11 +33,20 @@ test('no application leaves its project: each source repository and destination 
   }
 });
 
-test('platform allows the cluster-scoped kinds that the environment manifests declare', () => {
-  const clusterScoped = ['Namespace', 'ClusterIssuer', 'Bundle', 'PriorityClass', 'ClusterRole', 'ClusterRoleBinding', 'CustomResourceDefinition'];
-  const allowed = projects.platform.spec.clusterResourceWhitelist.map((r) => r.kind);
-  const declared = ['platform', 'gateway', 'testkube'].flatMap((dir) => documents(`environments/osaan-dev/${dir}`));
-  const needed = [...new Set(declared.map((d) => d.kind).filter((kind) => clusterScoped.includes(kind)))];
-  assert.ok(needed.includes('ClusterIssuer') && needed.includes('PriorityClass'));
-  for (const kind of needed) assert.ok(allowed.includes(kind), `platform must allow ${kind}`);
+// The manifests name the namespace of every namespaced resource, so one without is cluster-scoped.
+test('each project allows the cluster-scoped kinds its manifests declare', () => {
+  const checked = [];
+  for (const resource of argocdApps) {
+    const { project, source } = specOf(resource);
+    if (!source.path?.startsWith('environments/')) continue;
+    const allowed = projects[project].spec.clusterResourceWhitelist.map(({ group, kind }) => `${group}/${kind}`);
+    // KSOPS generators run in ArgoCD and never reach the cluster.
+    for (const { apiVersion, kind, metadata } of documents(source.path).filter((d) => d?.metadata && !d.apiVersion.startsWith('viaduct.ai/'))) {
+      if (metadata.namespace) continue;
+      const id = `${apiVersion.includes('/') ? apiVersion.split('/')[0] : ''}/${kind}`;
+      assert.ok(allowed.includes(id), `${resource.metadata.name}: ${kind} ${metadata.name} names no namespace, and project ${project} does not allow ${id}`);
+      checked.push(kind);
+    }
+  }
+  assert.ok(checked.includes('ClusterIssuer'), 'no cluster-scoped manifest was found');
 });

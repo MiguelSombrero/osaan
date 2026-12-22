@@ -52,7 +52,7 @@ function registryFor(remote, { missing = [], unattested = [], extra = {} } = {})
 
 const succeeded = async () => ({ status: 'completed', conclusion: 'success' });
 const plan = (remote, options = {}) =>
-  planRelease({ cwd: clone(remote), user: USER, now: NOW, registry: registryFor(remote), builds: succeeded, ...options });
+  planRelease({ cwd: cloneTo(remote, scratch.path('ci'), '--no-tags'), user: USER, now: NOW, registry: registryFor(remote), builds: succeeded, ...options });
 
 test('the candidate is the newest recorded commit, and each app gets the digest of its own recorded tag', async () => {
   const { remote, commits } = origin();

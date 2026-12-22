@@ -34,8 +34,8 @@ export function bareRepository(dir) {
   return dir;
 }
 
-export function clone(remote, dir) {
-  git('.', 'clone', '--quiet', remote, dir);
+export function clone(remote, dir, ...options) {
+  git('.', 'clone', '--quiet', ...options, remote, dir);
   return dir;
 }
 

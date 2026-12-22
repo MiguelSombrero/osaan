@@ -55,6 +55,7 @@ test('the plan holds only the probes the selected work needs', () => {
   const needs = (names, extra) => planVerify(names.map(component), { floors: FLOORS, ...extra });
   assert.deepEqual(probesOf(needs(['scripts'])), ['tools']);
   assert.deepEqual(toolsOf(needs(['scripts'])), ['helm', 'kubectl', 'node', 'npm']);
+  assert.deepEqual(toolsOf(needs(['maven-retry'])), ['java', 'node', 'npm']);
   assert.deepEqual(probesOf(needs(['admin-frontend', 'e2e'])), ['tools']);
   // Container tests: the four services, the admin backend and osaan-ui; osaan-core has none.
   assert.deepEqual(probesOf(needs(['employee-service'])), ['tools', 'docker']);
@@ -66,9 +67,9 @@ test('the plan holds only the probes the selected work needs', () => {
   for (const name of COMPONENTS.map((c) => c.name)) assert.ok(!probesOf(needs([name])).includes('mesh-certificates'), name);
 });
 
-test('only the scripts component, which runs Renovate, gets the Node minor Renovate needs', () => {
+test('only the renovate component gets the Node minor Renovate needs', () => {
   const nodeNeed = (names) => planVerify(names.map(component), { floors: FLOORS }).requests[0].tools.find((t) => t.name === 'node');
-  assert.equal(nodeNeed(['scripts']).range, FLOORS.renovateRange);
+  assert.equal(nodeNeed(['renovate']).range, FLOORS.renovateRange);
   assert.equal(nodeNeed(['osaan-ui']).range, undefined);
   assert.equal(nodeNeed(['osaan-ui']).minMajor, 26);
 });
@@ -92,7 +93,7 @@ test('the doctor checks everything both commands could need, the disk included',
 
 test('a missing tool, an old one and a missing optional one each name the step and what to do', async () => {
   const run = (answers, which) =>
-    runPrerequisites(planVerify([component('employee-service'), component('scripts')], { floors: FLOORS }), options(runnerOf({ ...GOOD, ...answers }), { which }));
+    runPrerequisites(planVerify([component('employee-service'), component('renovate')], { floors: FLOORS }), options(runnerOf({ ...GOOD, ...answers }), { which }));
   const missingJava = await run({ java: undefined });
   const [stop] = missingJava.findings.filter((f) => f.severity === 'stop');
   assert.equal(missingJava.stopped, true);
@@ -107,11 +108,11 @@ test('a missing tool, an old one and a missing optional one each name the step a
   const noNpm = await run({}, (name) => name !== 'npm');
   assert.match(noNpm.findings.find((f) => f.severity === 'stop').observation, /npm is not installed/);
 
-  // A Node that runs the UIs but not Renovate stops the scripts component alone.
+  // A Node that runs the UIs but not Renovate stops the renovate component alone.
   const oldMinor = await run({ node: done('v26.12.1\n') });
   const [minor] = oldMinor.findings.filter((f) => f.severity === 'stop');
   assert.match(minor.observation, /26\.12\.1.*\^26\.13\.1/);
-  assert.match(minor.step, /verify scripts/);
+  assert.match(minor.step, /verify renovate/);
   assert.equal((await run({ node: done('v26.13.1\n') })).stopped, false);
 
   const noIstioctl = await runPrerequisites(planCluster({ apps: [], tests: true }, { floors: FLOORS }), options(runnerOf(GOOD), { which: (n) => n !== 'istioctl' }));

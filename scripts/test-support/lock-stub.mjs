@@ -2,9 +2,8 @@
 // Every call is logged with the tag of the command that made it. A call named in
 // STUB_HOLD stops until the test creates release-<name>, so that a run can be held
 // at that point. The prerequisite tests set faults: STUB_DOCKER_VERSION (down or hang),
-// STUB_DF_FREE (free 1K blocks of 1000), STUB_JAVA (its version), STUB_EXPIRED (comma-separated
-// `namespace/service-account` whose Istio certificate expired) and STUB_FAILED_RUN (the latest
-// Testkube execution failed). Usage: node lock-stub.mjs <tool> <arguments>
+// STUB_DF_FREE (free 1K blocks of 1000) and STUB_EXPIRED (comma-separated
+// `namespace/service-account` whose Istio certificate expired). Usage: node lock-stub.mjs <tool> <arguments>
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -52,7 +51,6 @@ if (tool === 'istioctl') {
   if (args.includes('app=ztunnel')) out({ items: [{ metadata: { name: 'ztunnel-x', namespace: 'istio-system' } }] });
   else if (args.includes('gateway.istio.io/managed')) out({ items: [] });
   else if (has('get', 'pods', '-A')) out(pods);
-  else if (args.includes('--raw') && process.env.STUB_FAILED_RUN) out({ results: [{ number: 1, name: 'run-1', result: { status: 'failed' } }] });
   else if (has('get', 'application', 'osaan-apps')) out({ ...synced, spec: { syncPolicy: { automated: { prune: true } } } });
   else if (has('get', 'testtriggers.tests.testkube.io')) fail('the stub has no TestTriggers');
   else if (has('create', '--dry-run=client')) {
@@ -72,7 +70,7 @@ if (tool === 'istioctl') {
   else if (args[0] === 'exec' && args.includes('df')) out(`Filesystem 1K-blocks Used Available Use% Mounted\nnode 1000 100 ${process.env.STUB_DF_FREE ?? 900} 10% /\n`);
   else if (args[0] === 'exec' && args.includes('crictl')) await hold('restore');
 } else if (tool === 'java') {
-  process.stderr.write(`openjdk version "${process.env.STUB_JAVA ?? '25.0.1'}" 2026-11-17 LTS\n`);
+  process.stderr.write(`openjdk version "25.0.1" 2026-11-17 LTS\n`);
 } else if (tool === 'k3d') {
   if (has('image', 'import')) await hold('import');
 } else if (tool === 'mvnw') {

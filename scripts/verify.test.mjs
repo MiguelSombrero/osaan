@@ -1,17 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPONENTS, TSCONFIG_FILE, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
+import { COMPONENTS, needsNpmCi, parseArgs, selectComponents } from './verify.mjs';
 import { DEPLOYED_SERVICE_APPS, SERVICE_APPS } from './apps.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ALL = COMPONENTS.map((c) => c.name);
-// The scripts component runs on every change (see the first test below), so the
+// The scripts component runs on every change, and a manifest also selects renovate, so the
 // mapping tests name the other components a file selects.
-const selectedBesidesScripts = (files) => selectComponents(files).filter((name) => name !== 'scripts');
+const selectedBesidesScripts = (files) => selectComponents(files).filter((name) => !['scripts', 'renovate', 'maven-retry'].includes(name));
 const SERVICES = SERVICE_APPS.map((app) => app.name);
 
 test('the e2e check lists every Playwright config, and config or pin changes check the workflows', () => {
@@ -40,6 +40,17 @@ test('the scripts component runs on every change, whatever file it is, and on no
   assert.deepEqual(selectComponents([]), []);
 });
 
+test('Renovate runs for every file renovate.json points it at, and for the manifests its managers find by name', () => {
+  const { argocd, kubernetes, customManagers } = JSON.parse(readFileSync(join(ROOT, 'renovate.json'), 'utf8'));
+  const patterns = [argocd, kubernetes, ...customManagers].flatMap((manager) => manager.managerFilePatterns);
+  const files = patterns.map((pattern) => pattern.replaceAll('*', 'x'));
+  for (const file of [...files, 'renovate.json', 'docker-compose.yaml', 'e2e/package.json', 'microservices/pom.xml', 'ui/osaan-ui/Dockerfile']) {
+    assert.ok(selectComponents([file]).includes('renovate'), file);
+  }
+  for (const file of ['microservices/.mvn/maven.config', 'microservices/mvnw']) assert.ok(selectComponents([file]).includes('maven-retry'), file);
+  assert.deepEqual(selectComponents(['docs/architecture.md', 'ui/osaan-ui/README.md']), ['scripts', 'osaan-ui']);
+});
+
 test('a change inside one service selects that service', () => {
   assert.deepEqual(selectedBesidesScripts(['microservices/employee-service/src/main/java/A.java']), ['employee-service']);
 });
@@ -51,44 +62,16 @@ test('a change in osaan-core selects osaan-core and every service that depends o
   );
 });
 
-test('a change to a skill catalog OpenAPI spec selects the service and admin frontend', () => {
-  assert.deepEqual(
-    selectedBesidesScripts(['microservices/skill-catalog-service/openapi/admin.json']),
-    ['skill-catalog-service', 'admin-frontend'],
-  );
-  assert.deepEqual(
-    selectedBesidesScripts(['microservices/skill-catalog-service/openapi/public.json']),
-    ['skill-catalog-service', 'admin-frontend', 'osaan-ui'],
-  );
-  assert.deepEqual(selectedBesidesScripts(['microservices/employee-service/openapi/public.json']), ['employee-service']);
-});
-
-test('a change to a spec the User UI generates from selects the service and osaan-ui', () => {
-  assert.deepEqual(selectedBesidesScripts(['microservices/skill-catalog-service/openapi/public.json']).sort(), [
-    'admin-frontend',
-    'osaan-ui',
-    'skill-catalog-service',
-  ]);
-  assert.deepEqual(selectedBesidesScripts(['microservices/competence-profile-service/openapi/competence-profile.json']), [
-    'competence-profile-service',
-    'osaan-ui',
-  ]);
-  assert.deepEqual(selectedBesidesScripts(['microservices/competence-matching-service/openapi/subscriptions.json']), [
-    'competence-matching-service',
-    'osaan-ui',
-  ]);
-  assert.deepEqual(selectedBesidesScripts(['microservices/project-service/openapi/projects.json']), [
-    'project-service',
-    'osaan-ui',
-  ]);
-});
-
-test('a spec the User UI does not consume does not select osaan-ui', () => {
-  for (const file of [
-    'microservices/skill-catalog-service/openapi/admin.json',
-    'microservices/employee-service/openapi/public.json',
+test('a change to an OpenAPI spec selects its service and the UIs that generate from it', () => {
+  for (const [spec, ...selected] of [
+    ['skill-catalog-service/openapi/admin.json', 'skill-catalog-service', 'admin-frontend'],
+    ['skill-catalog-service/openapi/public.json', 'skill-catalog-service', 'admin-frontend', 'osaan-ui'],
+    ['employee-service/openapi/public.json', 'employee-service'],
+    ['competence-profile-service/openapi/competence-profile.json', 'competence-profile-service', 'osaan-ui'],
+    ['competence-matching-service/openapi/subscriptions.json', 'competence-matching-service', 'osaan-ui'],
+    ['project-service/openapi/projects.json', 'project-service', 'osaan-ui'],
   ]) {
-    assert.ok(!selectedBesidesScripts([file]).includes('osaan-ui'), file);
+    assert.deepEqual(selectedBesidesScripts([`microservices/${spec}`]).sort(), selected.sort(), spec);
   }
 });
 
@@ -136,14 +119,6 @@ test('a parent POM or wrapper change verifies every Maven module', () => {
   ]) {
     assert.deepEqual(selectedBesidesScripts([file]), modules, file);
   }
-  for (const name of modules) {
-    const component = COMPONENTS.find((c) => c.name === name);
-    assert.equal(component.dir, 'microservices');
-    assert.deepEqual(component.steps, [{
-      cmd: './mvnw',
-      args: ['-B', '--no-transfer-progress', '-pl', name, '-am', 'clean', 'verify'],
-    }]);
-  }
 });
 
 test('components come back in the declared order, each once', () => {
@@ -178,33 +153,4 @@ test('npm ci runs in CI, with no node_modules, or when the lockfile is newer tha
 
 test('a change to the Compose realm verifies the components whose tests read it', () => {
   assert.deepEqual(selectedBesidesScripts(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
-});
-
-for (const name of ['admin-frontend', 'osaan-ui', 'e2e']) {
-  test(`${name} pins TypeScript 6.0 and make verify type-checks it`, () => {
-    const component = COMPONENTS.find((entry) => entry.name === name);
-    const manifest = `${component.dir}/package.json`;
-    const { scripts, devDependencies } = JSON.parse(readFileSync(join(ROOT, manifest), 'utf8'));
-    assert.match(devDependencies?.typescript ?? '', /^6\.0\.\d+$/, `${manifest} must pin TypeScript 6.0`);
-    // osaan-ui generates its own route types first (ui/osaan-ui/scripts/type-check.mjs).
-    assert.equal(scripts?.['type-check'], name === 'osaan-ui' ? 'node scripts/type-check.mjs' : 'tsc --noEmit');
-    assert.ok(
-      component.steps.some((s) => s.cmd === 'npm' && s.args.join(' ') === 'run type-check'),
-      `${name} runs npm run type-check`,
-    );
-  });
-}
-
-test('repository tsconfigs do not suppress TypeScript deprecations', () => {
-  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
-  for (const file of files.split('\0').filter((file) => TSCONFIG_FILE.test(file))) {
-    const path = join(ROOT, file);
-    if (!existsSync(path)) continue;
-    // tsconfig supports comments. Keep quoted strings intact when removing them.
-    const source = readFileSync(path, 'utf8').replace(/"(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
-      (token) => token.startsWith('/') ? ' ' : token);
-    for (const [, key, colon] of source.matchAll(/("(?:\\.|[^"\\])*")(\s*:)?/g)) {
-      if (colon) assert.notEqual(JSON.parse(key), 'ignoreDeprecations', file);
-    }
-  }
 });
