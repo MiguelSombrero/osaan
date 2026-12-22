@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       components: ${{ steps.plan.outputs.components }}
+      browser-suites: ${{ steps.plan.outputs.browser-suites }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +43,11 @@ jobs:
           components=$(node scripts/verify.mjs --changed "$BASE" --list)
           echo "Components to verify: ${components}"
           echo "components=${components}" >> "$GITHUB_OUTPUT"
+          # Only a pull request runs them: `verify-passed` reads the same list.
+          suites='[]'
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then suites=$(node scripts/browser-suites.mjs "$BASE"); fi
+          echo "Browser suites to run: ${suites}"
+          echo "browser-suites=${suites}" >> "$GITHUB_OUTPUT"
 
   verify:
     name: verify (${{ matrix.component }})
@@ -81,6 +87,80 @@ jobs:
       - run: node scripts/verify.mjs --only "${{ matrix.component }}"
         env:
           CI: 'true'
+
+  # setup-java's cache holds what the first job to finish downloaded, never all that packaging
+  # every service needs, and Maven Central answers 429 when each browser job downloads the rest.
+  maven-cache:
+    name: maven-cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-package-${{ hashFiles('microservices/pom.xml', 'microservices/*/pom.xml', 'microservices/.mvn/**') }}
+          lookup-only: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: microservices
+        run: ./mvnw -B --no-transfer-progress -DskipTests clean package
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # The Playwright suites in Chromium against `make preview`, without a cluster.
+  browser:
+    name: browser (${{ matrix.app }} ${{ matrix.shard }})
+    needs: [plan, maven-cache]
+    if: needs.plan.outputs.browser-suites != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.browser-suites) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-package-${{ hashFiles('microservices/pom.xml', 'microservices/*/pom.xml', 'microservices/.mvn/**') }}
+      - name: Install Playwright and pull the images
+        run: |
+          docker compose pull --quiet &
+          (cd e2e && npm ci --no-audit --no-fund && npx playwright install --only-shell chromium)
+          wait $!
+      - run: make preview APP=${{ matrix.app }} BUILT=true
+      - run: make e2e-preview APP=${{ matrix.app }} ARGS="--reporter=list,html --shard=${{ matrix.shard }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-${{ matrix.app }}-${{ strategy.job-index }}
+          path: |
+            e2e/playwright-report/
+            ~/.osaan/preview/*.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Not in `make verify`: a branch is pushed mid-task, but a PR opens when it is done.
   task-status:
@@ -150,13 +230,17 @@ jobs:
   verify-passed:
     name: verify-passed
     if: always()
-    needs: [plan, verify, task-status, vulnerabilities]
+    needs: [plan, verify, task-status, vulnerabilities, browser]
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}, vulnerabilities: ${{ needs.vulnerabilities.result }}"
+      - env:
+          BROWSER_SUITES: ${{ needs.plan.outputs.browser-suites }}
+        run: |
+          echo "plan: ${{ needs.plan.result }}, verify: ${{ needs.verify.result }}, task-status: ${{ needs.task-status.result }}, vulnerabilities: ${{ needs.vulnerabilities.result }}, browser: ${{ needs.browser.result }}"
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
-          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}" "${{ needs.vulnerabilities.result }}"; do
+          # A failed `maven-cache` skips the browser jobs, so a skip passes only when none was planned.
+          [ "${{ needs.browser.result }}" = "success" ] || [ "$BROWSER_SUITES" = "[]" ] || exit 1
+          for result in "${{ needs.verify.result }}" "${{ needs.task-status.result }}" "${{ needs.vulnerabilities.result }}" "${{ needs.browser.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) exit 1 ;;

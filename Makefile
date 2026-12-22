@@ -74,9 +74,9 @@ e2e-preview:
 		npx playwright test --reporter=list $(if $(filter osaan-admin-ui,$(APP)),--config playwright.admin.config.ts,) $(ARGS)
 
 # This checkout's stack on localhost, signed in; one per machine. osaan-ui
-# (all four services) on :3000 by default, APP=osaan-admin-ui on :5173.
+# (all four services) on :3000 by default, APP=osaan-admin-ui on :5173. BUILT=true: the UI's production build.
 preview:
-	@node scripts/preview.mjs start $(APP)
+	@node scripts/preview.mjs start $(APP) $(if $(BUILT),--built,)
 
 preview-stop:
 	@node scripts/preview.mjs stop
