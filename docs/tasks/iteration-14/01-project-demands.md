@@ -1,6 +1,6 @@
 # Task 01: Demands of a project
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-1
 

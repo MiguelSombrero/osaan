@@ -27,7 +27,7 @@ class ExampleProjectsStagingIT {
 
     @Test
     void seed_stagingRealm_createsNoExamples() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
         assertThat(projects.findByOwner(ExampleProjectsIT.MIKKO)).isEmpty();
         assertThat(projects.findByOwner(ExampleProjectsIT.SARI)).isEmpty();
         assertThat(jdbc.sql("SELECT count(*) FROM projects").query(Integer.class).single()).isZero();

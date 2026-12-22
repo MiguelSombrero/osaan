@@ -62,7 +62,7 @@ are in the task files' Constraints.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-14/01-project-demands.md) | Demands of a project | refined |
+| [01](iteration-14/01-project-demands.md) | Demands of a project | in-progress |
 | [02](iteration-14/02-matching-teams.md) | Teams that meet a demand | refined |
 | [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | refined |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |

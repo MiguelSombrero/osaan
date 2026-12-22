@@ -7,3 +7,7 @@ management:
 employee:
   service:
     url: http://localhost:8091
+
+skill:
+  service:
+    url: http://localhost:8092
