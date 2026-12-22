@@ -80,6 +80,21 @@
         },
         "type" : "object"
       },
+      "EmployeeCompetences" : {
+        "properties" : {
+          "competences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CompetenceDetail"
+            },
+            "type" : "array"
+          },
+          "employeeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "EmployeeSearchResult" : {
         "properties" : {
           "email" : {
@@ -399,6 +414,95 @@
           "bearer" : [ ]
         } ],
         "summary" : "Create Competences",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/employees" : {
+      "get" : {
+        "operationId" : "getEmployeeCompetences",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "employeeIds",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmployeeCompetences"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid employee IDs"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service or skill-catalog-service did not answer in time"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Read competencies for up to twenty employees, for managers",
         "tags" : [ "Competences" ]
       }
     },

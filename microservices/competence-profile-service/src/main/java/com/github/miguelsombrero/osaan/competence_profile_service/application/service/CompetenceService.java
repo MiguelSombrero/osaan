@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.application.s
 
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
@@ -125,6 +126,20 @@ class CompetenceService implements ManageCompetencesPort {
                 .toList();
 
         return new CompetenceProfile(employee.get(), competences);
+    }
+
+    @Override
+    public List<EmployeeCompetences> getEmployeeCompetences(List<UUID> employeeIds) {
+        List<Competence> stored = repository.findByEmployeeIdIn(employeeIds);
+        Map<UUID, Skill> skills = skillsById(stored.stream().map(Competence::getSkillId).distinct().toList());
+        Map<UUID, List<CompetenceDetail>> byEmployee = stored.stream()
+                .filter(c -> skills.containsKey(c.getSkillId()))
+                .collect(Collectors.groupingBy(Competence::getEmployeeId, Collectors.mapping(
+                        c -> new CompetenceDetail(c.getId(), skills.get(c.getSkillId()).getName(), c.getRating()),
+                        Collectors.toList())));
+        return employeeIds.stream().distinct()
+                .map(id -> new EmployeeCompetences(id, byEmployee.getOrDefault(id, List.of())))
+                .toList();
     }
 
     @Override

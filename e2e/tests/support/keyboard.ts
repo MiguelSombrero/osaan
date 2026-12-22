@@ -26,7 +26,7 @@ export async function expectFocusInSight(page: Page) {
 export async function tabTo(
   page: Page,
   target: Locator,
-  key: "Tab" | "Shift+Tab" = "Tab",
+  key: "Tab" | "Shift+Tab" | "Alt+Tab" = "Tab",
   // Run on every element focused on the way, besides that it is in sight
   alsoCheck: (page: Page) => Promise<void> = async () => {},
 ) {

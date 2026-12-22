@@ -8,6 +8,7 @@ import java.util.UUID;
 public interface ManageEmployeesPort {
     List<Employee> getEmployees(List<UUID> employeeIds);
     Employee getEmployeeByKeycloakId(String keycloakId);
+    List<Employee> searchByName(String name);
     Employee saveEmployee(Employee employee);
 
     /**

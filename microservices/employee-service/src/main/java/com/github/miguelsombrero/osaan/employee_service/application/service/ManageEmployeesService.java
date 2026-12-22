@@ -42,6 +42,11 @@ public class ManageEmployeesService implements ManageEmployeesPort {
     }
 
     @Override
+    public List<Employee> searchByName(String name) {
+        return repository.searchByName(name);
+    }
+
+    @Override
     public Employee saveEmployee(Employee employee) {
         return repository.save(employee);
     }

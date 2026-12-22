@@ -4,11 +4,11 @@ import { useCallback, useId, useRef, type FormEventHandler } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from '@/api/fetcher';
-import type { BffProblem, ProjectRequest, ProjectResponse } from '@/api/generated/projects/projects.schemas';
+import type { ProjectRequest, ProjectResponse } from '@/api/generated/projects/projects.schemas';
 import { createProjectBodyDescriptionMax } from '@/api/generated/zod/projects';
 import { Button, Modal } from '@/components/ui';
-import { useCreateProject } from '@/hooks/use-projects';
+import { useCreateProject, useEditProject } from '@/hooks/use-projects';
+import { projectProblem } from '@/components/projects/project-problem';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { projectDraftSchema, projectNameMax } from '@/lib/validation/schemas/project.schema';
 
@@ -19,30 +19,49 @@ export function CreateProjectDialog({ onClose, onCreated }: {
   onClose: () => void;
   onCreated: (project: ProjectResponse) => void;
 }) {
+  const mutation = useCreateProject();
+  return <ProjectDetailsDialog onClose={onClose} onSaved={onCreated} save={(data) => mutation.mutateAsync({ data })} />;
+}
+
+export function EditProjectDialog({ project, onClose, onSaved }: {
+  project: ProjectResponse;
+  onClose: () => void;
+  onSaved: (project: ProjectResponse) => void;
+}) {
+  const mutation = useEditProject();
+  return <ProjectDetailsDialog project={project} onClose={onClose} onSaved={onSaved}
+    save={(data) => mutation.mutateAsync({ id: project.id, data })} />;
+}
+
+function ProjectDetailsDialog({ project, onClose, onSaved, save }: {
+  project?: ProjectResponse;
+  onClose: () => void;
+  onSaved: (project: ProjectResponse) => void;
+  save: (data: ProjectRequest) => Promise<ProjectResponse>;
+}) {
   const { t } = useTranslation();
   const id = useId();
-  const mutation = useCreateProject();
   const submitting = useRef(false);
   const { register, handleSubmit, setFocus, setError, clearErrors, formState: { errors, isSubmitting } } = useForm<ProjectRequest>({
     resolver: zodResolver(projectDraftSchema),
-    defaultValues: { name: '', description: '' },
+    defaultValues: { name: project?.name ?? '', description: project?.description ?? '' },
   });
 
-  const isSaving = isSubmitting || mutation.isPending;
+  const isSaving = isSubmitting;
   const focusName = useCallback(() => setFocus('name'), [setFocus]);
-  async function save(data: ProjectRequest) {
-    let created: ProjectResponse;
+  async function saveDetails(data: ProjectRequest) {
+    let saved: ProjectResponse;
     try {
-      created = await mutation.mutateAsync({ data });
+      saved = await save(data);
     } catch (error) {
-      if (mutationErrorType(error) === duplicateName) {
+      if (projectProblem(error) === duplicateName) {
         setError('name', { type: 'duplicate' }, { shouldFocus: true });
       } else {
         setError('root', { message: apiErrorMessage(error, t) });
       }
       return;
     }
-    onCreated(created);
+    onSaved(saved);
   }
 
   const submit: FormEventHandler<HTMLFormElement> = async (event) => {
@@ -50,7 +69,7 @@ export function CreateProjectDialog({ onClose, onCreated }: {
     if (submitting.current) return;
     submitting.current = true;
     try {
-      await handleSubmit(save)(event);
+      await handleSubmit(saveDetails)(event);
     } finally {
       submitting.current = false;
     }
@@ -61,7 +80,7 @@ export function CreateProjectDialog({ onClose, onCreated }: {
     : errors.name && t('projects.nameRequired');
 
   return (
-    <Modal open onClose={onClose} dismissible={!isSaving} title={t('projects.newProject')}
+    <Modal open onClose={onClose} dismissible={!isSaving} title={t(project ? 'projects.editDetails' : 'projects.newProject')}
       onOpen={focusName}
       className="w-[calc(100%-2rem)] max-w-xl">
       <form className="grid gap-4 wrap-anywhere" onSubmit={submit} noValidate>
@@ -86,14 +105,10 @@ export function CreateProjectDialog({ onClose, onCreated }: {
         <p role="status" className="sr-only">{isSaving ? t('projects.saving') : ''}</p>
         <p role="alert" className="text-sm text-error empty:sr-only">{errors.root?.message}</p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" className="h-auto min-h-11 max-w-full py-2" loading={isSaving}>{t(isSaving ? 'projects.saving' : 'projects.create')}</Button>
+          <Button type="submit" className="h-auto min-h-11 max-w-full py-2" loading={isSaving}>{t(isSaving ? 'projects.saving' : project ? 'projects.save' : 'projects.create')}</Button>
           <Button type="button" className="h-auto min-h-11 max-w-full py-2" variant="secondary" disabled={isSaving} onClick={onClose}>{t('cancel')}</Button>
         </div>
       </form>
     </Modal>
   );
-}
-
-function mutationErrorType(error: unknown) {
-  if (error instanceof ApiError) return (error.data as BffProblem | undefined)?.type;
 }

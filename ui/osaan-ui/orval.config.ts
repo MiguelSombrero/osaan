@@ -77,6 +77,7 @@ export default defineConfig({
   projectsZod: { input: input('projects'), output: zod('projects') },
   skillsServer: { input: serviceInput('skills'), output: server('skills', 'skillCatalogFetch') },
   competencesServer: { input: serviceInput('competences'), output: server('competences', 'competenceProfileFetch') },
+  employeesZod: { input: input('employees'), output: zod('employees') },
   employeesServer: { input: serviceInput('employees'), output: server('employees', 'employeeFetch') },
   subscriptionsServer: { input: serviceInput('subscriptions'), output: server('subscriptions', 'competenceMatchingFetch') },
   skillsZod: { input: input('skills'), output: zod('skills') },

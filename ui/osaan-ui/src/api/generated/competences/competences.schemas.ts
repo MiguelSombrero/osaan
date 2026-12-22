@@ -40,6 +40,12 @@ export interface CompetenceProfile {
   employee?: Employee | null;
 }
 
+export interface EmployeeCompetences {
+  competences?: CompetenceDetail[];
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId?: string;
+}
+
 export interface RatedSkill {
   rating?: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
@@ -117,6 +123,15 @@ export interface UpdateCompetenceRatingRequest {
      */
   rating: number;
 }
+
+export type GetEmployeeCompetencesParams = {
+  /**
+   * @minItems 1
+   * @maxItems 20
+   * @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+   */
+  employeeIds: string[];
+};
 
 export type SearchEmployeesParams = {
   /**

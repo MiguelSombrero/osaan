@@ -55,6 +55,15 @@ class EmployeeRepositoryIT {
                 .containsExactlyInAnyOrder(ada, grace);
     }
 
+    @Test
+    void searchByName_matchesCaseInsensitivelyOverTheFullName() {
+        Employee match = repository.save(employee("Aurelia", "Westfield"));
+        repository.save(employee("Westfield", "Aurelia"));
+
+        assertThat(repository.searchByName("ELIA WEST")).containsExactly(match);
+        assertThat(repository.searchByName("%")).isEmpty();
+    }
+
     /** An unsaved employee whose email and subject, both unique columns, no other test uses. */
     private static Employee employee(String firstName, String lastName) {
         String unique = UUID.randomUUID().toString();
