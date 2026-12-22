@@ -45,7 +45,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
 | competence-profile-service | Employees' rated competences | `competences` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
-| project-service | Manager-owned projects, their people and allocations; names its people through employee-service | `projects`, `project_members` |
+| project-service | Manager-owned projects, their people, allocations and demands | `projects`, `project_members`, `demands`, `demand_competences` |
 
 ### UIs
 
@@ -76,6 +76,7 @@ Synchronous calls, REST with the caller's token:
 |---|---|---|
 | competence-profile-service | employee-service, skill-catalog-service | The profile's employee and the skills it rates |
 | competence-matching-service | skill-catalog-service | The skill id of a new subscription |
+| project-service | employee-service, skill-catalog-service | The names of its people and of a demand's skills |
 
 Events on RabbitMQ; `osaan-core`'s test jar holds one example message per
 event, the contract both sides are tested against:
@@ -128,7 +129,7 @@ the root application; ArgoCD installs everything else, in sync waves.
 | Every error is `application/problem+json`, tested against the spec, through to the browser | Per-controller annotations; an own osaan-ui error body | One error contract |
 | Domain events on RabbitMQ with broker confirms | REST callbacks | Publishers do not depend on consumers' availability |
 | A rated competence is published best effort after the save | An outbox | A missed email costs less than an outbox |
-| A deleted skill is cleaned up by `SkillDeletedEvent`; competence-profile also removes a left-over it finds | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
+| A deleted skill is cleaned up by `SkillDeletedEvent`, or when next read; a project's demand only the latter | Refusing to delete a skill in use; a lock across services | The catalog need not ask its users |
 | A subscription keeps its owner's email, written from their token | Resolving it when sending | Event handlers hold no token |
 | A rated event carries the person's skills, so the matcher meets several conditions from it alone | The matcher calling the profile service | Event handlers hold no token |
 | An example message per event, tested on both sides | A test running both services | End to end is k3d's to cover |
