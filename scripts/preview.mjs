@@ -155,10 +155,17 @@ export async function start({ plan, stateDir = STATE_DIR, run: runner = run, sig
   // The build cleans target/, which a verification in this checkout may be using.
   const lock = acquire({ command: 'preview', maven: true, root: plan.root });
   try {
-    for (const step of plan.prepare) {
-      await must(runner, step.cmd, step.args, { cwd: step.cwd });
-      signal?.throwIfAborted();
-    }
+    const chains = await Promise.allSettled(
+      plan.prepare.map(async (steps) => {
+        for (const step of steps) {
+          await must(runner, step.cmd, step.args, { cwd: step.cwd });
+          signal?.throwIfAborted();
+        }
+      }),
+    );
+    // Every chain has ended by now, so none outlives the lock.
+    const broken = chains.find(({ status }) => status === 'rejected');
+    if (broken) throw broken.reason;
   } finally {
     lock.release();
   }
@@ -272,16 +279,18 @@ function osaanUi(root, realm, built) {
     services,
     ports: [{ port: 3000, what: 'osaan-ui' }],
     prepare: [
-      mavenPackage(root, services),
-      ...npmCi(uiDir),
-      ...(built
-        ? [
-            { cmd: next, args: ['build'], cwd: uiDir },
-            // The standalone server leaves these out, as the Dockerfile's copies show.
-            { cmd: 'cp', args: ['-R', join(uiDir, 'public'), standalone], cwd: uiDir },
-            { cmd: 'cp', args: ['-R', join(uiDir, '.next', 'static'), join(standalone, '.next')], cwd: uiDir },
-          ]
-        : []),
+      [mavenPackage(root, services)],
+      [
+        ...npmCi(uiDir),
+        ...(built
+          ? [
+              { cmd: next, args: ['build'], cwd: uiDir },
+              // The standalone server leaves these out, as the Dockerfile's copies show.
+              { cmd: 'cp', args: ['-R', join(uiDir, 'public'), standalone], cwd: uiDir },
+              { cmd: 'cp', args: ['-R', join(uiDir, '.next', 'static'), join(standalone, '.next')], cwd: uiDir },
+            ]
+          : []),
+      ],
     ],
     address: 'http://localhost:3000',
     processes: () => [
@@ -338,9 +347,8 @@ function osaanAdminUi(root, realm, built) {
       { port: 5173, what: 'osaan-admin-ui' },
     ],
     prepare: [
-      mavenPackage(root, services),
-      ...npmCi(backendDir, frontendDir),
-      ...(built ? [{ cmd: vite, args: ['build'], cwd: frontendDir }] : []),
+      [mavenPackage(root, services)],
+      [...npmCi(backendDir, frontendDir), ...(built ? [{ cmd: vite, args: ['build'], cwd: frontendDir }] : [])],
     ],
     address: 'http://localhost:5173',
     processes: () => [
@@ -405,6 +413,7 @@ export function previewPlan(root = ROOT, app = 'osaan-ui', { built = false } = {
       ...[...compose.matchAll(/"127\.0\.0\.1:(\d+):\d+"/g)].map((m) => ({ port: Number(m[1]), what: 'Compose' })),
     ],
     containers: [...compose.matchAll(/container_name: (\S+)/g)].map((m) => m[1]),
+    // Chains of steps, run side by side.
     prepare,
     waits: [
       // Over TCP: the server that initialises a new database listens only on a socket.

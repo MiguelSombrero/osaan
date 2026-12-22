@@ -9,7 +9,7 @@ const sources = (...names) => names.flatMap((name) => sourcePaths(appNamed(name)
 // `make preview` starts these apps for each suite. A shard is a runner with a stack of its own,
 // so the sign-in limit, which allows one Playwright worker, does not slow the others.
 const SUITES = [
-  { app: 'osaan-ui', shards: 3, paths: sources('osaan-ui', ...DEPLOYED_SERVICE_APPS.map(({ name }) => name)) },
+  { app: 'osaan-ui', shards: 4, paths: sources('osaan-ui', ...DEPLOYED_SERVICE_APPS.map(({ name }) => name)) },
   { app: 'osaan-admin-ui', shards: 1, paths: sources('osaan-admin-ui', 'osaan-admin-backend', 'skill-catalog-service') },
 ];
 
