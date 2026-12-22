@@ -70,7 +70,7 @@ are in the task files' Constraints.
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | refined |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
 | [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
-| [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | needs-refinement |
+| [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | refined |
 
 **Order.** Starts after iteration 13. 01, 02, 03, 04, 06 and 07 follow in
 that order, each on the one before.

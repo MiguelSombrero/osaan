@@ -1,6 +1,6 @@
 # Task 07: A trial of Bombadil on the user UI
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-7
 
