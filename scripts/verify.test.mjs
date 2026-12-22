@@ -140,8 +140,9 @@ test('a base commit the clone does not have plans every component instead of fai
 
 test('parseArgs rejects an unknown component, an unknown flag and a missing value', () => {
   assert.throws(() => parseArgs(['--only', 'frontend']), /unknown component "frontend"/);
-  assert.throws(() => parseArgs(['--fast']), /unknown argument "--fast"/);
-  assert.throws(() => parseArgs(['--changed']), /--changed needs a value/);
+  assert.throws(() => parseArgs(['--fast']), /Unknown option '--fast'/);
+  assert.throws(() => parseArgs(['--changed']), /'--changed <value>' argument missing/);
+  assert.throws(() => parseArgs(['--only', '']), /--only needs a value/);
 });
 
 test('npm ci runs in CI, with no node_modules, or when the lockfile is newer than the install', () => {

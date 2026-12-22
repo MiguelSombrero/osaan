@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repositoryFiles } from './lib/git.mjs';
 import { isMainScript } from './lib/main-script.mjs';
 import { documentsOfFile } from './lib/yaml.mjs';
 
@@ -65,13 +65,8 @@ export function findProblems(files, read) {
   return problems;
 }
 
-function repositoryFiles() {
-  const list = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
-  return list.split('\n').filter((f) => f && existsSync(join(ROOT, f)));
-}
-
 if (isMainScript(import.meta.url)) {
-  const problems = findProblems(repositoryFiles(), (file) => readFileSync(join(ROOT, file), 'utf8'));
+  const problems = findProblems(repositoryFiles(ROOT), (file) => readFileSync(join(ROOT, file), 'utf8'));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) {
     console.error(`\ngitops layout: ${problems.length} problem(s)`);

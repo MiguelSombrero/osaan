@@ -462,7 +462,7 @@ function prCheck({ before, after, body }) {
   };
   try {
     mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
-    for (const file of ['check-tasks.mjs', 'lib/main-script.mjs']) {
+    for (const file of ['check-tasks.mjs', 'lib/git.mjs', 'lib/main-script.mjs']) {
       writeFileSync(join(root, 'scripts', file), readFileSync(join(REPO, 'scripts', file)));
     }
     mkdirSync(join(root, 'docs', 'tasks', 'iteration-0'), { recursive: true });

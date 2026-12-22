@@ -6,13 +6,13 @@
 // back at dev, the way a rollback would. Everything it changes is put back
 // however the run ends.
 import { spawnSync } from 'node:child_process';
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { REGISTRY_FILE, deployedApps } from './apps.mjs';
 import {
-  CONTEXT,
   ROOT_APP,
   disableAutoSync,
   getJson,
@@ -24,7 +24,8 @@ import {
   triggerOps,
   waitFor,
 } from './cluster-verify.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { CONTEXT } from './lib/cluster.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 import * as probes from './staging-probes.mjs';
@@ -475,14 +476,7 @@ async function main(argv) {
 }
 
 async function rehearse(argv, lock, setRestored) {
-  const options = {};
-  for (let i = 0; i < argv.length; i += 2) {
-    const name = argv[i]?.replace(/^--/, '');
-    if (!['branch', 'base'].includes(name) || !argv[i + 1] || argv[i + 1].startsWith('--')) {
-      throw new Error('usage: staging-rehearsal.mjs [--branch <the promotion branch>] [--base <a branch standing in for dev>]');
-    }
-    options[name] = argv[i + 1];
-  }
+  const { values: options } = parseArgs({ args: argv, options: { branch: { type: 'string' }, base: { type: 'string' } } });
   const branch = options.branch ?? git('rev-parse', '--abbrev-ref', 'HEAD').trim();
   const release = readReleases(branch, options.base);
   console.log(`staging-rehearsal: ${release.previous.version} (${options.base ?? 'dev'}) -> ${release.target.version} (${branch})`);
@@ -526,12 +520,4 @@ async function rehearse(argv, lock, setRestored) {
   return result.ok ? 0 : 1;
 }
 
-if (isMainScript(import.meta.url)) {
-  main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    (err) => {
-      console.error(`staging-rehearsal: ${err.message}`);
-      process.exit(2);
-    },
-  );
-}
+runMain(import.meta.url, 'staging-rehearsal', main, { failure: 2 });
