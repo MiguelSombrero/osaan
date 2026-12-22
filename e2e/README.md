@@ -6,11 +6,11 @@ tests of a UI or API change [against `make preview`](#run-against-make-preview).
 `make cluster-verify` tests a change to deployed configuration, a Dockerfile or the
 smoke tests with local app images and Testkube workflows. Its user UI run is in Chromium only, so a break in
 Firefox or WebKit alone shows in the dev runs after the merge.
-It disables the image-update TestTriggers until dev's images are back, so
+It disables the rollout TestTriggers until dev's images are back, so
 dev's workflows do not run beside its own; `make cluster-reset` restores
 them after a killed run.
 
-| TestWorkflow | Coverage | Deployment update triggers |
+| TestWorkflow | Coverage | Runs after a rollout in |
 |---|---|---|
 | `cluster-smoke` | HTTP reachability of all ten gateway endpoints | `osaan-dev`, `istio-system`, `keycloak` |
 | `staging-smoke` | HTTP reachability of staging's hosts (`osaan.staging.test`, `admin.staging.test`, `mail.staging.test`) and its realm at Keycloak | `osaan-staging`, once per promotion or rollback |
@@ -19,9 +19,11 @@ them after a killed run.
 
 The user UI limits sign-in requests per client address (Better Auth's 3 per
 10 seconds), and the runner is one address. The suite signs in `mikko`,
-`petri`, `anna`, `liisa` and `sari` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and
+`petri`, `liisa` and `sari` once, in the `setup` project (`tests/osaan-ui.setup.ts`), and
 each test reuses that session with `test.use({ storageState: authFile(user) })`.
-Only the sign-out tests sign in themselves, as `liisa` and `anna`. Every sign-in waits for a slot
+Only the sign-out tests sign in themselves, as `liisa`, who signs in again at the end,
+and `anna`, who has no saved session: the user UI holds one refresh token per user, so
+signing out ends the user's other sessions once their access token (5 minutes) runs out. Every sign-in waits for a slot
 (`tests/support/sign-in.ts`), which holds only within one worker, so
 `playwright.config.ts` sets one worker for every run, with no flag.
 `config-check/` runs that config on a fixture of two tests and fails if they overlap;
@@ -33,7 +35,7 @@ limit counts per forwarded address.
 AA, 375 and 1280 px) and a reflow check at 320 px of every page and its main
 states, in Chromium, and the main flows by keyboard alone in all three browsers.
 A new page or state goes in its `scenes`; turning a rule off or excluding an
-element needs the product owner's approval. The keyboard flows write as `anna`.
+element needs the product owner's approval. The keyboard flows write as `sari`.
 
 The admin UI has the same gate, in Chromium only: `tests/admin/admin-a11y.spec.ts` scans every
 page and state (`scenes`) at 1280 and 375 px and checks the reflow at 320 px, and
@@ -86,12 +88,16 @@ testkube run testworkflow osaan-admin-ui-e2e --watch
 testkube get testworkflowexecution --testworkflow cluster-smoke
 ```
 
-An image update of a deployment in a trigger's namespace runs its workflows
+A rollout in a trigger's namespace runs its workflows: in `osaan-dev` any change of a
+Deployment's spec, so Helm values count too, elsewhere a new image
 (`kubectl -n testkube logs deploy/testkube-api-server | grep 'matches trigger'`
 shows the match). In `osaan-dev` one trigger runs all three, once per rollout:
-the first update waits 90 seconds, and the updates behind it are skipped
-while that run is active. An update that arrives after the run began is not
-tested until the next change. `make cluster-status` lists each workflow's
+the first update waits 210 seconds, as ArgoCD can pick up one merge's apps 3 minutes
+apart, and the updates behind it are skipped while that run is active. A merge that changes
+only `e2e/` (not its Markdown) makes CI rebuild `osaan-admin-backend`, whose new tag starts the run.
+A rollout that arrives after the run began can fail it, and is not tested until the
+next change: rerun the workflow. Claude Code and Codex sessions start with a
+warning when a workflow's latest finished run failed. `make cluster-status` lists each workflow's
 latest execution and fails when one failed, naming the run. `make test-report WORKFLOW=<name>`
 downloads that execution's Playwright report and opens it
 (`npx playwright show-report`; it needs `npm ci` in this directory and the

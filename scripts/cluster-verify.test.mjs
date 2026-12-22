@@ -710,7 +710,7 @@ function fakeKubectl({ disabled = [], failPatch = null } = {}) {
   });
   const triggers = [
     trigger('smoke-trigger-keycloak', 'deployment-image-update', { name: 'cluster-smoke' }),
-    trigger('osaan-dev-deployment-trigger', 'deployment-image-update', { nameRegex: '^(cluster-smoke|osaan-ui-e2e|osaan-admin-ui-e2e)$' }),
+    trigger('osaan-dev-deployment-trigger', 'deployment-generation-modified', { nameRegex: '^(cluster-smoke|osaan-ui-e2e|osaan-admin-ui-e2e)$' }),
     trigger('other-event', 'deployment-scale-update', { name: 'cluster-smoke' }),
     trigger('other-workflow', 'deployment-image-update', { name: 'something-else' }),
     trigger('other-regex', 'deployment-image-update', { nameRegex: '^something-else$' }),
@@ -731,7 +731,7 @@ function fakeKubectl({ disabled = [], failPatch = null } = {}) {
 
 const noSettle = async () => {};
 
-test('pausing disables the deployment-image-update triggers of every workflow, and resuming enables them', async () => {
+test('pausing disables the triggers a rollout fires for every workflow, and resuming enables them', async () => {
   const { command, patches } = fakeKubectl();
   const { names, resume } = await triggerOps({ command, settle: noSettle }).pauseTriggers();
   assert.deepEqual(names, ['smoke-trigger-keycloak', 'osaan-dev-deployment-trigger']);

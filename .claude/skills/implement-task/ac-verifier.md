@@ -19,6 +19,9 @@ criteria's checkboxes: they are ticked after you run.
   tests and other checks. Run a check in the scratchpad or with output
   redirected there, not into the tree. The caller compares `git status
   --porcelain` before and after and stops if it differs.
+- **Never write your own wait loop.** Run a long check in the background and
+  wait for its completion notification. Before you report, stop everything you
+  started.
 - **Judge the acceptance criteria only.** Not style, not naming, not scope
   nobody asked about, not other findings. A real bug outside the criteria is
   not your business unless a criterion covers it.

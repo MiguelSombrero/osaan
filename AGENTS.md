@@ -26,3 +26,7 @@ hook in the same two files: it removes the worktrees under `.claude/worktrees/`
 whose pull request has merged, with their branches, and warns when free disk
 space is low. In Codex, trust it with `/hooks` like the edit-time check. It
 never touches Codex's own worktrees; the Codex app removes those.
+
+A second `SessionStart` hook, `scripts/hooks/dev-run-failures.mjs`, names each dev
+Testkube workflow whose latest finished run failed. It reads the cluster for at most
+3 seconds and says nothing when the cluster is off. Trust it with `/hooks` too.
