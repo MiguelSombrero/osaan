@@ -87,3 +87,63 @@ Not in this iteration:
 
 - Competence demands and matching teams: [iteration 14](iteration-14.md).
 - Several owners, and seeing other managers' projects: the PO's "later".
+
+## Closing notes
+
+The `Done when` criteria were checked on 2026-12-22 against `dev` at
+`0c6d4ff9` and the running cluster. `make cluster-status` passed: every
+ArgoCD Application Synced and Healthy. Dev ran `osaan-ui` `0c6d4ff`,
+`employee-service`, `competence-profile-service` and `osaan-admin-ui`
+`414ab75`, `skill-catalog-service` and `competence-matching-service`
+`1db9761`, `project-service` `f5d97aa` and `osaan-admin-backend` `6dcd60b`.
+`osaan-ui-e2e` execution 67 (238 passed, 262 skipped, none flaky),
+`osaan-admin-ui-e2e` 46 (21 passed) and `cluster-smoke` 67 ran on those
+images. `./mvnw -pl project-service -am verify` passed, `StaffingIT`'s seven
+tests among them, and `scripts/memory-budget.mjs` counted 9,336 Mi of the
+10,288 Mi cap. `make verify` was not run at this commit; every task PR passed
+`verify-passed` before it merged.
+
+- **Seen running:**
+  - DW-1: `projects.spec.ts` in execution 67 creates, edits and deletes a
+    project, shows another manager the not-found page and `liisa` no link
+    and a 404.
+  - DW-2: the same file adds, edits and removes a member.
+  - DW-3: `StaffingIT`'s competing requests from two owners, and the e2e
+    refusal of a stale 50% after 60% elsewhere.
+  - DW-4: the axe scans of both pages at both widths, in execution 67. The
+    PO's choices are quoted in tasks 04 and 05.
+- **Shown by a task's PR only:**
+  - DW-2: the ten-point steps and the eleventh employee (Java and component
+    tests, tasks 03 and 05).
+  - DW-4: the checks axe cannot see (PRs of tasks 04 and 05).
+- **Not yet run, DW-5:** `project-service` runs in `osaan-dev` and the memory
+  budget counts it, but no release carries it, so the staging rehearsal of
+  such a release has not run. Task 02 rehearsed `v2026.12.3` to
+  `v2026.12.4`, neither of which deploys it.
+- **No criterion's wording changed** at close-out.
+
+Dropped or not taken up:
+
+- Task 07, dropped by the PO: "Drop task 07 because the original blocker
+  cleared. Keep the existing written migration rule."
+- Several owners and seeing other managers' projects: the PO's "later", not
+  findings of this iteration.
+- Recovering the allocations held by projects of an owner who lost manager
+  access: deferred when task 01 was refined. Dropped: no iteration takes it
+  up.
+
+The findings the checks and the tasks left:
+
+- `osaan-ui-e2e` 66 failed four WebKit project tests with 502. A rerun of
+  Build 50982248645's failed job rolled `employee-service` during the run;
+  execution 67, after the rollout, passed. In `docs/common-failures.md`.
+- The same Build's first attempt failed on Maven Central's HTTP 429
+  (`maven-central-download`); the rerun passed.
+- `another manager's project looks the same as an unknown project` failed its
+  first attempt once, in execution 65. Cause not found; in
+  `docs/common-failures.md`.
+- The admin backend's `a refused refresh removes the session` failed a second
+  time, in task 01, so it has its row now, as
+  [iteration 12](iteration-12.md#closing-notes) asked.
+- The mutation survivors of tasks 01 to 05 are justified in their PRs.
+  Dropped.
