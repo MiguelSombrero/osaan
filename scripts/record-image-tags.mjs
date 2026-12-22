@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Builds finish in any order: a rejected push re-reads the branch and retries,
 // and a tag only moves forward. It never creates the branch; the PO seeds it.
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { APP_NAMES } from './apps.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { fetchRef, git, hasCommit, isAncestor } from './lib/git.mjs';
+import { runMain } from './lib/main-script.mjs';
 
 export const IMAGES_BRANCH = 'osaan-dev-images';
 const FILE = 'images.yaml';
@@ -58,46 +59,19 @@ export function pushedApps(dir) {
   return APP_NAMES.filter((app) => found.includes(app));
 }
 
-export const defaultGit = (cwd, args, { env, input } = {}) =>
-  execFileSync('git', args, { cwd, env: { ...process.env, ...env }, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
-
-// Fetches the commit when the checkout predates it.
-export function hasCommit(git, cwd, remote, commit) {
-  const has = () => {
-    try {
-      git(cwd, ['cat-file', '-e', `${commit}^{commit}`]);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  if (has()) return true;
-  try {
-    git(cwd, ['fetch', '--quiet', remote, commit]);
-  } catch {
-    return false;
-  }
-  return has();
-}
-
 // A recorded commit that is gone cannot be compared, so it is replaced.
-function newerOnly({ git, cwd, remote, recorded, tags }) {
+function newerOnly({ cwd, remote, recorded, tags }) {
   const forward = {};
   const kept = {};
   for (const [app, tag] of Object.entries(tags)) {
     const was = recorded[app];
-    if (was === undefined || was === tag || !hasCommit(git, cwd, remote, was)) {
+    if (was === undefined || was === tag || !hasCommit(cwd, remote, was)) {
       forward[app] = tag;
       continue;
     }
-    if (!hasCommit(git, cwd, remote, tag)) throw new Error(`${tag} is not a commit of this repository, so it cannot be compared with ${app}'s recorded ${was}`);
-    try {
-      git(cwd, ['merge-base', '--is-ancestor', was, tag]);
-      forward[app] = tag;
-    } catch (err) {
-      if (err.status !== 1) throw err;
-      kept[app] = was;
-    }
+    if (!hasCommit(cwd, remote, tag)) throw new Error(`${tag} is not a commit of this repository, so it cannot be compared with ${app}'s recorded ${was}`);
+    if (isAncestor(cwd, was, tag)) forward[app] = tag;
+    else kept[app] = was;
   }
   return { forward, kept };
 }
@@ -110,7 +84,6 @@ export function recordImageTags({
   branch = IMAGES_BRANCH,
   attempts = 5,
   beforePush = () => {},
-  git = defaultGit,
 }) {
   // Check the tags before touching the network.
   withTags('', tags);
@@ -118,17 +91,10 @@ export function recordImageTags({
   try {
     const env = { ...AUTHOR, GIT_COMMITTER_NAME: AUTHOR.GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL: AUTHOR.GIT_AUTHOR_EMAIL, GIT_INDEX_FILE: join(scratch, 'index') };
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      try {
-        git(cwd, ['fetch', '--quiet', remote, `refs/heads/${branch}`]);
-      } catch (err) {
-        if (/couldn't find remote ref/i.test(err.message + (err.stderr ?? ''))) {
-          throw new Error(`${branch} does not exist on ${remote}; the product owner seeds it before CI can record tags`);
-        }
-        throw err;
-      }
-      const tip = git(cwd, ['rev-parse', 'FETCH_HEAD']);
+      const tip = fetchRef(cwd, remote, `refs/heads/${branch}`);
+      if (tip === null) throw new Error(`${branch} does not exist on ${remote}; the product owner seeds it before CI can record tags`);
       const current = git(cwd, ['show', `${tip}:${FILE}`]);
-      const { forward, kept } = newerOnly({ git, cwd, remote, recorded: parseImages(current), tags });
+      const { forward, kept } = newerOnly({ cwd, remote, recorded: parseImages(current), tags });
       const next = withTags(current, forward);
       if (next.trimEnd() === current.trimEnd()) return { pushed: false, commit: tip, attempts: attempt, kept };
 
@@ -148,7 +114,7 @@ export function recordImageTags({
         git(cwd, ['push', '--quiet', remote, `${commit}:refs/heads/${branch}`]);
         return { pushed: true, commit, attempts: attempt, kept };
       } catch (err) {
-        if (!/rejected|non-fast-forward|fetch first|cannot lock ref|failed to update ref/i.test(`${err.message}\n${err.stderr ?? ''}`)) throw err;
+        if (!/rejected|non-fast-forward|fetch first|cannot lock ref|failed to update ref/i.test(err.message)) throw err;
       }
     }
     throw new Error(`could not push ${branch} after ${attempts} attempts: another build kept changing it`);
@@ -157,38 +123,25 @@ export function recordImageTags({
   }
 }
 
-export function parseArgs(argv) {
-  const options = { sha: null, pushed: null, apps: [] };
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--sha') options.sha = argv[++i] ?? null;
-    else if (argv[i] === '--pushed') options.pushed = argv[++i] ?? null;
-    else if (argv[i].startsWith('--')) throw new Error(`unknown argument "${argv[i]}"`);
-    else options.apps.push(argv[i]);
+runMain(import.meta.url, 'record-image-tags', (argv) => {
+  const { values: { sha, pushed }, positionals: named } = parseArgs({
+    args: argv,
+    options: { sha: { type: 'string' }, pushed: { type: 'string' } },
+    allowPositionals: true,
+  });
+  if (!sha) throw new Error('--sha <commit sha> is required');
+  if (named.length === 0 && pushed === undefined) throw new Error('name at least one app, or the directory of pushed markers with --pushed');
+  const apps = [...named, ...(pushed === undefined ? [] : pushedApps(pushed))];
+  if (apps.length === 0) {
+    console.log('no image to record');
+    return;
   }
-  if (!options.sha) throw new Error('--sha <commit sha> is required');
-  if (options.apps.length === 0 && options.pushed === null) throw new Error('name at least one app, or the directory of pushed markers with --pushed');
-  return options;
-}
-
-if (isMainScript(import.meta.url)) {
-  try {
-    const options = parseArgs(process.argv.slice(2));
-    const apps = [...options.apps, ...(options.pushed === null ? [] : pushedApps(options.pushed))];
-    if (apps.length === 0) {
-      console.log('no image to record');
-    } else {
-      const { sha } = options;
-      const result = recordImageTags({ tags: Object.fromEntries(apps.map((app) => [app, sha])) });
-      for (const [app, tag] of Object.entries(result.kept)) console.log(`keeping ${app} at ${tag}, which is newer than ${sha.slice(0, 7)}`);
-      const moved = apps.filter((app) => !(app in result.kept));
-      console.log(
-        result.pushed
-          ? `recorded ${sha} for ${moved.join(', ')} on ${IMAGES_BRANCH} (${result.commit.slice(0, 7)}, attempt ${result.attempts})`
-          : `${IMAGES_BRANCH} needs no change for ${apps.join(', ')}`,
-      );
-    }
-  } catch (err) {
-    console.error(`record-image-tags: ${err.stderr ? `${err.message}\n${err.stderr}` : err.message}`);
-    process.exit(1);
-  }
-}
+  const result = recordImageTags({ tags: Object.fromEntries(apps.map((app) => [app, sha])) });
+  for (const [app, tag] of Object.entries(result.kept)) console.log(`keeping ${app} at ${tag}, which is newer than ${sha.slice(0, 7)}`);
+  const moved = apps.filter((app) => !(app in result.kept));
+  console.log(
+    result.pushed
+      ? `recorded ${sha} for ${moved.join(', ')} on ${IMAGES_BRANCH} (${result.commit.slice(0, 7)}, attempt ${result.attempts})`
+      : `${IMAGES_BRANCH} needs no change for ${apps.join(', ')}`,
+  );
+});

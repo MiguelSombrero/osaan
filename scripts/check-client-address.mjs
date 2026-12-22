@@ -5,9 +5,9 @@
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { isMainScript } from './lib/main-script.mjs';
+import { CONTEXT } from './lib/cluster.mjs';
+import { runMain } from './lib/main-script.mjs';
 
-const CONTEXT = 'k3d-osaan-dev';
 const NAMESPACE = 'osaan-dev';
 const DEPLOYMENT = 'osaan-ui-dep';
 const URL_ = 'https://osaan.dev.test';
@@ -91,14 +91,7 @@ export async function verifyClientAddress(options = {}) {
   return result;
 }
 
-if (isMainScript(import.meta.url)) {
-  verifyClientAddress().then(
-    ({ outside, mesh }) => {
-      console.log(`outside the mesh: ${JSON.stringify(outside)}\ninside the mesh:  ${JSON.stringify(mesh)}\nok`);
-    },
-    (err) => {
-      console.error(`check-client-address: ${err.message}`);
-      process.exit(1);
-    },
-  );
-}
+runMain(import.meta.url, 'check-client-address', async () => {
+  const { outside, mesh } = await verifyClientAddress();
+  console.log(`outside the mesh: ${JSON.stringify(outside)}\ninside the mesh:  ${JSON.stringify(mesh)}\nok`);
+});

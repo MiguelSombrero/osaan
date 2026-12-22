@@ -2,8 +2,10 @@
 // One request's trace and its log lines, in a few KB. Jaeger 2 answers only on /api/v3 and
 // Loki on /loki/api/v1; both are reached through the API server's service proxy, as testkube-api.mjs does.
 import { execFileSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 import { APP_NAMES } from './apps.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { CONTEXT } from './lib/cluster.mjs';
+import { runMain } from './lib/main-script.mjs';
 
 const GATEWAY = 'istio-ingressgateway';
 const GATEWAY_NAMESPACE = 'istio-system';
@@ -195,16 +197,11 @@ export function traceWithLogs(context, traceId, namespace) {
   return { spans, lines: lines.sort((a, b) => (BigInt(a.time) < BigInt(b.time) ? -1 : 1)) };
 }
 
-function option(name) {
-  const at = process.argv.indexOf(name);
-  return at > -1 ? process.argv[at + 1] : undefined;
-}
-
-function main() {
-  const id = option('--id');
-  const app = option('--app');
-  const namespace = option('--ns') || 'osaan-dev';
-  const context = option('--context') ?? 'k3d-osaan-dev';
+function main(argv) {
+  const { values: { id, app, ns: namespace = 'osaan-dev', context = CONTEXT } } = parseArgs({
+    args: argv,
+    options: { id: { type: 'string' }, app: { type: 'string' }, ns: { type: 'string' }, context: { type: 'string' } },
+  });
   if (!id === !app) {
     console.error('Usage: make trace ID=<traceId> | make trace APP=<name> [NS=<namespace>]');
     process.exit(2);
@@ -239,4 +236,4 @@ function main() {
   if (lines.length > MAX_LOG_LINES) console.log(`… ${lines.length - MAX_LOG_LINES} more`);
 }
 
-if (isMainScript(import.meta.url)) main();
+runMain(import.meta.url, 'trace', main);

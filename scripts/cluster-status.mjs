@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // A check that could not run fails too: unchecked is not good.
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
-import { promisify } from 'node:util';
-import { isMainScript } from './lib/main-script.mjs';
-import { declaredWorkflows, latestExecution, readExecutions } from './testkube-api.mjs';
+import { parseArgs, promisify } from 'node:util';
+import { CONTEXT } from './lib/cluster.mjs';
+import { runMain } from './lib/main-script.mjs';
+import { declaredWorkflows, kubectlJson, latestExecution, readExecutions } from './testkube-api.mjs';
 
 // Queued, starting, running and paused executions are still going.
 const NOT_PASSED = new Set(['failed', 'aborted', 'canceled']);
@@ -100,8 +101,6 @@ export function certificateProblems(list, now = new Date()) {
   });
 }
 
-const run = (command, args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-
 const runAsync = async (command, args, { signal } = {}) =>
   (await promisify(execFile)(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, signal })).stdout;
 
@@ -195,19 +194,9 @@ function readWorkflowExecutions(context) {
   });
 }
 
-if (isMainScript(import.meta.url)) {
-  const contextFlag = process.argv.indexOf('--context');
-  const context = contextFlag > -1 ? process.argv[contextFlag + 1] : 'k3d-osaan-dev';
-  if (!context) {
-    console.error('Usage: node scripts/cluster-status.mjs [--context <kube-context>]');
-    process.exit(2);
-  }
-  const json = execFileSync(
-    'kubectl',
-    ['--context', context, 'get', 'applications.argoproj.io', '-A', '-o', 'json'],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-  );
-  const applications = summarize(JSON.parse(json));
+runMain(import.meta.url, 'cluster-status', async (argv) => {
+  const { values: { context } } = parseArgs({ args: argv, options: { context: { type: 'string', default: CONTEXT } } });
+  const applications = summarize(kubectlJson(context, ['get', 'applications.argoproj.io', '-A', '-o', 'json']));
   const { rows, notReady, errors, ok } = applications;
   const width = Math.max(4, ...rows.map((r) => r.name.length));
   console.log(`${'NAME'.padEnd(width)}  ${'SYNC'.padEnd(10)}  HEALTH`);
@@ -227,7 +216,7 @@ if (isMainScript(import.meta.url)) {
   const certificates = await checkedCertificates(() => checkCertificates(context));
   let certManager = [];
   try {
-    certManager = certificateProblems(JSON.parse(run('kubectl', ['--context', context, 'get', 'certificates.cert-manager.io', '-A', '-o', 'json'])));
+    certManager = certificateProblems(kubectlJson(context, ['get', 'certificates.cert-manager.io', '-A', '-o', 'json']));
   } catch (error) {
     certManager = [`could not read the cert-manager Certificates: ${error.message.split('\n')[0]}`];
   }
@@ -235,5 +224,5 @@ if (isMainScript(import.meta.url)) {
   const lines = formatExpired(certificates.workloads);
   if (lines.length > 0) console.error(`\n${lines.join('\n')}`);
   for (const line of certificates.unchecked) console.error(`Could not check ${line}`);
-  process.exit(passes({ applications, runs, certificates, certManager }) ? 0 : 1);
-}
+  return passes({ applications, runs, certificates, certManager }) ? 0 : 1;
+});

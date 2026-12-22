@@ -3,7 +3,7 @@
 // workflows. Recovery keeps TestTriggers paused until dev images return.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,14 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS, DEPLOYED_APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
 import { summarize } from './cluster-status.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseSelection } from './lib/args.mjs';
+import { CLUSTER, CONTEXT } from './lib/cluster.mjs';
+import { git, gitPaths, repositoryFiles } from './lib/git.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { diskVerdict, logProbe, planCluster, preflight } from './prerequisites.mjs';
 import { changedFiles, installPackages } from './verify.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CLUSTER = 'osaan-dev';
-export const CONTEXT = `k3d-${CLUSTER}`;
 const NAMESPACE = 'osaan-dev';
 // Where Testkube mounts a workflow's git content.
 const REPO_MOUNT = '/data/repo';
@@ -60,26 +61,7 @@ export function clusterVerdict(files) {
   return { needsCluster: false, reason: tests ? 'only browser tests changed' : 'no app or cluster file changed' };
 }
 
-export function parseArgs(argv) {
-  const options = { only: null, changed: 'origin/dev', list: false, reset: false };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--list') options.list = true;
-    else if (arg === '--reset') options.reset = true;
-    else if (arg === '--only' || arg === '--changed') {
-      const value = argv[++i];
-      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
-      if (arg === '--changed') options.changed = value;
-      else {
-        options.only = value.split(',').filter(Boolean);
-        for (const name of options.only) {
-          if (!NAMES.includes(name)) throw new Error(`unknown component "${name}"; known: ${NAMES.join(', ')}`);
-        }
-      }
-    } else throw new Error(`unknown argument "${arg}"`);
-  }
-  return options;
-}
+export const parseArgs = (argv) => parseSelection(argv, { names: NAMES, changed: 'origin/dev', flags: ['reset'] });
 
 class Interrupted extends Error {
   constructor() {
@@ -403,11 +385,7 @@ function toObjects(yaml, namespace) {
 export const isAutoSyncOn = (app) => Boolean(app.spec.syncPolicy?.automated) && app.spec.syncPolicy.automated.enabled !== false;
 
 function e2eFiles() {
-  const listed = [
-    ...sh('git', ['ls-files', '-z', 'e2e'], { capture: true }).split('\0'),
-    ...sh('git', ['ls-files', '-z', '--others', '--exclude-standard', 'e2e'], { capture: true }).split('\0'),
-  ];
-  const paths = [...new Set(listed.filter(Boolean))].filter((p) => existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile());
+  const paths = repositoryFiles(ROOT, 'e2e').filter((p) => statSync(join(ROOT, p)).isFile());
   const files = paths.sort().map((path) => {
     const bytes = readFileSync(join(ROOT, path));
     if (bytes.includes(0)) throw new Error(`${path} is binary; a workflow copy can only carry text files`);
@@ -723,7 +701,7 @@ async function restoreFromDev() {
   } catch (err) {
     console.error(`warning: ${err.message}; using the origin/dev already fetched`);
   }
-  const fromDev = (path) => sh('git', ['show', `origin/dev:${path}`], { capture: true });
+  const fromDev = (path) => git(ROOT, ['show', `origin/dev:${path}`]);
 
   log('delete workflow copies');
   kubectl(['-n', 'testkube', 'delete', 'testworkflow', '-l', 'app.kubernetes.io/managed-by=cluster-verify', '--ignore-not-found']);
@@ -732,9 +710,7 @@ async function restoreFromDev() {
   const [root] = toObjects(fromDev('argocd/app-of-apps.yaml'));
   patch('application', ROOT_APP, { spec: { syncPolicy: root.spec.syncPolicy } });
 
-  const files = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', 'argocd/apps/'], { capture: true })
-    .split('\n')
-    .filter((f) => /\.ya?ml$/.test(f));
+  const files = gitPaths(ROOT, ['ls-tree', '-r', '--name-only', 'origin/dev', 'argocd/apps/']).filter((f) => /\.ya?ml$/.test(f));
   const declared = toObjects(files.map(fromDev).join('\n---\n')).filter((o) => o.kind === 'ApplicationSet');
   const live = JSON.parse(kubectl(['-n', 'argocd', 'get', 'applications', '-o', 'json'], { capture: true })).items;
   for (const appset of declared) {
@@ -748,9 +724,7 @@ async function restoreFromDev() {
 
   const restoreTriggers = async () => {
     log('restore the TestTriggers');
-    const manifests = sh('git', ['ls-tree', '-r', '--name-only', 'origin/dev', `${ENVIRONMENT}/testkube/`], { capture: true })
-      .split('\n')
-      .filter((f) => /\.ya?ml$/.test(f));
+    const manifests = gitPaths(ROOT, ['ls-tree', '-r', '--name-only', 'origin/dev', `${ENVIRONMENT}/testkube/`]).filter((f) => /\.ya?ml$/.test(f));
     triggerOps().restoreDeclaredTriggers(toObjects(manifests.map(fromDev).join('\n---\n')));
   };
 
@@ -861,12 +835,4 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   return result.ok ? 0 : 1;
 }
 
-if (isMainScript(import.meta.url)) {
-  main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    (err) => {
-      console.error(`cluster-verify: ${err.message}`);
-      process.exit(2);
-    },
-  );
-}
+runMain(import.meta.url, 'cluster-verify', main, { failure: 2 });

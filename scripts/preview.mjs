@@ -11,8 +11,9 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { DEPLOYED_SERVICE_APPS, appNamed } from './apps.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { acquire, processStart as startedAt } from './locks.mjs';
 import { needsNpmCi } from './verify.mjs';
 
@@ -428,29 +429,21 @@ export function previewPlan(root = ROOT, app = 'osaan-ui', { built = false } = {
   };
 }
 
-async function main(command, ...args) {
+async function main(argv) {
+  const { values: { built = false }, positionals: [command, app] } = parseArgs({ args: argv, options: { built: { type: 'boolean' } }, allowPositionals: true });
   const log = (message) => console.log(`preview: ${message}`);
   if (command === 'stop') {
     log((await stop({ log })) ? 'stopped' : 'nothing to stop');
     return 0;
   }
   if (command !== 'start') throw new Error('usage: node scripts/preview.mjs start [osaan-ui|osaan-admin-ui] [--built] | stop');
-  const app = args.find((arg) => arg !== '--built');
   const interrupt = new AbortController();
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(name, () => interrupt.abort(new Error(`interrupted by ${name}`)));
-  const plan = previewPlan(ROOT, app, { built: args.includes('--built') });
+  const plan = previewPlan(ROOT, app, { built });
   await start({ plan, signal: interrupt.signal, log });
   log(`ready at ${plan.address}, sign in with a seeded account (README, Test data)`);
   log(`logs in ${STATE_DIR}; stop it with \`make preview-stop\``);
   return 0;
 }
 
-if (isMainScript(import.meta.url)) {
-  main(...process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    (err) => {
-      console.error(`preview: ${err.message}`);
-      process.exit(1);
-    },
-  );
-}
+runMain(import.meta.url, 'preview', main);

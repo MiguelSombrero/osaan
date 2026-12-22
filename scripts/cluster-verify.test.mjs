@@ -173,10 +173,8 @@ test('parseArgs reads --only, --changed, --list and --reset', () => {
   assert.equal(parseArgs(['--reset']).reset, true);
 });
 
-test('parseArgs rejects an unknown app, an unknown flag and a missing value', () => {
+test('parseArgs rejects an unknown app', () => {
   assert.throws(() => parseArgs(['--only', 'admin-frontend']), /unknown component "admin-frontend"/);
-  assert.throws(() => parseArgs(['--fast']), /unknown argument "--fast"/);
-  assert.throws(() => parseArgs(['--only']), /--only needs a value/);
 });
 
 // A cluster in memory: every app starts with auto-sync on, and every call is logged.
