@@ -128,7 +128,8 @@ test('what each app is built from: the shared Maven files and core reach every s
     [['ui/osaan-admin-ui/frontend/app.tsx'], ['osaan-admin-ui']],
     [['ui/osaan-admin-ui/package.json'], []],
     [['ui/osaan-ui/page.tsx'], ['osaan-ui']],
-    [['README.md', 'docs/architecture.md', 'charts/osaan-app/values.yaml'], []],
+    [['e2e/tests/osaan-ui.spec.ts'], ['osaan-admin-backend']],
+    [['README.md', 'docs/architecture.md', 'e2e/README.md', 'charts/osaan-app/values.yaml'], []],
   ];
   for (const [files, expected] of cases) {
     const p = project();

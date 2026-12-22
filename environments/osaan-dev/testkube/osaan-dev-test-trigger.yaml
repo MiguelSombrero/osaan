@@ -13,14 +13,18 @@ spec:
   resourceSelector:
     namespaceRegex: "^osaan-dev$"
     nameRegex: ".*"
-  event: deployment-image-update
+  # Any spec change: a new image, or Helm values and the chart (a ConfigMap change alters
+  # the pod template's checksum). A merge that changes only e2e/ gets a new image from CI
+  # (scripts/changed-apps.mjs).
+  event: deployment-generation-modified
   action: run
   execution: testworkflow
   testSelector:
     # The anchors leave out cluster-verify's copies, named <workflow>-local.
     nameRegex: "^(cluster-smoke|osaan-ui-e2e|osaan-admin-ui-e2e)$"
     namespace: testkube
-  # The first event waits out the delay, so every deployment of a rollout has
-  # rolled out when the run starts; the events behind it find it running and are skipped.
+  # The first event waits out the delay, and the events behind it find the run active and
+  # are skipped. ArgoCD polls for each app on its own, up to 3 minutes apart, so a shorter
+  # delay lets the last deployment of a merge roll out under the run.
   concurrencyPolicy: forbid
-  delay: "90s"
+  delay: "210s"
