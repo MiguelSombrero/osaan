@@ -7,7 +7,7 @@ import {
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import type { DemandRequest, DemandResponse, TeamsResponse } from '@/api/generated/projects/projects.schemas';
 import { ProjectDemand } from '@/components/projects/project-demand';
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/test/renderWithProviders';
+import { renderWithProviders, screen, userEvent, waitFor, waitForElementToBeRemoved, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
@@ -200,6 +200,15 @@ describe('ProjectDemand', () => {
     ] });
     expect(await screen.findByText('Tallenna osaamistarve, niin näet sopivat tekijät.')).toBeVisible();
     expect(reads).toBe(2);
+  });
+
+  it('takes the saved notice away after a while', async () => {
+    const user = setup({ saved: null });
+    await addSkill(user, 'java');
+    await user.click(screen.getByRole('button', { name: 'Tallenna tarve' }));
+    const notice = await screen.findByText('Osaamistarve tallennettu.');
+    expect(notice.closest('[role="status"]')).not.toBeNull();
+    await waitForElementToBeRemoved(notice, { timeout: 4000 });
   });
 
   it('removes the demand and brings it back on undo', async () => {

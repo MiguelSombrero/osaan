@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { DemandRequest, DemandResponse } from '@/api/generated/projects/projects.schemas';
 import { getProjectResponseMemberCountMax } from '@/api/generated/zod/projects';
 import { ConditionList, type Condition } from '@/components/manager/condition-list';
-import { Button, ErrorState } from '@/components/ui';
+import { Button, ErrorState, Notice } from '@/components/ui';
 import { useProjectDemand } from '@/hooks/use-project-demand';
+import { useTransient } from '@/hooks/use-transient';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import type { Rating } from '@/types/rating';
 import { DemandTeams } from './demand-teams';
@@ -51,6 +52,7 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   const [edited, setEdited] = useState<Draft>();
   const [removed, setRemoved] = useState<Draft>();
   const [status, setStatus] = useState('');
+  const [notice, showNotice] = useTransient<string>();
   const [error, setError] = useState<unknown>();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const demandHeading = useId();
@@ -77,7 +79,8 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
       await save.mutateAsync({ projectId, data: termsOf(terms) });
       setEdited(terms);
       setRemoved(undefined);
-      setStatus(message);
+      setStatus('');
+      showNotice(message, 3000);
     } catch (error) {
       setStatus('');
       setError(error);
@@ -112,6 +115,11 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[21rem_minmax(0,1fr)] md:gap-6">
+      {/* Always there, so that a screen reader announces what appears in it */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-4">
+        {notice && <Notice>{notice}</Notice>}
+      </div>
+
       <section aria-labelledby={demandHeading} className={card}>
         <h2 id={demandHeading} ref={headingRef} tabIndex={-1} className={heading}>{t('demand.title')}</h2>
         {!draft.conditions.length && <p className="text-sm text-muted">{t('demand.intro')}</p>}
@@ -162,7 +170,7 @@ function People({ people, most, onStep }: { people: number; most: number; onStep
   const stepButton = 'size-11 px-0 text-lg aria-disabled:border-transparent aria-disabled:bg-disabled aria-disabled:text-disabled-text';
   return (
     <div>
-      <p id={labelId} className="text-sm text-muted">{t('demand.people')}</p>
+      <p id={labelId} className="mb-2 text-sm text-muted">{t('demand.people')}</p>
       <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className="flex items-center gap-2">
         <Button type="button" variant="secondary" className={stepButton} aria-label={t('demand.fewerPeople')}
           aria-disabled={people <= 1 || undefined} onClick={() => onStep(-1)}>−</Button>
@@ -170,7 +178,7 @@ function People({ people, most, onStep }: { people: number; most: number; onStep
         <Button type="button" variant="secondary" className={stepButton} aria-label={t('demand.morePeopleButton')}
           aria-disabled={people >= most || undefined} onClick={() => onStep(1)}>+</Button>
       </div>
-      <p id={hintId} className="mt-1 text-xs text-muted">{t('demand.peopleHint')}</p>
+      <p id={hintId} className="mt-2 mb-2 text-xs text-muted">{t('demand.peopleHint')}</p>
     </div>
   );
 }
