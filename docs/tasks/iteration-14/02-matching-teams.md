@@ -1,6 +1,6 @@
 # Task 02: Teams that meet a demand
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-2
 
@@ -67,29 +67,29 @@ out. Even so, five competences that twenty different people each have give
 
 ## Acceptance criteria
 
-- [ ] One set of cases holds the PO's examples 1, 3 and 4, two people with
+- [x] One set of cases holds the PO's examples 1, 3 and 4, two people with
       Java 2 who do not make Java 4, and a person who covers everything
       alone and is in no larger team, with `./mvnw test` in `microservices`.
-- [ ] A test with the seed data's people and allocations gives, for example
+- [x] A test with the seed data's people and allocations gives, for example
       4 in an empty project, Petri and Sari, then Emilia and Sari, then Jari
       and Sari, who is last as Jari is at 100%, with `./mvnw test` in
       `microservices`.
-- [ ] A test shows a project's member is in none of its teams, and that a
+- [x] A test shows a project's member is in none of its teams, and that a
       demand no team meets names the competences nobody outside the project
       has, one that only a member has included, with `./mvnw test` in
       `microservices`.
-- [ ] A test shows that a demand for one person in an empty project gives
+- [x] A test shows that a demand for one person in an empty project gives
       the people today's search gives for the same conditions, with
       `./mvnw test` in `microservices`.
-- [ ] A test compares the bounded answer with every team, computed the
+- [x] A test compares the bounded answer with every team, computed the
       simple way, on cases with more than 50 teams, and gets the same first
       50 in the same order, with `./mvnw test` in `microservices`.
-- [ ] A test on PostgreSQL with 200 people, 40 different ones for each of
+- [x] A test on PostgreSQL with 200 people, 40 different ones for each of
       five skills, answers a demand for five people with 50 teams and a note
       of more in under two seconds, with `./mvnw verify` in `microservices`.
-- [ ] A test shows a plain user gets 403 from both services and another
+- [x] A test shows a plain user gets 403 from both services and another
       manager 404 on the teams, with `./mvnw test` in `microservices`.
-- [ ] `docs/architecture.md` lists project-service's call to
+- [x] `docs/architecture.md` lists project-service's call to
       competence-profile-service, and its Key decisions say why teams are
       computed there.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
