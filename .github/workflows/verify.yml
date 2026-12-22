@@ -118,6 +118,7 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
   # The Playwright suites in Chromium against `make preview`, without a cluster.
+  # Report-only: `verify-passed` does not need it, as it takes about twice as long as the rest.
   browser:
     name: browser (${{ matrix.app }} ${{ matrix.shard }})
     needs: [plan, maven-cache]
