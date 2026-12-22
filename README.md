@@ -308,9 +308,12 @@ repository's Security tab: from every build on `dev`, and for the running
 images weekly.
 
 Run `make cluster-verify` to test changed application images against k3d.
-A change that lies in one app's source (its lockfile or `pom.xml` included,
-its Dockerfile not) needs no cluster: it says so and touches nothing. Nor does
-a change to Markdown alone, which need not run it.
+Only a change to deployed configuration (`environments/`, `argocd/`, `charts/`,
+`apps.json`), a Dockerfile or the smoke tests needs the cluster. For code in any
+number of apps (lockfiles and `pom.xml` included) and for browser specs it says
+that none is needed and touches nothing: run the specs with
+[`make e2e-preview`](e2e/README.md#run-against-make-preview). A change to
+Markdown alone need not run it.
 The command removes superseded verification image tags from the host and checks for
 at least 20% free Docker disk space before building, importing, and deploying.
 If dev restoration fails, the command exits nonzero and names the remaining

@@ -1,9 +1,10 @@
 # E2E and smoke tests
 
 These Playwright suites run against the [k3d stack](../README.md#kubernetes).
-Testkube's normal workflows use the tests on `dev`. Run `make cluster-verify`
-from the repository root to test working-tree changes with local app images
-and Testkube workflows. Its user UI run is in Chromium only, so a break in
+Testkube's normal workflows use the tests on `dev`. Before a merge, run the browser
+tests of a UI or API change [against `make preview`](#run-against-make-preview).
+`make cluster-verify` tests a change to deployed configuration, a Dockerfile or the
+smoke tests with local app images and Testkube workflows. Its user UI run is in Chromium only, so a break in
 Firefox or WebKit alone shows in the dev runs after the merge.
 It disables the image-update TestTriggers until dev's images are back, so
 dev's workflows do not run beside its own; `make cluster-reset` restores
@@ -57,6 +58,22 @@ earlier, interrupted run of it left behind:
 
 Run `make verify COMPONENTS=e2e` from the repository root to type-check the
 specs and list the tests in each Playwright configuration.
+
+## Run against `make preview`
+
+From the repository root, without the cluster:
+
+```bash
+make preview
+(cd e2e && npm ci && npx playwright install chromium)
+make e2e-preview                                  # the whole user UI suite
+make e2e-preview ARGS="tests/osaan-ui-a11y.spec.ts -g 'find talent'"
+make preview-stop
+```
+
+For the admin UI, start `make preview APP=osaan-admin-ui` and run
+`make e2e-preview APP=osaan-admin-ui`. It leaves out `admin-delivery.spec.ts`, which
+checks the deployed nginx.
 
 ## Run in Testkube
 

@@ -1,4 +1,4 @@
-.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status doctor trial-log test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart preview preview-stop
+.PHONY: verify verify-changed mutation install-hooks setup-cluster delete-cluster cluster-status doctor trial-log test-report trace process-metrics cluster-verify cluster-reset staging-rehearsal build-services up down clean restart preview preview-stop e2e-preview
 
 verify:
 	@node scripts/verify.mjs $(if $(COMPONENTS),--only $(COMPONENTS),)
@@ -67,6 +67,11 @@ clean:
 	docker compose down -v --remove-orphans
 
 restart: down up
+
+# The browser tests in Chromium against a running `make preview`; ARGS goes to Playwright.
+e2e-preview:
+	@cd e2e && BASE_URL=http://localhost:3000 ADMIN_BASE_URL=http://localhost:5173 MAIL_GW_HTTP=http://localhost:8025 E2E_CHROMIUM_ONLY=true E2E_PREVIEW=true \
+		npx playwright test --reporter=list $(if $(filter osaan-admin-ui,$(APP)),--config playwright.admin.config.ts,) $(ARGS)
 
 # This checkout's stack on localhost, signed in; one per machine. osaan-ui
 # (all four services) on :3000 by default, APP=osaan-admin-ui on :5173.

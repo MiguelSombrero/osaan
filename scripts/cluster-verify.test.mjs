@@ -105,7 +105,7 @@ test('files that deploy nothing do not make a one-app change need the cluster', 
   assert.match(verdict.reason, /employee-service/);
 });
 
-test('a chart, values, registry, ArgoCD, platform, gateway, realm, secret, Testkube or e2e change needs the cluster', () => {
+test('a chart, values, registry, ArgoCD, platform, gateway, realm, secret, Testkube or smoke test change needs the cluster', () => {
   for (const file of [
     'charts/osaan-app/templates/deployment.yaml',
     'environments/osaan-dev/values/employee-service.yaml',
@@ -117,6 +117,7 @@ test('a chart, values, registry, ArgoCD, platform, gateway, realm, secret, Testk
     'environments/osaan-dev/secrets/argocd-secret.enc.yaml',
     'environments/osaan-dev/testkube/osaan-ui-e2e.yaml',
     'e2e/tests/smoke/smoke.spec.ts',
+    'e2e/playwright.smoke.config.ts',
   ]) {
     // Beside an app's code, so that only the path can decide.
     const verdict = clusterVerdict(['microservices/employee-service/src/A.java', file]);
@@ -131,14 +132,18 @@ test('any Dockerfile needs the cluster, a base image change among them', () => {
   }
 });
 
-test('code in two apps, osaan-core or the shared Maven build needs the cluster', () => {
-  assert.equal(
-    clusterVerdict(['microservices/employee-service/src/A.java', 'microservices/skill-catalog-service/src/B.java']).needsCluster,
-    true,
-  );
-  assert.equal(clusterVerdict(['ui/osaan-ui/src/a.ts', 'ui/osaan-admin-ui/frontend/src/b.ts']).needsCluster, true);
-  for (const file of ['microservices/osaan-core/src/main/java/A.java', 'microservices/pom.xml', 'microservices/.mvn/wrapper/maven-wrapper.properties']) {
-    assert.equal(clusterVerdict([file]).needsCluster, true, file);
+test('code in several apps, osaan-core or the shared Maven build, and the browser specs beside it, need no cluster', () => {
+  for (const files of [
+    ['microservices/employee-service/src/A.java', 'microservices/skill-catalog-service/src/B.java'],
+    ['ui/osaan-ui/src/a.ts', 'ui/osaan-admin-ui/frontend/src/b.ts'],
+    ['microservices/osaan-core/src/main/java/A.java'],
+    ['microservices/pom.xml'],
+    ['ui/osaan-ui/src/a.ts', 'e2e/tests/osaan-ui.spec.ts'],
+    ['e2e/tests/admin/admin-skills.spec.ts'],
+    ['e2e/tests/support/sign-in.ts'],
+  ]) {
+    const verdict = clusterVerdict(files);
+    assert.equal(verdict.needsCluster, false, `${files}: ${verdict.reason}`);
   }
 });
 

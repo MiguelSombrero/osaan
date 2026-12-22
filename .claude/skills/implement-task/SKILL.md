@@ -53,17 +53,22 @@ this orders them.
    green: each surviving mutant in the changed code is killed by a better
    test, or justified in the PR body (an equivalent mutant, logging only).
    Check each one against the code, not the count.
-7. **Watch it work.** Always run `make cluster-verify` and let it decide:
-   a change that lies in one app's source (its lockfile or `pom.xml`
-   included, its Dockerfile not) prints that no cluster is needed and touches
-   nothing; anything else deploys to k3d (an ArgoCD app change also verifies
-   with ArgoCD pointed at the branch). A run takes 6 to 10 minutes, so first
-   search `e2e/` (the accessibility spec included) for the text, labels,
-   routes and i18n keys the change removed or renamed, and fix those. Never
-   pass `COMPONENTS=` for a change that spans apps: the apps left out run
-   dev's images, which do not know the new API. A code-only change relies on its tests
-   before merge and on the dev Testkube runs after it: **fix a failed dev run
-   forward at once.** A UI change is used in a browser; a backend
+7. **Watch it work.** For a change to a UI, an API a UI calls or a browser
+   spec, first search `e2e/` (the accessibility spec included) for the text,
+   labels, routes and i18n keys the change removed or renamed, and fix those.
+   Then run the browser tests against `make preview` with `make e2e-preview`
+   ([how](../../../e2e/README.md#run-against-make-preview)): the changed specs
+   while working, the whole suite once before the PR.
+   Run `make cluster-verify` once, before the PR opens, and let it decide:
+   code, in any number of apps, and browser specs print that no cluster is
+   needed and touch nothing; deployed configuration, a Dockerfile or a smoke
+   test deploys to k3d (an ArgoCD app change also verifies with ArgoCD pointed
+   at the branch). Never pass `COMPONENTS=` for a change that spans apps: the
+   apps left out run dev's images, which do not know the new API. **Never run it
+   again for a merge of `dev`, a conflict or a review fix**, unless that commit
+   itself changes one of those files by hand. The dev Testkube runs after the
+   merge are the check in the cluster: **fix a failed dev run forward at once.**
+   A UI change is used in a browser; a backend
    change is called on its endpoint. Report what you saw, not what you
    expected. Screenshots stay in the scratchpad, never in a commit or PR.
 8. **Docs, only what matters.** Update `CLAUDE.md` or a README only if the

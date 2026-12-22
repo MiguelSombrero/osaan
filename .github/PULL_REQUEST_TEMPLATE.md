@@ -11,7 +11,7 @@
 
 ## Verification
 
-<!-- One line per check: the actual command and what it showed (make verify, make cluster-verify).
+<!-- One line per check: the actual command and what it showed (make verify, make e2e-preview, make cluster-verify).
      Describe manual checks in words, never screenshots. For a task, each acceptance criterion and its result. -->
 
 ## Criteria verifier
