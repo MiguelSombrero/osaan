@@ -62,18 +62,18 @@ describe('a signed-in browser', () => {
     expect((await callApi(jar.header)).status).toBe(200);
   });
 
-  it('has its session and its account read once for an API call', async () => {
+  it('has its session and its tokens read once for an API call', async () => {
     const { jar } = await signIn(auth, stack.idp, USERS.mikko);
     const { valkeySecondaryStorage } = await import('../lib/auth/secondary-storage');
     const reads = vi.spyOn(valkeySecondaryStorage, 'get');
-    const findAccounts = vi.spyOn((await auth.$context).internalAdapter, 'findAccounts');
+    const findTokens = vi.spyOn((await auth.$context).internalAdapter, 'findVerificationValue');
 
     expect((await callApi(jar.header)).status).toBe(200);
 
     expect(reads.mock.calls.filter(([key]) => key === sessionToken(jar))).toHaveLength(1);
-    expect(findAccounts).toHaveBeenCalledTimes(1);
+    expect(findTokens).toHaveBeenCalledTimes(1);
     reads.mockRestore();
-    findAccounts.mockRestore();
+    findTokens.mockRestore();
   });
 
   it('is sent to sign in once its session has ended', async () => {

@@ -1,6 +1,6 @@
 # Task 08: Signing out of osaan-ui ends only that browser's session
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-8
 
@@ -56,17 +56,17 @@ lifetimes, and the admin UI, which already keeps its tokens per session.
 
 ## Acceptance criteria
 
-- [ ] With two sessions of one user, the one that signed in last signs out,
+- [x] With two sessions of one user, the one that signed in last signs out,
       and the other still renews its access token and stays signed in. The
       test fails on today's code (`npm test` in `ui/osaan-ui`), with a fake
       Keycloak that ends a session's refresh token at logout.
-- [ ] With two sessions of one user, a rejected refresh ends that session and
+- [x] With two sessions of one user, a rejected refresh ends that session and
       the other still gets a token (`npm test`).
-- [ ] After sign-out the session's tokens are gone from the store, and while
+- [x] After sign-out the session's tokens are gone from the store, and while
       it lives they are not readable there as plain text (`npm test`).
-- [ ] The existing tests of concurrent renewal, two replicas and temporary
+- [x] The existing tests of concurrent renewal, two replicas and temporary
       failures pass for tokens kept per session (`npm test`).
-- [ ] Against a real Keycloak in `make preview`, two sessions of one user are
+- [x] Against a real Keycloak in `make preview`, two sessions of one user are
       signed in, the later one signs out, and the other still answers 200
       after 6 minutes. The PR shows the run.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

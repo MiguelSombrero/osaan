@@ -1,9 +1,14 @@
-import { decryptOAuthToken, setTokenUtil } from 'better-auth/oauth2';
 import { config } from '../config';
 import { getAuth, type Auth } from './index';
 import { AuthUnavailableError, SignInRequiredError } from './errors';
 import { keycloakUrls } from './options';
-import { PROVIDER_ID } from './provider';
+import {
+  readSessionTokens,
+  removeSessionTokens,
+  replaceSessionTokens,
+  type AuthContext,
+  type SessionTokens,
+} from './session-tokens';
 
 // An access token about to run out is renewed first, so that it is still good
 // when the service it is sent to checks it
@@ -11,27 +16,24 @@ const RENEW_BEFORE_MS = 30_000;
 const REFRESH_TIMEOUT_MS = 5_000;
 const REREAD_INTERVAL_MS = 100;
 
-type AuthContext = Parameters<typeof decryptOAuthToken>[1];
-type Account = Awaited<ReturnType<AuthContext['internalAdapter']['findAccounts']>>[number];
-
-/** Renewals in progress in this process, by account: concurrent requests share one */
+/** Renewals in progress in this process, by session: concurrent requests share one */
 const renewals = new Map<string, Promise<string>>();
 
-function isFresh(account: Account): boolean {
+function isFresh(tokens: SessionTokens): boolean {
   return (
-    !!account.accessToken &&
-    !!account.accessTokenExpiresAt &&
-    new Date(account.accessTokenExpiresAt).getTime() - Date.now() > RENEW_BEFORE_MS
+    !!tokens.accessTokenExpiresAt &&
+    tokens.accessTokenExpiresAt.getTime() - Date.now() > RENEW_BEFORE_MS
   );
 }
 
 /**
  * A Keycloak access token for the signed-in user, to send to a service. It
- * stays on the server: it is read from PostgreSQL, renewed with the refresh
- * token when it has run out, and never put in a response to the browser.
+ * stays on the server: it is read from the session's store, renewed with the
+ * session's refresh token when it has run out, and never put in a response to
+ * the browser.
  *
- * @throws SignInRequiredError when there is no session, or Keycloak rejected the
- *   refresh grant (the session is ended)
+ * @throws SignInRequiredError when there is no session, it has no tokens, or
+ *   Keycloak rejected the refresh grant (the session is ended)
  * @throws AuthUnavailableError when the session or the renewal could not be
  *   checked right now (the session is kept)
  */
@@ -39,62 +41,57 @@ export async function getAccessToken(headers: Headers): Promise<string> {
   let auth: Auth;
   let context: AuthContext;
   let session: Awaited<ReturnType<Auth['api']['getSession']>>;
-  let account: Account | undefined;
+  let tokens: SessionTokens | null = null;
   try {
     auth = await getAuth();
     context = (await auth.$context) as unknown as AuthContext;
     session = await auth.api.getSession({ headers });
-    if (session) {
-      const accounts = await context.internalAdapter.findAccounts(session.user.id);
-      account = accounts.find((candidate) => candidate.providerId === PROVIDER_ID);
-    }
+    if (session) tokens = await readSessionTokens(context, session.session.token);
   } catch (error) {
+    if (error instanceof SignInRequiredError) throw error;
     throw new AuthUnavailableError('The session could not be read', { cause: error });
   }
-  if (!session || !account) throw new SignInRequiredError();
+  if (!session) throw new SignInRequiredError();
 
-  if (isFresh(account)) return decrypt(account.accessToken!, context);
+  const sessionToken = session.session.token;
+  // A session made before tokens were kept per session, or one that lost them
+  if (!tokens) return endSession(context, sessionToken, 'The session has no tokens');
+  if (isFresh(tokens)) return tokens.accessToken;
 
-  const inFlight = renewals.get(account.id);
+  const inFlight = renewals.get(sessionToken);
   if (inFlight) return inFlight;
 
-  const renewal = renew(context, account, session.session.token)
+  const renewal = renew(context, sessionToken, tokens)
     .catch((error: unknown) => {
       if (error instanceof SignInRequiredError || error instanceof AuthUnavailableError) throw error;
       // The renewed tokens could not be stored, say: not the user's doing either
       throw new AuthUnavailableError('The renewal could not be completed', { cause: error });
     })
     .finally(() => {
-      renewals.delete(account.id);
+      renewals.delete(sessionToken);
     });
-  renewals.set(account.id, renewal);
+  renewals.set(sessionToken, renewal);
   return renewal;
 }
 
-async function decrypt(token: string, context: AuthContext): Promise<string> {
+/** Ends this session alone: the user's sessions elsewhere have tokens of their own */
+async function endSession(context: AuthContext, sessionToken: string, reason: string): Promise<never> {
   try {
-    return await decryptOAuthToken(token, context);
-  } catch {
-    // Stored with another secret: the tokens are no use, so sign in again
-    throw new SignInRequiredError('The stored tokens cannot be read');
+    await context.internalAdapter.deleteSession(sessionToken);
+    await removeSessionTokens(context, sessionToken);
+  } catch (error) {
+    console.error('[Auth] Failed to end a session whose tokens are no use:', error);
   }
+  throw new SignInRequiredError(reason);
 }
 
-async function renew(context: AuthContext, account: Account, sessionToken: string): Promise<string> {
-  const rejected = async (): Promise<never> => {
-    await context.internalAdapter.deleteSession(sessionToken).catch((error: unknown) => {
-      console.error('[Auth] Failed to end the session after a rejected refresh:', error);
-    });
-    throw new SignInRequiredError('Keycloak rejected the refresh token');
-  };
+async function renew(context: AuthContext, sessionToken: string, current: SessionTokens): Promise<string> {
+  const rejected = () => endSession(context, sessionToken, 'Keycloak rejected the refresh token');
 
-  if (
-    !account.refreshToken ||
-    (account.refreshTokenExpiresAt && new Date(account.refreshTokenExpiresAt).getTime() <= Date.now())
-  ) {
+  const { refreshToken, refreshTokenExpiresAt } = current;
+  if (!refreshToken || (refreshTokenExpiresAt && refreshTokenExpiresAt.getTime() <= Date.now())) {
     return rejected();
   }
-  const refreshToken = await decrypt(account.refreshToken, context);
 
   let response: Response;
   try {
@@ -121,11 +118,9 @@ async function renew(context: AuthContext, account: Account, sessionToken: strin
       // Its write can come after the rejection, so wait for it
       const deadline = Date.now() + REFRESH_TIMEOUT_MS;
       for (;;) {
-        const current = (await context.internalAdapter.findAccounts(account.userId)).find(
-          (candidate) => candidate.id === account.id
-        );
-        if (current && isFresh(current)) return decrypt(current.accessToken!, context);
-        if (!current || Date.now() >= deadline) break;
+        const latest = await readSessionTokens(context, sessionToken);
+        if (latest && isFresh(latest)) return latest.accessToken;
+        if (!latest || Date.now() >= deadline) break;
         await new Promise((resolve) => setTimeout(resolve, REREAD_INTERVAL_MS));
       }
       return rejected();
@@ -148,16 +143,17 @@ async function renew(context: AuthContext, account: Account, sessionToken: strin
   }
 
   const now = Date.now();
-  await context.internalAdapter.updateAccount(account.id, {
-    accessToken: await setTokenUtil(tokens.access_token, context),
+  await replaceSessionTokens(context, sessionToken, {
+    ...current,
+    accessToken: tokens.access_token,
     accessTokenExpiresAt: new Date(now + (tokens.expires_in ?? 300) * 1000),
     ...(tokens.refresh_token
       ? {
-          refreshToken: await setTokenUtil(tokens.refresh_token, context),
+          refreshToken: tokens.refresh_token,
           // 0 means the refresh token does not expire
           refreshTokenExpiresAt: tokens.refresh_expires_in
             ? new Date(now + tokens.refresh_expires_in * 1000)
-            : null,
+            : undefined,
         }
       : {}),
     ...(tokens.id_token ? { idToken: tokens.id_token } : {}),
