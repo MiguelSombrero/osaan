@@ -1,65 +1,41 @@
 // Runs against bare repositories, like record-image-tags.test.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { appsToBuild, buildMatrix } from './changed-apps.mjs';
 import { APP_NAMES, SERVICE_APPS } from './apps.mjs';
 import { IMAGES_BRANCH, parseImages, recordImageTags, withTags } from './record-image-tags.mjs';
+import { bareRepository, clone, commitTo, git, scratchDirectory } from './test-support/git.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./changed-apps.mjs', import.meta.url));
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const SERVICES = SERVICE_APPS.map((app) => app.name);
 const sorted = (list) => [...list].sort();
 
-let scratch;
-let counter = 0;
-before(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'changed-apps-'));
-});
-after(() => rmSync(scratch, { recursive: true, force: true }));
+const scratch = scratchDirectory('changed-apps');
 
-// A bare "GitHub" with dev, and a work tree that pushes to it.
+// A bare "GitHub" with dev.
 function project() {
-  const remote = join(scratch, `origin-${++counter}`);
-  git(scratch, 'init', '--quiet', '--bare', '--initial-branch=dev', remote);
-  const work = join(scratch, `work-${counter}`);
-  git(scratch, 'clone', '--quiet', remote, work);
-  git(work, 'config', 'user.name', 'tester');
-  git(work, 'config', 'user.email', 'tester@example.com');
-  const commit = (...files) => {
-    for (const file of files) {
-      mkdirSync(dirname(join(work, file)), { recursive: true });
-      writeFileSync(join(work, file), `${file} ${Math.random()}\n`);
-    }
-    git(work, 'add', '-A');
-    git(work, 'commit', '--quiet', '-m', files.join(' '));
-    git(work, 'push', '--quiet', 'origin', 'dev');
-    return git(work, 'rev-parse', 'HEAD');
+  const remote = bareRepository(scratch.path('origin'));
+  let tip = null;
+  let edits = 0;
+  // A commit that changes `files`, on dev or, for a branch, on top of dev.
+  const commit = (files, branch = 'dev') => {
+    const text = `${++edits}\n`;
+    const [sha] = commitTo(remote, branch, [{ files: Object.fromEntries(files.map((file) => [file, text])) }], { parent: tip });
+    if (branch === 'dev') tip = sha;
+    return sha;
   };
-  // CI's checkout of dev at `sha`.
-  const checkout = () => {
-    const dir = join(scratch, `ci-${++counter}`);
-    git(scratch, 'clone', '--quiet', remote, dir);
-    return dir;
+  return {
+    remote,
+    commit: (...files) => commit(files),
+    commitOn: (branch, files) => commit(files, branch),
+    // CI's checkout of dev as it is now.
+    checkout: () => clone(remote, scratch.path('ci')),
+    // What the record job has put on osaan-dev-images.
+    record: (tags, extra = '') => commitTo(remote, IMAGES_BRANCH, [{ files: { 'images.yaml': `${withTags('', tags)}${extra}` } }], { parent: null }),
   };
-  // What the record job has put on osaan-dev-images.
-  const record = (tags, extra = '') => {
-    const side = join(scratch, `side-${++counter}`);
-    git(scratch, 'clone', '--quiet', remote, side);
-    git(side, 'config', 'user.name', 'tester');
-    git(side, 'config', 'user.email', 'tester@example.com');
-    git(side, 'checkout', '--quiet', '--orphan', IMAGES_BRANCH);
-    git(side, 'rm', '-rf', '--quiet', '.');
-    writeFileSync(join(side, 'images.yaml'), `${withTags('', tags)}${extra}`);
-    git(side, 'add', 'images.yaml');
-    git(side, 'commit', '--quiet', '-m', 'record');
-    git(side, 'push', '--quiet', '--force', 'origin', IMAGES_BRANCH);
-  };
-  return { commit, checkout, record, remote };
 }
 
 const allAppsAt = (tag) => Object.fromEntries(APP_NAMES.map((app) => [app, tag]));
@@ -131,13 +107,13 @@ test('what each app is built from: the shared Maven files and core reach every s
     [['e2e/tests/osaan-ui.spec.ts'], ['osaan-admin-backend']],
     [['README.md', 'docs/architecture.md', 'e2e/README.md', 'charts/osaan-app/values.yaml'], []],
   ];
-  for (const [files, expected] of cases) {
-    const p = project();
-    const first = p.commit(...SOURCES);
-    p.record(allAppsAt(first));
-    const change = p.commit(...files);
-    assert.deepEqual(sorted(appsToBuild({ cwd: p.checkout(), sha: change })), sorted(expected), files.join(', '));
-  }
+  const p = project();
+  p.record(allAppsAt(p.commit(...SOURCES)));
+  const changes = cases.map(([files], i) => p.commitOn(`case-${i}`, files));
+  const cwd = p.checkout();
+  cases.forEach(([files, expected], i) => {
+    assert.deepEqual(sorted(appsToBuild({ cwd, sha: changes[i] })), sorted(expected), files.join(', '));
+  });
 });
 
 test('the command writes the matrix output, and builds everything for a manual run', () => {
@@ -146,7 +122,7 @@ test('the command writes the matrix output, and builds everything for a manual r
   const change = p.commit('microservices/employee-service/src/Main.java', 'ui/osaan-ui/page.tsx');
   p.record(allAppsAt(first));
   const run = (...args) => {
-    const output = join(scratch, `output-${++counter}`);
+    const output = scratch.path('output');
     writeFileSync(output, '');
     execFileSync('node', [SCRIPT, '--sha', change, ...args], { cwd: p.checkout(), env: { ...process.env, GITHUB_OUTPUT: output } });
     return JSON.parse(readFileSync(output, 'utf8').match(/^matrix=(.*)\n$/)[1]);
