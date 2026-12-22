@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, UUID> {
+    List<CompetenceEntity> findByEmployeeIdIn(List<UUID> employeeIds);
+
     List<CompetenceEntity> findByEmployeeId(UUID employeeId);
 
     Optional<CompetenceEntity> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId);

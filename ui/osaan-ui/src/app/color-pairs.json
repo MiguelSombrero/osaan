@@ -33,6 +33,8 @@
   {"use": "Error text on card", "fg": "--error", "bg": "--surface", "min": 4.5},
   {"use": "Error text on page", "fg": "--error", "bg": "--background", "min": 4.5},
   {"use": "Error text on its tint", "fg": "--error", "bg": "--error-soft", "min": 4.5},
+  {"use": "Delete button border on the frame", "fg": "--error-soft", "bg": "--frame", "min": 3},
+  {"use": "Delete button border on its fill", "fg": "--error-soft", "bg": "--error", "min": 3},
   {"use": "Delete button label", "fg": "--error-text", "bg": "--error", "min": 4.5},
   {"use": "Focus ring on page", "fg": "--focus-ring", "bg": "--background", "min": 3},
   {"use": "Focus ring on card", "fg": "--focus-ring", "bg": "--surface", "min": 3},

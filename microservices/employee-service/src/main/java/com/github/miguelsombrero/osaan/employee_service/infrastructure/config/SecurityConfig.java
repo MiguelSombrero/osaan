@@ -13,6 +13,7 @@ public class SecurityConfig {
     @Bean
     AccessRules serviceAccessRules() {
         return new AccessRules(true, auth -> auth
+                .requestMatchers("/v1/employees/by-name").hasRole("MANAGER")
                 .requestMatchers("/v1/employees/**").hasRole("USER"));
     }
 }

@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { getCompetenceServiceAPIMock } from '@/api/generated/competences/competences.msw';
 import { getCompetenceMatchingServiceAPIMock } from '@/api/generated/subscriptions/subscriptions.msw';
+import { getFindEmployeesByNameMockHandler } from '@/api/generated/employees/employees.msw';
 import { getProjectServiceAPIMock } from '@/api/generated/projects/projects.msw';
 import { getSkillCatalogServiceAPIMock } from '@/api/generated/skills/skills.msw';
 
@@ -15,7 +16,8 @@ export const server = setupServer(
   ...getSkillCatalogServiceAPIMock(),
   ...getCompetenceServiceAPIMock(),
   ...getCompetenceMatchingServiceAPIMock(),
-  ...getProjectServiceAPIMock()
+  ...getProjectServiceAPIMock(),
+  getFindEmployeesByNameMockHandler()
 );
 
 export function setupMswServer() {

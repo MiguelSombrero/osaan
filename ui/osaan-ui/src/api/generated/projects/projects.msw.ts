@@ -20,11 +20,38 @@ import type {
 } from 'msw';
 
 import type {
+  AddMemberRequest,
+  AllocationRequest,
+  AllocationResponse,
+  AvailabilityResponse,
   BffProblem,
   ProjectRequest,
   ProjectResponse
 } from './projects.schemas';
 
+
+export const getAvailabilityResponseMock = (overrideResponse?: AvailabilityResponse[]): AvailabilityResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), free: faker.number.int({min: 0, max: 100})})))
+
+
+export const getAvailabilityResponseMock200 = (overrideResponse?: AvailabilityResponse[]): AvailabilityResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), free: faker.number.int({min: 0, max: 100})})))
+
+
+export const getAvailabilityResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 export const getListProjectsResponseMock = (overrideResponse?: ProjectResponse[]): ProjectResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 500}}), null]), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), memberCount: faker.number.int({min: 0, max: 10}), members: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}})})), name: faker.string.alpha({length: {min: 1, max: 100}})})))
 
@@ -114,6 +141,206 @@ export const getDeleteProjectResponseMock502 = (overrideResponse: Partial<Extrac
 
 export const getDeleteProjectResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
+export const getEditProjectResponseMock = (overrideResponse: Partial<Extract<ProjectResponse, object>> = {}): ProjectResponse => ({description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 500}}), null]), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), memberCount: faker.number.int({min: 0, max: 10}), members: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}})})), name: faker.string.alpha({length: {min: 1, max: 100}}), ...overrideResponse})
+
+
+export const getEditProjectResponseMock200 = (overrideResponse: Partial<Extract<ProjectResponse, object>> = {}): ProjectResponse => ({description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 500}}), null]), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), memberCount: faker.number.int({min: 0, max: 10}), members: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}})})), name: faker.string.alpha({length: {min: 1, max: 100}}), ...overrideResponse})
+
+
+export const getEditProjectResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock409 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getEditProjectResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getAddMemberResponseMock = (overrideResponse: Partial<Extract<AllocationResponse, object>> = {}): AllocationResponse => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ...overrideResponse})
+
+
+export const getAddMemberResponseMock201 = (overrideResponse: Partial<Extract<AllocationResponse, object>> = {}): AllocationResponse => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ...overrideResponse})
+
+
+export const getAddMemberResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock409 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAddMemberResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+
+export const getRemoveMemberResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveMemberResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveMemberResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveMemberResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveMemberResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveMemberResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getChangeAllocationResponseMock = (overrideResponse: Partial<Extract<AllocationResponse, object>> = {}): AllocationResponse => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock200 = (overrideResponse: Partial<Extract<AllocationResponse, object>> = {}): AllocationResponse => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock409 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getChangeAllocationResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getAvailabilityMockHandler = (overrideResponse?: AvailabilityResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AvailabilityResponse[]> | AvailabilityResponse[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler200 = (overrideResponse?: AvailabilityResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AvailabilityResponse[]> | AvailabilityResponse[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAvailabilityMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/projects/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAvailabilityResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 
 export const getListProjectsMockHandler = (overrideResponse?: ProjectResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProjectResponse[]> | ProjectResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/projects', async (info: Parameters<HttpResponseResolver>[0]) => {
@@ -522,9 +749,461 @@ export const getDeleteProjectMockHandler503 = (overrideResponse?: BffProblem | (
       })
   }, options)
 }
+
+export const getEditProjectMockHandler = (overrideResponse?: ProjectResponse | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<ProjectResponse> | ProjectResponse), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler200 = (overrideResponse?: ProjectResponse | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<ProjectResponse> | ProjectResponse), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler409 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getEditProjectMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, ProjectRequest>('*/api/projects/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, ProjectRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getEditProjectResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getAddMemberMockHandler = (overrideResponse?: AllocationResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<AllocationResponse> | AllocationResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler201 = (overrideResponse?: AllocationResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<AllocationResponse> | AllocationResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock201(),
+      { status: 201
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler409 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getAddMemberMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddMemberResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getRemoveMemberMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveMemberMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string; employeeId: string }>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveMemberResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getChangeAllocationMockHandler = (overrideResponse?: AllocationResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<AllocationResponse> | AllocationResponse), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler200 = (overrideResponse?: AllocationResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<AllocationResponse> | AllocationResponse), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler409 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock409(),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getChangeAllocationMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; employeeId: string }, AllocationRequest>('*/api/projects/:projectId/members/:employeeId', async (info: Parameters<HttpResponseResolver<{ projectId: string; employeeId: string }, AllocationRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getChangeAllocationResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getProjectServiceAPIMock = () => [
+  getAvailabilityMockHandler(),
   getListProjectsMockHandler(),
   getCreateProjectMockHandler(),
   getGetProjectMockHandler(),
-  getDeleteProjectMockHandler()
+  getDeleteProjectMockHandler(),
+  getEditProjectMockHandler(),
+  getAddMemberMockHandler(),
+  getRemoveMemberMockHandler(),
+  getChangeAllocationMockHandler()
 ]

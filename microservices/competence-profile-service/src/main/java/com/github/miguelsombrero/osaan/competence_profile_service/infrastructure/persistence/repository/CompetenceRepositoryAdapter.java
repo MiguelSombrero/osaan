@@ -58,6 +58,11 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     }
 
     @Override
+    public List<Competence> findByEmployeeIdIn(List<UUID> employeeIds) {
+        return toDomain(repository.findByEmployeeIdIn(employeeIds));
+    }
+
+    @Override
     public Optional<Competence> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId) {
         return repository.findByEmployeeIdAndSkillId(employeeId, skillId).map(mapper::toDomain);
     }

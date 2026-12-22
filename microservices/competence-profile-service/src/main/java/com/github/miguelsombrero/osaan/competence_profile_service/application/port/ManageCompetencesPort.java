@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.application.p
 
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
@@ -15,6 +16,8 @@ public interface ManageCompetencesPort {
     List<Competence> saveCompetences(AuthenticatedUser user, List<Competence> competences);
 
     CompetenceProfile getProfile(AuthenticatedUser user);
+
+    List<EmployeeCompetences> getEmployeeCompetences(List<UUID> employeeIds);
 
     void deleteCompetence(AuthenticatedUser user, UUID competenceId);
 
