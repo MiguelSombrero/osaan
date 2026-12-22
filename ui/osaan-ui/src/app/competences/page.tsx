@@ -37,9 +37,8 @@ export default function CompetencesPage() {
   >();
 
   const saveMutation = useSaveCompetences();
-  // `isPending` renders a timer late, after the request has left; Escape in between would close the dialog
-  const [confirmed, setConfirmed] = useState(false);
-  const isSaving = confirmed || saveMutation.isPending;
+  // Not `isPending`: it renders a timer late, after the request has left, and Escape in between would close the dialog
+  const [isSaving, setIsSaving] = useState(false);
   const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences();
   const competences = (profileData?.competences ?? []).filter(isCompetence);
   const owned = new Map(competences.map((c) => [c.skillName, c.rating]));
@@ -63,7 +62,7 @@ export default function CompetencesPage() {
       rating: skill.rating as Rating,
     }));
 
-    setConfirmed(true);
+    setIsSaving(true);
     try {
       await saveMutation.mutateAsync({ data: competences });
       setDialogOpen(false);
@@ -72,7 +71,7 @@ export default function CompetencesPage() {
     } catch (err) {
       setSaveError(apiErrorMessage(err, t));
     } finally {
-      setConfirmed(false);
+      setIsSaving(false);
     }
   };
 
