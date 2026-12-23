@@ -71,7 +71,7 @@ the task files' Constraints.
 | [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | refined |
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | refined |
-| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | in-progress |
+| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
 | [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
 
 **Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,
