@@ -15,7 +15,7 @@ import {
 import { USERS } from '@/test/fake-keycloak';
 
 /** A Keycloak token or the name of a field that holds one */
-const TOKEN = /eyJ|refresh-\d|access_token|accessToken|idToken|refreshToken/;
+const TOKEN = /eyJ[\w-]+\.eyJ|refresh-\d|access_token|accessToken|idToken|refreshToken/;
 
 let stack: AuthStack;
 let loaded: Awaited<ReturnType<AuthStack['load']>>;
