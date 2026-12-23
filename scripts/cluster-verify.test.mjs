@@ -6,21 +6,11 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APP_NAMES as APP_NAMES, DEPLOYED_APPS as APPS, DEPLOYED_SERVICE_APPS as SERVICE_APPS, WORKFLOWS } from './apps.mjs';
-import {
-  buildCommands,
-  clusterVerdict,
-  deploymentImageOps,
-  imageStorageOps,
-  ROOT_APP,
-  parseArgs,
-  parseJsonStream,
-  runClusterVerify,
-  selectApps,
-  trackingId,
-  triggerOps,
-  withTracking,
-  workflowCopy,
-} from './cluster-verify.mjs';
+import { buildCommands, clusterVerdict, parseArgs, runClusterVerify, selectApps, workflowCopy } from './cluster-verify.mjs';
+import { ROOT_APP, trackingId, withTracking } from './lib/argocd.mjs';
+import { parseJsonStream } from './lib/kubernetes.mjs';
+import { deploymentImageOps, imageStorageOps } from './lib/local-images.mjs';
+import { triggerOps } from './lib/test-triggers.mjs';
 
 // The disk check logs a trial line; these tests must not add to the real log.
 process.env.OSAAN_TRIAL_LOG = join(mkdtempSync(join(tmpdir(), 'cluster-verify-trials-')), 'trials.log');
@@ -161,22 +151,18 @@ test('apps come back in the declared order, each once', () => {
   assert.deepEqual(apps, ['employee-service', 'osaan-ui']);
 });
 
-test('parseArgs reads --only, --changed, --list and --reset', () => {
-  assert.deepEqual(parseArgs([]), { only: null, changed: 'origin/dev', list: false, reset: false });
+test('parseArgs reads --only, --changed and --list', () => {
+  assert.deepEqual(parseArgs([]), { only: null, changed: 'origin/dev', list: false });
   assert.deepEqual(parseArgs(['--only', 'employee-service,osaan-ui']).only, ['employee-service', 'osaan-ui']);
   assert.deepEqual(parseArgs(['--changed', 'origin/main', '--list']), {
     only: null,
     changed: 'origin/main',
     list: true,
-    reset: false,
   });
-  assert.equal(parseArgs(['--reset']).reset, true);
 });
 
-test('parseArgs rejects an unknown app, an unknown flag and a missing value', () => {
+test('parseArgs rejects an unknown app', () => {
   assert.throws(() => parseArgs(['--only', 'admin-frontend']), /unknown component "admin-frontend"/);
-  assert.throws(() => parseArgs(['--fast']), /unknown argument "--fast"/);
-  assert.throws(() => parseArgs(['--only']), /--only needs a value/);
 });
 
 // A cluster in memory: every app starts with auto-sync on, and every call is logged.

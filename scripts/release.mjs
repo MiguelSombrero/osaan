@@ -6,11 +6,14 @@
 //
 // OSAAN_REGISTRY_URL, OSAAN_REGISTRY_AUTH_URL and OSAAN_GITHUB_API_URL point
 // the clients elsewhere, which the tests use.
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 import { DEPLOYED_APP_NAMES, REGISTRY_FILE, deployedApps } from './apps.mjs';
-import { isMainScript } from './lib/main-script.mjs';
-import { IMAGES_BRANCH, defaultGit, hasCommit, parseImages } from './record-image-tags.mjs';
+import { fetchRef, git, hasCommit, isAncestor } from './lib/git.mjs';
+import { writeOutputs } from './lib/github-output.mjs';
+import { runMain } from './lib/main-script.mjs';
+import { IMAGES_BRANCH, parseImages } from './record-image-tags.mjs';
 
 export const RELEASE_FILE = 'environments/osaan-staging/release.yaml';
 const VERSION = /^v(\d{4})\.(\d{2})\.(\d+)$/;
@@ -147,18 +150,8 @@ export function githubBuilds({
   };
 }
 
-function ancestorOf(git, cwd, older, newer) {
-  try {
-    git(cwd, ['merge-base', '--is-ancestor', older, newer]);
-    return true;
-  } catch (err) {
-    if (err.status !== 1) throw err;
-    return false;
-  }
-}
-
 // Every commit an app was ever recorded at, newest record first.
-function recordedHistory(git, cwd, tip) {
+function recordedHistory(cwd, tip) {
   const history = {};
   for (const line of git(cwd, ['log', '-p', '-U0', '--format=', tip, '--', 'images.yaml']).split('\n')) {
     const added = line.match(/^\+ {2}([a-z][a-z0-9-]*): "([0-9a-f]{40})"$/);
@@ -167,26 +160,22 @@ function recordedHistory(git, cwd, tip) {
   return history;
 }
 
-function fetchRef(git, cwd, remote, ref, missing) {
-  try {
-    git(cwd, ['fetch', '--quiet', remote, ref]);
-  } catch (err) {
-    if (/couldn't find remote ref/i.test(err.message + (err.stderr ?? ''))) throw new Error(missing);
-    throw err;
-  }
-  return git(cwd, ['rev-parse', 'FETCH_HEAD']);
+function requireRef(cwd, remote, ref, missing) {
+  const commit = fetchRef(cwd, remote, ref);
+  if (commit === null) throw new Error(missing);
+  return commit;
 }
 
 // Throws when a release must not be made. A dry run reports a missing
 // attestation instead, because the images built before they were added have none,
 // and plans a commit that is released already.
-export async function planRelease({ cwd = '.', remote = 'origin', commit, user, now = new Date(), registry, builds, dryRun = false, git = defaultGit }) {
-  const imagesTip = fetchRef(git, cwd, remote, `refs/heads/${IMAGES_BRANCH}`, `${IMAGES_BRANCH} does not exist on ${remote}, so no image is recorded`);
-  const devTip = fetchRef(git, cwd, remote, 'refs/heads/dev', `dev does not exist on ${remote}`);
+export async function planRelease({ cwd = '.', remote = 'origin', commit, user, now = new Date(), registry, builds, dryRun = false }) {
+  const imagesTip = requireRef(cwd, remote, `refs/heads/${IMAGES_BRANCH}`, `${IMAGES_BRANCH} does not exist on ${remote}, so no image is recorded`);
+  const devTip = requireRef(cwd, remote, 'refs/heads/dev', `dev does not exist on ${remote}`);
   git(cwd, ['fetch', '--quiet', remote, 'refs/tags/v*:refs/tags/v*']);
 
-  const history = recordedHistory(git, cwd, imagesTip);
-  const present = (sha) => hasCommit(git, cwd, remote, sha);
+  const history = recordedHistory(cwd, imagesTip);
+  const present = (sha) => hasCommit(cwd, remote, sha);
   const deployedByCommit = new Map();
   const deployedAt = (sha) => {
     if (!deployedByCommit.has(sha)) {
@@ -205,8 +194,8 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
     const current = [...new Set(tags.filter(([app, sha]) => deployedAt(sha).some(({ name }) => name === app)).map(([, sha]) => sha))];
     if (current.length === 0) throw new Error(`${IMAGES_BRANCH} records no image of a deployed app`);
     candidate = current.reduce((newest, sha) => {
-      if (ancestorOf(git, cwd, newest, sha)) return sha;
-      if (ancestorOf(git, cwd, sha, newest)) return newest;
+      if (isAncestor(cwd, newest, sha)) return sha;
+      if (isAncestor(cwd, sha, newest)) return newest;
       throw new Error(`${newest} and ${sha} are both recorded and neither is an ancestor of the other`);
     });
   } else {
@@ -218,7 +207,7 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
       throw new Error(`${candidate} is not recorded on ${IMAGES_BRANCH} for a deployed app`);
     }
   }
-  if (!ancestorOf(git, cwd, candidate, devTip)) throw new Error(`${candidate} is not on dev`);
+  if (!isAncestor(cwd, candidate, devTip)) throw new Error(`${candidate} is not on dev`);
 
   const released = git(cwd, ['tag', '--points-at', candidate]).split('\n').filter((name) => VERSION.test(name));
   const alreadyReleased = `${candidate} is already released as ${released.join(', ')}`;
@@ -233,7 +222,7 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   const tags = {};
   const problems = [];
   for (const app of appNames) {
-    tags[app] = history[app]?.find((sha) => (sha === candidate || (present(sha) && ancestorOf(git, cwd, sha, candidate))));
+    tags[app] = history[app]?.find((sha) => (sha === candidate || (present(sha) && isAncestor(cwd, sha, candidate))));
     if (tags[app] === undefined) problems.push(`no image of ${app} is recorded at or before ${candidate}`);
   }
   if (problems.length > 0) throw new Error(problems.join('\n'));
@@ -285,22 +274,6 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
   };
 }
 
-function parseArgs(argv) {
-  const options = { command: argv[0], user: null, out: null, commit: undefined, dryRun: false };
-  for (let i = 1; i < argv.length; i++) {
-    if (argv[i] === '--user') options.user = argv[++i] ?? null;
-    else if (argv[i] === '--out') options.out = argv[++i] ?? null;
-    else if (argv[i] === '--commit') options.commit = argv[++i] ?? null;
-    else if (argv[i] === '--dry-run') options.dryRun = true;
-    else throw new Error(`unknown argument "${argv[i]}"`);
-  }
-  if (options.command !== 'plan' || !options.user || !options.out || options.commit === null) {
-    throw new Error('usage: release.mjs plan --user <Docker Hub user> --out <dir> [--commit <sha>] [--dry-run]');
-  }
-  if (options.commit === '') options.commit = undefined;
-  return options;
-}
-
 function summary({ version, previous, commit, images, warnings }, dryRun) {
   return [
     `## ${dryRun ? 'Dry run of ' : ''}${version}`,
@@ -315,28 +288,28 @@ function summary({ version, previous, commit, images, warnings }, dryRun) {
   ].join('\n');
 }
 
-if (isMainScript(import.meta.url)) {
-  try {
-    const options = parseArgs(process.argv.slice(2));
-    const release = await planRelease({
-      user: options.user,
-      commit: options.commit,
-      dryRun: options.dryRun,
-      registry: hubRegistry(),
-      builds: githubBuilds({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN }),
-    });
-    mkdirSync(options.out, { recursive: true });
-    writeFileSync(join(options.out, 'release.yaml'), release.releaseYaml);
-    writeFileSync(join(options.out, 'plan.json'), `${JSON.stringify({ ...release, releaseYaml: undefined, dryRun: options.dryRun }, null, 2)}\n`);
-    if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(
-        process.env.GITHUB_OUTPUT,
-        `commit=${release.commit}\nversion=${release.version}\nprevious=${release.previous ?? ''}\nmatrix=${JSON.stringify(release.images)}\n`,
-      );
-    }
-    console.log(summary(release, options.dryRun));
-  } catch (err) {
-    console.error(`release: ${err.stderr ? `${err.message}\n${err.stderr}` : err.message}`);
-    process.exit(1);
+runMain(import.meta.url, 'release', async (argv) => {
+  const { values: { user, out, commit, 'dry-run': dryRun = false }, positionals } = parseArgs({
+    args: argv,
+    options: { user: { type: 'string' }, out: { type: 'string' }, commit: { type: 'string' }, 'dry-run': { type: 'boolean' } },
+    allowPositionals: true,
+  });
+  if (positionals.join() !== 'plan' || !user || !out) {
+    throw new Error('usage: release.mjs plan --user <Docker Hub user> --out <dir> [--commit <sha>] [--dry-run]');
   }
-}
+  const release = await planRelease({
+    user,
+    // The workflow passes an empty commit when its input was left out.
+    commit: commit || undefined,
+    dryRun,
+    registry: hubRegistry(),
+    builds: githubBuilds({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN }),
+  });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'release.yaml'), release.releaseYaml);
+  writeFileSync(join(out, 'plan.json'), `${JSON.stringify({ ...release, releaseYaml: undefined, dryRun }, null, 2)}\n`);
+  if (process.env.GITHUB_OUTPUT) {
+    writeOutputs({ commit: release.commit, version: release.version, previous: release.previous ?? '', matrix: release.images });
+  }
+  console.log(summary(release, dryRun));
+});

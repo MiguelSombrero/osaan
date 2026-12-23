@@ -31,7 +31,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +51,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -60,8 +59,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DemandControllerTest {
 
     private static final String EXPORT = "openapi/projects.json";
-    private static final String DEMANDS = "/v1/projects/{projectId}/demands";
-    private static final String DEMAND = DEMANDS + "/{demandId}";
+    private static final String DEMAND = "/v1/projects/{projectId}/demand";
     private static final UUID PROJECT = UUID.fromString("6833ea1e-aed7-487d-bd1f-f972e8b3db61");
     private static final UUID EXISTING = UUID.fromString("0d3c6a52-6f0c-4f0a-9d0e-0c4a6b0e7a11");
     private static final UUID JAVA = UUID.fromString("10000000-0000-0000-0000-000000000001");
@@ -116,29 +114,29 @@ class DemandControllerTest {
 
     @ParameterizedTest
     @MethodSource("acceptedDemands")
-    void addDemand_withinTheRules_storesItAndNamesItsSkills(String body, int people) throws Exception {
+    void saveDemand_withinTheRules_storesItAndNamesItsSkills(String body, int people) throws Exception {
         givenOwnedProject();
 
-        mvc.perform(add(body))
-                .andExpect(status().isCreated())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
+        mvc.perform(save(body))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, DEMAND))
                 .andExpect(jsonPath("$.people").value(people))
                 .andExpect(jsonPath("$.competences[0].skillName").value("Java"));
 
         ArgumentCaptor<Demand> stored = ArgumentCaptor.forClass(Demand.class);
-        verify(demands).add(eq(PROJECT), stored.capture());
+        verify(demands).save(eq(PROJECT), stored.capture());
         assertThat(stored.getValue().terms().people()).isEqualTo(people);
     }
 
     @Test
-    void addDemand_withoutANumberOfPeople_isForOne() throws Exception {
+    void saveDemand_withoutANumberOfPeople_isForOne() throws Exception {
         givenOwnedProject();
 
-        mvc.perform(add("""
+        mvc.perform(save("""
                         {"competences": [%s, %s]}
                         """.formatted(competence(JAVA, "4"), competence(PYTHON, "4"))))
-                .andExpect(status().isCreated())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport(EXPORT, DEMAND))
                 .andExpect(jsonPath("$.people").value(1));
     }
 
@@ -160,99 +158,62 @@ class DemandControllerTest {
 
     @ParameterizedTest
     @MethodSource("brokenRules")
-    void addDemand_breakingARule_isRefusedWithItsProblem(String body, int status, String problem) throws Exception {
+    void saveDemand_breakingARule_isRefusedWithItsProblem(String body, int status, String problem) throws Exception {
         givenOwnedProject();
 
-        mvc.perform(add(body))
+        mvc.perform(save(body))
                 .andExpect(status().is(status))
-                .andExpect(matchesExport(EXPORT, DEMANDS))
+                .andExpect(matchesExport(EXPORT, DEMAND))
                 .andExpect(jsonPath("$.type").value("urn:osaan:problem:" + problem));
 
-        verify(demands, never()).add(any(), any());
+        verify(demands, never()).save(any(), any());
     }
 
     @Test
-    void addDemand_eleventh_isRefused() throws Exception {
-        givenOwnedProject();
-        when(demands.findByProject(PROJECT)).thenReturn(Collections.nCopies(10, demand(1, PYTHON)));
-
-        mvc.perform(add(body("1", competence(JAVA, "4"))))
-                .andExpect(status().isConflict())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
-                .andExpect(jsonPath("$.type").value("urn:osaan:problem:demand-limit-reached"));
-
-        verify(demands, never()).add(any(), any());
-    }
-
-    @Test
-    void addDemand_sameAsOneWithItsCompetencesInAnotherOrder_isRefused() throws Exception {
-        givenOwnedProject();
-        when(demands.findByProject(PROJECT)).thenReturn(List.of(demand(1, JAVA, PYTHON)));
-
-        mvc.perform(add(body("1", competence(PYTHON, "4"), competence(JAVA, "4"))))
-                .andExpect(status().isConflict())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
-                .andExpect(jsonPath("$.type").value("urn:osaan:problem:demand-duplicate"));
-
-        verify(demands, never()).add(any(), any());
-    }
-
-    @Test
-    void addDemand_sameCompetencesForAnotherNumberOfPeople_isAccepted() throws Exception {
-        givenOwnedProject();
-        when(demands.findByProject(PROJECT)).thenReturn(List.of(demand(1, JAVA, PYTHON)));
-
-        mvc.perform(add(body("2", competence(JAVA, "4"), competence(PYTHON, "4"))))
-                .andExpect(status().isCreated())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
-    }
-
-    @Test
-    void addDemand_projectDeletedWhileTheCatalogWasAsked_returnsNotFound() throws Exception {
+    void saveDemand_projectDeletedWhileTheCatalogWasAsked_returnsNotFound() throws Exception {
         givenOwnedProject();
         when(staffing.lockProject(PROJECT, OWNER)).thenReturn(Optional.empty());
 
-        mvc.perform(add(body("1", competence(JAVA, "4"))))
+        mvc.perform(save(body("1", competence(JAVA, "4"))))
                 .andExpect(status().isNotFound())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
+                .andExpect(matchesExport(EXPORT, DEMAND));
 
-        verify(demands, never()).add(any(), any());
+        verify(demands, never()).save(any(), any());
     }
 
     @Test
-    void addDemand_catalogDown_returnsRetryableFailureAndStoresNothing() throws Exception {
+    void saveDemand_catalogDown_returnsRetryableFailureAndStoresNothing() throws Exception {
         givenOwnedProject();
         when(skills.names(any())).thenThrow(new ServiceUnavailableException("skill-catalog-service is down"));
 
-        mvc.perform(add(body("1", competence(JAVA, "4"))))
+        mvc.perform(save(body("1", competence(JAVA, "4"))))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
+                .andExpect(matchesExport(EXPORT, DEMAND));
 
         verifyNoInteractions(demands, staffing);
     }
 
     @Test
-    void listDemands_owner_returnsThemWithTheSkillNames() throws Exception {
+    void getDemand_owner_returnsItWithTheSkillNames() throws Exception {
         givenOwnedProject();
-        when(demands.findByProject(PROJECT)).thenReturn(List.of(demand(2, JAVA, PYTHON)));
+        when(demands.find(PROJECT)).thenReturn(Optional.of(demand(2, JAVA, PYTHON)));
 
-        mvc.perform(as(get(DEMANDS, PROJECT), OWNER, "MANAGER"))
+        mvc.perform(as(get(DEMAND, PROJECT), OWNER, "MANAGER"))
                 .andExpect(status().isOk())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
-                .andExpect(jsonPath("$[0].id").value(EXISTING.toString()))
-                .andExpect(jsonPath("$[0].people").value(2))
-                .andExpect(jsonPath("$[0].competences[1].skillName").value("Python"))
-                .andExpect(jsonPath("$[0].competences[1].minimumRating").value(4));
+                .andExpect(matchesExport(EXPORT, DEMAND))
+                .andExpect(jsonPath("$.id").value(EXISTING.toString()))
+                .andExpect(jsonPath("$.people").value(2))
+                .andExpect(jsonPath("$.competences[1].skillName").value("Python"))
+                .andExpect(jsonPath("$.competences[1].minimumRating").value(4));
     }
 
     @Test
-    void listDemands_none_doesNotAskTheCatalog() throws Exception {
+    void getDemand_none_returnsNoContentAndDoesNotAskTheCatalog() throws Exception {
         givenOwnedProject();
 
-        mvc.perform(as(get(DEMANDS, PROJECT), OWNER, "MANAGER"))
-                .andExpect(status().isOk())
-                .andExpect(matchesExport(EXPORT, DEMANDS))
-                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(as(get(DEMAND, PROJECT), OWNER, "MANAGER"))
+                .andExpect(status().isNoContent())
+                .andExpect(matchesExport(EXPORT, DEMAND));
 
         verifyNoInteractions(skills);
     }
@@ -260,18 +221,18 @@ class DemandControllerTest {
     @Test
     void removeDemand_owner_returnsNoContent() throws Exception {
         givenOwnedProject();
-        when(demands.remove(PROJECT, EXISTING)).thenReturn(true);
+        when(demands.remove(PROJECT)).thenReturn(true);
 
-        mvc.perform(as(delete(DEMAND, PROJECT, EXISTING), OWNER, "MANAGER"))
+        mvc.perform(as(delete(DEMAND, PROJECT), OWNER, "MANAGER"))
                 .andExpect(status().isNoContent())
                 .andExpect(matchesExport(EXPORT, DEMAND));
     }
 
     @Test
-    void removeDemand_notInTheProject_returnsNotFound() throws Exception {
+    void removeDemand_projectHasNone_returnsNotFound() throws Exception {
         givenOwnedProject();
 
-        mvc.perform(as(delete(DEMAND, PROJECT, EXISTING), OWNER, "MANAGER"))
+        mvc.perform(as(delete(DEMAND, PROJECT), OWNER, "MANAGER"))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, DEMAND));
     }
@@ -281,14 +242,14 @@ class DemandControllerTest {
     void demands_projectOfAnotherOwner_returnNotFound(String role) throws Exception {
         givenOwnedProject();
 
-        mvc.perform(as(get(DEMANDS, PROJECT), OTHER, role))
+        mvc.perform(as(get(DEMAND, PROJECT), OTHER, role))
                 .andExpect(status().isNotFound())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
-        mvc.perform(as(post(DEMANDS, PROJECT), OTHER, role).contentType(MediaType.APPLICATION_JSON)
+                .andExpect(matchesExport(EXPORT, DEMAND));
+        mvc.perform(as(put(DEMAND, PROJECT), OTHER, role).contentType(MediaType.APPLICATION_JSON)
                         .content(body("1", competence(JAVA, "4"))))
                 .andExpect(status().isNotFound())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
-        mvc.perform(as(delete(DEMAND, PROJECT, EXISTING), OTHER, role))
+                .andExpect(matchesExport(EXPORT, DEMAND));
+        mvc.perform(as(delete(DEMAND, PROJECT), OTHER, role))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, DEMAND));
 
@@ -297,14 +258,14 @@ class DemandControllerTest {
 
     @Test
     void demands_plainUser_returnForbidden() throws Exception {
-        mvc.perform(as(get(DEMANDS, PROJECT), OWNER, "USER"))
+        mvc.perform(as(get(DEMAND, PROJECT), OWNER, "USER"))
                 .andExpect(status().isForbidden())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
-        mvc.perform(as(post(DEMANDS, PROJECT), OWNER, "USER").contentType(MediaType.APPLICATION_JSON)
+                .andExpect(matchesExport(EXPORT, DEMAND));
+        mvc.perform(as(put(DEMAND, PROJECT), OWNER, "USER").contentType(MediaType.APPLICATION_JSON)
                         .content(body("1", competence(JAVA, "4"))))
                 .andExpect(status().isForbidden())
-                .andExpect(matchesExport(EXPORT, DEMANDS));
-        mvc.perform(as(delete(DEMAND, PROJECT, EXISTING), OWNER, "USER"))
+                .andExpect(matchesExport(EXPORT, DEMAND));
+        mvc.perform(as(delete(DEMAND, PROJECT), OWNER, "USER"))
                 .andExpect(status().isForbidden())
                 .andExpect(matchesExport(EXPORT, DEMAND));
 
@@ -322,8 +283,8 @@ class DemandControllerTest {
                 Stream.of(skillIds).map(skill -> new RequiredCompetence(skill, 4)).toList(), people));
     }
 
-    private MockHttpServletRequestBuilder add(String body) {
-        return as(post(DEMANDS, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body);
+    private MockHttpServletRequestBuilder save(String body) {
+        return as(put(DEMAND, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
     private static String body(String people, String... competences) {

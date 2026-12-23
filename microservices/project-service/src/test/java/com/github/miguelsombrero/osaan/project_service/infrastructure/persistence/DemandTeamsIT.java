@@ -99,7 +99,7 @@ class DemandTeamsIT {
         Project project = projects.create("teams-owner", new ProjectDetails("Teams " + UUID.randomUUID(), null));
         Demand demand = new Demand(UUID.randomUUID(), new DemandTerms(
                 skillIds.stream().map(skill -> new RequiredCompetence(skill, 1)).toList(), SKILLS));
-        demands.add(project.id(), demand);
+        demands.save(project.id(), demand);
         when(skills.names(any())).thenReturn(skillIds.stream().collect(Collectors.toMap(id -> id, id -> "Skill " + id)));
         when(competences.holders(any())).thenReturn(holders);
         when(employees.find(any())).thenReturn(people);
@@ -110,7 +110,7 @@ class DemandTeamsIT {
                 .build());
 
         long started = System.nanoTime();
-        mvc.perform(get("/v1/projects/{projectId}/demands/{demandId}/teams", project.id(), demand.id())
+        mvc.perform(get("/v1/projects/{projectId}/demand/teams", project.id())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer manager"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.teams", hasSize(50)))

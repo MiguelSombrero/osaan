@@ -22,6 +22,9 @@ export function documentsOf(text) {
 export const documentsOfFile = (file, content) =>
   documentsOf(/(^|\/)templates\//.test(file) ? helmless(content) : content);
 
+// The Kubernetes objects of a manifest.
+export const parseManifests = (text) => documentsOf(text).filter((document) => document?.kind);
+
 // The first document, or an empty map.
 export const parseYaml = (text) => documentsOf(text)[0] ?? {};
 

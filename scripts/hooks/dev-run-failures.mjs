@@ -2,13 +2,13 @@
 // Runs at session start (.claude/settings.json, .codex/hooks.json). Read-only, and
 // silent about what it cannot read: a cluster that is off is no news.
 import { execFile } from 'node:child_process';
+import { CONTEXT } from '../lib/cluster.mjs';
 import { isMainScript } from '../lib/main-script.mjs';
 import { promisify } from 'node:util';
 import { WORKFLOWS } from '../apps.mjs';
 import { summarizeExecutions } from '../cluster-status.mjs';
 import { executionsPath } from '../testkube-api.mjs';
 
-const CONTEXT = 'k3d-osaan-dev';
 const TIMEOUT_MS = 3_000;
 // Enough to look past a run or two in progress.
 const PAGE_SIZE = 5;

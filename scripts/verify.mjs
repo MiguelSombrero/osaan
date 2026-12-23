@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // The one gate; CI runs the same command on every pull request.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseSelection } from './lib/args.mjs';
+import { git, gitPaths } from './lib/git.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
@@ -162,44 +164,18 @@ export function selectComponents(changedFiles) {
   return COMPONENTS.filter((c) => c.name === 'scripts' || changedFiles.some((f) => c.paths.some((p) => touches(p, f)))).map((c) => c.name);
 }
 
-export function parseArgs(argv) {
-  const options = { only: null, changed: null, list: false };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--list') {
-      options.list = true;
-    } else if (arg === '--only' || arg === '--changed') {
-      const value = argv[++i];
-      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
-      if (arg === '--changed') {
-        options.changed = value;
-      } else {
-        options.only = value.split(',').filter(Boolean);
-        for (const name of options.only) {
-          if (!NAMES.includes(name)) throw new Error(`unknown component "${name}"; known: ${NAMES.join(', ')}`);
-        }
-      }
-    } else {
-      throw new Error(`unknown argument "${arg}"`);
-    }
-  }
-  return options;
-}
+export const parseArgs = (argv) => parseSelection(argv, { names: NAMES });
 
 export function needsNpmCi({ ci, installedAt, lockfileAt }) {
   return ci || installedAt === null || lockfileAt > installedAt;
 }
 
-function git(...args) {
-  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-}
-
 export function changedFiles(base) {
   return [
     ...new Set([
-      ...git('diff', '--name-only', `${base}...HEAD`),
-      ...git('diff', '--name-only', 'HEAD'),
-      ...git('ls-files', '--others', '--exclude-standard'),
+      ...gitPaths(ROOT, ['diff', '--name-only', `${base}...HEAD`]),
+      ...gitPaths(ROOT, ['diff', '--name-only', 'HEAD']),
+      ...gitPaths(ROOT, ['ls-files', '--others', '--exclude-standard']),
     ]),
   ];
 }
@@ -207,7 +183,7 @@ export function changedFiles(base) {
 // A first push's all-zero id or rewritten history: plan every component.
 export function baseExists(base) {
   try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${base}^{commit}`], { cwd: ROOT, stdio: 'ignore' });
+    git(ROOT, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]);
     return true;
   } catch {
     return false;
@@ -243,22 +219,23 @@ function runStep(step, component) {
     const advice =
       'Never edit generated code by hand: change the OpenAPI spec, regenerate (npm run generate:client), and commit the result.';
     // Regenerating would overwrite uncommitted edits, so refuse rather than erase them.
-    const uncommitted = git('status', '--porcelain', '--', generated);
-    if (uncommitted.length > 0) {
-      console.error(`\n${generated} has uncommitted changes:\n${uncommitted.join('\n')}\n${advice}`);
+    const status = () => git(ROOT, ['status', '--porcelain', '--', generated]);
+    const uncommitted = status();
+    if (uncommitted) {
+      console.error(`\n${generated} has uncommitted changes:\n${uncommitted}\n${advice}`);
       return false;
     }
     if (!exec({ ...step.generate, cwd })) return false;
-    const drift = git('status', '--porcelain', '--', generated);
-    if (drift.length === 0) return true;
-    console.error(`\n${generated} differs from what the generator produces:\n${drift.join('\n')}\n${advice}`);
+    const drift = status();
+    if (!drift) return true;
+    console.error(`\n${generated} differs from what the generator produces:\n${drift}\n${advice}`);
     return false;
   }
   return exec({ ...step, cwd });
 }
 
-async function main() {
-  const options = parseArgs(process.argv.slice(2));
+async function main(argv) {
+  const options = parseArgs(argv);
   if (options.changed && !baseExists(options.changed)) {
     console.error(`verify: ${options.changed} is not a commit here; planning every component`);
     options.changed = null;
@@ -296,11 +273,4 @@ async function main() {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
-if (isMainScript(import.meta.url)) {
-  try {
-    process.exit(await main());
-  } catch (err) {
-    console.error(`verify: ${err.message}`);
-    process.exit(2);
-  }
-}
+runMain(import.meta.url, 'verify', main, { failure: 2 });

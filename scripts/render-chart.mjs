@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readYaml, readYamlDocuments } from './lib/yaml.mjs';
-import { applicationsIn, parseDocuments } from './memory-budget.mjs';
+import { applicationsIn } from './lib/applications.mjs';
+import { parseManifests, readYaml, readYamlDocuments } from './lib/yaml.mjs';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 
@@ -51,7 +51,7 @@ export function renderApp(app, { set = [], setString = [], values = [] } = {}) {
     ...set.flatMap((value) => ['--set', value]),
     ...setString.flatMap((value) => ['--set-string', value]),
   ], { encoding: 'utf8' });
-  return parseDocuments(manifest);
+  return parseManifests(manifest);
 }
 
 const only = (documents, kind) => documents.find((d) => d.kind === kind);

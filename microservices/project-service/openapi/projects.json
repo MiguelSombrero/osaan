@@ -852,10 +852,82 @@
         "tags" : [ "Project" ]
       }
     },
-    "/v1/projects/{projectId}/demands" : {
+    "/v1/projects/{projectId}/demand" : {
+      "delete" : {
+        "operationId" : "removeDemand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid project ID"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project not found, or it has no demand"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove the demand of a project owned by the caller",
+        "tags" : [ "Project demand" ]
+      },
       "get" : {
         "description" : "A demand with a skill that has been deleted from the catalog is removed by this read.",
-        "operationId" : "listDemands",
+        "operationId" : "getDemand",
         "parameters" : [ {
           "in" : "path",
           "name" : "projectId",
@@ -870,14 +942,14 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/DemandResponse"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/DemandResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "204" : {
+            "description" : "The project has no demand"
           },
           "400" : {
             "content" : {
@@ -943,11 +1015,12 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "List the demands of a project owned by the caller, oldest first",
+        "summary" : "Get the demand of a project owned by the caller",
         "tags" : [ "Project demand" ]
       },
-      "post" : {
-        "operationId" : "addDemand",
+      "put" : {
+        "description" : "A project has one demand. Saving replaces it.",
+        "operationId" : "saveDemand",
         "parameters" : [ {
           "in" : "path",
           "name" : "projectId",
@@ -968,7 +1041,7 @@
           "required" : true
         },
         "responses" : {
-          "201" : {
+          "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -976,7 +1049,7 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "OK"
           },
           "400" : {
             "content" : {
@@ -1018,16 +1091,6 @@
             },
             "description" : "Project not found, or no such skill (urn:osaan:problem:demand-skill-unknown)"
           },
-          "409" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "urn:osaan:problem:demand-limit-reached or urn:osaan:problem:demand-duplicate"
-          },
           "500" : {
             "content" : {
               "application/problem+json" : {
@@ -1052,107 +1115,17 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Add a demand to a project owned by the caller",
+        "summary" : "Save the demand of a project owned by the caller",
         "tags" : [ "Project demand" ]
       }
     },
-    "/v1/projects/{projectId}/demands/{demandId}" : {
-      "delete" : {
-        "operationId" : "removeDemand",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "projectId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "in" : "path",
-          "name" : "demandId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          },
-          "400" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Invalid IDs"
-          },
-          "401" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Unauthorized"
-          },
-          "403" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Forbidden"
-          },
-          "404" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Project or demand in the project not found"
-          },
-          "500" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Internal Server Error"
-          }
-        },
-        "security" : [ {
-          "bearer" : [ ]
-        } ],
-        "summary" : "Remove a demand from a project owned by the caller",
-        "tags" : [ "Project demand" ]
-      }
-    },
-    "/v1/projects/{projectId}/demands/{demandId}/teams" : {
+    "/v1/projects/{projectId}/demand/teams" : {
       "get" : {
         "description" : "A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.",
         "operationId" : "teams",
         "parameters" : [ {
           "in" : "path",
           "name" : "projectId",
-          "required" : true,
-          "schema" : {
-            "format" : "uuid",
-            "type" : "string"
-          }
-        }, {
-          "in" : "path",
-          "name" : "demandId",
           "required" : true,
           "schema" : {
             "format" : "uuid",
@@ -1178,7 +1151,7 @@
                 }
               }
             },
-            "description" : "Invalid IDs"
+            "description" : "Invalid project ID"
           },
           "401" : {
             "content" : {
@@ -1208,7 +1181,7 @@
                 }
               }
             },
-            "description" : "Project or demand in the project not found"
+            "description" : "Project not found, or it has no demand"
           },
           "500" : {
             "content" : {
@@ -1234,7 +1207,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Find the teams that meet a demand of a project owned by the caller",
+        "summary" : "Find the teams that meet the demand of a project owned by the caller",
         "tags" : [ "Project demand" ]
       }
     },

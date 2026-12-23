@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOT_APP } from './cluster-verify.mjs';
 import { DEPLOYED_APP_NAMES as APP_NAMES } from './apps.mjs';
+import { ROOT_APP } from './lib/argocd.mjs';
 import { migrationProblems, migrationVersions, problemLines, rolloutPending, runRehearsal } from './staging-rehearsal.mjs';
 
 const release = {

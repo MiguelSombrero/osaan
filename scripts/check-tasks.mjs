@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Checks docs/tasks/ against docs/tasks/TASK_TEMPLATE.md.
-import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseArgs } from 'node:util';
+import { git, gitPaths } from './lib/git.mjs';
+import { runMain } from './lib/main-script.mjs';
 
 const STATUSES = ['needs-refinement', 'refined', 'in-progress', 'done', 'dropped'];
 const SECTIONS = ['Why', 'Scope', 'Constraints', 'Open questions', 'Acceptance criteria'];
@@ -242,40 +243,36 @@ export function verifierTableErrors(tasks, body) {
   return [`${names}: set to done, so the pull request body needs a "## ${VERIFIER_SECTION}" section with one PASS, FAIL or UNVERIFIABLE row per acceptance criterion (${needed}); ${found}`];
 }
 
-if (isMainScript(import.meta.url)) {
+runMain(import.meta.url, 'check-tasks', (argv) => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const pr = process.argv.indexOf('--pr');
-  if (pr !== -1) {
-    const base = process.argv[pr + 1];
-    if (!base) {
-      console.error('Usage: node scripts/check-tasks.mjs --pr <base> [--body-file <path>]');
-      process.exit(2);
-    }
-    const changed = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { cwd: root, encoding: 'utf8' })
-      .split('\n')
-      .filter(Boolean);
-    const errors = tasksLeftInProgress(root, changed);
+  const { values: { pr: base, 'body-file': bodyFile }, positionals } = parseArgs({
+    args: argv,
+    options: { pr: { type: 'string' }, 'body-file': { type: 'string' } },
+    allowPositionals: true,
+  });
+  let errors;
+  let passed = 'docs/tasks: OK';
+  if (base === undefined) {
+    errors = checkTasks(positionals[0] ?? join(root, 'docs', 'tasks'));
+  } else {
+    const changed = gitPaths(root, ['diff', '--name-only', `${base}...HEAD`]);
+    errors = tasksLeftInProgress(root, changed);
     const baseText = (file) => {
       try {
-        return execFileSync('git', ['show', `${base}:${file}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        return git(root, ['show', `${base}:${file}`]);
       } catch {
         return null;
       }
     };
     const done = tasksSetToDone(root, changed, baseText);
-    const bodyFile = process.argv.indexOf('--body-file');
-    if (done.length > 0 && bodyFile === -1) {
-      console.error('A task goes to done, so the pull request body is checked: pass --body-file <path>');
-      process.exit(2);
+    if (done.length > 0) {
+      if (!bodyFile) throw new Error('a task goes to done, so the pull request body is checked: pass --body-file <path>');
+      errors.push(...verifierTableErrors(done, readFileSync(bodyFile, 'utf8')));
     }
-    if (done.length > 0) errors.push(...verifierTableErrors(done, readFileSync(process.argv[bodyFile + 1], 'utf8')));
-    for (const error of errors) console.error(error);
-    if (errors.length > 0) process.exit(1);
-    console.log(`docs/tasks: no task left in-progress since ${base}${done.length > 0 ? `; the body has the verifier's table for ${done.length} task${done.length === 1 ? '' : 's'} set to done` : ''}`);
-  } else {
-    const errors = checkTasks(process.argv[2] ?? join(root, 'docs', 'tasks'));
-    for (const error of errors) console.error(error);
-    if (errors.length > 0) process.exit(1);
-    console.log('docs/tasks: OK');
+    const table = done.length > 0 ? `; the body has the verifier's table for ${done.length} task${done.length === 1 ? '' : 's'} set to done` : '';
+    passed = `docs/tasks: no task left in-progress since ${base}${table}`;
   }
-}
+  for (const error of errors) console.error(error);
+  if (errors.length > 0) return 1;
+  console.log(passed);
+}, { failure: 2 });

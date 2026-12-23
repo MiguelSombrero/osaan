@@ -21,11 +21,11 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SERVICE_APPS } from './apps.mjs';
 import { checkCertificates, checkedCertificates } from './cluster-status.mjs';
+import { CONTEXT } from './lib/cluster.mjs';
 import { appendTrial } from './trial-log.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TASK = '10-12';
-export const CONTEXT = 'k3d-osaan-dev';
 const MIN_DOCKER_FREE_PERCENT = 20;
 const K3D_NODE = `${CONTEXT}-server-0`;
 // The overhead budget is 2 s for a local run and 5 s for a cluster run; a probe past its

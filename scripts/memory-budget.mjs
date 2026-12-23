@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Jobs and Testkube runs are not counted: they come and go in the share left over.
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEPLOYED_APP_NAMES } from './apps.mjs';
+import { promisify } from 'node:util';
+import { applicationsIn } from './lib/applications.mjs';
 import { isMainScript } from './lib/main-script.mjs';
-import { documentsOf } from './lib/yaml.mjs';
-import { IMAGES_BRANCH } from './record-image-tags.mjs';
+import { mapLimit } from './lib/map-limit.mjs';
+import { renderSource } from './lib/render.mjs';
+import { parseManifests } from './lib/yaml.mjs';
 import { RELEASE_FILE, parseRelease } from './release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -153,229 +154,53 @@ export function report({ rows, total, budget }, allocatable) {
   return lines.join('\n');
 }
 
-export const parseDocuments = (text) => documentsOf(text).filter((document) => document?.kind);
+// The documents of each Application, by its name.
+const renderAll = async (applications, options) => Object.fromEntries(
+  await mapLimit(applications, async ({ metadata: { name }, spec }) => [name, await renderSource(spec.source, { namespace: spec.destination.namespace, name, ...options })]));
 
-const chartCache = () => process.env.OSAAN_CHART_CACHE ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'osaan-charts');
+// A CI checkout has no tags; offline, a tag already here is used.
+const fetchTag = (version) =>
+  promisify(execFile)('git', ['fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${version}:refs/tags/${version}`], { cwd: ROOT }).catch(() => {});
 
-const run = (cmd, args, options = {}) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 512 * MIB, stdio: ['ignore', 'pipe', 'pipe'], ...options });
-
-export function chartDirectory({ repoURL, chart, targetRevision }, cache = chartCache()) {
-  if (!/^https?:\/\//.test(repoURL)) throw new Error(`${chart}: only HTTP Helm repositories are supported, not ${repoURL}`);
-  const slot = join(cache, `${chart}-${targetRevision}`);
-  const chartYaml = join(slot, chart, 'Chart.yaml');
-  if (!existsSync(chartYaml)) {
-    mkdirSync(cache, { recursive: true });
-    const staging = mkdtempSync(join(cache, '.pull-'));
-    try {
-      run('helm', ['pull', chart, '--repo', repoURL, '--version', targetRevision, '--untar', '--untardir', staging]);
-      renameSync(staging, slot);
-    } catch (error) {
-      // Test files run at once: another can have put the chart here meanwhile, and be rendering it.
-      if (!existsSync(chartYaml)) throw new Error(`could not download ${chart} ${targetRevision} from ${repoURL}: ${error.stderr ?? error.message}`);
-    } finally {
-      rmSync(staging, { recursive: true, force: true });
-    }
-  }
-  return join(slot, chart);
-}
-
-const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-  entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
-
-export function renderSource(source, { namespace, name, root = ROOT, kube, cache } = {}) {
-  const helmArgs = (releaseDir) => {
-    const helm = source.helm ?? {};
-    const args = ['template', helm.releaseName ?? name, releaseDir, '--namespace', namespace, ...(kube ? ['--kube-version', kube] : [])];
-    const scratch = mkdtempSync(join(tmpdir(), 'memory-budget-values-'));
-    for (const file of helm.valueFiles ?? []) args.push('-f', file.startsWith('/') ? join(root, file) : join(releaseDir, file));
-    if (helm.values) {
-      writeFileSync(join(scratch, 'values.yaml'), helm.values);
-      args.push('-f', join(scratch, 'values.yaml'));
-    }
-    if (helm.valuesObject) {
-      writeFileSync(join(scratch, 'values-object.yaml'), JSON.stringify(helm.valuesObject));
-      args.push('-f', join(scratch, 'values-object.yaml'));
-    }
-    for (const { name: key, value, forceString } of helm.parameters ?? []) args.push(forceString ? '--set-string' : '--set', `${key}=${value}`);
-    return { args, scratch };
-  };
-  const helmTemplate = (releaseDir) => {
-    const { args, scratch } = helmArgs(releaseDir);
-    try {
-      return parseDocuments(run('helm', args));
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
-  };
-
-  if (source.chart) return helmTemplate(chartDirectory(source, cache));
-
-  const thisRepository = /github\.com\/MiguelSombrero\/osaan(\.git)?$/.test(source.repoURL);
-  if (!thisRepository) throw new Error(`${name}: ${source.repoURL} is not this repository; list the Application in NO_PODS if it has no pods`);
-  const dir = join(root, source.path);
-  if (existsSync(join(dir, 'Chart.yaml'))) return helmTemplate(dir);
-  if (existsSync(join(dir, 'kustomization.yaml'))) return kustomize(dir, cache);
-  const exclude = source.directory?.exclude;
-  return walk(dir)
-    .filter((file) => /\.(ya?ml)$/.test(file) && (source.directory?.recurse || dirname(file) === dir) && relative(dir, file) !== exclude)
-    .flatMap((file) => parseDocuments(readFileSync(file, 'utf8')));
-}
-
-// Remote resources are pinned by version, so the directory's content is the cache key.
-function kustomize(dir, cache = chartCache()) {
-  if (/^\s*-\s*ksops-generator\.yaml\s*$/m.test(readFileSync(join(dir, 'kustomization.yaml'), 'utf8'))) return kustomizeWithoutKsops(dir, cache);
-  const files = walk(dir).sort();
-  const text = files.map((file) => readFileSync(file, 'utf8')).join('\n');
-  if (!/^\s*-?\s*https?:\/\//m.test(text)) return parseDocuments(run('kubectl', ['kustomize', dir]));
-  const key = createHash('sha256').update(files.map((file) => `${relative(dir, file)}\n${readFileSync(file, 'utf8')}`).join('\n')).digest('hex').slice(0, 16);
-  const cached = join(cache, `kustomize-${key}.yaml`);
-  if (!existsSync(cached)) {
-    mkdirSync(cache, { recursive: true });
-    writeFileSync(cached, run('kubectl', ['kustomize', dir]));
-  }
-  return parseDocuments(readFileSync(cached, 'utf8'));
-}
-
-// kubectl cannot run KSOPS, and the Secrets it makes hold no pods.
-function kustomizeWithoutKsops(dir, cache) {
-  const scratch = mkdtempSync(join(tmpdir(), 'memory-budget-ksops-'));
-  try {
-    cpSync(dir, scratch, { recursive: true });
-    const file = join(scratch, 'kustomization.yaml');
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/^generators:\n(?:\s+-.*\n?)+/m, ''));
-    return kustomize(scratch, cache);
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
-  }
-}
-
-// Staging has no release.yaml until the first promotion, and dev can have an app
-// no release has yet. Those count as if they ran, so the budget never forgets
-// them; a release changes no request.
-export function plannedRelease(root = ROOT) {
-  const placeholders = Object.fromEntries(DEPLOYED_APP_NAMES.map((name) => [name, `sha256:${'0'.repeat(64)}`]));
-  const file = join(root, RELEASE_FILE);
-  if (!existsSync(file)) return { version: 'v0.0.0', digests: placeholders };
-  const { version, digests } = parseRelease(readFileSync(file, 'utf8'));
-  return { version, digests: { ...placeholders, ...digests } };
-}
-
-// An image tag changes no request, so what no generator gives renders as a placeholder.
-export function expandTemplate(value, params) {
-  if (typeof value === 'string') {
-    return value
-      .replace(/\{\{\s*if index\s+\.(\w+)\s+\.(\w+)\s*\}\}(.*?)\{\{\s*else\s*\}\}(.*?)\{\{\s*end\s*\}\}/g,
-        (_, map, key, yes, no) => (params[map]?.[params[key]] ? yes : no))
-      .replace(/\{\{\s*index\s+\.(\w+)\s+\.(\w+)\s*\}\}/g, (_, map, key) => params[map]?.[params[key]] ?? 'placeholder')
-      .replace(/\{\{\s*\.(\w+)\s*\}\}/g, (_, key) => {
-        if (!(key in params)) throw new Error(`ApplicationSet template uses {{.${key}}}, which no generator gives`);
-        return params[key];
-      })
-      .replace(/\{\{[^}]*\}\}/, (expr) => { throw new Error(`ApplicationSet template uses ${expr}, which the memory budget does not expand`); });
-  }
-  if (Array.isArray(value)) return value.map((v) => expandTemplate(v, params));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, expandTemplate(v, params)]));
-  return value;
-}
-
-// The chart of a release's tag renders from the working tree, so its files are read there too.
-function readWorkingTree(revision, path) {
-  if (revision === IMAGES_BRANCH) {
-    // Budget all enabled workloads, even while their first image is being published.
-    return { images: Object.fromEntries(DEPLOYED_APP_NAMES.map((app) => [app, 'placeholder'])) };
-  }
-  return path === RELEASE_FILE ? plannedRelease() : JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-}
-
-function generate(generator, read) {
-  const { selector, ...kinds } = generator;
-  const params = parameters(kinds, read);
-  if (!selector) return params;
-  const labels = Object.entries(selector.matchLabels ?? {});
-  const expressions = selector.matchExpressions ?? [];
-  if (expressions.some(({ operator }) => operator !== 'DoesNotExist')) {
-    throw new Error('the memory budget supports only DoesNotExist ApplicationSet matchExpressions');
-  }
-  return params.filter((p) => labels.every(([key, value]) => p[key] === value)
-    && expressions.every(({ key }) => !Object.hasOwn(p, key)));
-}
-
-function parameters(generator, read) {
-  if (generator.list) {
-    const { elements = [], elementsYaml } = generator.list;
-    return elementsYaml ? [...elements, ...JSON.parse(elementsYaml)] : elements;
-  }
-  if (generator.git) {
-    const { revision, files } = generator.git;
-    return files.flatMap(({ path }) => [read(revision, path)].flat());
-  }
-  if (generator.matrix) {
-    // As Argo CD does: the second generator is rendered with each of the first's parameters.
-    const [first, second] = generator.matrix.generators;
-    return generate(first, read).flatMap((a) => generate(expandTemplate(second, a), read).map((b) => ({ ...a, ...b })));
-  }
-  throw new Error(`ApplicationSet generator ${Object.keys(generator).join(', ')} is not supported by the memory budget`);
-}
-
-export function applicationsIn(documents, { read = readWorkingTree } = {}) {
-  const apps = [];
-  for (const doc of documents) {
-    if (doc.kind === 'Application') apps.push(doc);
-    if (doc.kind === 'ApplicationSet') {
-      const params = doc.spec.generators.flatMap((generator) => generate(generator, read));
-      for (const p of params) apps.push(expandTemplate(doc.spec.template, p));
-    }
-  }
-  return apps;
-}
-
-function publishedStaging(documents, release, kube) {
+async function publishedStaging(documents, release, kube) {
   const root = mkdtempSync(join(tmpdir(), 'memory-budget-release-'));
   try {
     const files = ['apps.json', 'charts/osaan-app', 'environments/osaan-dev/app-defaults',
       'environments/osaan-dev/values', 'environments/osaan-staging/values'];
-    // A CI checkout has no tags; offline, a tag already here is used.
-    try {
-      run('git', ['fetch', '--quiet', '--no-tags', 'origin', `refs/tags/${release.version}:refs/tags/${release.version}`], { cwd: ROOT });
-    } catch {}
-    const archive = run('git', ['archive', `refs/tags/${release.version}`, ...files], { cwd: ROOT, encoding: null });
-    run('tar', ['-xf', '-', '-C', root], { input: archive, stdio: ['pipe', 'ignore', 'pipe'] });
+    const archive = execFileSync('git', ['archive', `refs/tags/${release.version}`, ...files], { cwd: ROOT, maxBuffer: 512 * MIB, stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync('tar', ['-xf', '-', '-C', root], { input: archive, stdio: ['pipe', 'ignore', 'pipe'] });
     const read = (_, path) => path === RELEASE_FILE ? release : JSON.parse(readFileSync(join(root, path), 'utf8'));
-    return Object.fromEntries(applicationsIn(documents, { read }).map(({ metadata, spec }) => [
-      metadata.name, renderSource(spec.source, { root, namespace: spec.destination.namespace, name: metadata.name, kube }),
-    ]));
+    return await renderAll(applicationsIn(documents, { read }), { root, kube });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
-export function main() {
+export async function main() {
   const setup = readFileSync(join(ROOT, 'setup-cluster.sh'), 'utf8');
   const allocatable = nodeAllocatableBytes(setup);
   const dir = join(ROOT, 'argocd/apps');
-  const documents = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => parseDocuments(readFileSync(join(dir, f), 'utf8')));
+  const documents = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => parseManifests(readFileSync(join(dir, f), 'utf8')));
   const kube = kubeVersion(setup);
   const stagingSets = documents.filter((doc) => doc.kind === 'ApplicationSet' && doc.metadata.name === 'osaan-staging-apps');
   const staged = applicationsIn(stagingSets);
   const stagedNames = new Set(staged.map(({ metadata }) => metadata.name));
-  const rendered = {};
-  const known = new Set();
-  for (const app of [...applicationsIn(documents.filter((doc) => !stagingSets.includes(doc))), ...staged]) {
-    const name = app.metadata.name;
-    known.add(name);
-    if (name in NO_PODS) continue;
-    rendered[name] = renderSource(app.spec.source, { namespace: app.spec.destination.namespace, name, kube });
-  }
+  const applications = [...applicationsIn(documents.filter((doc) => !stagingSets.includes(doc))), ...staged];
+  const known = new Set(applications.map(({ metadata }) => metadata.name));
   const stale = Object.keys(NO_PODS).filter((name) => !known.has(name));
   if (stale.length > 0) throw new Error(`NO_PODS lists ${stale.join(', ')}, which no Application declares`);
+  const releaseFile = join(ROOT, RELEASE_FILE);
+  const release = existsSync(releaseFile) ? parseRelease(readFileSync(releaseFile, 'utf8')) : null;
+  // Runs beside the rendering: it takes as long.
+  const tagFetched = release && fetchTag(release.version);
+  const rendered = await renderAll(applications.filter(({ metadata }) => !(metadata.name in NO_PODS)), { kube });
   // A Gateway's proxy is sized by istiod, which another Application installs.
   const gateways = gatewayResources(Object.values(rendered).flat());
   const apps = Object.fromEntries(Object.entries(rendered).map(([name, docs]) => [name, podsOf(docs, { gateways })]));
-  const releaseFile = join(ROOT, RELEASE_FILE);
   const budgets = [];
-  if (existsSync(releaseFile)) {
-    const release = parseRelease(readFileSync(releaseFile, 'utf8'));
-    const staging = publishedStaging(stagingSets, release, kube);
+  if (release) {
+    await tagFetched;
+    const staging = await publishedStaging(stagingSets, release, kube);
     const current = Object.fromEntries(Object.entries(apps).filter(([name]) => !stagedNames.has(name)));
     for (const [name, manifests] of Object.entries(staging)) current[name] = podsOf(manifests, { gateways });
     budgets.push([`Running staging release ${release.version}`, current]);
@@ -396,7 +221,7 @@ ${report(result, allocatable)}`);
 
 if (isMainScript(import.meta.url)) {
   try {
-    process.exitCode = main();
+    process.exitCode = await main();
   } catch (error) {
     console.error(`✗ ${error.message}`);
     process.exitCode = 1;

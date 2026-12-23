@@ -4,7 +4,9 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseArgs } from 'node:util';
+import { CONTEXT } from './lib/cluster.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { latestExecution, readExecutions } from './testkube-api.mjs';
 
 export function planDownload(execution, dir) {
@@ -25,14 +27,8 @@ export function findReport(dir) {
   return null;
 }
 
-function option(name) {
-  const at = process.argv.indexOf(name);
-  return at > -1 ? process.argv[at + 1] : undefined;
-}
-
-if (isMainScript(import.meta.url)) {
-  const workflow = option('--workflow');
-  const context = option('--context') ?? 'k3d-osaan-dev';
+runMain(import.meta.url, 'test-report', (argv) => {
+  const { values: { workflow, context = CONTEXT } } = parseArgs({ args: argv, options: { workflow: { type: 'string' }, context: { type: 'string' } } });
   if (!workflow) {
     console.error('Usage: make test-report WORKFLOW=<name>   (node scripts/test-report.mjs --workflow <name>)');
     process.exit(2);
@@ -62,4 +58,4 @@ if (isMainScript(import.meta.url)) {
     stdio: 'inherit',
     cwd: fileURLToPath(new URL('../e2e', import.meta.url)),
   });
-}
+});

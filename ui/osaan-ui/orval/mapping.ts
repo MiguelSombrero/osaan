@@ -39,6 +39,14 @@ const OWN_EMPLOYEE: Json = {
   required: ['employee', 'roles'],
 };
 
+// The service answers 204 for no demand, which no client can tell from a body that did not come
+const PROJECT_DEMAND: Json = {
+  type: 'object',
+  description: "The project's demand, or null when it has none",
+  properties: { demand: { oneOf: [{ $ref: '#/components/schemas/DemandResponse' }, { type: 'null' }] } },
+  required: ['demand'],
+};
+
 export const MAPPING = {
   skills: {
     getSkills: { path: '/api/skills', errors: [400] },
@@ -94,6 +102,14 @@ export const MAPPING = {
     changeAllocation: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404, 409] },
     removeMember: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404] },
     deleteProject: { path: '/api/projects/{id}', errors: [400, 404] },
+    saveDemand: { path: '/api/projects/{projectId}/demand', errors: [400, 404] },
+    getDemand: {
+      path: '/api/projects/{projectId}/demand',
+      response: { name: 'ProjectDemand', schema: PROJECT_DEMAND },
+      errors: [400, 404],
+    },
+    removeDemand: { path: '/api/projects/{projectId}/demand', errors: [400, 404] },
+    teams: { path: '/api/projects/{projectId}/demand/teams', operationId: 'getDemandTeams', errors: [400, 404] },
   },
 } satisfies Mapping;
 
@@ -176,6 +192,8 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
   const responses: Record<string, unknown> = {};
   for (const [status, response] of Object.entries(operation.responses as Json)) {
     if (!status.startsWith('2')) continue;
+    // A response of the BFF's own is what it answers for the service's 204 too
+    if (route.response && status === '204') continue;
     responses[status] = route.response ? ownResponse(response as Json, route.response, schemas) : response;
   }
   for (const status of new Set([...route.errors, ...ALWAYS])) responses[String(status)] = errorResponse(status);

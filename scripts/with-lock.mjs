@@ -5,35 +5,27 @@
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseArgs } from 'node:util';
+import { runMain } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 
-export function parseArgs(argv) {
-  const options = { cluster: false, maven: false, command: null, cwd: '.', run: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === '--') {
-      options.run = argv.slice(i + 1);
-      break;
-    }
-    if (arg === '--cluster') options.cluster = true;
-    else if (arg === '--maven') options.maven = true;
-    else if (arg === '--command' || arg === '--cwd') {
-      const value = argv[++i];
-      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
-      options[arg.slice(2)] = value;
-    } else throw new Error(`unknown argument "${arg}"`);
-  }
-  if (!options.command || options.run.length === 0 || (!options.cluster && !options.maven)) {
+function parseCommand(argv) {
+  const end = argv.indexOf('--');
+  const { values: options } = parseArgs({
+    args: end === -1 ? argv : argv.slice(0, end),
+    options: { cluster: { type: 'boolean' }, maven: { type: 'boolean' }, command: { type: 'string' }, cwd: { type: 'string', default: '.' } },
+  });
+  const run = end === -1 ? [] : argv.slice(end + 1);
+  if (!options.command || run.length === 0 || (!options.cluster && !options.maven)) {
     throw new Error('usage: with-lock.mjs [--cluster] [--maven] --command <name> [--cwd <dir>] -- <command> [args]');
   }
-  return options;
+  return { ...options, run };
 }
 
 async function main(argv) {
-  const options = parseArgs(argv);
+  const options = parseCommand(argv);
   const lock = acquire({ command: options.command, cluster: options.cluster, maven: options.maven });
   try {
     const [cmd, ...args] = options.run;
@@ -49,12 +41,4 @@ async function main(argv) {
   }
 }
 
-if (isMainScript(import.meta.url)) {
-  main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    (err) => {
-      console.error(`with-lock: ${err.message}`);
-      process.exit(2);
-    },
-  );
-}
+runMain(import.meta.url, 'with-lock', main, { failure: 2 });

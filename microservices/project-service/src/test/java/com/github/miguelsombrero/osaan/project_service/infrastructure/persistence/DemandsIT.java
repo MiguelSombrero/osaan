@@ -2,13 +2,11 @@ package com.github.miguelsombrero.osaan.project_service.infrastructure.persisten
 
 import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.project_service.TestcontainersConfiguration;
-import com.github.miguelsombrero.osaan.project_service.application.DemandAdding;
+import com.github.miguelsombrero.osaan.project_service.application.DemandSaving;
 import com.github.miguelsombrero.osaan.project_service.application.SkillCatalog;
 import com.github.miguelsombrero.osaan.project_service.domain.Demand;
-import com.github.miguelsombrero.osaan.project_service.domain.DemandLimitReachedException;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandRepository;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandTerms;
-import com.github.miguelsombrero.osaan.project_service.domain.DuplicateDemandException;
 import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectDetails;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
@@ -38,7 +36,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,7 +55,7 @@ class DemandsIT {
     private static final UUID PYTHON = UUID.fromString("10000000-0000-0000-0000-000000000002");
 
     @Autowired
-    private DemandAdding adding;
+    private DemandSaving saving;
 
     @Autowired
     private DemandRepository demands;
@@ -83,49 +80,46 @@ class DemandsIT {
     }
 
     @Test
-    void add_twoRequestsForTheTenthPlace_exactlyOneSucceeds() throws Exception {
-        for (int round = 0; round < ROUNDS; round++) {
-            Project project = project();
-            IntStream.range(0, 9).forEach(i -> add(project, terms(UUID.randomUUID())));
-
-            List<Boolean> outcomes = race(
-                    () -> tryAdd(project, terms(UUID.randomUUID())),
-                    () -> tryAdd(project, terms(UUID.randomUUID())));
-
-            assertThat(outcomes).containsExactlyInAnyOrder(true, false);
-            assertThat(demands.findByProject(project.id())).hasSize(10);
-        }
-    }
-
-    @Test
-    void add_theSameDemandTwiceAtOnce_exactlyOneSucceeds() throws Exception {
+    void save_twoRequestsAtOnce_bothSucceedAndTheProjectHasOneDemand() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
             Project project = project();
 
             List<Boolean> outcomes = race(
-                    () -> tryAdd(project, terms(JAVA, PYTHON)),
-                    () -> tryAdd(project, terms(PYTHON, JAVA)));
+                    () -> save(project, terms(JAVA)) != null,
+                    () -> save(project, terms(PYTHON)) != null);
 
-            assertThat(outcomes).containsExactlyInAnyOrder(true, false);
-            assertThat(demands.findByProject(project.id())).hasSize(1);
+            assertThat(outcomes).containsExactly(true, true);
+            assertThat(rows("demands", "project_id", project.id())).isOne();
         }
     }
 
     @Test
-    void remove_demandOfAnotherProject_leavesIt() {
-        Project other = project();
-        Demand demand = add(other, terms(JAVA));
-
-        assertThat(demands.remove(project().id(), demand.id())).isFalse();
-
-        assertThat(demands.findByProject(other.id())).containsExactly(demand);
-    }
-
-    @Test
-    void delete_project_removesItsDemands() {
+    void save_aProjectWithADemand_replacesIt() {
         Project project = project();
-        Demand demand = add(project, terms(JAVA, PYTHON));
-        assertThat(demands.findByProject(project.id())).containsExactly(demand);
+        Demand first = save(project, terms(JAVA));
+
+        Demand second = save(project, terms(JAVA, PYTHON));
+
+        assertThat(demands.find(project.id())).contains(second);
+        assertThat(rows("demand_competences", "demand_id", first.id())).isZero();
+    }
+
+    @Test
+    void remove_byTheIdOfAReplacedDemand_leavesTheNewOne() {
+        Project project = project();
+        Demand first = save(project, terms(JAVA));
+        Demand second = save(project, terms(PYTHON));
+
+        demands.remove(project.id(), first.id());
+
+        assertThat(demands.find(project.id())).contains(second);
+    }
+
+    @Test
+    void delete_project_removesItsDemand() {
+        Project project = project();
+        Demand demand = save(project, terms(JAVA, PYTHON));
+        assertThat(demands.find(project.id())).contains(demand);
 
         projects.delete(project.id(), project.ownerSubject());
 
@@ -134,51 +128,37 @@ class DemandsIT {
     }
 
     @Test
-    void list_aSkillTheCatalogNoLongerHas_removesItsDemandAndKeepsTheOthers() throws Exception {
+    void get_aSkillTheCatalogNoLongerHas_removesTheDemand() throws Exception {
         Project project = project();
-        Demand kept = add(project, terms(JAVA));
-        add(project, terms(JAVA, PYTHON));
+        save(project, terms(JAVA, PYTHON));
         when(skills.names(any())).thenReturn(Map.of(JAVA, "Java"));
 
-        mvc.perform(list(project))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(kept.id().toString()));
+        mvc.perform(read(project)).andExpect(status().isNoContent());
 
-        assertThat(demands.findByProject(project.id())).containsExactly(kept);
+        assertThat(demands.find(project.id())).isEmpty();
     }
 
     @Test
-    void list_catalogDown_answersUnavailableAndRemovesNothing() throws Exception {
+    void get_catalogDown_answersUnavailableAndRemovesNothing() throws Exception {
         Project project = project();
-        Demand first = add(project, terms(JAVA));
-        Demand second = add(project, terms(PYTHON));
+        Demand demand = save(project, terms(JAVA));
         when(skills.names(any())).thenThrow(new ServiceUnavailableException("skill-catalog-service is down"));
 
-        mvc.perform(list(project)).andExpect(status().isServiceUnavailable());
+        mvc.perform(read(project)).andExpect(status().isServiceUnavailable());
 
-        assertThat(demands.findByProject(project.id())).containsExactly(first, second);
+        assertThat(demands.find(project.id())).contains(demand);
     }
 
     private Project project() {
         return projects.create(UUID.randomUUID().toString(), new ProjectDetails("Project " + UUID.randomUUID(), null));
     }
 
-    private Demand add(Project project, DemandTerms terms) {
-        return adding.add(project.id(), project.ownerSubject(), terms);
+    private Demand save(Project project, DemandTerms terms) {
+        return saving.save(project.id(), project.ownerSubject(), terms);
     }
 
     private static DemandTerms terms(UUID... skillIds) {
         return new DemandTerms(List.of(skillIds).stream().map(skill -> new RequiredCompetence(skill, 4)).toList(), 1);
-    }
-
-    private boolean tryAdd(Project project, DemandTerms terms) {
-        try {
-            add(project, terms);
-            return true;
-        } catch (DemandLimitReachedException | DuplicateDemandException refused) {
-            return false;
-        }
     }
 
     private int rows(String table, String column, UUID id) {
@@ -186,13 +166,13 @@ class DemandsIT {
                 .param("id", id).query(Integer.class).single();
     }
 
-    private MockHttpServletRequestBuilder list(Project project) {
+    private MockHttpServletRequestBuilder read(Project project) {
         when(decoder.decode(project.ownerSubject())).thenReturn(Jwt.withTokenValue(project.ownerSubject())
                 .header("alg", "RS256")
                 .subject(project.ownerSubject())
                 .claim("realm_access", Map.of("roles", List.of("MANAGER")))
                 .build());
-        return get("/v1/projects/{projectId}/demands", project.id())
+        return get("/v1/projects/{projectId}/demand", project.id())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + project.ownerSubject());
     }
 

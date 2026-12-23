@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // `make mutation`: mutation testing of the code this branch changed against
 // origin/dev, report-only. PIT for the Maven modules, Stryker for the UIs.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isMainScript } from './lib/main-script.mjs';
+import { parseArgs } from 'node:util';
+import { git, gitPaths } from './lib/git.mjs';
+import { runMain } from './lib/main-script.mjs';
 import { acquire } from './locks.mjs';
 import { formatSurvivors, pitSurvivors, strykerSurvivors } from './mutation-report.mjs';
 import { selectMutationScope } from './mutation-scope.mjs';
@@ -21,12 +23,10 @@ function runTool(command, args, cwd) {
   return result.status === 0;
 }
 
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-
 // Everything that differs from where the branch left `base`, uncommitted and untracked files included.
 export function changedFiles(base) {
-  const mergeBase = git('merge-base', base, 'HEAD')[0];
-  return [...new Set([...git('diff', '--name-only', '--diff-filter=d', mergeBase), ...git('ls-files', '--others', '--exclude-standard')])];
+  const mergeBase = git(ROOT, ['merge-base', base, 'HEAD']);
+  return [...new Set([...gitPaths(ROOT, ['diff', '--name-only', '--diff-filter=d', mergeBase]), ...gitPaths(ROOT, ['ls-files', '--others', '--exclude-standard'])])];
 }
 
 function runPit({ module, classes }, tests) {
@@ -60,16 +60,15 @@ function runStryker({ project, files }) {
   return strykerSurvivors(JSON.parse(readFileSync(report, 'utf8')), project);
 }
 
-function main(args) {
-  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-  const base = option('--base') ?? 'origin/dev';
+function main(argv) {
+  const { values: { base = 'origin/dev', tests } } = parseArgs({ args: argv, options: { base: { type: 'string' }, tests: { type: 'string' } } });
   const scope = selectMutationScope(changedFiles(base));
   if (scope.java.length === 0 && scope.ui.length === 0) {
     console.log(`No changed production Java class or osaan-ui / osaan-admin-ui frontend file against ${base}: nothing to mutate.`);
     return;
   }
   const runs = [
-    ...scope.java.map((target) => () => runPit(target, option('--tests'))),
+    ...scope.java.map((target) => () => runPit(target, tests)),
     ...scope.ui.map((target) => () => runStryker(target)),
   ];
   const survivors = [];
@@ -88,11 +87,4 @@ function main(args) {
   console.log(formatSurvivors(survivors));
 }
 
-if (isMainScript(import.meta.url)) {
-  try {
-    main(process.argv.slice(2));
-  } catch (err) {
-    console.error(err.message);
-    process.exit(1);
-  }
-}
+runMain(import.meta.url, 'mutation', main);

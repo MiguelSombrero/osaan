@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // The Compose realm in keycloak/realms/ is a local fixture: only environments/ is checked.
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repositoryFiles } from './lib/git.mjs';
 import { isMainScript } from './lib/main-script.mjs';
 import { documentsOf, documentsOfFile } from './lib/yaml.mjs';
 
@@ -98,13 +98,8 @@ export function findProblems(files, read) {
   return problems;
 }
 
-function repositoryFiles() {
-  const list = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' });
-  return list.split('\n').filter((f) => f && existsSync(join(ROOT, f)));
-}
-
 if (isMainScript(import.meta.url)) {
-  const problems = findProblems(repositoryFiles(), (file) => readFileSync(join(ROOT, file), 'utf8'));
+  const problems = findProblems(repositoryFiles(ROOT), (file) => readFileSync(join(ROOT, file), 'utf8'));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) {
     console.error(`\nsecrets: ${problems.length} problem(s)`);
