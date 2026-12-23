@@ -51,6 +51,9 @@ Reading every row at session start spends context on unrelated work.
   and useful hints outnumber irrelevant ones. Record total characters
   and repeated failures. Count a correction only with a concrete changed
   action and its check.
+- In each harness, demonstrate a relevant change, an unrelated one and a
+  failing checker alongside a hint. The PR reports the guidance seen, its
+  size and delay, and whether the checker failure was visible.
 
 ## Open questions
 
@@ -62,7 +65,4 @@ Reading every row at session start spends context on unrelated work.
       changes (including each of the three cases), repeated edits, a
       second session and a removed failure ID.
       Changing a fixture's fix changes the hint without changing the map.
-- [ ] In each harness, demonstrate a relevant change, an unrelated one
-      and a failing checker alongside a hint. The PR reports the guidance
-      seen, its size and delay, and whether the checker failure was visible.
 - [ ] `make verify` passes with the real failure log.

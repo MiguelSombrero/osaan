@@ -74,6 +74,7 @@ each would start a second version at the same moment. Checked on
   ([iteration 8 task 03](../iteration-8/03-promotion-rollback.md)).
 - Builds on [task 03](03-blue-green-uis.md) and
   [task 04](04-analysed-canaries.md).
+- The PR links the probe's log of the promotion.
 
 ## Open questions
 
@@ -86,7 +87,7 @@ each would start a second version at the same moment. Checked on
       staging whose surge would not fit. `node --test scripts/*.test.mjs`
 - [ ] On k3d, a promotion rolls the UIs together and then each service
       alone, read from the Rollouts' start times, and the probe saw no
-      failed request; its log is linked in the PR
+      failed request
 - [ ] On k3d, after a service's rollout is aborted, merging the promotion
       PR's revert on a throwaway branch brings staging back to the
       previous release, every app Synced and Healthy

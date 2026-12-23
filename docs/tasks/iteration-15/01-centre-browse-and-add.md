@@ -24,6 +24,8 @@ not centre it, so all the spare width falls on the right: about 96 px in a
 - [docs/design.md](../../design.md) holds the layout rules. If the centred
   content is an exception to its alignment rule, it is noted there under My
   skills.
+- Look at the page on `make preview` at 375, 768, 1440 and 1920 px. The PR
+  says how it looked.
 
 ## Open questions
 
@@ -39,6 +41,4 @@ not centre it, so all the spare width falls on the right: about 96 px in a
 - [ ] A browser test on My skills at 1440 px and 1920 px finds the space left
       and right of the content equal to within 1 px. It fails today and
       passes with `make e2e-preview`.
-- [ ] The page was looked at on `make preview` at 375, 768, 1440 and 1920 px,
-      and the PR says how it looked.
 - [ ] `make verify` is green.

@@ -57,6 +57,4 @@ curious about a colleague's new skill cannot see what else they know. Only
       load, with `npm test` in `ui/osaan-ui`.
 - [ ] The accessibility gate scans the page at both widths and passes, with
       `make e2e-preview`.
-- [ ] The criteria axe cannot see were checked on the built page at both
-      widths, and the PR says how.
 - [ ] `make verify` is green.

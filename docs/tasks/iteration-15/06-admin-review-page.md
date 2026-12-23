@@ -60,8 +60,7 @@ deletes. Admins need to see what users have added and decide on it.
 - [ ] An e2e test adds a skill as a user would, then as `anna` edits its name
       and approves it, and finds it under the new name on the Skills page. A
       second one rejects a skill and finds it gone from the profile of the
-      user who had it. Both pass with `make e2e-preview APP=osaan-admin-ui`,
-      or in `make cluster-verify` where the preview lacks a service they need.
+      user who had it. Both pass with `make e2e-preview APP=osaan-admin-ui`.
 - [ ] Component tests cover approving, editing and rejecting, a taken name, a
       decision already made, a failed request and the empty list, with
       `npm test` in `ui/osaan-admin-ui/frontend`.
