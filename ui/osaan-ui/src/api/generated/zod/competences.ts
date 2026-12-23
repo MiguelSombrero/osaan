@@ -93,6 +93,32 @@ export const GetEmployeeCompetencesResponse = zod.array(GetEmployeeCompetencesRe
 
 
 /**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export const getColleagueProfilePathEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetColleagueProfileParams = zod.object({
+  "employeeId": zod.coerce.string().regex(getColleagueProfilePathEmployeeIdRegExp)
+})
+
+export const getColleagueProfileResponseCompetencesItemIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetColleagueProfileResponse = zod.object({
+  "competences": zod.array(zod.object({
+  "id": zod.string().regex(getColleagueProfileResponseCompetencesItemIdRegExp).optional(),
+  "rating": zod.int().optional(),
+  "skillName": zod.string().optional()
+})).optional(),
+  "email": zod.string().optional(),
+  "firstName": zod.string().optional(),
+  "lastName": zod.string().optional()
+})
+
+
+/**
  * Returns the latest ratings of other employees, newest first
  * @summary Get Recent Ratings
  */

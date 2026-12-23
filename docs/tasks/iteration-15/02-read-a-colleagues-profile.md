@@ -1,6 +1,6 @@
 # Task 02: Read a colleague's profile
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-2
 
@@ -44,13 +44,13 @@ colleague's name and one rating, with the employee id but no way to go on.
 
 ## Acceptance criteria
 
-- [ ] Controller and security tests show that a plain user reads a
+- [x] Controller and security tests show that a plain user reads a
       colleague's profile, an unknown id answers 404, a malformed id 400 and
       no token 401, and that the manager-only reads still answer a plain user
       403, with `./mvnw test` in `microservices`.
-- [ ] A test shows that a competence whose skill is deleted is left out and
+- [x] A test shows that a competence whose skill is deleted is left out and
       not removed, with `./mvnw test` in `microservices`.
-- [ ] A route handler test shows that the answer carries neither roles nor a
+- [x] A route handler test shows that the answer carries neither roles nor a
       Keycloak id, and that a malformed id is refused before a service is
       called, with `npm test` in `ui/osaan-ui`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
