@@ -285,6 +285,7 @@ describe('ProjectDemand', () => {
     server.use(getAddTeamMockHandler(() => { sent += 1; return []; }));
     await openTeam(user);
     expect(allocationOf('Petri Leinonen')).toHaveValue('');
+    expect(allocationOf('Petri Leinonen')).toHaveFocus();
     await user.selectOptions(allocationOf('Petri Leinonen'), '60');
     await user.click(submit());
     expect(screen.getByText('Anna allokaatio jokaiselle. Mitään ei lähetetty.')).toBeVisible();
@@ -311,6 +312,22 @@ describe('ProjectDemand', () => {
     expect(allocationOf('Petri Leinonen')).toHaveValue('60');
     expect(allocationOf('Sari Niemi')).toHaveValue('0');
     expect(within(screen.getByRole('dialog')).getByText('Vapaana 20 %')).toBeVisible();
+    const petri = within(allocationOf('Petri Leinonen'));
+    expect(petri.getByRole('option', { name: /^20\s%$/ })).toBeEnabled();
+    expect(petri.getByRole('option', { name: /^30\s%$/ })).toBeDisabled();
+    await user.selectOptions(allocationOf('Petri Leinonen'), '20');
+    expect(alert.closest('[role="alert"]')).not.toHaveTextContent('Petri Leinonen');
+    expect(alert.closest('[role="alert"]')).toHaveTextContent('Sari Niemi');
+  });
+
+  it('says why the whole team was refused and keeps what was entered', async () => {
+    const user = setup();
+    server.use(getAddTeamMockHandler409({ type: 'urn:osaan:problem:project-full', title: 'Conflict', status: 409 }));
+    await openTeam(user);
+    await fillTeam(user);
+    await user.click(submit());
+    expect(await within(screen.getByRole('dialog')).findByText('Projekti on täynnä. Poista jäsen ennen kuin lisäät uuden.')).toBeVisible();
+    expect(allocationOf('Petri Leinonen')).toHaveValue('60');
   });
 
   it('sends everyone with their allocation and keeps the demand when declined', async () => {
@@ -350,6 +367,8 @@ describe('ProjectDemand', () => {
     await user.click(submit());
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByRole('heading', { name: 'Poistetaanko osaamistarve?' })).toBeVisible();
+    // Not the remove button: a second Enter must not remove the demand
+    expect(within(dialog).getByText(/2 henkilöä lisätty projektiin\./)).toHaveFocus();
     expect(removals).toBe(0);
     await user.click(within(dialog).getByRole('button', { name: 'Poista tarve' }));
     expect(await screen.findByText('Osaamistarve poistettu.')).toBeVisible();
