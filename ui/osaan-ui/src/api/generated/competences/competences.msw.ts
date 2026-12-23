@@ -21,6 +21,7 @@ import type {
 
 import type {
   BffProblem,
+  ColleagueProfile,
   Competence,
   CompetenceProfile,
   CreateCompetence,
@@ -96,6 +97,29 @@ export const getGetEmployeeCompetencesResponseMock502 = (overrideResponse: Parti
 
 
 export const getGetEmployeeCompetencesResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getGetColleagueProfileResponseMock = (overrideResponse: Partial<Extract<ColleagueProfile, object>> = {}): ColleagueProfile => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock200 = (overrideResponse: Partial<Extract<ColleagueProfile, object>> = {}): ColleagueProfile => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetColleagueProfileResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 export const getGetRecentRatingsResponseMock = (overrideResponse?: RecentRating[]): RecentRating[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
 
@@ -458,6 +482,109 @@ export const getGetEmployeeCompetencesMockHandler503 = (overrideResponse?: BffPr
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getGetEmployeeCompetencesResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getGetColleagueProfileMockHandler = (overrideResponse?: ColleagueProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfile> | ColleagueProfile), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler200 = (overrideResponse?: ColleagueProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfile> | ColleagueProfile), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetColleagueProfileMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetColleagueProfileResponseMock503(),
       { status: 503, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
@@ -848,6 +975,7 @@ export const getCompetenceServiceAPIMock = () => [
   getGetProfileMockHandler(),
   getCreateCompetencesMockHandler(),
   getGetEmployeeCompetencesMockHandler(),
+  getGetColleagueProfileMockHandler(),
   getGetRecentRatingsMockHandler(),
   getSearchEmployeesMockHandler(),
   getDeleteCompetenceMockHandler(),

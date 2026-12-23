@@ -1,6 +1,6 @@
 # Task 02: Read a colleague's profile
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-2
 

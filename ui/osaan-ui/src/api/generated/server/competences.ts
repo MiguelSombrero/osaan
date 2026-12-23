@@ -6,6 +6,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import { competenceProfileFetch } from '../../../lib/service-clients';
+export interface CompetenceDetail {
+  id?: string;
+  rating?: number;
+  skillName?: string;
+}
+
+export interface ColleagueProfile {
+  competences?: CompetenceDetail[];
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 export interface Competence {
   employeeId?: string;
   id?: string;
@@ -15,12 +28,6 @@ export interface Competence {
      */
   rating?: number;
   skillId: string;
-}
-
-export interface CompetenceDetail {
-  id?: string;
-  rating?: number;
-  skillName?: string;
 }
 
 export interface Rating {
@@ -235,6 +242,31 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
 
   return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetColleagueProfileUrl = (employeeId: string,) => {
+
+
+
+
+  return `/v1/competences/employees/${employeeId}`
+}
+
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<ColleagueProfile> => {
+
+  return competenceProfileFetch<ColleagueProfile>(getGetColleagueProfileUrl(employeeId),
   {
     ...options,
     method: 'GET'

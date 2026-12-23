@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.ColleagueProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -16,6 +17,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
+import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -116,6 +118,19 @@ class CompetenceReadService implements ReadCompetencesPort {
                 .entrySet().stream()
                 .map(entry -> new CompetenceHolder(entry.getKey(), entry.getValue()))
                 .toList();
+    }
+
+    @Override
+    public ColleagueProfile getColleagueProfile(UUID employeeId) {
+        Employee employee = integration.getEmployees(List.of(employeeId)).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found"));
+        List<Competence> stored = repository.findByEmployeeId(employeeId);
+        Map<UUID, Skill> skills = skillsById(stored.stream().map(Competence::getSkillId).toList());
+        List<CompetenceDetail> competences = stored.stream()
+                .filter(c -> skills.containsKey(c.getSkillId()))
+                .map(c -> new CompetenceDetail(c.getId(), skills.get(c.getSkillId()).getName(), c.getRating()))
+                .toList();
+        return new ColleagueProfile(employee.getFirstName(), employee.getLastName(), employee.getEmail(), competences);
     }
 
     @Override
