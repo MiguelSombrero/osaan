@@ -1,6 +1,6 @@
 # Task 06: Add one person from a team and narrow the demand
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-6
