@@ -1,6 +1,6 @@
 # Task 07: A trial of Bombadil on the user UI
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-7
 
@@ -86,6 +86,6 @@ the fixes for findings.
 
 ## Acceptance criteria
 
-- [ ] The PO's decision on whether Bombadil stays is quoted in this file. If
+- [x] The PO's decision on whether Bombadil stays is quoted in this file. If
       it does not, no dependency or specification of it is left.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
