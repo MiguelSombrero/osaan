@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
@@ -19,13 +20,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class CompetenceSignInOffTest {
 
     @MockitoBean
-    private ManageCompetencesPort service;
+    private ManageOwnProfilePort ownProfile;
+
+    @MockitoBean
+    private ReadCompetencesPort competences;
 
     @Test
     void seededUser_existsOnlyInALocalRun(@Autowired WebApplicationContext context) throws Exception {
         MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build()
                 .perform(get("/v1/competences"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 }

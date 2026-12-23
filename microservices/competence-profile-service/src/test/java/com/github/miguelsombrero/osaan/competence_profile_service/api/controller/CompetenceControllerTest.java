@@ -7,7 +7,8 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
@@ -76,7 +77,10 @@ class CompetenceControllerTest {
             """;
 
     @MockitoBean
-    private ManageCompetencesPort service;
+    private ManageOwnProfilePort ownProfile;
+
+    @MockitoBean
+    private ReadCompetencesPort competences;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -105,7 +109,7 @@ class CompetenceControllerTest {
     void createCompetences_returns201WithSavedCompetences() throws Exception {
         Competence requested = new Competence(null, null, SKILL_ID, 3);
         Competence saved = new Competence(COMPETENCE_ID, EMPLOYEE_ID, SKILL_ID, 3);
-        when(service.saveCompetences(USER, List.of(requested))).thenReturn(List.of(saved));
+        when(ownProfile.saveCompetences(USER, List.of(requested))).thenReturn(List.of(saved));
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
                 .andExpect(status().isCreated())
@@ -142,12 +146,12 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
     void createCompetences_unknownSkill_returns404() throws Exception {
-        when(service.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
+        when(ownProfile.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
                 HttpStatus.NOT_FOUND, "Not Found", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
@@ -157,7 +161,7 @@ class CompetenceControllerTest {
 
     @Test
     void createCompetences_employeeCreatedByAnotherRequest_returns409() throws Exception {
-        when(service.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
+        when(ownProfile.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
                 HttpStatus.CONFLICT, "Conflict", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
@@ -168,7 +172,7 @@ class CompetenceControllerTest {
     @Test
     void getProfile_returnsOwnProfile() throws Exception {
         Employee employee = new Employee(EMPLOYEE_ID, "John", "Doe", "john@example.com", USER.keycloakId());
-        when(service.getProfile(USER)).thenReturn(new CompetenceProfile(
+        when(ownProfile.getProfile(USER)).thenReturn(new CompetenceProfile(
                 employee, List.of(new CompetenceDetail(COMPETENCE_ID, "Java", 4))));
 
         mockMvc.perform(get(COMPETENCES))
@@ -182,7 +186,7 @@ class CompetenceControllerTest {
 
     @Test
     void getProfile_noEmployeeRecord_returnsNullEmployeeAndNoCompetences() throws Exception {
-        when(service.getProfile(USER)).thenReturn(new CompetenceProfile(null, List.of()));
+        when(ownProfile.getProfile(USER)).thenReturn(new CompetenceProfile(null, List.of()));
 
         mockMvc.perform(get(COMPETENCES))
                 .andExpect(status().isOk())
@@ -197,14 +201,14 @@ class CompetenceControllerTest {
                 .andExpect(status().isNoContent())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
-        verify(service).deleteCompetence(USER, COMPETENCE_ID);
+        verify(ownProfile).deleteCompetence(USER, COMPETENCE_ID);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {403, 404})
     void deleteCompetence_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
         doThrow(exceptionFor(statusCode))
-                .when(service).deleteCompetence(USER, COMPETENCE_ID);
+                .when(ownProfile).deleteCompetence(USER, COMPETENCE_ID);
 
         mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
                 .andExpect(status().is(statusCode))
@@ -217,12 +221,12 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
     void updateCompetenceRating_returnsUpdatedCompetence() throws Exception {
-        when(service.updateCompetenceRating(USER, COMPETENCE_ID, 5))
+        when(ownProfile.updateCompetenceRating(USER, COMPETENCE_ID, 5))
                 .thenReturn(new Competence(COMPETENCE_ID, EMPLOYEE_ID, SKILL_ID, 5));
 
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
@@ -241,13 +245,13 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {403, 404})
     void updateCompetenceRating_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
-        when(service.updateCompetenceRating(any(), any(), anyInt()))
+        when(ownProfile.updateCompetenceRating(any(), any(), anyInt()))
                 .thenThrow(exceptionFor(statusCode));
 
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
@@ -258,7 +262,7 @@ class CompetenceControllerTest {
 
     @Test
     void getRecentRatings_returnsNamesSkillAndTime() throws Exception {
-        when(service.getRecentRatings(USER)).thenReturn(List.of(new RecentRating(
+        when(competences.getRecentRatings(USER)).thenReturn(List.of(new RecentRating(
                 EMPLOYEE_ID, "Jane", "Roe", SKILL_ID, "Java", 4, Instant.parse("2026-12-13T10:00:00Z"))));
 
         mockMvc.perform(get(COMPETENCES + "/recent"))
@@ -271,7 +275,7 @@ class CompetenceControllerTest {
 
     @Test
     void search_conditions_returns200WithScoreAndSkills() throws Exception {
-        when(service.search(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
+        when(competences.search(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
                 .thenReturn(List.of(SEARCH_RESULT));
 
         mockMvc.perform(get(COMPETENCES + "/search")
@@ -288,7 +292,7 @@ class CompetenceControllerTest {
 
     @Test
     void search_serviceRejectsTheConditions_returns400() throws Exception {
-        when(service.search(any())).thenThrow(new IllegalArgumentException("A skill is listed twice"));
+        when(competences.search(any())).thenThrow(new IllegalArgumentException("A skill is listed twice"));
 
         mockMvc.perform(get(COMPETENCES + "/search")
                         .param("condition", SKILL_ID + ":3").param("condition", SKILL_ID + ":4"))
@@ -302,7 +306,7 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @ParameterizedTest
@@ -313,7 +317,7 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
@@ -325,13 +329,13 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/search"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
     void getHolders_conditions_returns200WithTheRatingsOfEachHolder() throws Exception {
         UUID holder = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
-        when(service.holders(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
+        when(competences.holders(List.of(new SkillCondition(SKILL_ID, 3), new SkillCondition(OTHER_SKILL_ID, 4))))
                 .thenReturn(List.of(new CompetenceHolder(holder, List.of(new CompetenceHolder.Rating(SKILL_ID, 5)))));
 
         mockMvc.perform(get(COMPETENCES + "/holders")
@@ -348,12 +352,12 @@ class CompetenceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/holders"));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
     void getProfile_unexpectedFailure_returns500ProblemDetail() throws Exception {
-        when(service.getProfile(USER)).thenThrow(new IllegalStateException("boom"));
+        when(ownProfile.getProfile(USER)).thenThrow(new IllegalStateException("boom"));
 
         mockMvc.perform(get(COMPETENCES))
                 .andExpect(status().isInternalServerError())

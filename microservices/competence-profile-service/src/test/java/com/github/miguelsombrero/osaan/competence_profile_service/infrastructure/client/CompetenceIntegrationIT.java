@@ -125,35 +125,6 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillById_returnsTheSkill() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
-
-        assertThat(client.findSkillById(SKILL_ID)).contains(new Skill(SKILL_ID, "Java"));
-    }
-
-    @Test
-    void findSkillById_notFound_returnsEmpty() {
-        assertThat(client.findSkillById(SKILL_ID)).isEmpty();
-    }
-
-    // Only a 404 says the skill is gone, so an answer without one must not pass for it
-    @Test
-    void findSkillById_failsOnAnAnswerWithoutASkill() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, "");
-
-        assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    @Test
-    void findSkillById_otherError_passesItOn() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 403, "{}");
-
-        assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
-                .isInstanceOf(HttpClientErrorException.Forbidden.class);
-    }
-
-    @Test
     void findSkillsByIds_asksOnceAndLeavesOutTheSkillsTheCatalogDoesNotHave() {
         UUID unknownId = UUID.randomUUID();
         SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(new Skill(SKILL_ID, "Java"))));
@@ -223,9 +194,9 @@ class CompetenceIntegrationIT {
     void requests_carryTheCallersBearerToken() {
         Jwt jwt = Jwt.withTokenValue("callers-token").header("alg", "RS256").subject("john-subject").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(new Skill(SKILL_ID, "Java"))));
 
-        client.findSkillById(SKILL_ID);
+        client.findSkillsByIds(Set.of(SKILL_ID));
 
         assertThat(SERVICES.requests().getFirst().authorization()).isEqualTo("Bearer callers-token");
     }

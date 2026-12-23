@@ -26,8 +26,6 @@ public interface CompetenceRepository {
 
     Optional<Competence> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId);
 
-    List<Competence> findBySkillId(UUID skillId);
-
     /**
      * Every competence of each person who meets all the conditions: a rating in each condition's skill of
      * at least its minimum. A person who meets some but not all is left out.

@@ -18,8 +18,6 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
 
     Optional<CompetenceEntity> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId);
 
-    List<CompetenceEntity> findBySkillId(UUID skillId);
-
     void deleteBySkillId(UUID skillId);
 
     /** The two arrays are the conditions side by side: the skill of each and its minimum rating. */

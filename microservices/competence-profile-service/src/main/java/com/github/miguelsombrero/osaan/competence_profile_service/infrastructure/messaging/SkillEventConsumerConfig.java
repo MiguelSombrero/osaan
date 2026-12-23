@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.messaging;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
 import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class SkillEventConsumerConfig {
 
-    private final ManageCompetencesPort competences;
+    private final ManageOwnProfilePort ownProfile;
     private final Tracer tracer;
     private final Propagator propagator;
 
@@ -32,7 +32,7 @@ public class SkillEventConsumerConfig {
                     .start();
             try (Tracer.SpanInScope ignored = tracer.withSpan(span)) {
                 log.debug("Consuming skillDeletedEvent: {}", message.getPayload());
-                competences.removeCompetencesOfSkill(message.getPayload().skillId());
+                ownProfile.removeCompetencesOfSkill(message.getPayload().skillId());
             } catch (RuntimeException e) {
                 span.error(e);
                 throw e;

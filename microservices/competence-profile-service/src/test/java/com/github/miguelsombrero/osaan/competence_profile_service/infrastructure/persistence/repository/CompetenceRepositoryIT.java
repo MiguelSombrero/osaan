@@ -110,16 +110,6 @@ class CompetenceRepositoryIT {
     }
 
     @Test
-    void findBySkillId_returnsEveryRatingOfThatSkillOnly() {
-        UUID skillId = UUID.randomUUID();
-        Competence low = repository.save(new Competence(null, UUID.randomUUID(), skillId, 1));
-        Competence high = repository.save(new Competence(null, UUID.randomUUID(), skillId, 5));
-        repository.save(new Competence(null, UUID.randomUUID(), UUID.randomUUID(), 5));
-
-        assertThat(repository.findBySkillId(skillId)).containsExactlyInAnyOrder(low, high);
-    }
-
-    @Test
     void deleteBySkillId_removesThatSkillOnly() {
         UUID skillId = UUID.randomUUID();
         UUID employeeId = UUID.randomUUID();
@@ -129,7 +119,7 @@ class CompetenceRepositoryIT {
 
         repository.deleteBySkillId(skillId);
 
-        assertThat(repository.findBySkillId(skillId)).isEmpty();
+        assertThat(repository.findMeetingAny(List.of(new SkillCondition(skillId, 1)))).isEmpty();
         assertThat(repository.findByEmployeeId(employeeId)).containsExactly(other);
     }
 
