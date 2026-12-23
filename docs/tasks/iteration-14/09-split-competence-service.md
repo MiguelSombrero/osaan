@@ -35,6 +35,9 @@ service has no rule to follow.
 - **`microservices/CLAUDE.md` says which ports are required**: an interface
   for everything a service calls (repositories, other services, messaging),
   and none needed in front of an application service.
+- **Two port methods that only tests call are removed**, with their
+  implementations: `CompetenceDirectoryPort.findSkillById` and
+  `CompetenceRepository.findBySkillId`.
 
 Not in this task: moving packages in any service, removing the incoming ports
 that exist, and sharing condition rules between services.
@@ -51,16 +54,15 @@ that exist, and sharing condition rules between services.
 - What holds today still holds: skill names are looked up before anything is
   saved, an event is published only after the commit, and a failed publish
   does not fail the request.
+- The tests of a removed method go with it. The deleted-skill event test
+  still proves the removal, reading through a method the service uses. PO,
+  2026-12-23: "Yes, remove both".
 - Merged before iteration 15's tasks that change this service, so that they
   build on the split.
 
 ## Open questions
 
-1. Are two port methods that only tests call removed here too:
-   `CompetenceDirectoryPort.findSkillById` and
-   `CompetenceRepository.findBySkillId`? Recommended: yes. The tests of the
-   first go with it, and the event consumer's test reads through a method the
-   service uses.
+**None.**
 
 ## Acceptance criteria
 
