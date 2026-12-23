@@ -2,16 +2,18 @@
 
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DemandRequest, DemandResponse } from '@/api/generated/projects/projects.schemas';
+import type { DemandRequest, DemandResponse, TeamResponse } from '@/api/generated/projects/projects.schemas';
 import { getProjectResponseMemberCountMax } from '@/api/generated/zod/projects';
 import { ConditionList, type Condition } from '@/components/manager/condition-list';
 import { Button, ErrorState, Notice } from '@/components/ui';
 import { useProjectDemand } from '@/hooks/use-project-demand';
+import { useProjectStaffing } from '@/hooks/use-project-staffing';
 import { useTransient } from '@/hooks/use-transient';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import type { Rating } from '@/types/rating';
 import { DemandTeams } from './demand-teams';
 import { projectProblem } from './project-problem';
+import { TakeTeamDialog } from './take-team-dialog';
 
 interface Draft {
   conditions: Condition[];
@@ -54,7 +56,10 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   const [status, setStatus] = useState('');
   const [notice, showNotice] = useTransient<string>();
   const [error, setError] = useState<unknown>();
+  const [taking, setTaking] = useState<{ team: TeamResponse; number: number }>();
+  const staffing = useProjectStaffing(projectId);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const teamsRef = useRef<HTMLHeadingElement>(null);
   const demandHeading = useId();
   const teamsHeading = useId();
 
@@ -99,6 +104,17 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
     } catch (error) {
       setError(error);
     }
+  }
+
+  const placesLeft = getProjectResponseMemberCountMax - memberCount;
+
+  // The team's card may be gone by now, and with it the button that opened the dialog
+  function finishTaking(added: boolean) {
+    if (added && taking) {
+      showNotice(t('demand.added', { count: taking.team.people.length }), 3000);
+      requestAnimationFrame(() => teamsRef.current?.focus());
+    }
+    setTaking(undefined);
   }
 
   if (query.isPending) return <p role="status" className="text-sm text-muted">{t('loading')}</p>;
@@ -155,10 +171,26 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
       </section>
 
       <section aria-labelledby={teamsHeading} className="grid min-w-0 gap-3">
-        <h2 id={teamsHeading} className={heading}>{t('demand.matches')}</h2>
+        <h2 id={teamsHeading} ref={teamsRef} tabIndex={-1} className={heading}>{t('demand.matches')}</h2>
         {dirty && <p className="rounded-field bg-tint p-3 text-sm">{t('demand.showingSaved')}</p>}
-        <DemandTeams projectId={projectId} demand={demand} placesLeft={getProjectResponseMemberCountMax - memberCount} />
+        <DemandTeams projectId={projectId} demand={demand} placesLeft={placesLeft}
+          onTake={(team, number) => setTaking({ team, number })} />
       </section>
+      {/* Here and not in the team's card: the card leaves the list when its people are members */}
+      {taking && (
+        <TakeTeamDialog team={taking.team} number={taking.number} placesLeft={placesLeft}
+          onClose={finishTaking}
+          onRemoveDemand={() => { finishTaking(true); void removeDemand(); }}
+          onAdd={async (members) => {
+            try {
+              await staffing.addTeam.mutateAsync({ projectId, data: { members } });
+            } catch (error) {
+              // What refused it may have changed the list and the numbers shown with it
+              void staffing.refresh();
+              throw error;
+            }
+          }} />
+      )}
     </div>
   );
 }

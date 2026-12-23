@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TeamResponse, TeamsResponse } from '@/api/generated/projects/projects.schemas';
 import { Button, Spinner } from '@/components/ui';
@@ -10,11 +11,12 @@ import { cn } from '@/lib/cn';
 /** Below this share of free time a person shows as booked, as the service orders them */
 const BOOKED_BELOW = 10;
 
-export function DemandTeams({ projectId, demand, placesLeft }: {
+export function DemandTeams({ projectId, demand, placesLeft, onTake }: {
   projectId: string;
   /** The saved demand, or nothing: the status region is there before there is anything to announce */
   demand: { id: string; people: number } | null;
   placesLeft: number;
+  onTake: (team: TeamResponse, number: number) => void;
 }) {
   const { t } = useTranslation();
   const query = useDemandTeams(projectId, demand?.id);
@@ -52,7 +54,7 @@ export function DemandTeams({ projectId, demand, placesLeft }: {
         <ol className="grid gap-3">
           {result.teams.map((team, index) => (
             <Team key={team.people.map((person) => person.employeeId).join()} team={team} number={index + 1}
-              placesLeft={placesLeft} />
+              placesLeft={placesLeft} onTake={onTake} />
           ))}
         </ol>
       )}
@@ -73,41 +75,65 @@ function NoTeams({ result, people }: { result: TeamsResponse; people: number }) 
   );
 }
 
-function Team({ team, number, placesLeft }: { team: TeamResponse; number: number; placesLeft: number }) {
+export function FreeShare({ free }: { free: number }) {
   const { t, i18n } = useTranslation();
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' });
+  return (
+    <p className={cn('w-fit rounded-full px-3 text-xs font-medium',
+      free < BOOKED_BELOW ? 'bg-error-soft text-error' : 'bg-brand-soft text-brand')}>
+      {t('demand.free', { share: percent.format(free / 100) })}
+    </p>
+  );
+}
+
+export function PersonSkills({ competences }: { competences: TeamResponse['people'][number]['competences'] }) {
+  const { t } = useTranslation();
+  return (
+    <ul aria-label={t('skills')} className="flex min-w-0 flex-col gap-1.5">
+      {competences.map((competence) => (
+        <li key={competence.skillId} className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span className="min-w-[4.5rem] font-medium">{competence.skillName}</span>
+          <RatingBar rating={competence.rating} />
+          <span aria-hidden="true" className="text-xs text-muted">{t(`rating${competence.rating}`)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Team({ team, number, placesLeft, onTake }: {
+  team: TeamResponse;
+  number: number;
+  placesLeft: number;
+  onTake: (team: TeamResponse, number: number) => void;
+}) {
+  const { t } = useTranslation();
+  const headingId = useId();
   const alone = team.people.length === 1;
   const fits = team.people.length <= placesLeft;
 
   return (
     <li className="overflow-hidden rounded-card bg-surface shadow-card">
       <div className={cn('flex flex-wrap items-center justify-between gap-2 px-4 py-3', fits ? 'bg-tint' : 'bg-error-soft')}>
-        <h3 className="font-display text-lg font-semibold text-brand">
+        <h3 id={headingId} className="font-display text-lg font-semibold text-brand">
           {alone
             ? `${team.people[0].firstName} ${team.people[0].lastName}`
             : t('demand.team', { number, count: team.people.length })}
         </h3>
-        {!fits && <p className="text-sm font-medium text-error">{t('demand.doesNotFit', { count: placesLeft })}</p>}
+        {fits ? (
+          <Button type="button" variant="secondary" aria-describedby={headingId} onClick={() => onTake(team, number)}>
+            {t(alone ? 'demand.takePerson' : 'demand.takeTeam')}
+          </Button>
+        ) : <p className="text-sm font-medium text-error">{t('demand.doesNotFit', { count: placesLeft })}</p>}
       </div>
       <ul className="divide-y divide-line">
         {team.people.map((person) => (
           <li key={person.employeeId} className="grid gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[14rem_minmax(0,1fr)] md:items-center">
             <div className="min-w-0">
               {!alone && <p className="font-semibold">{person.firstName} {person.lastName}</p>}
-              <p className={cn('w-fit rounded-full px-3 text-xs font-medium',
-                person.free < BOOKED_BELOW ? 'bg-error-soft text-error' : 'bg-brand-soft text-brand')}>
-                {t('demand.free', { share: percent.format(person.free / 100) })}
-              </p>
+              <FreeShare free={person.free} />
             </div>
-            <ul aria-label={t('skills')} className="flex min-w-0 flex-col gap-1.5">
-              {person.competences.map((competence) => (
-                <li key={competence.skillId} className="flex flex-wrap items-center gap-x-2 text-sm">
-                  <span className="min-w-[4.5rem] font-medium">{competence.skillName}</span>
-                  <RatingBar rating={competence.rating} />
-                  <span aria-hidden="true" className="text-xs text-muted">{t(`rating${competence.rating}`)}</span>
-                </li>
-              ))}
-            </ul>
+            <PersonSkills competences={person.competences} />
           </li>
         ))}
       </ul>

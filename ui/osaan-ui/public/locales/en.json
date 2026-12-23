@@ -333,6 +333,23 @@
     "ratingInvalid": "A level must be 1 to 5.",
     "peopleInvalid": "The number of people must be at least 1.",
     "tooManyPeople": "There can be at most as many people as skills.",
-    "skillUnknown": "A chosen skill is no longer in the catalogue."
+    "skillUnknown": "A chosen skill is no longer in the catalogue.",
+    "takeTeam": "Take the team in",
+    "takePerson": "Take into project",
+    "takeTitle": "Take team {{number}} into the project",
+    "takePersonTitle": "Take {{name}} into the project",
+    "addPeople_one": "Add to project",
+    "addPeople": "Add {{count}} people to the project",
+    "choose": "Choose",
+    "missingAllocation": "Choose an allocation.",
+    "missingAllocations": "Give everyone an allocation. Nothing was sent.",
+    "teamRefused": "The team was not added. Nobody was added to the project.",
+    "freeNow": "Only {{free}} is free, you chose {{chosen}}.",
+    "adding": "Adding to the project…",
+    "added_one": "{{count}} person added to the project.",
+    "added": "{{count}} people added to the project.",
+    "askRemove": "Remove the demand?",
+    "askRemoveWhy": "The team this demand was for is now in the project, so we suggest removing it.",
+    "keep": "Keep the demand"
   }
 }

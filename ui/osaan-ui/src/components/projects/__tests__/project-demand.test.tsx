@@ -3,12 +3,18 @@ import { describe, expect, it } from 'vitest';
 import {
   getGetDemandMockHandler, getGetDemandMockHandler503, getGetDemandTeamsMockHandler, getGetDemandTeamsMockHandler503, getGetDemandTeamsMockHandler404, getSaveDemandMockHandler503,
   getRemoveDemandMockHandler, getSaveDemandMockHandler, getSaveDemandMockHandler400,
+  getAddTeamMockHandler, getAddTeamMockHandler409,
 } from '@/api/generated/projects/projects.msw';
 import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
-import type { DemandRequest, DemandResponse, TeamsResponse } from '@/api/generated/projects/projects.schemas';
+import type { DemandRequest, DemandResponse, TeamRequest, TeamsResponse } from '@/api/generated/projects/projects.schemas';
 import { ProjectDemand } from '@/components/projects/project-demand';
 import { renderWithProviders, screen, userEvent, waitFor, waitForElementToBeRemoved, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
+
+// jsdom does not implement modal dialogs.
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.setAttribute('open', '');
+};
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const java = '10000000-0000-0000-0000-000000000001';
@@ -50,6 +56,20 @@ async function addSkill(user: ReturnType<typeof userEvent.setup>, name: string) 
 const people = () => within(screen.getByRole('group', { name: 'Henkilöitä enintään' }));
 const count = () => people().getByRole('status').textContent;
 const more = () => people().getByRole('button', { name: 'Lisää henkilöitä' });
+
+async function openTeam(user: ReturnType<typeof userEvent.setup>) {
+  const team = (await screen.findByRole('heading', { name: 'Tiimi 1 · 2 henkilöä' })).closest('li')!;
+  await user.click(within(team).getByRole('button', { name: 'Ota tiimi projektiin' }));
+  return screen.getByRole('dialog');
+}
+
+const allocationOf = (name: string) => screen.getByRole('combobox', { name: `Allokaatio, ${name}` });
+const submit = () => screen.getByRole('button', { name: 'Lisää 2 henkilöä projektiin' });
+
+async function fillTeam(user: ReturnType<typeof userEvent.setup>) {
+  await user.selectOptions(allocationOf('Petri Leinonen'), '60');
+  await user.selectOptions(allocationOf('Sari Niemi'), '0');
+}
 
 describe('ProjectDemand', () => {
   it('starts at one person, stops at the number of competences and follows a removal', async () => {
@@ -108,6 +128,8 @@ describe('ProjectDemand', () => {
     setup({ memberCount: 9 });
     expect(await screen.findByText('Ei mahdu: vapaita paikkoja 1')).toBeVisible();
     expect(screen.getAllByText(/Ei mahdu/)).toHaveLength(1);
+    // The team that fits is the only one that can be taken in
+    expect(screen.getAllByRole('button', { name: /^Ota/ })).toHaveLength(1);
   });
 
   it('says when there are more teams than it shows', async () => {
@@ -264,5 +286,83 @@ describe('ProjectDemand', () => {
     server.use(getGetDemandTeamsMockHandler(found));
     await user.click(screen.getByRole('button', { name: 'Yritä uudelleen' }));
     await waitFor(() => expect(screen.getByText('2 tiimiä')).toBeVisible());
+  });
+
+  it('offers no allocation and sends nothing while one is missing', async () => {
+    let sent = 0;
+    const user = setup();
+    server.use(getAddTeamMockHandler(() => { sent += 1; return []; }));
+    await openTeam(user);
+    expect(allocationOf('Petri Leinonen')).toHaveValue('');
+    await user.selectOptions(allocationOf('Petri Leinonen'), '60');
+    await user.click(submit());
+    expect(screen.getByText('Anna allokaatio jokaiselle. Mitään ei lähetetty.')).toBeVisible();
+    expect(allocationOf('Sari Niemi')).toHaveFocus();
+    expect(allocationOf('Sari Niemi')).toHaveAccessibleDescription('Valitse allokaatio.');
+    expect(sent).toBe(0);
+  });
+
+  it('keeps what was entered and names each person the service refused', async () => {
+    const user = setup();
+    server.use(getAddTeamMockHandler409({
+      type: 'urn:osaan:problem:team-refused', title: 'Conflict', status: 409,
+      refusals: [
+        { employeeId: found.teams[0].people[0].employeeId, problem: 'urn:osaan:problem:allocation-capacity-exceeded', free: 20 },
+        { employeeId: found.teams[0].people[1].employeeId, problem: 'urn:osaan:problem:employee-already-in-project', free: 100 },
+      ],
+    }));
+    await openTeam(user);
+    await fillTeam(user);
+    await user.click(submit());
+    const alert = await screen.findByText('Tiimiä ei lisätty. Ketään ei lisätty projektiin.');
+    expect(alert.closest('[role="alert"]')).toHaveTextContent('Petri Leinonen: Vapaana on enää 20 %, valitsit 60 %.');
+    expect(alert.closest('[role="alert"]')).toHaveTextContent('Sari Niemi: Henkilö on jo projektin jäsen.');
+    expect(allocationOf('Petri Leinonen')).toHaveValue('60');
+    expect(allocationOf('Sari Niemi')).toHaveValue('0');
+    expect(within(screen.getByRole('dialog')).getByText('Vapaana 20 %')).toBeVisible();
+  });
+
+  it('sends everyone with their allocation and keeps the demand when declined', async () => {
+    let sent: TeamRequest | undefined;
+    let removals = 0;
+    const user = setup();
+    server.use(
+      getAddTeamMockHandler(async ({ request }) => { sent = await request.json(); return []; }),
+      getRemoveDemandMockHandler(() => { removals += 1; }),
+    );
+    await openTeam(user);
+    await fillTeam(user);
+    await user.click(submit());
+    await user.click(await screen.findByRole('button', { name: 'Säilytä tarve' }));
+    expect(sent).toEqual({ members: [
+      { employeeId: found.teams[0].people[0].employeeId, allocation: 60 },
+      { employeeId: found.teams[0].people[1].employeeId, allocation: 0 },
+    ] });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Poista tarve' })).toBeVisible();
+    expect(screen.getByText('2 henkilöä lisätty projektiin.')).toBeVisible();
+    expect(removals).toBe(0);
+  });
+
+  it('removes the demand only when the owner accepts it', async () => {
+    let removals = 0;
+    const user = setup();
+    server.use(
+      getAddTeamMockHandler([]),
+      getRemoveDemandMockHandler(() => {
+        removals += 1;
+        server.use(getGetDemandMockHandler({ demand: null }));
+      }),
+    );
+    await openTeam(user);
+    await fillTeam(user);
+    await user.click(submit());
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByRole('heading', { name: 'Poistetaanko osaamistarve?' })).toBeVisible();
+    expect(removals).toBe(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Poista tarve' }));
+    expect(await screen.findByText('Osaamistarve poistettu.')).toBeVisible();
+    expect(removals).toBe(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route, type Locator } from "@playwright/test";
 import { expectNoViolations } from "./support/a11y";
 import { expectFocusInSight, tabTo } from "./support/keyboard";
 import {
@@ -128,6 +128,21 @@ async function showProject(page: Page, members: typeof aProject.members, demand:
   ]));
   await visit(page, `/projects/${aProject.id}`);
   await expect(page.getByRole("heading", { name: aProject.name })).toBeVisible();
+}
+
+// A team of two that fits, its dialog open; `answer` is what the service says to the take-in
+async function showTeamDialog(page: Page, answer?: { status: number; body: object }) {
+  await showProject(page, [], aDemand, someTeams);
+  if (answer) await page.route(`**/api/projects/${aProject.id}/members/team`, answerWith(answer.status, answer.body));
+  await page.getByRole("button", { name: /^(take the team in|ota tiimi projektiin)$/i }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("combobox")).toHaveCount(2);
+  return dialog;
+}
+
+async function submitTeam(dialog: Locator) {
+  for (const field of await dialog.getByRole("combobox").all()) await field.selectOption("0");
+  await dialog.getByRole("button", { name: /^(add 2 people to the project|lisää 2 henkilöä projektiin)$/i }).click();
 }
 
 async function showProjectCandidate(page: Page, conflicting = false) {
@@ -652,6 +667,44 @@ const scenes: Scene[] = [
       await page.getByRole("combobox", { name: /^(add a skill|lisää osaaminen)$/i }).fill("java");
       await page.getByRole("option", { name: "java", exact: true }).click();
       await expect(page.getByRole("button", { name: /^(save demand|tallenna tarve)$/i })).toBeEnabled();
+    },
+  },
+  {
+    name: "project, adding a team with an allocation missing",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const dialog = await showTeamDialog(page);
+      // Playwright will not click an aria-disabled button, which is pressed to say what is missing
+      await dialog.getByRole("button", { name: /^(add 2 people to the project|lisää 2 henkilöä projektiin)$/i }).press("Enter");
+      await expect(dialog.getByText(/^(choose an allocation\.|valitse allokaatio\.)$/i)).toHaveCount(2);
+    },
+  },
+  {
+    name: "project, refused team",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const [first, second] = someTeams.teams[1].people;
+      const dialog = await showTeamDialog(page, { status: 409, body: {
+        type: "urn:osaan:problem:team-refused", title: "Conflict", status: 409,
+        refusals: [
+          { employeeId: first.employeeId, problem: "urn:osaan:problem:allocation-capacity-exceeded", free: 0 },
+          { employeeId: second.employeeId, problem: "urn:osaan:problem:employee-already-in-project", free: 100 },
+        ],
+      } });
+      await submitTeam(dialog);
+      await expect(dialog.getByRole("alert").first()).toContainText(/(nobody was added|ketään ei lisätty)/i);
+    },
+  },
+  {
+    name: "project, asking about the demand after a team",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const dialog = await showTeamDialog(page, { status: 201, body: [] });
+      await submitTeam(dialog);
+      await expect(dialog.getByRole("heading", { name: /^(remove the demand\?|poistetaanko osaamistarve\?)$/i })).toBeVisible();
     },
   },
   {

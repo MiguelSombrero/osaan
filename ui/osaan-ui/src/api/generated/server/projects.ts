@@ -171,6 +171,34 @@ export interface AllocationResponse {
   employeeId: string;
 }
 
+export interface TeamRequest {
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  members: AddMemberRequest[];
+}
+
+export interface TeamRefusal {
+  employeeId: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+  problem: string;
+}
+
+export interface TeamRefusalProblem {
+  detail?: string;
+  instance?: string;
+  refusals?: TeamRefusal[];
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export interface AllocationRequest {
   /**
      * Percent of the person's time, in steps of ten
@@ -483,6 +511,31 @@ export const addMember = async (projectId: string,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addMemberRequest)
+  }
+);}
+
+
+
+export const getAddTeamUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/members/team`
+}
+
+/**
+ * @summary Add several employees to a project owned by the caller, all of them or none
+ */
+export const addTeam = async (projectId: string,
+    teamRequest: TeamRequest, options?: Parameters<typeof projectFetch>[1]): Promise<AllocationResponse[]> => {
+
+  return projectFetch<AllocationResponse[]>(getAddTeamUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(teamRequest)
   }
 );}
 

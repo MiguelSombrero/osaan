@@ -5,7 +5,7 @@ import { useGetEmployeeCompetences } from '@/api/generated/competences/competenc
 import { useFindEmployeesByName } from '@/api/generated/employees/employees';
 import {
   getAvailabilityQueryKey, getGetDemandTeamsQueryKey, getGetProjectQueryKey, getListProjectsQueryKey,
-  useAddMember, useAvailability, useChangeAllocation, useRemoveMember,
+  useAddMember, useAddTeam, useAvailability, useChangeAllocation, useRemoveMember,
 } from '@/api/generated/projects/projects';
 import type { EmployeeDirectoryEntry } from '@/api/generated/employees/employees.schemas';
 import { isCompetence } from '@/types/api';
@@ -59,8 +59,10 @@ export function useProjectStaffing(id: string) {
   const options = { mutation: { onSuccess: refresh } };
   return {
     add: useAddMember(options),
+    addTeam: useAddTeam(options),
     change: useChangeAllocation(options),
     remove: useRemoveMember(options),
     refreshProject: () => client.invalidateQueries({ queryKey: getGetProjectQueryKey(id) }),
+    refresh,
   };
 }
