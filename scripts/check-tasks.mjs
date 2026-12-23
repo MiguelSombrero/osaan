@@ -193,7 +193,7 @@ export function tasksLeftInProgress(root, changedFiles) {
 // The heading of the verifier's table in a task PR's body: the PR template and
 // the implement-task skill name it, and a test keeps all three the same.
 export const VERIFIER_SECTION = 'Criteria verifier';
-const VERDICT_CELL = /^\**(PASS|FAIL|UNVERIFIABLE)\**$/;
+const VERDICT_CELL = /^\**(PASS|FAIL|UNVERIFIABLE)\b/;
 
 // Tasks the diff sets to done: not done in the base, done now. A task that was
 // already done and is only edited asks for nothing. `baseText(file)` is the
@@ -225,7 +225,7 @@ function withoutHtmlComments(text) {
   }
 }
 
-// One verdict row (a table row with a cell that is exactly PASS, FAIL or
+// One verdict row (a table row with a cell that starts with PASS, FAIL or
 // UNVERIFIABLE) per criterion, under the section's heading. It shows that the
 // table is there, not that the verifier ran.
 export function verifierTableErrors(tasks, body) {

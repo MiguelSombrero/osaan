@@ -122,7 +122,9 @@ this orders them.
     The table goes under the template's `## Criteria verifier` heading, one
     PASS, FAIL or UNVERIFIABLE row per acceptance criterion: the `Verify`
     job `task-status` reads the PR's current body and fails a PR that sets a
-    task to `done` without it. If it fails, fix the body and re-run the failed
+    task to `done` without it. Before opening the PR, commit and run the same
+    check: `node scripts/check-tasks.mjs --pr origin/dev --body-file <file>`.
+    If the job still fails, fix the body and re-run the failed
     job by hand (`gh run rerun --failed <run id>`); no push is needed.
     Never write the body without
     [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
