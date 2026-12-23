@@ -75,6 +75,11 @@ the fixes for findings.
   dialogs they reached, every finding with the PO's decision, and the number
   of false alarms with their causes.
 
+- **Bombadil does not stay.** The trial found two bugs, and the PO's answer to
+  whether it stays was, 2026-12-23: "Remove it". Both bugs, focus lost after
+  removing a selected skill on its card and after deleting a project, got
+  "Task in iteration 15": [iteration 15 task 11](../iteration-15/11-keep-focus-after-removal.md).
+
 ## Open questions
 
 **None.**
