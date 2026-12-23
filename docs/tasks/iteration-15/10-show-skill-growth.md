@@ -1,6 +1,6 @@
 # Task 10: Show the growth of each skill on the profile
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-9
@@ -19,6 +19,7 @@ decline, and users their own progress.
 - A manager sees the same on a colleague's profile page. A plain user sees the
   page of [task 03](03-colleague-profile-page.md) unchanged, without a hint
   that there is more.
+- The user reads beside their own history that managers see it too.
 - Growth and decline are both shown, and told apart without colour alone.
 - A skill that has never changed, one with a single change and one with many
   each look right, as do loading and a failed load, which leaves the skills
@@ -42,24 +43,23 @@ decline, and users their own progress.
 - The page keeps the profile layout chosen in
   [iteration 11 task 09](../iteration-11/09-profile.md) and follows
   [docs/design.md](../../design.md).
+- PO, 2026-12-23: each row shows a short sign of the last change, and the full
+  history opens per skill. The directions explore how both look.
+- PO, 2026-12-23: the whole history is shown, without a period to choose.
+- PO, 2026-12-23: decline is shown as neutrally as growth, without red or
+  warning words.
+- PO, 2026-12-23: no chart library. What is drawn is SVG made by hand.
+- PO, 2026-12-23: only the profile shows it, not My skills. Growth across
+  several people is not in this iteration.
+- PO, 2026-12-23: the user's own profile says beside the history that managers
+  see it too.
+- The history keeps [one entry a day](09-record-rating-history.md#constraints),
+  so the e2e test changes a rating last set on an earlier day and sets it back,
+  which leaves no change to see.
 
 ## Open questions
 
-1. **Always visible, or opened per skill?** Recommended: a short sign on each
-   row, such as an arrow with the last change, and the full history when the
-   row is opened. The list stays easy to scan with 15 skills or more.
-2. **Which period matters?** Recommended: everything, with the latest change
-   first or most prominent. The alternative is a choice such as "last 12
-   months".
-3. **How is decline shown?** Recommended: as neutrally as growth, without red
-   or warning words, since lowering a rating is honest.
-4. **May a chart library be added?** Recommended: no. A few steps between 1
-   and 5 can be drawn as SVG by hand, and osaan-ui has no chart library today.
-5. **Does My skills show it too?** Recommended: no, only the profile, as you
-   asked. My skills is for editing.
-6. **Should managers see growth across people,** for example in Find talent or
-   on a project's page? Recommended: not in this task. If you want it, it is
-   an idea for iteration 16.
+**None.**
 
 ## Acceptance criteria
 
