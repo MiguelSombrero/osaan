@@ -3,11 +3,12 @@
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/fetcher';
-import type { BffTeamRefusalProblem, TeamResponse } from '@/api/generated/projects/projects.schemas';
+import type { BffTeamRefusalProblem, DemandResponse, TeamResponse } from '@/api/generated/projects/projects.schemas';
 import { Button, Modal } from '@/components/ui';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { allocations } from './allocation-editor';
 import { FreeShare, PersonSkills } from './demand-teams';
+import { meets, NarrowDemandQuestion } from './narrow-demand';
 import { projectProblem } from './project-problem';
 
 type Refusal = NonNullable<BffTeamRefusalProblem['refusals']>[number];
@@ -18,13 +19,15 @@ const failureMessages: Record<string, string> = {
   'urn:osaan:problem:employee-unknown': 'projects.unknownEmployee',
 };
 
-export function TakeTeamDialog({ team, number, placesLeft, onAdd, onClose, onRemoveDemand }: {
+export function TakeTeamDialog({ team, number, placesLeft, narrowing, onAdd, onClose, onRemoveDemand }: {
   team: TeamResponse;
   number: number;
   placesLeft: number;
+  /** Set for one person taken from a larger team: the question is then about narrowing the demand */
+  narrowing?: { demand: DemandResponse; onNarrow: () => Promise<void> };
   onAdd: (members: { employeeId: string; allocation: number }[]) => Promise<void>;
-  /** `added` says whether the team went in before the dialog closed */
-  onClose: (added: boolean) => void;
+  /** `added` says whether the team went in before the dialog closed, `narrowed` whether the demand was narrowed */
+  onClose: (added: boolean, narrowed?: boolean) => void;
   onRemoveDemand: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -36,6 +39,7 @@ export function TakeTeamDialog({ team, number, placesLeft, onAdd, onClose, onRem
   const [failure, setFailure] = useState<unknown>();
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState(false);
+  const [narrowFailure, setNarrowFailure] = useState<unknown>();
   const submitting = useRef(false);
   const fields = useRef<Record<string, HTMLSelectElement | null>>({});
   const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' });
@@ -78,14 +82,36 @@ export function TakeTeamDialog({ team, number, placesLeft, onAdd, onClose, onRem
     }
   }
 
-  const title = added ? t('demand.askRemove')
+  async function narrow() {
+    if (submitting.current || !narrowing) return;
+    submitting.current = true;
+    setSaving(true);
+    setNarrowFailure(undefined);
+    try {
+      await narrowing.onNarrow();
+      onClose(true, true);
+    } catch (error) {
+      setNarrowFailure(error);
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  }
+
+  // Nothing left to narrow to, as the page sees it or as the service found: removing is what is left to suggest
+  const narrows = !!narrowing && projectProblem(narrowFailure) !== 'urn:osaan:problem:demand-all-met'
+    && !narrowing.demand.competences.every((competence) => meets(team.people[0], competence));
+  const title = added ? t(narrows ? 'demand.askNarrow' : 'demand.askRemove')
     : alone ? t('demand.takePersonTitle', { name: nameOf(team.people[0]) }) : t('demand.takeTitle', { number });
 
   return (
     <Modal open onClose={() => onClose(added)} onOpen={focusFirst} dismissible={!saving} title={title}
       className="max-h-[92dvh] max-w-xl overflow-y-auto max-md:mb-0 max-md:w-full max-md:max-w-full max-md:rounded-b-none"
       bodyClassName="grid gap-4 wrap-anywhere">
-      {added ? (
+      {added && narrows ? (
+        <NarrowDemandQuestion person={team.people[0]} demand={narrowing.demand} saving={saving} failure={narrowFailure}
+          onNarrow={() => void narrow()} onKeep={() => onClose(true)} />
+      ) : added ? (
         <>
           {/* Focused, not the button: a second Enter must not remove the demand */}
           <p ref={focusQuestion} tabIndex={-1} className="text-sm">

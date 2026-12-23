@@ -111,6 +111,14 @@ export interface MemberResponse {
   lastName: string;
 }
 
+export interface NarrowingRequest {
+  /**
+     * The member who was added, by their ID in employee-service
+     * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+     */
+  employeeId: string;
+}
+
 /**
  * An error, as RFC 9457 problem details
  */

@@ -11,12 +11,13 @@ import { cn } from '@/lib/cn';
 /** Below this share of free time a person shows as booked, as the service orders them */
 const BOOKED_BELOW = 10;
 
-export function DemandTeams({ projectId, demand, placesLeft, onTake }: {
+export function DemandTeams({ projectId, demand, placesLeft, onTake, onTakeOne }: {
   projectId: string;
   /** The saved demand, or nothing: the status region is there before there is anything to announce */
   demand: { id: string; people: number } | null;
   placesLeft: number;
   onTake: (team: TeamResponse, number: number) => void;
+  onTakeOne: (team: TeamResponse, number: number, person: TeamResponse['people'][number]) => void;
 }) {
   const { t } = useTranslation();
   const query = useDemandTeams(projectId, demand?.id);
@@ -54,7 +55,7 @@ export function DemandTeams({ projectId, demand, placesLeft, onTake }: {
         <ol className="grid gap-3">
           {result.teams.map((team, index) => (
             <Team key={team.people.map((person) => person.employeeId).join()} team={team} number={index + 1}
-              placesLeft={placesLeft} onTake={onTake} />
+              placesLeft={placesLeft} onTake={onTake} onTakeOne={onTakeOne} />
           ))}
         </ol>
       )}
@@ -101,11 +102,12 @@ export function PersonSkills({ competences }: { competences: TeamResponse['peopl
   );
 }
 
-function Team({ team, number, placesLeft, onTake }: {
+function Team({ team, number, placesLeft, onTake, onTakeOne }: {
   team: TeamResponse;
   number: number;
   placesLeft: number;
   onTake: (team: TeamResponse, number: number) => void;
+  onTakeOne: (team: TeamResponse, number: number, person: TeamResponse['people'][number]) => void;
 }) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -128,12 +130,19 @@ function Team({ team, number, placesLeft, onTake }: {
       </div>
       <ul className="divide-y divide-line">
         {team.people.map((person) => (
-          <li key={person.employeeId} className="grid gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[14rem_minmax(0,1fr)] md:items-center">
+          <li key={person.employeeId} className={cn('grid gap-x-3 gap-y-2 px-4 py-3 md:items-center',
+            alone ? 'md:grid-cols-[14rem_minmax(0,1fr)]' : 'md:grid-cols-[14rem_minmax(0,1fr)_auto]')}>
             <div className="min-w-0">
               {!alone && <p className="font-semibold">{person.firstName} {person.lastName}</p>}
               <FreeShare free={person.free} />
             </div>
             <PersonSkills competences={person.competences} />
+            {!alone && placesLeft > 0 && (
+              <Button type="button" variant="secondary" size="sm" className="justify-self-start"
+                onClick={() => onTakeOne(team, number, person)}>
+                {t('demand.takePerson')}<span className="sr-only">, {person.firstName} {person.lastName}</span>
+              </Button>
+            )}
           </li>
         ))}
       </ul>

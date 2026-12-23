@@ -50,12 +50,12 @@ const heading = 'font-display text-2xl font-semibold text-brand';
 
 export function ProjectDemand({ projectId, memberCount }: { projectId: string; memberCount: number }) {
   const { t } = useTranslation();
-  const { query, save, remove } = useProjectDemand(projectId);
+  const { query, save, narrow, remove } = useProjectDemand(projectId);
   const [edited, setEdited] = useState<Draft>();
   const [status, setStatus] = useState('');
   const [notice, showNotice] = useTransient<string>();
   const [error, setError] = useState<unknown>();
-  const [taking, setTaking] = useState<{ team: TeamResponse; number: number }>();
+  const [taking, setTaking] = useState<{ team: TeamResponse; number: number; from?: DemandResponse }>();
   const staffing = useProjectStaffing(projectId);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const teamsRef = useRef<HTMLHeadingElement>(null);
@@ -105,9 +105,11 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   const placesLeft = getProjectResponseMemberCountMax - memberCount;
 
   // The team's card may be gone by now, and with it the button that opened the dialog
-  function finishTaking(added: boolean) {
+  function finishTaking(added: boolean, narrowed = false) {
     if (added && taking) {
-      showNotice(t('demand.added', { count: taking.team.people.length }), 3000);
+      // The draft in the card was of the demand that the narrowing replaced
+      if (narrowed) setEdited(undefined);
+      showNotice(narrowed ? t('demand.narrowed') : t('demand.added', { count: taking.team.people.length }), 3000);
       requestAnimationFrame(() => teamsRef.current?.focus());
     }
     setTaking(undefined);
@@ -163,11 +165,24 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
         <h2 id={teamsHeading} ref={teamsRef} tabIndex={-1} className={heading}>{t('demand.matches')}</h2>
         {dirty && <p className="rounded-field bg-tint p-3 text-sm">{t('demand.showingSaved')}</p>}
         <DemandTeams projectId={projectId} demand={demand} placesLeft={placesLeft}
-          onTake={(team, number) => setTaking({ team, number })} />
+          onTake={(team, number) => setTaking({ team, number })}
+          onTakeOne={(team, number, person) => setTaking({ team: { ...team, people: [person] }, number, from: demand ?? undefined })} />
       </section>
       {/* Here and not in the team's card: the card leaves the list when its people are members */}
       {taking && (
         <TakeTeamDialog team={taking.team} number={taking.number} placesLeft={placesLeft}
+          narrowing={taking.from && {
+            demand: demand ?? taking.from,
+            onNarrow: async () => {
+              try {
+                await narrow.mutateAsync({ projectId, data: { employeeId: taking.team.people[0].employeeId } });
+              } catch (error) {
+                // A demand that changed or went meanwhile is read again, so the question is about what there is
+                void query.refetch();
+                throw error;
+              }
+            },
+          }}
           onClose={finishTaking}
           onRemoveDemand={() => { finishTaking(true); void removeDemand(); }}
           onAdd={async (members) => {

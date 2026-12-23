@@ -348,6 +348,17 @@
     "added": "{{count}} henkilöä lisätty projektiin.",
     "askRemove": "Poistetaanko osaamistarve?",
     "askRemoveWhy": "Tarpeeseen haettu tiimi on nyt projektissa, joten ehdotamme tarpeen poistamista.",
+    "askNarrow": "Rajataanko osaamistarve?",
+    "narrowWhy": "{{name}} on nyt projektissa. Tarve voidaan rajata siihen, mikä vielä puuttuu.",
+    "met": "✓ {{name}} täyttää",
+    "stays": "jää tarpeeseen",
+    "peopleChange": "Henkilöitä enintään {{to}}, nyt {{from}}.",
+    "narrow": "Rajaa tarve",
+    "keepAsIs": "Pidä ennallaan",
+    "narrowed": "Osaamistarve rajattu.",
+    "narrowFailed": "Rajaus epäonnistui. {{name}} on projektissa ja tarve on ennallaan.",
+    "narrowNothing": "{{name}} on projektissa, mutta ei enää täytä näitä osaamisia. Tarve on ennallaan.",
+    "narrowChanged": "Tarve muuttui kesken kaiken, joten sitä ei rajattu. {{name}} on projektissa.",
     "keep": "Säilytä tarve"
   }
 }

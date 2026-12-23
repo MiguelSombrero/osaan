@@ -110,6 +110,7 @@ export const MAPPING = {
       errors: [400, 404],
     },
     removeDemand: { path: '/api/projects/{projectId}/demand', errors: [400, 404] },
+    narrowDemand: { path: '/api/projects/{projectId}/demand/narrowing', errors: [400, 404, 409] },
     teams: { path: '/api/projects/{projectId}/demand/teams', operationId: 'getDemandTeams', errors: [400, 404] },
   },
 } satisfies Mapping;
