@@ -25,6 +25,10 @@ function validSeen(seen) {
   return true;
 }
 
+// Each recorded failure's ID and cause status.
+export const failureStatuses = (text) =>
+  new Map(text.split(/\r?\n/).map((line) => cells(line.trim())).filter(([, , status]) => STATUSES.includes(status)).map(([id, , status]) => [id, status]));
+
 export function checkCommonFailures(text) {
   const lines = text.trimEnd().split(/\r?\n/).map((line) => line.trim());
   const section = lines.indexOf('## Failures');

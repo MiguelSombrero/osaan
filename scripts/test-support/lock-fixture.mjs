@@ -34,6 +34,9 @@ export function createFixture({ home } = {}) {
   });
   symlinkSync(join(SOURCE, 'scripts', 'node_modules'), join(root, 'scripts', 'node_modules'));
   for (const file of ['apps.json', 'Makefile', 'setup-cluster.sh']) cpSync(join(SOURCE, file), join(root, file));
+  // The failure log a diagnosis takes its cause status from.
+  mkdirSync(join(root, 'docs'));
+  cpSync(join(SOURCE, 'docs', 'common-failures.md'), join(root, 'docs', 'common-failures.md'));
   mkdirSync(join(root, 'microservices'));
   // The versions the prerequisite check reads.
   writeFileSync(join(root, '.node-version'), '26\n');

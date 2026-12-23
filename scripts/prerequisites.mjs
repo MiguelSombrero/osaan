@@ -303,7 +303,7 @@ function onPath(name) {
   });
 }
 
-function currentBranch(root = ROOT) {
+export function currentBranch(root = ROOT) {
   try {
     const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return branch === 'HEAD' ? 'detached' : branch;
