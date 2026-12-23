@@ -1,6 +1,6 @@
 # Task 06: Add one person from a team and narrow the demand
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-6
@@ -52,20 +52,20 @@ of their team no longer show.
 - [x] The PO chose a direction, quoted here. PO, 2026-12-23: "A, dialog"
   (A: each person of a team has their own button; adding and the offer to
   narrow are two steps of one dialog).
-- [ ] A test shows the narrowed demand for the example above, for one where
+- [x] A test shows the narrowed demand for the example above, for one where
       the number of people falls by one only, and for one where it falls to
       the number of competences left, with `./mvnw test` in `microservices`.
-- [ ] A test on PostgreSQL shows that a failed narrowing keeps the old
+- [x] A test on PostgreSQL shows that a failed narrowing keeps the old
       demand, with `./mvnw verify` in `microservices`.
-- [ ] A test shows another manager and an admin get 404 and a plain user
+- [x] A test shows another manager and an admin get 404 and a plain user
       403, with `./mvnw test` in `microservices`.
-- [ ] An e2e test shows `mikko` adds Emilia from a team for Java 4, Python 4
+- [x] An e2e test shows `mikko` adds Emilia from a team for Java 4, Python 4
       and Scrum 4, accepts narrowing, and sees a demand for Python 4 and one
       person whose only team is Sari, with
       `make e2e-preview ARGS=tests/projects.spec.ts`.
-- [ ] Component tests show that declining keeps the demand and that a team
+- [x] Component tests show that declining keeps the demand and that a team
       of one offers no narrowing, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans adding one person and the offer to
+- [x] The accessibility gate scans adding one person and the offer to
       narrow, at both widths and at 320 px, with
       `make e2e-preview ARGS=tests/osaan-ui-a11y.spec.ts`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
