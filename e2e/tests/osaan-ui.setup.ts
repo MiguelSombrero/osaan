@@ -1,4 +1,4 @@
-import { test as setup } from "@playwright/test";
+import { test as setup } from "./support/test";
 import { authFile, signIn } from "./support/sign-in";
 
 // Save sessions for the UI flows and the project owner and non-manager access checks.

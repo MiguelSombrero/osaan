@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/test";
 import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 import { expectNoViolations } from "../support/a11y";
 
