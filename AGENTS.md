@@ -4,7 +4,8 @@ Read [CLAUDE.md](CLAUDE.md) for the shared project rules and
 [the roadmap](docs/tasks/README.md) for task status and the development workflow.
 Never work in a subtree before reading its conventions:
 [microservices](microservices/CLAUDE.md), [admin UI](ui/osaan-admin-ui/CLAUDE.md),
-or [user UI](ui/osaan-ui/CLAUDE.md).
+or [user UI](ui/osaan-ui/CLAUDE.md), whose [API routes](ui/osaan-ui/src/app/api/CLAUDE.md)
+and [sign-in code](ui/osaan-ui/src/lib/auth/CLAUDE.md) have their own.
 
 Never implement without [implement-task](.claude/skills/implement-task/SKILL.md),
 refine without [refine-iteration](.claude/skills/refine-iteration/SKILL.md) or change

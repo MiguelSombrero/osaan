@@ -51,7 +51,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 
 | UI | For | Stack | Calls |
 |---|---|---|---|
-| `ui/osaan-ui` | USER, MANAGER: profiles, search, subscriptions | Next.js App Router, Better Auth, TanStack Query, Tailwind | All four services |
+| `ui/osaan-ui` | USER, MANAGER: profiles, search, subscriptions | Next.js App Router, Better Auth, TanStack Query, Tailwind | All five services |
 | `ui/osaan-admin-ui` | ADMIN: the skill catalog | React SPA (Vite, MUI, TanStack Query), Express | skill-catalog-service |
 
 ### Platform
