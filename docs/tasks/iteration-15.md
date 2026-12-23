@@ -71,11 +71,11 @@ the task files' Constraints.
 | [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | refined |
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | refined |
-| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | refined |
+| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | in-progress |
 | [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
 
-**Order.** Starts after [iteration 14](iteration-14.md). 01 depends on
-nothing. 03 follows 02. 04, 05, 06 and 07 follow in that order, so that users
+**Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,
+2026-12-23: "Start 09"). 01 depends on nothing. 03 follows 02. 04, 05, 06 and 07 follow in that order, so that users
 can add skills only once admins can review them. 08 follows 03, as both change
 the home page, and can run beside 04 to 07. 09 depends on nothing and goes
 early, since changes made before it ships are lost. 10 follows 03 and 09.

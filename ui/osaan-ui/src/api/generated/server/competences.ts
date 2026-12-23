@@ -78,6 +78,20 @@ export interface ProblemDetail {
   type?: string;
 }
 
+export interface RatingHistoryEntry {
+  /**
+     * Null for a rating set before times were kept
+     * @nullable
+     */
+  ratedAt?: string | null;
+  rating?: number;
+}
+
+export interface RatingHistory {
+  competenceId?: string;
+  ratings?: RatingHistoryEntry[];
+}
+
 export interface RecentRating {
   employeeId?: string;
   firstName?: string;
@@ -221,6 +235,31 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
 
   return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetRatingHistoryUrl = (employeeId: string,) => {
+
+
+
+
+  return `/v1/competences/employees/${employeeId}/history`
+}
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getRatingHistory = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<RatingHistory[]> => {
+
+  return competenceProfileFetch<RatingHistory[]>(getGetRatingHistoryUrl(employeeId),
   {
     ...options,
     method: 'GET'

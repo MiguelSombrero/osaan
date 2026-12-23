@@ -1,6 +1,6 @@
 # Task 09: Record how ratings change
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-8
 

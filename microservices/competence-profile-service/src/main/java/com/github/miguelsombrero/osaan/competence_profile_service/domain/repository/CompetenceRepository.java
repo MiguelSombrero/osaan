@@ -2,6 +2,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.domain.reposi
 
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatingChange;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 
 import java.util.List;
@@ -37,4 +38,7 @@ public interface CompetenceRepository {
 
     /** Newest first, without the excluded employee's; a null excludes nobody. Ratings with no time are left out. */
     List<RatedCompetence> findLatestRated(UUID excludedEmployeeId, int limit);
+
+    /** What is recorded of each of the employee's competences, oldest first within a competence. */
+    List<RatingChange> findRatingChanges(UUID employeeId);
 }

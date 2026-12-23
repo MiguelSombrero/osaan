@@ -367,4 +367,13 @@ class CompetenceControllerTest {
     private static RuntimeException exceptionFor(int statusCode) {
         return statusCode == 403 ? new ForbiddenException("not yours") : new ResourceNotFoundException("missing");
     }
+
+    @Test
+    void getRatingHistory_malformedEmployeeId_returns400() throws Exception {
+        mockMvc.perform(get(COMPETENCES + "/employees/not-a-uuid/history"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/employees/{employeeId}/history"));
+
+        verifyNoInteractions(competences);
+    }
 }

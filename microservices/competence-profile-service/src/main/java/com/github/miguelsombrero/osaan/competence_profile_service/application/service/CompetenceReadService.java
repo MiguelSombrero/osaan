@@ -11,9 +11,11 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatingHistory;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SearchConditions;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
+import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -114,6 +116,17 @@ class CompetenceReadService implements ReadCompetencesPort {
                 .entrySet().stream()
                 .map(entry -> new CompetenceHolder(entry.getKey(), entry.getValue()))
                 .toList();
+    }
+
+    @Override
+    public List<RatingHistory> getRatingHistory(AuthenticatedUser user, boolean manager, UUID employeeId) {
+        if (!manager && integration.getEmployeeByKeycloakId(user.keycloakId())
+                .map(Employee::getId)
+                .filter(employeeId::equals)
+                .isEmpty()) {
+            throw new ForbiddenException("Rating history of employee " + employeeId + " is not the user's to read");
+        }
+        return RatingHistory.of(repository.findRatingChanges(employeeId));
     }
 
     /** The conditions' skills in the order asked, then the person's best others, up to ten in all. */
