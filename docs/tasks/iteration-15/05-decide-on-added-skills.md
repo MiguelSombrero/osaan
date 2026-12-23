@@ -1,6 +1,6 @@
 # Task 05: Approve, edit or reject an added skill
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
 

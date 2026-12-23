@@ -1,6 +1,67 @@
 {
   "components" : {
     "schemas" : {
+      "ApproveSkillRequest" : {
+        "properties" : {
+          "name" : {
+            "description" : "New name for the skill. Leave out to keep the name it has",
+            "example" : "Java",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "pattern" : ".*\\S.*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "GetSkillsResponse" : {
+        "description" : "Paginated response containing skills and pagination metadata",
+        "properties" : {
+          "first" : {
+            "description" : "Whether this is the first page",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "last" : {
+            "description" : "Whether this is the last page",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "page" : {
+            "description" : "Current page number (zero-based)",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "Number of items per page",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skills" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SkillDto",
+              "description" : "List of skills"
+            },
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "totalElements" : {
+            "description" : "Total number of items",
+            "example" : 100,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "description" : "Total number of pages",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ProblemDetail" : {
         "description" : "An error, as RFC 9457 problem details",
         "properties" : {
@@ -173,6 +234,93 @@
         "tags" : [ "AdminSkills" ]
       }
     },
+    "/v1/admin/skills/waiting" : {
+      "get" : {
+        "description" : "Get the skills waiting for a decision, oldest first",
+        "operationId" : "getWaitingSkills",
+        "parameters" : [ {
+          "description" : "Page number, from 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Skills on a page",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GetSkillsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get waiting skills",
+        "tags" : [ "AdminSkills" ]
+      }
+    },
     "/v1/admin/skills/{skillId}" : {
       "delete" : {
         "description" : "Delete skill by ID",
@@ -236,6 +384,184 @@
           "bearer" : [ ]
         } ],
         "summary" : "Delete skill",
+        "tags" : [ "AdminSkills" ]
+      }
+    },
+    "/v1/admin/skills/{skillId}/approval" : {
+      "post" : {
+        "description" : "Approves a waiting skill, with its name as it is or edited",
+        "operationId" : "approveSkill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skillId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ApproveSkillRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkillDto",
+                  "description" : "List of skills"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Another skill has the edited name, or the skill is already approved, in which case the type is urn:osaan:problem:skill-already-approved"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Approve skill",
+        "tags" : [ "AdminSkills" ]
+      }
+    },
+    "/v1/admin/skills/{skillId}/rejection" : {
+      "post" : {
+        "description" : "Removes a waiting skill from the catalogue and from everyone's competences. Repeating it succeeds",
+        "operationId" : "rejectSkill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skillId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "The skill is already approved; the type is urn:osaan:problem:skill-already-approved"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Reject skill",
         "tags" : [ "AdminSkills" ]
       }
     }

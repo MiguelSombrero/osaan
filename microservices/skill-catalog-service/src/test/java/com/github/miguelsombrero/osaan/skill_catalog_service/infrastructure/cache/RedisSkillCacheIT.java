@@ -273,6 +273,57 @@ class RedisSkillCacheIT {
         assertGone(created);
     }
 
+    @Test
+    void approveSkill_withAnEditedName_theNewNameFindsTheSkillAndTheOldOneDoesNot() {
+        Skill added = manageSkillsPort.addSkill("cached old name", UUID.randomUUID().toString());
+        manageSkillsPort.getSkill(added.id());
+        manageSkillsPort.getSkillByName("cached old name");
+
+        manageSkillsPort.approveSkill(added.id(), "cached new name", "admin");
+
+        Skill approved = new Skill(added.id(), "cached new name", SkillSource.USER, true);
+        assertThat(manageSkillsPort.getSkill(added.id())).isEqualTo(approved);
+        assertThat(manageSkillsPort.getSkillByName("cached new name")).isEqualTo(approved);
+        assertThatThrownBy(() -> manageSkillsPort.getSkillByName("cached old name"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void approveSkill_whileALookupHoldsTheOldRow_leavesNoCachedCopyOfIt() throws Exception {
+        Skill added = manageSkillsPort.addSkill("read before approval", UUID.randomUUID().toString());
+        cacheManager.getCache(CacheNames.SKILLS).invalidate();
+        CountDownLatch rowRead = new CountDownLatch(1);
+        CountDownLatch approved = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            Object row = invocation.callRealMethod();
+            rowRead.countDown();
+            await(approved);
+            return row;
+        }).when(skillRepositoryAdapter).findByNameIgnoreCase(added.name());
+
+        CompletableFuture<Skill> lookup =
+                CompletableFuture.supplyAsync(() -> manageSkillsPort.getSkillByName(added.name()));
+        await(rowRead);
+        manageSkillsPort.approveSkill(added.id(), "renamed during a lookup", "admin");
+        approved.countDown();
+        lookup.get(10, TimeUnit.SECONDS);
+
+        reset(skillRepositoryAdapter);
+        assertThatThrownBy(() -> manageSkillsPort.getSkillByName(added.name()))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void rejectSkill_cachedSkill_leavesNoCachedCopy() {
+        Skill added = manageSkillsPort.addSkill("rejected from the cache", UUID.randomUUID().toString());
+        manageSkillsPort.getSkill(added.id());
+        manageSkillsPort.getSkillByName(added.name());
+
+        manageSkillsPort.rejectSkill(added.id(), "admin");
+
+        assertGone(added);
+    }
+
     private void assertGone(Skill skill) {
         assertThat(redis.hasKey(ID_KEY_PREFIX + skill.id())).isFalse();
         assertThat(redis.hasKey("skills::skill-catalog:skill:name:" + skill.name())).isFalse();

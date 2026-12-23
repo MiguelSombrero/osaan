@@ -5,15 +5,29 @@
  * API for managing skills
  * OpenAPI spec version: 1.0.0
  */
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { ProblemDetail, SkillDto } from './admin-skills.schemas';
+import type {
+  ApproveSkillRequest,
+  GetSkillsResponse,
+  GetWaitingSkillsParams,
+  ProblemDetail,
+  SkillDto,
+} from './admin-skills.schemas';
 
 import { customFetch } from '../../fetcher';
 import type { ErrorType, BodyType } from '../../fetcher';
@@ -95,6 +109,21 @@ const getHeaders = (
     RequestInit['headers'],
     Record<string, unknown>
   >;
+};
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
 };
 
 export const getCreateSkillUrl = () => {
@@ -184,6 +213,165 @@ export const useCreateSkill = <TError = ErrorType<ProblemDetail>, TContext = unk
   return useMutation(getCreateSkillMutationOptions(options), queryClient);
 };
 
+export const getGetWaitingSkillsUrl = (params?: GetWaitingSkillsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/v1/admin/skills/waiting?${stringifiedParams}`
+    : `/v1/admin/skills/waiting`;
+};
+
+/**
+ * Get the skills waiting for a decision, oldest first
+ * @summary Get waiting skills
+ */
+export const getWaitingSkills = async (
+  params?: GetWaitingSkillsParams,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<GetSkillsResponse> => {
+  return customFetch<GetSkillsResponse>(getGetWaitingSkillsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetWaitingSkillsQueryKey = (params?: GetWaitingSkillsParams) => {
+  const queryKey = [`/v1/admin/skills/waiting`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getWaitingSkills>>,
+    ErrorType<ProblemDetail>
+  >;
+};
+
+export const getGetWaitingSkillsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWaitingSkills>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetWaitingSkillsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWaitingSkills>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWaitingSkillsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWaitingSkills>>> = ({ signal }) =>
+    getWaitingSkills(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWaitingSkills>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError> };
+};
+
+export type GetWaitingSkillsQueryResult = NonNullable<Awaited<ReturnType<typeof getWaitingSkills>>>;
+export type GetWaitingSkillsQueryError = ErrorType<ProblemDetail>;
+
+/**
+ * Get the skills waiting for a decision, oldest first
+ * @summary Get waiting skills
+ */
+export function useGetWaitingSkills<
+  TData = Awaited<ReturnType<typeof getWaitingSkills>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params: undefined | GetWaitingSkillsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWaitingSkills>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWaitingSkills>>,
+          TError,
+          Awaited<ReturnType<typeof getWaitingSkills>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError>;
+};
+/**
+ * Get the skills waiting for a decision, oldest first
+ * @summary Get waiting skills
+ */
+export function useGetWaitingSkills<
+  TData = Awaited<ReturnType<typeof getWaitingSkills>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetWaitingSkillsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWaitingSkills>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWaitingSkills>>,
+          TError,
+          Awaited<ReturnType<typeof getWaitingSkills>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError>;
+};
+/**
+ * Get the skills waiting for a decision, oldest first
+ * @summary Get waiting skills
+ */
+export function useGetWaitingSkills<
+  TData = Awaited<ReturnType<typeof getWaitingSkills>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetWaitingSkillsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWaitingSkills>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError>;
+};
+/**
+ * Get the skills waiting for a decision, oldest first
+ * @summary Get waiting skills
+ */
+export function useGetWaitingSkills<
+  TData = Awaited<ReturnType<typeof getWaitingSkills>>,
+  TError = ErrorType<ProblemDetail>,
+>(
+  params?: GetWaitingSkillsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getWaitingSkills>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError>;
+} {
+  const queryOptions = getGetWaitingSkillsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWaitingSkills>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getDeleteSkillUrl = (skillId: string) => {
   return `/v1/admin/skills/${skillId}`;
 };
@@ -267,4 +455,180 @@ export const useDeleteSkill = <TError = ErrorType<ProblemDetail>, TContext = unk
   TContext
 > => {
   return useMutation(getDeleteSkillMutationOptions(options), queryClient);
+};
+
+export const getApproveSkillUrl = (skillId: string) => {
+  return `/v1/admin/skills/${skillId}/approval`;
+};
+
+/**
+ * Approves a waiting skill, with its name as it is or edited
+ * @summary Approve skill
+ */
+export const approveSkill = async (
+  skillId: string,
+  approveSkillRequest: ApproveSkillRequest,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<SkillDto> => {
+  return customFetch<SkillDto>(getApproveSkillUrl(skillId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(approveSkillRequest),
+  });
+};
+
+export const getApproveSkillMutationKey = () => ['approveSkill'] as const;
+
+export const getApproveSkillMutationOptions = <
+  TError = ErrorType<ProblemDetail>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof approveSkill>>,
+    TError,
+    ApproveSkillMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof approveSkill>>,
+  TError,
+  ApproveSkillMutationVariables,
+  TContext
+> => {
+  const mutationKey = getApproveSkillMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof approveSkill>>,
+    ApproveSkillMutationVariables
+  > = props => {
+    const { skillId, data } = props ?? {};
+
+    return approveSkill(skillId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApproveSkillMutationResult = NonNullable<Awaited<ReturnType<typeof approveSkill>>>;
+export type ApproveSkillMutationBody = BodyType<ApproveSkillRequest>;
+export type ApproveSkillMutationError = ErrorType<ProblemDetail>;
+export type ApproveSkillMutationVariables = {
+  skillId: string;
+  data: BodyType<ApproveSkillRequest>;
+};
+
+/**
+ * Approves a waiting skill, with its name as it is or edited
+ * @summary Approve skill
+ */
+export const useApproveSkill = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof approveSkill>>,
+      TError,
+      ApproveSkillMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof approveSkill>>,
+  TError,
+  ApproveSkillMutationVariables,
+  TContext
+> => {
+  return useMutation(getApproveSkillMutationOptions(options), queryClient);
+};
+
+export const getRejectSkillUrl = (skillId: string) => {
+  return `/v1/admin/skills/${skillId}/rejection`;
+};
+
+/**
+ * Removes a waiting skill from the catalogue and from everyone's competences. Repeating it succeeds
+ * @summary Reject skill
+ */
+export const rejectSkill = async (
+  skillId: string,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<void> => {
+  return customFetch<void>(getRejectSkillUrl(skillId), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getRejectSkillMutationKey = () => ['rejectSkill'] as const;
+
+export const getRejectSkillMutationOptions = <
+  TError = ErrorType<ProblemDetail>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectSkill>>,
+    TError,
+    RejectSkillMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectSkill>>,
+  TError,
+  RejectSkillMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRejectSkillMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectSkill>>,
+    RejectSkillMutationVariables
+  > = props => {
+    const { skillId } = props ?? {};
+
+    return rejectSkill(skillId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RejectSkillMutationResult = NonNullable<Awaited<ReturnType<typeof rejectSkill>>>;
+
+export type RejectSkillMutationError = ErrorType<ProblemDetail>;
+export type RejectSkillMutationVariables = { skillId: string };
+
+/**
+ * Removes a waiting skill from the catalogue and from everyone's competences. Repeating it succeeds
+ * @summary Reject skill
+ */
+export const useRejectSkill = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof rejectSkill>>,
+      TError,
+      RejectSkillMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof rejectSkill>>,
+  TError,
+  RejectSkillMutationVariables,
+  TContext
+> => {
+  return useMutation(getRejectSkillMutationOptions(options), queryClient);
 };

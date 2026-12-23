@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAlreadyApprovedException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillWaitingLimitException;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,13 @@ class SkillProblems {
 
     static final String WAITING_LIMIT = "urn:osaan:problem:skill-waiting-limit";
     static final String AWAITS_REVIEW = "urn:osaan:problem:skill-awaits-review";
+
+    static final String ALREADY_APPROVED = "urn:osaan:problem:skill-already-approved";
+
+    @ExceptionHandler(SkillAlreadyApprovedException.class)
+    ProblemDetail alreadyApproved() {
+        return conflict("The skill is already approved", ALREADY_APPROVED);
+    }
 
     @ExceptionHandler(SkillWaitingLimitException.class)
     ProblemDetail waitingLimit() {
