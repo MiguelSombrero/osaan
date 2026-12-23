@@ -78,10 +78,10 @@ class CompetenceReadService implements ReadCompetencesPort {
     }
 
     @Override
-    public List<EmployeeSearchResult> search(List<SkillCondition> conditions) {
-        SearchConditions valid = new SearchConditions(conditions);
+    public List<EmployeeSearchResult> search(List<SkillCondition> requested) {
+        List<SkillCondition> conditions = new SearchConditions(requested).conditions();
 
-        List<Competence> competences = repository.findOfEmployeesMeeting(valid.conditions());
+        List<Competence> competences = repository.findOfEmployeesMeeting(conditions);
         if (competences.isEmpty()) {
             return List.of();
         }
@@ -105,10 +105,10 @@ class CompetenceReadService implements ReadCompetencesPort {
     }
 
     @Override
-    public List<CompetenceHolder> holders(List<SkillCondition> conditions) {
-        SearchConditions valid = new SearchConditions(conditions);
+    public List<CompetenceHolder> holders(List<SkillCondition> requested) {
+        List<SkillCondition> conditions = new SearchConditions(requested).conditions();
 
-        return repository.findMeetingAny(valid.conditions()).stream()
+        return repository.findMeetingAny(conditions).stream()
                 .collect(Collectors.groupingBy(Competence::getEmployeeId, Collectors.mapping(
                         c -> new CompetenceHolder.Rating(c.getSkillId(), c.getRating()), Collectors.toList())))
                 .entrySet().stream()
