@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.project_service.domain.Demand;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandRepository;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandTerms;
+import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
 import com.github.miguelsombrero.osaan.project_service.domain.RequiredCompetence;
 import com.github.miguelsombrero.osaan.project_service.domain.UnknownSkillException;
@@ -24,6 +25,7 @@ public class DemandService {
     private final DemandRepository repository;
     private final DemandSaving saving;
     private final SkillCatalog catalog;
+    private final CompetenceDirectory competences;
 
     public NamedDemand save(UUID projectId, String ownerSubject, DemandTerms terms) {
         requireOwned(projectId, ownerSubject);
@@ -52,6 +54,21 @@ public class DemandService {
         return Optional.of(new NamedDemand(demand, names));
     }
 
+    /** Narrows the demand to what the member does not bring, by their ratings as they are now. */
+    public NamedDemand narrow(UUID projectId, String ownerSubject, UUID employeeId) {
+        Project project = requireOwned(projectId, ownerSubject);
+        if (project.members().stream().noneMatch(member -> member.employeeId().equals(employeeId))) {
+            throw new ResourceNotFoundException("The employee is not in the project");
+        }
+        NamedDemand current = find(projectId, ownerSubject)
+                .orElseThrow(() -> new ResourceNotFoundException("The project has no demand"));
+        Demand demand = current.demand();
+        DemandTerms narrowed = demand.terms().narrowedBy(
+                competences.holders(demand.terms().competences()).getOrDefault(employeeId, Map.of()));
+        return new NamedDemand(
+                saving.narrow(projectId, ownerSubject, demand.id(), employeeId, narrowed), current.skillNames());
+    }
+
     public void remove(UUID projectId, String ownerSubject) {
         requireOwned(projectId, ownerSubject);
         if (!repository.remove(projectId)) {
@@ -59,10 +76,9 @@ public class DemandService {
         }
     }
 
-    private void requireOwned(UUID projectId, String ownerSubject) {
-        if (projects.find(projectId, ownerSubject).isEmpty()) {
-            throw new ResourceNotFoundException("Project not found");
-        }
+    private Project requireOwned(UUID projectId, String ownerSubject) {
+        return projects.find(projectId, ownerSubject)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
     }
 
     private static Set<UUID> skillIds(DemandTerms terms) {

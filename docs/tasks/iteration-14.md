@@ -76,7 +76,7 @@ are in the task files' Constraints.
 | [03](iteration-14/03-demands-in-the-ui.md) | Demands and their teams in the user UI | done |
 | [04](iteration-14/04-add-a-matching-team.md) | Take a matching team into the project | done |
 | [05](iteration-14/05-demand-notifications.md) | Mail about new matching teams | dropped |
-| [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | refined |
+| [06](iteration-14/06-add-one-person-from-a-team.md) | Add one person from a team and narrow the demand | done |
 | [07](iteration-14/07-bombadil-trial.md) | A trial of Bombadil on the user UI | refined |
 | [08](iteration-14/08-tokens-per-session.md) | Signing out of osaan-ui ends only that browser's session | done |
 | [09](iteration-14/09-split-competence-service.md) | Split CompetenceService and say which ports are required | done |

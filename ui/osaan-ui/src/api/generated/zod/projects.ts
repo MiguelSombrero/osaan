@@ -309,6 +309,45 @@ export const RemoveDemandResponse = zod.void()
 
 
 /**
+ * Drops every competence the member meets at its minimum, by their ratings as they are now. The demand is then for one person less, or for as many as it has competences left when that is fewer, and for at least one.
+ * @summary Narrow the demand to what a member does not bring
+ */
+export const narrowDemandPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const NarrowDemandParams = zod.object({
+  "projectId": zod.coerce.string().regex(narrowDemandPathProjectIdRegExp)
+})
+
+export const narrowDemandBodyEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const NarrowDemandBody = zod.object({
+  "employeeId": zod.string().regex(narrowDemandBodyEmployeeIdRegExp).describe('The member who was added, by their ID in employee-service')
+})
+
+export const narrowDemandResponseCompetencesItemMinimumRatingMin = 1;
+export const narrowDemandResponseCompetencesItemMinimumRatingMax = 5;
+
+export const narrowDemandResponseCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const narrowDemandResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const narrowDemandResponsePeopleMin = 1;
+export const narrowDemandResponsePeopleMax = 5;
+
+
+
+export const NarrowDemandResponse = zod.object({
+  "competences": zod.array(zod.object({
+  "minimumRating": zod.int().min(narrowDemandResponseCompetencesItemMinimumRatingMin).max(narrowDemandResponseCompetencesItemMinimumRatingMax),
+  "skillId": zod.string().regex(narrowDemandResponseCompetencesItemSkillIdRegExp),
+  "skillName": zod.string()
+})),
+  "id": zod.string().regex(narrowDemandResponseIdRegExp),
+  "people": zod.int().min(narrowDemandResponsePeopleMin).max(narrowDemandResponsePeopleMax)
+})
+
+
+/**
  * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
  * @summary Find the teams that meet the demand of a project owned by the caller
  */

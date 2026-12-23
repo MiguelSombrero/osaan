@@ -308,6 +308,42 @@ test.describe("projects as mikko", () => {
     }
   });
 
+  test("takes one person from a team in and narrows the demand to what is still missing", async ({ page, browserName }) => {
+    const name = `e2e-narrow-${browserName}`;
+    try {
+      const id = await createProject(page.request, name);
+      const competences = await Promise.all(["java", "python", "scrum"].map(async (skill) => {
+        const found = await (await page.request.get(`/api/skills?query=${skill}`)).json() as { skills: { id: string; name: string }[] };
+        return { skillId: found.skills.find((known) => known.name === skill)!.id, minimumRating: 4 };
+      }));
+      expect((await page.request.put(`/api/projects/${id}/demand`, { data: { people: 3, competences } })).status()).toBe(200);
+      await page.goto(`/projects/${id}`);
+
+      const teams = page.getByRole("region", { name: /^(who fits|sopivat tekijät)$/i }).locator("ol > li");
+      const team = teams.filter({ hasText: "Emilia Salonen" }).filter({ hasText: "Sari Niemi" });
+      await team.getByRole("button", { name: /^(take into project|ota projektiin) ?, Emilia Salonen$/i }).click();
+      const dialog = page.getByRole("dialog");
+      // A small share: the other projects of these people are shared with the dev database
+      await dialog.getByRole("combobox", { name: /Emilia Salonen$/ }).selectOption("10");
+      await dialog.getByRole("button", { name: addToProject }).click();
+      await dialog.getByRole("button", { name: /^(narrow demand|rajaa tarve)$/i }).click();
+      await expect(dialog).toHaveCount(0);
+
+      // Read again, so that this is what the service holds
+      await page.reload();
+      await expect(page.getByRole("region", { name: rosterName }).getByRole("listitem").filter({ hasText: "Emilia Salonen" }))
+        .toContainText(/10\s?%/);
+      const demand = page.getByRole("region", { name: /^(demand|osaamistarve)$/i });
+      await expect(demand.getByRole("group", { name: /(minimum level|vähimmäistaso): /i })).toHaveCount(1);
+      await expect(demand.getByRole("group", { name: /(minimum level|vähimmäistaso): python$/i })).toBeVisible();
+      await expect(demand.getByRole("group", { name: /^(people, at most|henkilöitä enintään)$/i }).getByRole("status")).toHaveText("1");
+      await expect(teams).toHaveCount(1);
+      await expect(teams.getByRole("heading", { name: "Sari Niemi", exact: true })).toBeVisible();
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
   test("another manager's project looks the same as an unknown project", async ({ page, browser, browserName }) => {
     const sari = await browser.newContext({ storageState: authFile("sari"), baseURL: test.info().project.use.baseURL, ignoreHTTPSErrors: true });
     const name = `e2e-projects-owner-${browserName}`;
