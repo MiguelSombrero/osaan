@@ -29,6 +29,9 @@ criteria's checkboxes: they are ticked after you run.
   read what it printed. A criterion met "by inspection" needs the file and
   line that shows it. Do not trust a test's name: read what it asserts, and
   whether it would fail if the criterion were broken.
+- **A criterion naming `make e2e-preview` is yours to run.** Start
+  `make preview` (with the criterion's `APP=`) if this worktree has none, and
+  run `make preview-stop` only if you started it.
 - **Take the criterion as written.** Do not read a weaker meaning into it
   to pass it, or a stronger one to fail it.
 
@@ -45,5 +48,5 @@ else around the table except a line naming anything you could not read:
 - **FAIL**: the criterion is not met, or is met only in part. Evidence names
   what is missing or wrong, with the file and line or the command output.
 - **UNVERIFIABLE**: you cannot check it from here (it needs the cluster, a
-  browser, a person's judgment, or access you lack). Evidence says what
-  would settle it. Never use it to avoid a hard check you can run.
+  person's judgment, access you lack, or the preview another worktree holds).
+  Evidence says what would settle it. Never use it to avoid a hard check you can run.

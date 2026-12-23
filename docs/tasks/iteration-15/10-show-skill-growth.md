@@ -76,6 +76,4 @@ decline, and users their own progress.
 - [ ] The accessibility gate scans the user's own profile and a colleague's as
       a manager, with a history open, at both widths, and passes with
       `make e2e-preview`.
-- [ ] The criteria axe cannot see were checked on the built page at both
-      widths, and the PR says how.
 - [ ] `make verify` is green.

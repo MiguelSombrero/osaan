@@ -59,11 +59,11 @@ of their team no longer show.
       403, with `./mvnw test` in `microservices`.
 - [ ] An e2e test shows `mikko` adds Emilia from a team for Java 4, Python 4
       and Scrum 4, accepts narrowing, and sees a demand for Python 4 and one
-      person whose only team is Sari, with `make cluster-verify`.
+      person whose only team is Sari, with
+      `make e2e-preview ARGS=tests/projects.spec.ts`.
 - [ ] Component tests show that declining keeps the demand and that a team
       of one offers no narrowing, with `npm test` in `ui/osaan-ui`.
 - [ ] The accessibility gate scans adding one person and the offer to
-      narrow, at both widths and at 320 px, in `make cluster-verify`.
-- [ ] The criteria axe cannot see were checked on the built page at both
-      widths, and the PR says how.
+      narrow, at both widths and at 320 px, with
+      `make e2e-preview ARGS=tests/osaan-ui-a11y.spec.ts`.
 - [ ] `make verify` is green.

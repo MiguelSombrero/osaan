@@ -80,6 +80,7 @@ its new version is healthy under traffic. Checked on 2026-12-11:
   [task 02](02-chart-strategy.md).
 - Builds on [task 01](01-argo-rollouts.md) (the plugin) and
   [task 02](02-chart-strategy.md) (the stable and canary Services).
+- The PR shows what the analysis query returned.
 
 ## Open questions
 
@@ -93,7 +94,7 @@ its new version is healthy under traffic. Checked on 2026-12-11:
       Services. `node --test scripts/*.test.mjs`
 - [ ] The analysis query returns the canary's error rate and latency for
       a service on the running cluster, read with `kubectl` from
-      Prometheus and shown in the PR
+      Prometheus
 - [ ] On k3d, promoting staging takes each service through its steps,
       with the analysis passing at each
 - [ ] On k3d, a service image that answers with errors (built locally on

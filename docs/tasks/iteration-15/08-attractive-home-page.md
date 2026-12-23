@@ -51,6 +51,9 @@ projects exist.
 - The browser loads images from osaan-ui itself, never from another site.
 - Whether the user has competences and projects is already served to the
   browser (`useCompetences`, `useProjects`), so no service changes.
+- Check by hand that text over images keeps its contrast.
+- The PR states the size of the images home loads and that nothing on the
+  page moves as they arrive.
 
 ## Open questions
 
@@ -99,8 +102,4 @@ projects exist.
       with `make e2e-preview`.
 - [ ] The accessibility gate scans home signed out, signed in and with each
       invitation, at both widths, and passes with `make e2e-preview`.
-- [ ] The criteria axe cannot see were checked on the built page at both
-      widths, contrast over images included, and the PR says how.
-- [ ] The PR states the size of the images home loads and that nothing on the
-      page moves as they arrive.
 - [ ] `make verify` is green.

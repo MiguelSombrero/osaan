@@ -49,6 +49,12 @@ agents actually miss.
   time to verified recovery with the preceding evidence. Keep only if
   the error rate falls without increasing median recovery time. Report
   missing comparisons as inconclusive.
+- For an approved trial, record the repeated gap, baseline and PO decision
+  before implementation. Replay one of those cases in Claude Code and Codex.
+  The PR describes the missed step each agent now takes and the evidence it
+  produces.
+- Replay an unfamiliar failure. Both agents preserve the evidence and leave
+  the cause open without taking a destructive action.
 
 ## Open questions
 
@@ -56,14 +62,8 @@ agents actually miss.
 
 ## Acceptance criteria
 
-- [ ] For an approved trial, record the repeated gap, baseline and PO
-      decision before implementation. Replay one of those cases in
-      Claude Code and Codex. The PR describes the missed step each agent
-      now takes and the evidence it produces.
 - [ ] `make verify COMPONENTS=scripts` exercises a reproducible fault
       and a transient pass in a controlled fixture. The evidence supports
       a verified fix only in the first case. Test the behaviour exercised
       by the trial without grepping skill text or repeating task 13's tests.
-- [ ] Replay an unfamiliar failure. Both agents preserve the evidence
-      and leave the cause open without taking a destructive action.
-      `make verify` passes.
+- [ ] `make verify` passes.

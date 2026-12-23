@@ -79,8 +79,14 @@ Questions for the product owner. `**None.**` only once they are answered.
   task files, the refinement answers and the `refined` commit go in one
   refinement PR, which is merged before any of its tasks is implemented.
   Each task is then implemented in its own PR.
-- **Acceptance criteria** must each be checkable on the task's own branch,
-  before merge. Prefer one that fails today.
+- **Acceptance criteria** must each be checkable from the branch before the
+  PR opens, by reading it or running a command. Prefer one that fails today.
+  - None rests on the PR body, which does not exist yet. What the PR must
+    report (a demonstration, a measurement) is a `Constraint`.
+  - A browser check names `make e2e-preview` and its spec. Name
+    `make cluster-verify` only for deployed configuration, a Dockerfile or a
+    smoke test.
+  - A check by hand is not a criterion: implement-task step 7 makes it.
 - **Every task adds or strengthens a test** that would catch a regression in
   what it touched, and every test earns its place (see
   [How we work](README.md#how-we-work)): no test that only restates a value,
