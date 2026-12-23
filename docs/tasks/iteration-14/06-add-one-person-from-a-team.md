@@ -34,10 +34,10 @@ of their team no longer show.
   its minimum. Its number of people is one less, or the number of
   competences left when that is smaller. Java 4, Python 4 and Scrum 4 for at
   most three people becomes Python 4 for one person when Jari joins.
-- Narrowing replaces the demand in one transaction, so the owner never has
-  both or neither. When the project already has the narrowed demand, only
-  the old one is removed. The service works out what is left from the
-  ratings at that moment, not from the page.
+- Narrowing replaces the project's one demand
+  ([task 03](03-demands-in-the-ui.md#constraints)) in one transaction. The
+  service works out what is left from the ratings at that moment, not from
+  the page.
 - Adding the person and narrowing are two steps: a failed narrowing leaves
   the person in the project and the demand as it was, and says so.
 - The allocation field starts empty with the free share beside it, as in
@@ -53,9 +53,8 @@ of their team no longer show.
 - [ ] A test shows the narrowed demand for the example above, for one where
       the number of people falls by one only, and for one where it falls to
       the number of competences left, with `./mvnw test` in `microservices`.
-- [ ] Tests on PostgreSQL show that a failed narrowing keeps the old demand,
-      and that narrowing to a demand the project already has leaves that one
-      alone, with `./mvnw verify` in `microservices`.
+- [ ] A test on PostgreSQL shows that a failed narrowing keeps the old
+      demand, with `./mvnw verify` in `microservices`.
 - [ ] A test shows another manager and an admin get 404 and a plain user
       403, with `./mvnw test` in `microservices`.
 - [ ] An e2e test shows `mikko` adds Emilia from a team for Java 4, Python 4

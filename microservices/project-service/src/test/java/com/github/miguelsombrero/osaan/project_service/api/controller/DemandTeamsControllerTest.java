@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DemandTeamsControllerTest {
 
     private static final String EXPORT = "openapi/projects.json";
-    private static final String TEAMS = "/v1/projects/{projectId}/demands/{demandId}/teams";
+    private static final String TEAMS = "/v1/projects/{projectId}/demand/teams";
     private static final UUID PROJECT = UUID.fromString("6833ea1e-aed7-487d-bd1f-f972e8b3db61");
     private static final UUID DEMAND = UUID.fromString("0d3c6a52-6f0c-4f0a-9d0e-0c4a6b0e7a11");
     private static final UUID JAVA = UUID.fromString("10000000-0000-0000-0000-000000000001");
@@ -115,20 +115,6 @@ class DemandTeamsControllerTest {
                 .andExpect(jsonPath("$.unmetCompetences", hasSize(0)));
     }
 
-    @Test
-    void getTeams_secondDemandOfTheProject_answersItsTeams() throws Exception {
-        givenDemand();
-        DemandTerms python = new DemandTerms(List.of(new RequiredCompetence(PYTHON, 4)), 1);
-        when(demands.findByProject(PROJECT)).thenReturn(List.of(
-                new Demand(UUID.randomUUID(), JAVA_PYTHON_SCRUM), new Demand(DEMAND, python)));
-
-        mvc.perform(teams(OWNER, "MANAGER"))
-                .andExpect(status().isOk())
-                .andExpect(matchesExport(EXPORT, TEAMS));
-
-        verify(competences).holders(python.competences());
-    }
-
     // The member alone has Scrum, so nobody outside the project has it
     @Test
     void getTeams_aMemberHasTheSkills_isInNoTeamAndTheSkillIsUnmet() throws Exception {
@@ -145,7 +131,7 @@ class DemandTeamsControllerTest {
                 .andExpect(jsonPath("$.unmetCompetences[1].minimumRating").value(3));
     }
 
-    // As when the demands are listed: nobody could meet it
+    // As when the demand is read: nobody could meet it
     @Test
     void getTeams_skillDeletedFromTheCatalog_removesTheDemandAndReturnsNotFound() throws Exception {
         givenDemand();
@@ -160,7 +146,7 @@ class DemandTeamsControllerTest {
     }
 
     @Test
-    void getTeams_demandNotInTheProject_returnsNotFound() throws Exception {
+    void getTeams_projectWithoutADemand_returnsNotFound() throws Exception {
         when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
 
         mvc.perform(teams(OWNER, "MANAGER"))
@@ -212,7 +198,7 @@ class DemandTeamsControllerTest {
 
     private void givenDemand() {
         when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
-        when(demands.findByProject(PROJECT)).thenReturn(List.of(new Demand(DEMAND, JAVA_PYTHON_SCRUM)));
+        when(demands.find(PROJECT)).thenReturn(Optional.of(new Demand(DEMAND, JAVA_PYTHON_SCRUM)));
         when(skills.names(any())).thenReturn(Map.of(JAVA, "Java", PYTHON, "Python", SCRUM, "Scrum"));
     }
 
@@ -223,6 +209,6 @@ class DemandTeamsControllerTest {
                 .subject(subject)
                 .claim("realm_access", Map.of("roles", List.of(role)))
                 .build());
-        return get(TEAMS, PROJECT, DEMAND).header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        return get(TEAMS, PROJECT).header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
     }
 }

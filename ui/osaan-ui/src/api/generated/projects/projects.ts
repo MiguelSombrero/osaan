@@ -31,8 +31,12 @@ import type {
   AvailabilityParams,
   AvailabilityResponse,
   BffProblem,
+  DemandRequest,
+  DemandResponse,
+  ProjectDemand,
   ProjectRequest,
-  ProjectResponse
+  ProjectResponse,
+  TeamsResponse
 } from './projects.schemas';
 
 import { customFetch } from '../../fetcher';
@@ -623,6 +627,383 @@ export const useEditProject = <TError = ErrorType<BffProblem>,
       > => {
       return useMutation(getEditProjectMutationOptions(options), queryClient);
     }
+
+export const getGetDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/demand`
+}
+
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export const getDemand = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDemand> => {
+
+  return customFetch<ProjectDemand>(getGetDemandUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDemandQueryKey = (projectId: string,) => {
+    return [
+    `/api/projects/${projectId}/demand`
+    ] as const;
+    }
+
+
+export const getGetDemandQueryOptions = <TData = Awaited<ReturnType<typeof getDemand>>, TError = ErrorType<BffProblem>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDemandQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDemand>>> = ({ signal }) => getDemand(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDemandQueryResult = NonNullable<Awaited<ReturnType<typeof getDemand>>>
+export type GetDemandQueryError = ErrorType<BffProblem>
+
+
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export function useGetDemand<TData = Awaited<ReturnType<typeof getDemand>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDemand>>,
+          TError,
+          Awaited<ReturnType<typeof getDemand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export function useGetDemand<TData = Awaited<ReturnType<typeof getDemand>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDemand>>,
+          TError,
+          Awaited<ReturnType<typeof getDemand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export function useGetDemand<TData = Awaited<ReturnType<typeof getDemand>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export function useGetDemand<TData = Awaited<ReturnType<typeof getDemand>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDemandQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/demand`
+}
+
+/**
+ * A project has one demand. Saving replaces it.
+ * @summary Save the demand of a project owned by the caller
+ */
+export const saveDemand = async (projectId: string,
+    demandRequest: DemandRequest, options?: Parameters<typeof customFetch>[1]): Promise<DemandResponse> => {
+
+  return customFetch<DemandResponse>(getSaveDemandUrl(projectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(demandRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveDemandMutationKey = () => ['saveDemand'] as const;
+
+export const getSaveDemandMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext> => {
+
+const mutationKey = getSaveDemandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveDemand>>, SaveDemandMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  saveDemand(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveDemandMutationResult = NonNullable<Awaited<ReturnType<typeof saveDemand>>>
+    export type SaveDemandMutationBody = BodyType<DemandRequest>
+    export type SaveDemandMutationError = ErrorType<BffProblem>
+    export type SaveDemandMutationVariables = {projectId: string;data: BodyType<DemandRequest>}
+
+    /**
+ * A project has one demand. Saving replaces it.
+ * @summary Save the demand of a project owned by the caller
+ */
+export const useSaveDemand = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveDemand>>,
+        TError,
+        SaveDemandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveDemandMutationOptions(options), queryClient);
+    }
+
+export const getRemoveDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/demand`
+}
+
+/**
+ * @summary Remove the demand of a project owned by the caller
+ */
+export const removeDemand = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveDemandUrl(projectId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveDemandMutationKey = () => ['removeDemand'] as const;
+
+export const getRemoveDemandMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDemand>>, TError,RemoveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeDemand>>, TError,RemoveDemandMutationVariables, TContext> => {
+
+const mutationKey = getRemoveDemandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeDemand>>, RemoveDemandMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  removeDemand(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveDemandMutationResult = NonNullable<Awaited<ReturnType<typeof removeDemand>>>
+
+    export type RemoveDemandMutationError = ErrorType<BffProblem>
+    export type RemoveDemandMutationVariables = {projectId: string}
+
+    /** @summary Remove the demand of a project owned by the caller */
+export const useRemoveDemand = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDemand>>, TError,RemoveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeDemand>>,
+        TError,
+        RemoveDemandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveDemandMutationOptions(options), queryClient);
+    }
+
+export const getGetDemandTeamsUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/demand/teams`
+}
+
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export const getDemandTeams = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<TeamsResponse> => {
+
+  return customFetch<TeamsResponse>(getGetDemandTeamsUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDemandTeamsQueryKey = (projectId: string,) => {
+    return [
+    `/api/projects/${projectId}/demand/teams`
+    ] as const;
+    }
+
+
+export const getGetDemandTeamsQueryOptions = <TData = Awaited<ReturnType<typeof getDemandTeams>>, TError = ErrorType<BffProblem>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDemandTeamsQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDemandTeams>>> = ({ signal }) => getDemandTeams(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDemandTeamsQueryResult = NonNullable<Awaited<ReturnType<typeof getDemandTeams>>>
+export type GetDemandTeamsQueryError = ErrorType<BffProblem>
+
+
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export function useGetDemandTeams<TData = Awaited<ReturnType<typeof getDemandTeams>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDemandTeams>>,
+          TError,
+          Awaited<ReturnType<typeof getDemandTeams>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export function useGetDemandTeams<TData = Awaited<ReturnType<typeof getDemandTeams>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDemandTeams>>,
+          TError,
+          Awaited<ReturnType<typeof getDemandTeams>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export function useGetDemandTeams<TData = Awaited<ReturnType<typeof getDemandTeams>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export function useGetDemandTeams<TData = Awaited<ReturnType<typeof getDemandTeams>>, TError = ErrorType<BffProblem>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDemandTeams>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDemandTeamsQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getAddMemberUrl = (projectId: string,) => {
 

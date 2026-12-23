@@ -15,6 +15,7 @@ import { useProjectSkills, useProjectStaffing } from '@/hooks/use-project-staffi
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { AddProjectMemberDialog } from './add-project-member-dialog';
 import { EditProjectDialog } from './create-project-dialog';
+import { ProjectDemand } from './project-demand';
 import { DeleteProjectDialog } from './delete-project-dialog';
 import { ProjectNotice } from './project-feedback';
 import { ProjectRoster } from './project-roster';
@@ -84,7 +85,7 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
   }
 
   return (
-    <AppShell header={<PageHeader title={project.name} subtitle={t('projects.freePlaces', { count: getProjectResponseMemberCountMax - project.memberCount })}
+    <AppShell header={<PageHeader title={project.name} subtitle={project.description || t('projects.noDescription')}
       action={<div className="flex flex-wrap gap-2">
         <Button variant="accent" className={headerButton} disabled={full} onClick={(event) => openDialog('add', event.currentTarget)}>{t('projects.addMember')}</Button>
         <Button variant="frame" className={headerButton + ' border-frame-text'} onClick={(event) => openDialog('edit', event.currentTarget)}>{t('projects.editDetails')}</Button>
@@ -95,8 +96,6 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
         <p role="status" className="sr-only">{status}</p>
         <p role="alert" className="text-sm text-error empty:sr-only">{reloadFailed ? t('projects.detailError') : ''}</p>
         {reloadFailed && <div><Button variant="secondary" onClick={retryLoad}>{t('retryAction')}</Button></div>}
-        <ProjectSkillsOverview profiles={profiles.data} pending={project.members.length > 0 && profiles.isPending}
-          failed={profiles.isError} retry={() => void profiles.refetch()} />
         <ProjectRoster members={project.members} count={project.memberCount} full={full} profiles={profiles.data}
           headingRef={rosterHeading} onStaleProject={staffing.refreshProject}
           onChange={async (member, allocation) => {
@@ -107,10 +106,9 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
             await staffing.remove.mutateAsync({ projectId: project.id, employeeId: member.employeeId });
             announceRosterChange(t('projects.memberRemoved', { name: member.firstName + ' ' + member.lastName }));
           }} />
-        <section className="grid gap-3 rounded-card bg-surface p-5 shadow-card md:p-6">
-          <h2 className="font-display text-2xl font-semibold text-brand">{t('projects.description')}</h2>
-          <p className="wrap-anywhere whitespace-pre-wrap">{project.description || t('projects.noDescription')}</p>
-        </section>
+        <ProjectSkillsOverview profiles={profiles.data} pending={project.members.length > 0 && profiles.isPending}
+          failed={profiles.isError} retry={() => void profiles.refetch()} />
+        <ProjectDemand projectId={project.id} memberCount={project.memberCount} />
       </div>
       {dialog === 'add' && <AddProjectMemberDialog members={project.members} full={full} onClose={() => setDialog(undefined)}
         saving={staffing.add.isPending} onStaleProject={staffing.refreshProject} onAdd={async (person, allocation) => {

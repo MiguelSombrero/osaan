@@ -12,9 +12,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { REGISTRY_FILE, deployedApps } from './apps.mjs';
+import { expandTemplate } from './lib/applications.mjs';
 import { isMainScript } from './lib/main-script.mjs';
-import { parseYaml } from './lib/yaml.mjs';
-import { expandTemplate, parseDocuments } from './memory-budget.mjs';
+import { parseManifests, parseYaml } from './lib/yaml.mjs';
 import { RELEASE_FILE, hubRegistry, parseRelease } from './release.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -23,7 +23,7 @@ const run = promisify(execFile);
 
 // What the Applications name is taken from the ApplicationSet itself.
 export function stagingApplicationSet(root = ROOT) {
-  return parseDocuments(readFileSync(join(root, APPSET_FILE), 'utf8')).find((d) => d.kind === 'ApplicationSet');
+  return parseManifests(readFileSync(join(root, APPSET_FILE), 'utf8')).find((d) => d.kind === 'ApplicationSet');
 }
 
 // Reads the files of the remote's tag, or gives null when it has no such tag. A CI

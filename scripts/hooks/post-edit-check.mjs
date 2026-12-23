@@ -33,7 +33,7 @@ export function checksFor(files) {
     // The layout check also catches an ArgoCD resource written anywhere outside argocd/.
     if (YAML.test(file) || /^(argocd|charts|environments)\//.test(file)) names.add('check-gitops-layout');
     if (COMPOSE_FILES.has(file)) names.add('check-compose-versions');
-    // ~5 s: it renders every Application.
+    // ~2 s: it renders every Application.
     if (file.startsWith('argocd/apps/') || file === 'apps.json') names.add('memory-budget');
 
     const pkg = LINTED.find(({ dir }) => file.startsWith(`${dir}/`));

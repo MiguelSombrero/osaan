@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -25,13 +26,12 @@ class JdbcDemandRepository implements DemandRepository {
     private final JdbcClient jdbc;
 
     @Override
-    public List<Demand> findByProject(UUID projectId) {
+    public Optional<Demand> find(UUID projectId) {
         Map<Row, List<RequiredCompetence>> demands = new LinkedHashMap<>();
         jdbc.sql("""
                         SELECT d.id, d.people, c.skill_id, c.minimum_rating
                         FROM demands d JOIN demand_competences c ON c.demand_id = d.id
-                        WHERE d.project_id = :project ORDER BY d.created_at, d.id
-                        """)
+                        WHERE d.project_id = :project                         """)
                 .param("project", projectId)
                 .query((row, index) -> demands
                         .computeIfAbsent(new Row(row.getObject("id", UUID.class), row.getInt("people")), key -> new ArrayList<>())
@@ -39,13 +39,14 @@ class JdbcDemandRepository implements DemandRepository {
                 .list();
         return demands.entrySet().stream()
                 .map(entry -> new Demand(entry.getKey().demandId(), new DemandTerms(entry.getValue(), entry.getKey().people())))
-                .toList();
+                .findFirst();
     }
 
-    // The demand and its competences are one write
+    // The old demand goes and the new one comes, competences included, in one write
     @Override
     @Transactional
-    public void add(UUID projectId, Demand demand) {
+    public void save(UUID projectId, Demand demand) {
+        remove(projectId);
         jdbc.sql("INSERT INTO demands (id, project_id, people) VALUES (:id, :project, :people)")
                 .param("id", demand.id())
                 .param("project", projectId)
@@ -60,10 +61,17 @@ class JdbcDemandRepository implements DemandRepository {
     }
 
     @Override
-    public boolean remove(UUID projectId, UUID demandId) {
-        return jdbc.sql("DELETE FROM demands WHERE id = :id AND project_id = :project")
-                .param("id", demandId)
+    public boolean remove(UUID projectId) {
+        return jdbc.sql("DELETE FROM demands WHERE project_id = :project")
                 .param("project", projectId)
                 .update() != 0;
+    }
+
+    @Override
+    public void remove(UUID projectId, UUID demandId) {
+        jdbc.sql("DELETE FROM demands WHERE id = :id AND project_id = :project")
+                .param("id", demandId)
+                .param("project", projectId)
+                .update();
     }
 }

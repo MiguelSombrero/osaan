@@ -23,7 +23,8 @@ another, and halfway through someone may turn out to be booked.
 
 ## Constraints
 
-- [Task 03](03-demands-in-the-ui.md) has merged. Iteration 11's
+- [Task 03](03-demands-in-the-ui.md) has merged. A project has one demand
+  ([its constraints](03-demands-in-the-ui.md#constraints)). Iteration 11's
   [task 01](../iteration-11/01-design-task-skill.md)'s skill runs this task,
   inside the direction chosen there.
 - **Two ways in.** The PO, 2026-12-22: "A and C: affordance for adding one

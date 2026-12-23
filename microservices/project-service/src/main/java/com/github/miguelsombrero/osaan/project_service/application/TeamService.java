@@ -27,14 +27,12 @@ public class TeamService {
     private final EmployeeDirectory employees;
 
     /** Teams of people who are not in the project yet. */
-    public DemandTeams find(UUID projectId, String ownerSubject, UUID demandId) {
+    public DemandTeams find(UUID projectId, String ownerSubject) {
         Set<UUID> members = projects.find(projectId, ownerSubject)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"))
                 .members().stream().map(Member::employeeId).collect(Collectors.toSet());
-        NamedDemand demand = demands.list(projectId, ownerSubject).stream()
-                .filter(each -> each.demand().id().equals(demandId))
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("The project has no such demand"));
+        NamedDemand demand = demands.find(projectId, ownerSubject)
+                .orElseThrow(() -> new ResourceNotFoundException("The project has no demand"));
 
         Map<UUID, Map<UUID, Integer>> ratings = competences.holders(demand.demand().terms().competences());
         List<UUID> outsiders = ratings.keySet().stream().filter(id -> !members.contains(id)).toList();

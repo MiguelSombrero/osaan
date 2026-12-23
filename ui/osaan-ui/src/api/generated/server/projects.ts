@@ -69,6 +69,88 @@ export interface ProjectRequest {
   name: string;
 }
 
+export interface DemandCompetenceResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  skillId: string;
+  skillName: string;
+}
+
+export interface DemandResponse {
+  competences: DemandCompetenceResponse[];
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  people: number;
+}
+
+export interface DemandCompetenceRequest {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  minimumRating: number;
+  /** The skill's ID in skill-catalog-service */
+  skillId: string;
+}
+
+export interface DemandRequest {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     */
+  competences: DemandCompetenceRequest[];
+  /**
+     * The most people who may share the demand, at most the number of competences; 1 when left out
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  people?: number | null;
+}
+
+export interface TeamRatingResponse {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating: number;
+  skillId: string;
+  skillName: string;
+}
+
+export interface TeamPersonResponse {
+  /** Their rating in each of the demand's competences they meet */
+  competences: TeamRatingResponse[];
+  employeeId: string;
+  firstName: string;
+  /**
+     * The percentage of their time no allocation takes
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+  lastName: string;
+}
+
+export interface TeamResponse {
+  /** In name order */
+  people: TeamPersonResponse[];
+}
+
+export interface TeamsResponse {
+  /** Whether there are teams beyond these */
+  more: boolean;
+  teams: TeamResponse[];
+  /** The competences nobody outside the project has at the minimum */
+  unmetCompetences: DemandCompetenceResponse[];
+}
+
 export interface AddMemberRequest {
   /**
      * Percent of the person's time, in steps of ten
@@ -276,6 +358,106 @@ export const editProject = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(projectRequest)
+  }
+);}
+
+
+
+export const getRemoveDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/demand`
+}
+
+/**
+ * @summary Remove the demand of a project owned by the caller
+ */
+export const removeDemand = async (projectId: string, options?: Parameters<typeof projectFetch>[1]): Promise<void> => {
+
+  return projectFetch<void>(getRemoveDemandUrl(projectId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getGetDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/demand`
+}
+
+/**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export const getDemand = async (projectId: string, options?: Parameters<typeof projectFetch>[1]): Promise<DemandResponse | void> => {
+
+  return projectFetch<DemandResponse | void>(getGetDemandUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSaveDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/demand`
+}
+
+/**
+ * A project has one demand. Saving replaces it.
+ * @summary Save the demand of a project owned by the caller
+ */
+export const saveDemand = async (projectId: string,
+    demandRequest: DemandRequest, options?: Parameters<typeof projectFetch>[1]): Promise<DemandResponse> => {
+
+  return projectFetch<DemandResponse>(getSaveDemandUrl(projectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(demandRequest)
+  }
+);}
+
+
+
+export const getTeamsUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/demand/teams`
+}
+
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export const teams = async (projectId: string, options?: Parameters<typeof projectFetch>[1]): Promise<TeamsResponse> => {
+
+  return projectFetch<TeamsResponse>(getTeamsUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

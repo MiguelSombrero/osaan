@@ -12,8 +12,6 @@ import com.github.miguelsombrero.osaan.project_service.domain.InvalidRatingExcep
 import com.github.miguelsombrero.osaan.project_service.domain.InvalidPeopleException;
 import com.github.miguelsombrero.osaan.project_service.domain.TooManyPeopleException;
 import com.github.miguelsombrero.osaan.project_service.domain.UnknownSkillException;
-import com.github.miguelsombrero.osaan.project_service.domain.DemandLimitReachedException;
-import com.github.miguelsombrero.osaan.project_service.domain.DuplicateDemandException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -41,8 +39,6 @@ class ProjectProblems {
     static final String INVALID_PEOPLE = "urn:osaan:problem:demand-people-invalid";
     static final String TOO_MANY_PEOPLE = "urn:osaan:problem:demand-too-many-people";
     static final String UNKNOWN_SKILL = "urn:osaan:problem:demand-skill-unknown";
-    static final String DEMAND_LIMIT = "urn:osaan:problem:demand-limit-reached";
-    static final String DEMAND_DUPLICATE = "urn:osaan:problem:demand-duplicate";
 
     @ExceptionHandler(DuplicateProjectNameException.class)
     ProblemDetail duplicateName() {
@@ -102,16 +98,6 @@ class ProjectProblems {
     @ExceptionHandler(UnknownSkillException.class)
     ProblemDetail unknownSkill() {
         return problem(HttpStatus.NOT_FOUND, "No skill has this ID", UNKNOWN_SKILL);
-    }
-
-    @ExceptionHandler(DemandLimitReachedException.class)
-    ProblemDetail demandLimit() {
-        return problem(HttpStatus.CONFLICT, "A project has at most ten demands", DEMAND_LIMIT);
-    }
-
-    @ExceptionHandler(DuplicateDemandException.class)
-    ProblemDetail duplicateDemand() {
-        return problem(HttpStatus.CONFLICT, "The project already has this demand", DEMAND_DUPLICATE);
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail, String type) {

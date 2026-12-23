@@ -25,8 +25,12 @@ import type {
   AllocationResponse,
   AvailabilityResponse,
   BffProblem,
+  DemandRequest,
+  DemandResponse,
+  ProjectDemand,
   ProjectRequest,
-  ProjectResponse
+  ProjectResponse,
+  TeamsResponse
 } from './projects.schemas';
 
 
@@ -166,6 +170,96 @@ export const getEditProjectResponseMock502 = (overrideResponse: Partial<Extract<
 
 
 export const getEditProjectResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getGetDemandResponseDemandResponseMock = (overrideResponse: Partial<DemandResponse> = {}): DemandResponse => ({...{competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({minimumRating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), people: faker.number.int({min: 1, max: 5})}, ...overrideResponse});
+
+export const getGetDemandResponseMock = (overrideResponse: Partial<Extract<ProjectDemand, object>> = {}): ProjectDemand => ({demand: faker.helpers.arrayElement([{...getGetDemandResponseDemandResponseMock()},null,]), ...overrideResponse})
+
+
+export const getGetDemandResponseMock200 = (overrideResponse: Partial<Extract<ProjectDemand, object>> = {}): ProjectDemand => ({demand: faker.helpers.arrayElement([{...getGetDemandResponseDemandResponseMock()},null,]), ...overrideResponse})
+
+
+export const getGetDemandResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getSaveDemandResponseMock = (overrideResponse: Partial<Extract<DemandResponse, object>> = {}): DemandResponse => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({minimumRating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), people: faker.number.int({min: 1, max: 5}), ...overrideResponse})
+
+
+export const getSaveDemandResponseMock200 = (overrideResponse: Partial<Extract<DemandResponse, object>> = {}): DemandResponse => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({minimumRating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), people: faker.number.int({min: 1, max: 5}), ...overrideResponse})
+
+
+export const getSaveDemandResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getSaveDemandResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getSaveDemandResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getSaveDemandResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getSaveDemandResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getSaveDemandResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+
+export const getRemoveDemandResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveDemandResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveDemandResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveDemandResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveDemandResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getRemoveDemandResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getGetDemandTeamsResponseMock = (overrideResponse: Partial<Extract<TeamsResponse, object>> = {}): TeamsResponse => ({more: faker.datatype.boolean(), teams: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({people: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), free: faker.number.int({min: 0, max: 100}), lastName: faker.string.alpha({length: {min: 10, max: 20}})}))})), unmetCompetences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({minimumRating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock200 = (overrideResponse: Partial<Extract<TeamsResponse, object>> = {}): TeamsResponse => ({more: faker.datatype.boolean(), teams: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({people: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), free: faker.number.int({min: 0, max: 100}), lastName: faker.string.alpha({length: {min: 10, max: 20}})}))})), unmetCompetences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({minimumRating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetDemandTeamsResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 export const getAddMemberResponseMock = (overrideResponse: Partial<Extract<AllocationResponse, object>> = {}): AllocationResponse => ({allocation: faker.number.int({min: 0, max: 100, multipleOf: 10}), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ...overrideResponse})
 
@@ -866,6 +960,414 @@ export const getEditProjectMockHandler503 = (overrideResponse?: BffProblem | ((i
   }, options)
 }
 
+export const getGetDemandMockHandler = (overrideResponse?: ProjectDemand | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<ProjectDemand> | ProjectDemand), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler200 = (overrideResponse?: ProjectDemand | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<ProjectDemand> | ProjectDemand), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getSaveDemandMockHandler = (overrideResponse?: DemandResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<DemandResponse> | DemandResponse), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler200 = (overrideResponse?: DemandResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<DemandResponse> | DemandResponse), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getSaveDemandMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSaveDemandResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getRemoveDemandMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler204 = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getRemoveDemandMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.delete<{ projectId: string }>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRemoveDemandResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getGetDemandTeamsMockHandler = (overrideResponse?: TeamsResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<TeamsResponse> | TeamsResponse), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler200 = (overrideResponse?: TeamsResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<TeamsResponse> | TeamsResponse), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetDemandTeamsMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/api/projects/:projectId/demand/teams', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDemandTeamsResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getAddMemberMockHandler = (overrideResponse?: AllocationResponse | ((info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => Promise<AllocationResponse> | AllocationResponse), options?: RequestHandlerOptions) => {
   return http.post<{ projectId: string }, AddMemberRequest>('*/api/projects/:projectId/members', async (info: Parameters<HttpResponseResolver<{ projectId: string }, AddMemberRequest>>[0]) => {
 
@@ -1203,6 +1705,10 @@ export const getProjectServiceAPIMock = () => [
   getGetProjectMockHandler(),
   getDeleteProjectMockHandler(),
   getEditProjectMockHandler(),
+  getGetDemandMockHandler(),
+  getSaveDemandMockHandler(),
+  getRemoveDemandMockHandler(),
+  getGetDemandTeamsMockHandler(),
   getAddMemberMockHandler(),
   getRemoveMemberMockHandler(),
   getChangeAllocationMockHandler()

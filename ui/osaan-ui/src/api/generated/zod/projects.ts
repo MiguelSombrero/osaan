@@ -210,6 +210,153 @@ export const EditProjectResponse = zod.object({
 
 
 /**
+ * A demand with a skill that has been deleted from the catalog is removed by this read.
+ * @summary Get the demand of a project owned by the caller
+ */
+export const getDemandPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetDemandParams = zod.object({
+  "projectId": zod.coerce.string().regex(getDemandPathProjectIdRegExp)
+})
+
+export const getDemandResponseDemandOneCompetencesItemMinimumRatingMin = 1;
+export const getDemandResponseDemandOneCompetencesItemMinimumRatingMax = 5;
+
+export const getDemandResponseDemandOneCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getDemandResponseDemandOneIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getDemandResponseDemandOnePeopleMin = 1;
+export const getDemandResponseDemandOnePeopleMax = 5;
+
+
+
+export const GetDemandResponse = zod.object({
+  "demand": zod.union([zod.object({
+  "competences": zod.array(zod.object({
+  "minimumRating": zod.int().min(getDemandResponseDemandOneCompetencesItemMinimumRatingMin).max(getDemandResponseDemandOneCompetencesItemMinimumRatingMax),
+  "skillId": zod.string().regex(getDemandResponseDemandOneCompetencesItemSkillIdRegExp),
+  "skillName": zod.string()
+})),
+  "id": zod.string().regex(getDemandResponseDemandOneIdRegExp),
+  "people": zod.int().min(getDemandResponseDemandOnePeopleMin).max(getDemandResponseDemandOnePeopleMax)
+}),zod.null()])
+}).describe('The project\'s demand, or null when it has none')
+
+
+/**
+ * A project has one demand. Saving replaces it.
+ * @summary Save the demand of a project owned by the caller
+ */
+export const saveDemandPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const SaveDemandParams = zod.object({
+  "projectId": zod.coerce.string().regex(saveDemandPathProjectIdRegExp)
+})
+
+export const saveDemandBodyCompetencesItemMinimumRatingMin = 1;
+export const saveDemandBodyCompetencesItemMinimumRatingMax = 5;
+
+export const saveDemandBodyCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const saveDemandBodyCompetencesMin = 1;
+export const saveDemandBodyCompetencesMax = 5;
+
+export const saveDemandBodyPeopleMin = 1;
+export const saveDemandBodyPeopleMax = 5;
+
+
+
+export const SaveDemandBody = zod.object({
+  "competences": zod.array(zod.object({
+  "minimumRating": zod.int().min(saveDemandBodyCompetencesItemMinimumRatingMin).max(saveDemandBodyCompetencesItemMinimumRatingMax),
+  "skillId": zod.string().regex(saveDemandBodyCompetencesItemSkillIdRegExp).describe('The skill\'s ID in skill-catalog-service')
+})).min(saveDemandBodyCompetencesMin).max(saveDemandBodyCompetencesMax),
+  "people": zod.int().min(saveDemandBodyPeopleMin).max(saveDemandBodyPeopleMax).nullish().describe('The most people who may share the demand, at most the number of competences; 1 when left out')
+})
+
+export const saveDemandResponseCompetencesItemMinimumRatingMin = 1;
+export const saveDemandResponseCompetencesItemMinimumRatingMax = 5;
+
+export const saveDemandResponseCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const saveDemandResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const saveDemandResponsePeopleMin = 1;
+export const saveDemandResponsePeopleMax = 5;
+
+
+
+export const SaveDemandResponse = zod.object({
+  "competences": zod.array(zod.object({
+  "minimumRating": zod.int().min(saveDemandResponseCompetencesItemMinimumRatingMin).max(saveDemandResponseCompetencesItemMinimumRatingMax),
+  "skillId": zod.string().regex(saveDemandResponseCompetencesItemSkillIdRegExp),
+  "skillName": zod.string()
+})),
+  "id": zod.string().regex(saveDemandResponseIdRegExp),
+  "people": zod.int().min(saveDemandResponsePeopleMin).max(saveDemandResponsePeopleMax)
+})
+
+
+/**
+ * @summary Remove the demand of a project owned by the caller
+ */
+export const removeDemandPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const RemoveDemandParams = zod.object({
+  "projectId": zod.coerce.string().regex(removeDemandPathProjectIdRegExp)
+})
+
+export const RemoveDemandResponse = zod.void()
+
+
+/**
+ * A team is a set of at most the demanded number of people, none of them in the project, who cover the demand and of whom nobody can be left out. Teams where everyone has at least 10% free come first, then the smallest, then the highest sum of each competence's best rating, then names. The first 50 are answered. A demand with a skill deleted from the catalog is removed by this read.
+ * @summary Find the teams that meet the demand of a project owned by the caller
+ */
+export const getDemandTeamsPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetDemandTeamsParams = zod.object({
+  "projectId": zod.coerce.string().regex(getDemandTeamsPathProjectIdRegExp)
+})
+
+export const getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemRatingMin = 1;
+export const getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemRatingMax = 5;
+
+export const getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getDemandTeamsResponseTeamsItemPeopleItemEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const getDemandTeamsResponseTeamsItemPeopleItemFreeMin = 0;
+export const getDemandTeamsResponseTeamsItemPeopleItemFreeMax = 100;
+
+export const getDemandTeamsResponseUnmetCompetencesItemMinimumRatingMin = 1;
+export const getDemandTeamsResponseUnmetCompetencesItemMinimumRatingMax = 5;
+
+export const getDemandTeamsResponseUnmetCompetencesItemSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetDemandTeamsResponse = zod.object({
+  "more": zod.boolean().describe('Whether there are teams beyond these'),
+  "teams": zod.array(zod.object({
+  "people": zod.array(zod.object({
+  "competences": zod.array(zod.object({
+  "rating": zod.int().min(getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemRatingMin).max(getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemRatingMax),
+  "skillId": zod.string().regex(getDemandTeamsResponseTeamsItemPeopleItemCompetencesItemSkillIdRegExp),
+  "skillName": zod.string()
+})).describe('Their rating in each of the demand\'s competences they meet'),
+  "employeeId": zod.string().regex(getDemandTeamsResponseTeamsItemPeopleItemEmployeeIdRegExp),
+  "firstName": zod.string(),
+  "free": zod.int().min(getDemandTeamsResponseTeamsItemPeopleItemFreeMin).max(getDemandTeamsResponseTeamsItemPeopleItemFreeMax).describe('The percentage of their time no allocation takes'),
+  "lastName": zod.string()
+})).describe('In name order')
+})),
+  "unmetCompetences": zod.array(zod.object({
+  "minimumRating": zod.int().min(getDemandTeamsResponseUnmetCompetencesItemMinimumRatingMin).max(getDemandTeamsResponseUnmetCompetencesItemMinimumRatingMax),
+  "skillId": zod.string().regex(getDemandTeamsResponseUnmetCompetencesItemSkillIdRegExp),
+  "skillName": zod.string()
+})).describe('The competences nobody outside the project has at the minimum')
+})
+
+
+/**
  * @summary Add an employee to a project owned by the caller, owner included
  */
 export const addMemberPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
