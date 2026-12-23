@@ -232,3 +232,13 @@ before and after, and the PO's decision.
   without a second window (PO, 2026-12-19: "I want to keep task 06 verifier.
   I don't want to wait another 10 tasks."). Later PR bodies carry the table,
   and may be read afterwards for its findings.
+- **Task 12** (prerequisite checks; `make process-metrics BETTERMENT=f5132f5`,
+  #282): window #285 #287 #288 #290 #295 #299 #302 #315 #314 #322. The PO's
+  trial log has 347 probes, all `ok`: no stop, false stop or unchecked probe.
+  Probe time per run, median and highest: `make verify` 0.07 s and 0.33 s
+  (141 runs, budget 2 s), `make cluster-verify` 0.9 s and 1.9 s (15 runs,
+  budget 5 s). One correct stop outside the ten PRs, in a cloud session without
+  Node 26, helm, kubectl or Docker. Failed `Verify` runs per PR 0.12 → 0.30,
+  commits after the PR opened 0.65 → 0.30, which say nothing about the probes:
+  CI does not run them. Inconclusive on catching a blocker. **Kept** (PO,
+  2026-12-23: "Keep task 12, the checks cost almost nothing").
