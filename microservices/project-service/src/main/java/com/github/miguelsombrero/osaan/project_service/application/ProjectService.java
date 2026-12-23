@@ -6,6 +6,7 @@ import com.github.miguelsombrero.osaan.project_service.domain.Member;
 import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectDetails;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
+import com.github.miguelsombrero.osaan.project_service.domain.RepeatedPersonException;
 import com.github.miguelsombrero.osaan.project_service.domain.UnknownEmployeeException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,19 @@ public class ProjectService {
             throw new UnknownEmployeeException();
         }
         return staffing.add(projectId, ownerSubject, employeeId, allocation);
+    }
+
+    /** As {@link #addMember}: everyone is checked against employee-service before any lock is taken. */
+    public List<Member> addTeam(UUID projectId, String ownerSubject, List<Member> team) {
+        find(projectId, ownerSubject);
+        Set<UUID> ids = team.stream().map(Member::employeeId).collect(Collectors.toSet());
+        if (ids.size() < team.size()) {
+            throw new RepeatedPersonException();
+        }
+        if (employees.find(ids).stream().map(Person::id).distinct().count() < ids.size()) {
+            throw new UnknownEmployeeException();
+        }
+        return staffing.addTeam(projectId, ownerSubject, team);
     }
 
     public Member changeAllocation(UUID projectId, String ownerSubject, UUID employeeId, Allocation allocation) {

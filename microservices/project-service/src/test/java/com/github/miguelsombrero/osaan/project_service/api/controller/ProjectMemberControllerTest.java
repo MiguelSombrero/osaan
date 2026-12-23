@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.github.miguelsombrero.osaan.core.openapi.ExportedContract.matchesExport;
@@ -56,6 +57,8 @@ class ProjectMemberControllerTest {
     private static final String EXPORT = "openapi/projects.json";
     private static final String MEMBERS = "/v1/projects/{projectId}/members";
     private static final String MEMBER = MEMBERS + "/{employeeId}";
+    private static final String TEAM = MEMBERS + "/team";
+    private static final UUID SARI = UUID.fromString("0e1c7a52-7d6b-4b7e-a7a5-2f3f6b0f9d11");
     private static final String AVAILABILITY = "/v1/availability";
     private static final UUID PROJECT = UUID.fromString("6833ea1e-aed7-487d-bd1f-f972e8b3db61");
     private static final UUID JARI = UUID.fromString("b52f3c8d-43af-4e6e-8dfc-6a3c2f19c8a4");
@@ -161,6 +164,9 @@ class ProjectMemberControllerTest {
         mvc.perform(as(delete(MEMBER, PROJECT, JARI), OWNER, "USER"))
                 .andExpect(status().isForbidden())
                 .andExpect(matchesExport(EXPORT, MEMBER));
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "USER").contentType(MediaType.APPLICATION_JSON).content(team(JARI)))
+                .andExpect(status().isForbidden())
+                .andExpect(matchesExport(EXPORT, TEAM));
 
         verifyNoInteractions(projects, staffing, employees);
     }
@@ -177,6 +183,9 @@ class ProjectMemberControllerTest {
         mvc.perform(as(delete(MEMBER, PROJECT, JARI), OTHER, role))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, MEMBER));
+        mvc.perform(as(post(TEAM, PROJECT), OTHER, role).contentType(MediaType.APPLICATION_JSON).content(team(JARI)))
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, TEAM));
 
         verify(staffing, never()).add(any(), any());
         verify(staffing, never()).update(any(), any());
@@ -272,6 +281,74 @@ class ProjectMemberControllerTest {
     }
 
     @Test
+    void addTeam_owner_createsEveryMembership() throws Exception {
+        when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
+        when(employees.find(any())).thenReturn(List.of(PERSON, new Person(SARI, "Sari", "Niemi")));
+        when(staffing.lockProject(PROJECT, OWNER)).thenReturn(Optional.of(0));
+
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON)
+                        .content(team(JARI, SARI)))
+                .andExpect(status().isCreated())
+                .andExpect(matchesExport(EXPORT, TEAM))
+                .andExpect(jsonPath("$[0].employeeId").value(JARI.toString()))
+                .andExpect(jsonPath("$[1].employeeId").value(SARI.toString()));
+    }
+
+    @Test
+    void addTeam_someoneRefused_namesEachPersonAndWhy() throws Exception {
+        when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
+        when(employees.find(any())).thenReturn(List.of(PERSON, new Person(SARI, "Sari", "Niemi")));
+        when(staffing.lockProject(PROJECT, OWNER)).thenReturn(Optional.of(1));
+        when(staffing.isMember(PROJECT, JARI)).thenReturn(true);
+        when(staffing.allocatedElsewhere(JARI, PROJECT)).thenReturn(0);
+        when(staffing.allocatedElsewhere(SARI, PROJECT)).thenReturn(100);
+
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON)
+                        .content(team(JARI, SARI)))
+                .andExpect(status().isConflict())
+                .andExpect(matchesExport(EXPORT, TEAM))
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:team-refused"))
+                .andExpect(jsonPath("$.refusals[0].employeeId").value(JARI.toString()))
+                .andExpect(jsonPath("$.refusals[0].problem").value("urn:osaan:problem:employee-already-in-project"))
+                .andExpect(jsonPath("$.refusals[1].problem").value("urn:osaan:problem:allocation-capacity-exceeded"))
+                .andExpect(jsonPath("$.refusals[1].free").value(0));
+        verify(staffing, never()).add(any(), any());
+    }
+
+    @Test
+    void addTeam_samePersonTwice_returnsTheRepeatedPersonProblem() throws Exception {
+        when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
+
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON)
+                        .content(team(JARI, JARI)))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, TEAM))
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:team-person-repeated"));
+        verifyNoInteractions(staffing, employees);
+    }
+
+    @Test
+    void addTeam_nobody_returnsBadRequest() throws Exception {
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(team()))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, TEAM));
+        verifyNoInteractions(staffing, employees);
+    }
+
+    @Test
+    void addTeam_unknownEmployee_returnsTheUnknownEmployeeProblem() throws Exception {
+        when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(OWNED));
+        when(employees.find(any())).thenReturn(List.of(PERSON));
+
+        mvc.perform(as(post(TEAM, PROJECT), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON)
+                        .content(team(JARI, SARI)))
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, TEAM))
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:employee-unknown"));
+        verifyNoInteractions(staffing);
+    }
+
+    @Test
     void changeAndRemove_personNotInTheProject_returnNotFound() throws Exception {
         when(staffing.lockProject(PROJECT, OWNER)).thenReturn(Optional.of(0));
 
@@ -329,6 +406,12 @@ class ProjectMemberControllerTest {
         return """
                 {"employeeId": "%s", "allocation": %s}
                 """.formatted(employee, allocation);
+    }
+
+    private static String team(UUID... people) {
+        return """
+                {"members": [%s]}
+                """.formatted(Stream.of(people).map(person -> add(person, "10")).collect(Collectors.joining(",")));
     }
 
     private static String allocation(String allocation) {

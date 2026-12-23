@@ -180,6 +180,35 @@ export interface TeamPersonResponse {
   lastName: string;
 }
 
+export interface TeamRefusal {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  employeeId: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  free: number;
+  problem: string;
+}
+
+export interface TeamRefusalProblem {
+  detail?: string;
+  instance?: string;
+  refusals?: TeamRefusal[];
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
+export interface TeamRequest {
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  members: AddMemberRequest[];
+}
+
 export interface TeamResponse {
   /** In name order */
   people: TeamPersonResponse[];
@@ -209,6 +238,18 @@ export interface BffProblem {
  */
 export interface ProjectDemand {
   demand: DemandResponse | null;
+}
+
+/**
+ * An error from the Next.js backend-for-frontend, as application/problem+json
+ */
+export interface BffTeamRefusalProblem {
+  type?: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: unknown;
+  refusals?: TeamRefusal[];
 }
 
 export type AvailabilityParams = {

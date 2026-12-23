@@ -31,11 +31,13 @@ import type {
   AvailabilityParams,
   AvailabilityResponse,
   BffProblem,
+  BffTeamRefusalProblem,
   DemandRequest,
   DemandResponse,
   ProjectDemand,
   ProjectRequest,
   ProjectResponse,
+  TeamRequest,
   TeamsResponse
 } from './projects.schemas';
 
@@ -1076,6 +1078,79 @@ export const useAddMember = <TError = ErrorType<BffProblem>,
         TContext
       > => {
       return useMutation(getAddMemberMutationOptions(options), queryClient);
+    }
+
+export const getAddTeamUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/members/team`
+}
+
+/**
+ * @summary Add several employees to a project owned by the caller, all of them or none
+ */
+export const addTeam = async (projectId: string,
+    teamRequest: TeamRequest, options?: Parameters<typeof customFetch>[1]): Promise<AllocationResponse[]> => {
+
+  return customFetch<AllocationResponse[]>(getAddTeamUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(teamRequest)
+  }
+);}
+
+
+
+
+
+export const getAddTeamMutationKey = () => ['addTeam'] as const;
+
+export const getAddTeamMutationOptions = <TError = ErrorType<BffProblem | BffTeamRefusalProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTeam>>, TError,AddTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addTeam>>, TError,AddTeamMutationVariables, TContext> => {
+
+const mutationKey = getAddTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addTeam>>, AddTeamMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  addTeam(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddTeamMutationResult = NonNullable<Awaited<ReturnType<typeof addTeam>>>
+    export type AddTeamMutationBody = BodyType<TeamRequest>
+    export type AddTeamMutationError = ErrorType<BffProblem | BffTeamRefusalProblem>
+    export type AddTeamMutationVariables = {projectId: string;data: BodyType<TeamRequest>}
+
+    /** @summary Add several employees to a project owned by the caller, all of them or none */
+export const useAddTeam = <TError = ErrorType<BffProblem | BffTeamRefusalProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addTeam>>, TError,AddTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addTeam>>,
+        TError,
+        AddTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddTeamMutationOptions(options), queryClient);
     }
 
 export const getRemoveMemberUrl = (projectId: string,

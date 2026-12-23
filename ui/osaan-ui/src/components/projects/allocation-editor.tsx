@@ -11,7 +11,7 @@ import { apiErrorMessage } from '@/lib/api-error-message';
 import { projectProblem } from './project-problem';
 
 const step = addMemberBodyAllocationMultipleOf;
-const allocations = Array.from({
+export const allocations = Array.from({
   length: 1 + (addMemberBodyAllocationMax - addMemberBodyAllocationMin) / step,
 }, (_, index) => addMemberBodyAllocationMin + step * index);
 
