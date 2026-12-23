@@ -86,6 +86,23 @@ class CompetenceReadServiceTest {
     }
 
     @Test
+    void getColleagueProfile_skillDeleted_leavesTheCompetenceOutAndRemovesNothing() {
+        UUID keptId = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
+        when(integration.getEmployees(List.of(EMPLOYEE_ID))).thenReturn(List.of(employee));
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(
+                new Competence(keptId, EMPLOYEE_ID, SKILL_ID, 4),
+                new Competence(UUID.randomUUID(), EMPLOYEE_ID, JAVA_ID, 2)));
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, JAVA_ID))).thenReturn(List.of(skill));
+
+        assertThat(reads.getColleagueProfile(EMPLOYEE_ID).competences())
+                .containsExactly(new CompetenceDetail(keptId, "Python", 4));
+
+        // Reading a colleague's profile must not remove the left-over, as the own-profile read does
+        verify(repository).findByEmployeeId(EMPLOYEE_ID);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
     void search_equalScores_orderedBySurnameThenFirstName() {
         Employee best = employeeNamed("Zed", "Zorn");
         Employee abelAmy = employeeNamed("Amy", "Abel");

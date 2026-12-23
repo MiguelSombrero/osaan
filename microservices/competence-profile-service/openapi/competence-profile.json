@@ -1,6 +1,26 @@
 {
   "components" : {
     "schemas" : {
+      "ColleagueProfile" : {
+        "properties" : {
+          "competences" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CompetenceDetail"
+            },
+            "type" : "array"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Competence" : {
         "properties" : {
           "employeeId" : {
@@ -192,6 +212,35 @@
           "skillId" : {
             "format" : "uuid",
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RatingHistory" : {
+        "properties" : {
+          "competenceId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ratings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RatingHistoryEntry"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "RatingHistoryEntry" : {
+        "properties" : {
+          "ratedAt" : {
+            "description" : "Null for a rating set before times were kept",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -531,6 +580,183 @@
           "bearer" : [ ]
         } ],
         "summary" : "Read competencies for up to twenty employees, for managers",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/employees/{employeeId}" : {
+      "get" : {
+        "description" : "Name, email and competences, for any signed-in user",
+        "operationId" : "getColleagueProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "employeeId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColleagueProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid employee ID"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Not Found"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service or skill-catalog-service did not answer in time"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Read a colleague's profile",
+        "tags" : [ "Competences" ]
+      }
+    },
+    "/v1/competences/employees/{employeeId}/history" : {
+      "get" : {
+        "description" : "For the employee and for managers. One entry a day at most, oldest first",
+        "operationId" : "getRatingHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "employeeId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RatingHistory"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid employee ID"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "employee-service or skill-catalog-service did not answer in time"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Read how an employee's ratings have changed",
         "tags" : [ "Competences" ]
       }
     },

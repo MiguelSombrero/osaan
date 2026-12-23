@@ -44,6 +44,8 @@ class CompetenceSecurityTest {
 
     private static final String COMPETENCES = "/v1/competences";
     private static final String ONE = COMPETENCES + "/6fd12577-a52a-47e2-8459-15c1f1216532";
+    private static final String HISTORY = COMPETENCES + "/employees/6fd12577-a52a-47e2-8459-15c1f1216532/history";
+    private static final String COLLEAGUE = COMPETENCES + "/employees/6fd12577-a52a-47e2-8459-15c1f1216532";
     private static final String BEARER = "Bearer competence-token";
 
     @MockitoBean
@@ -91,6 +93,8 @@ class CompetenceSecurityTest {
             "GET " + COMPETENCES + "/search",
             "GET " + COMPETENCES + "/employees",
             "GET " + COMPETENCES + "/holders",
+            "GET " + HISTORY,
+            "GET " + COLLEAGUE,
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE
@@ -116,6 +120,8 @@ class CompetenceSecurityTest {
             "GET " + COMPETENCES + "/search",
             "GET " + COMPETENCES + "/employees",
             "GET " + COMPETENCES + "/holders",
+            "GET " + HISTORY,
+            "GET " + COLLEAGUE,
             "POST " + COMPETENCES,
             "PATCH " + ONE,
             "DELETE " + ONE
@@ -184,6 +190,12 @@ class CompetenceSecurityTest {
     }
 
     private static String template(String path) {
+        if (path.equals(HISTORY)) {
+            return COMPETENCES + "/employees/{employeeId}/history";
+        }
+        if (path.equals(COLLEAGUE)) {
+            return COMPETENCES + "/employees/{employeeId}";
+        }
         return path.equals(ONE) ? COMPETENCES + "/{id}" : path;
     }
 

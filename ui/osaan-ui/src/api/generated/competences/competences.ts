@@ -26,6 +26,7 @@ import type {
 
 import type {
   BffProblem,
+  ColleagueProfile,
   Competence,
   CompetenceProfile,
   CreateCompetence,
@@ -372,6 +373,120 @@ export function useGetEmployeeCompetences<TData = Awaited<ReturnType<typeof getE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetEmployeeCompetencesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetColleagueProfileUrl = (employeeId: string,) => {
+
+
+
+
+  return `/api/competences/employees/${employeeId}`
+}
+
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<ColleagueProfile> => {
+
+  return customFetch<ColleagueProfile>(getGetColleagueProfileUrl(employeeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetColleagueProfileQueryKey = (employeeId: string,) => {
+    return [
+    `/api/competences/employees/${employeeId}`
+    ] as const;
+    }
+
+
+export const getGetColleagueProfileQueryOptions = <TData = Awaited<ReturnType<typeof getColleagueProfile>>, TError = ErrorType<BffProblem>>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetColleagueProfileQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getColleagueProfile>>> = ({ signal }) => getColleagueProfile(employeeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetColleagueProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getColleagueProfile>>>
+export type GetColleagueProfileQueryError = ErrorType<BffProblem>
+
+
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export function useGetColleagueProfile<TData = Awaited<ReturnType<typeof getColleagueProfile>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getColleagueProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getColleagueProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export function useGetColleagueProfile<TData = Awaited<ReturnType<typeof getColleagueProfile>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getColleagueProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getColleagueProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export function useGetColleagueProfile<TData = Awaited<ReturnType<typeof getColleagueProfile>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export function useGetColleagueProfile<TData = Awaited<ReturnType<typeof getColleagueProfile>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getColleagueProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetColleagueProfileQueryOptions(employeeId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

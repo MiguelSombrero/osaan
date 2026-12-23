@@ -6,6 +6,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import { competenceProfileFetch } from '../../../lib/service-clients';
+export interface CompetenceDetail {
+  id?: string;
+  rating?: number;
+  skillName?: string;
+}
+
+export interface ColleagueProfile {
+  competences?: CompetenceDetail[];
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 export interface Competence {
   employeeId?: string;
   id?: string;
@@ -15,12 +28,6 @@ export interface Competence {
      */
   rating?: number;
   skillId: string;
-}
-
-export interface CompetenceDetail {
-  id?: string;
-  rating?: number;
-  skillName?: string;
 }
 
 export interface Rating {
@@ -76,6 +83,20 @@ export interface ProblemDetail {
   timestamp?: string;
   title: string;
   type?: string;
+}
+
+export interface RatingHistoryEntry {
+  /**
+     * Null for a rating set before times were kept
+     * @nullable
+     */
+  ratedAt?: string | null;
+  rating?: number;
+}
+
+export interface RatingHistory {
+  competenceId?: string;
+  ratings?: RatingHistoryEntry[];
 }
 
 export interface RecentRating {
@@ -221,6 +242,56 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
 
   return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetColleagueProfileUrl = (employeeId: string,) => {
+
+
+
+
+  return `/v1/competences/employees/${employeeId}`
+}
+
+/**
+ * Name, email and competences, for any signed-in user
+ * @summary Read a colleague's profile
+ */
+export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<ColleagueProfile> => {
+
+  return competenceProfileFetch<ColleagueProfile>(getGetColleagueProfileUrl(employeeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetRatingHistoryUrl = (employeeId: string,) => {
+
+
+
+
+  return `/v1/competences/employees/${employeeId}/history`
+}
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getRatingHistory = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<RatingHistory[]> => {
+
+  return competenceProfileFetch<RatingHistory[]>(getGetRatingHistoryUrl(employeeId),
   {
     ...options,
     method: 'GET'

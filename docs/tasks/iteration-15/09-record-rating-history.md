@@ -1,6 +1,6 @@
 # Task 09: Record how ratings change
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-8
 
@@ -58,21 +58,21 @@ it is worth shipping early, before there is a page to show it.
 
 ## Acceptance criteria
 
-- [ ] Tests on PostgreSQL show that both ways of saving add an entry with the
+- [x] Tests on PostgreSQL show that both ways of saving add an entry with the
       level and time when a rating goes up or down, that the same rating adds
       none, and that existing competences have a first entry after the
       migration, with `./mvnw verify` in `microservices`.
-- [ ] Tests on PostgreSQL show that a second change on one day replaces the
+- [x] Tests on PostgreSQL show that a second change on one day replaces the
       first, that a change just after midnight in Finland is a new day, that a
       day ending at the level before it is not returned, and that removing a
       competence removes its history, with `./mvnw verify` in `microservices`.
-- [ ] A test shows that the examples are added for the dev realm and not for
+- [x] A test shows that the examples are added for the dev realm and not for
       staging's, with `./mvnw verify` in `microservices`.
-- [ ] Controller and security tests show that the owner, a manager and an
+- [x] Controller and security tests show that the owner, a manager and an
       admin read a history, another plain user gets 403 and no token 401, with
       `./mvnw test` in `microservices`.
-- [ ] A test shows that a deleted skill leaves no history behind, with
+- [x] A test shows that a deleted skill leaves no history behind, with
       `./mvnw verify` in `microservices`.
-- [ ] `docs/architecture.md` names the history among what
+- [x] `docs/architecture.md` names the history among what
       competence-profile-service owns.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

@@ -515,6 +515,9 @@ The following AI generated users are seeded for local development. Each user's u
 
 Java appears in 7 employees with ratings 1–5, making it especially useful for testing search and filtering scenarios.
 
+Local runs and dev also seed, once, a year of example rating changes: `liisa` (Java, React), `jari`
+(Python, Docker), `aleksi` (Java) and `timo` (Java). Staging has none.
+
 ### Projects
 
 Local runs and dev seed two example projects once. Staging has none: its realm gives its users other

@@ -64,17 +64,18 @@ the task files' Constraints.
 | ID | Task | Status |
 |---|---|---|
 | [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | refined |
-| [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | refined |
+| [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | done |
 | [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | refined |
 | [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | refined |
 | [05](iteration-15/05-decide-on-added-skills.md) | Approve, edit or reject an added skill | refined |
 | [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | refined |
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | refined |
-| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | refined |
+| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
 | [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
 
-**Order.** Starts after [iteration 14](iteration-14.md). 01 depends on
+**Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,
+2026-12-23: "Start 09") and 02 (PO, 2026-12-23: "Start 02"). 01 depends on
 nothing. 03 follows 02. 04, 05, 06 and 07 follow in that order, so that users
 can add skills only once admins can review them. 08 follows 03, as both change
 the home page, and can run beside 04 to 07. 09 depends on nothing and goes

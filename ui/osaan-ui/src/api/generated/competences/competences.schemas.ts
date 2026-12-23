@@ -5,6 +5,20 @@
  * API for managing competences
  * OpenAPI spec version: 1.0.0
  */
+export interface CompetenceDetail {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  id?: string;
+  rating?: number;
+  skillName?: string;
+}
+
+export interface ColleagueProfile {
+  competences?: CompetenceDetail[];
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 export interface Competence {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   employeeId?: string;
@@ -17,13 +31,6 @@ export interface Competence {
   rating?: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId: string;
-}
-
-export interface CompetenceDetail {
-  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
-  rating?: number;
-  skillName?: string;
 }
 
 export interface Rating {
@@ -85,6 +92,21 @@ export interface ProblemDetail {
   timestamp?: string;
   title: string;
   type?: string;
+}
+
+export interface RatingHistoryEntry {
+  /**
+     * Null for a rating set before times were kept
+     * @nullable
+     */
+  ratedAt?: string | null;
+  rating?: number;
+}
+
+export interface RatingHistory {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  competenceId?: string;
+  ratings?: RatingHistoryEntry[];
 }
 
 export interface RecentRating {

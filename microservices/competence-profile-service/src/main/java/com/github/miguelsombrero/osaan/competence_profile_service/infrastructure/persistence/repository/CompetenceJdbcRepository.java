@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.repository;
 
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatedCompetence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatingChange;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
@@ -44,6 +45,13 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
             ORDER BY rated_at DESC, id
             LIMIT :limit""")
     List<RatedCompetence> findLatestRated(@Param("excludedEmployeeId") UUID excludedEmployeeId, @Param("limit") int limit);
+
+    @Query("""
+            SELECT h.competence_id, h.rating, h.rated_at FROM competence_rating_history h
+            JOIN competences c ON c.id = h.competence_id
+            WHERE c.employee_id = :employeeId
+            ORDER BY h.competence_id, h.rated_at NULLS FIRST""")
+    List<RatingChange> findRatingChanges(@Param("employeeId") UUID employeeId);
 
     /** Saves the employee's competence in a skill whether or not another request has saved it first. */
     @Modifying

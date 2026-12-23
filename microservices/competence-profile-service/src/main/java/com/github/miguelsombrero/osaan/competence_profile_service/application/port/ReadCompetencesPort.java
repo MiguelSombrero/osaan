@@ -1,9 +1,11 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.port;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.ColleagueProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatingHistory;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 
@@ -29,4 +31,19 @@ public interface ReadCompetencesPort {
     List<RecentRating> getRecentRatings(AuthenticatedUser user);
 
     List<EmployeeCompetences> getEmployeeCompetences(List<UUID> employeeIds);
+
+    /**
+     * The employee's profile as a colleague sees it. A competence in a deleted skill is left out, not removed.
+     *
+     * @throws com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException if no employee has the id
+     */
+    ColleagueProfile getColleagueProfile(UUID employeeId);
+
+    /**
+     * The rating history of the employee's competences.
+     *
+     * @throws com.github.miguelsombrero.osaan.core.exception.ForbiddenException if the user is neither the
+     *         employee nor a manager
+     */
+    List<RatingHistory> getRatingHistory(AuthenticatedUser user, boolean manager, UUID employeeId);
 }

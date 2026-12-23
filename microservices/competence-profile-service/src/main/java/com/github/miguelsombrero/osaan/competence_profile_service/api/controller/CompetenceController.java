@@ -1,8 +1,10 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.ColleagueProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.RatingHistoryDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
@@ -28,6 +30,9 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,6 +51,7 @@ class CompetenceController {
     private final ManageOwnProfilePort ownProfile;
     private final ReadCompetencesPort competences;
     private final ApiDomainCompetenceMapper mapper;
+    private final RoleHierarchy roles;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -79,6 +85,32 @@ class CompetenceController {
     public List<EmployeeCompetences> getEmployeeCompetences(
             @RequestParam @Size(min = 1, max = 20) List<UUID> employeeIds) {
         return competences.getEmployeeCompetences(employeeIds);
+    }
+
+    @GetMapping("/employees/{employeeId}")
+    @Operation(summary = "Read a colleague's profile", description = "Name, email and competences, "
+            + "for any signed-in user")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid employee ID")
+    @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
+    public ColleagueProfile getColleagueProfile(@PathVariable UUID employeeId) {
+        return competences.getColleagueProfile(employeeId);
+    }
+
+    @GetMapping("/employees/{employeeId}/history")
+    @Operation(summary = "Read how an employee's ratings have changed", description = "For the employee and for "
+            + "managers. One entry a day at most, oldest first")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid employee ID")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
+    public List<RatingHistoryDto> getRatingHistory(
+            @Parameter(hidden = true) AuthenticatedUser user,
+            @Parameter(hidden = true) Authentication authentication,
+            @PathVariable UUID employeeId) {
+        return competences.getRatingHistory(user, isManager(authentication), employeeId).stream()
+                .map(mapper::toDto)
+                .toList();
     }
 
     @GetMapping("/recent")
@@ -143,6 +175,13 @@ class CompetenceController {
                     description = "One to five conditions, each <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
         return competences.holders(conditions.stream().map(CompetenceController::toCondition).toList());
+    }
+
+    // An admin is a manager: only the hierarchy says so
+    private boolean isManager(Authentication authentication) {
+        return roles.getReachableGrantedAuthorities(authentication.getAuthorities()).stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_MANAGER"::equals);
     }
 
     private static SkillCondition toCondition(String condition) {

@@ -43,7 +43,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 | `osaan-core` | Shared library: security, configuration, error contract | — |
 | employee-service | Employees, their name and email taken from their own token | `employees` |
 | skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
-| competence-profile-service | Employees' rated competences | `competences` |
+| competence-profile-service | Employees' rated competences and how each rating has changed | `competences`, `competence_rating_history` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
 | project-service | Manager-owned projects, their people, allocations and demands | `projects`, `project_members`, `demands`, `demand_competences` |
 
