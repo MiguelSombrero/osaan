@@ -1,6 +1,6 @@
 # Task 08: An attractive home page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-6, DW-7

@@ -1,6 +1,6 @@
 # Task 04: User-added skills in the catalogue
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-3
 

@@ -1,6 +1,6 @@
 # Task 10: Show the growth of each skill on the profile
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-9

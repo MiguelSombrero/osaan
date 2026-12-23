@@ -1,6 +1,6 @@
 # Task 07: Add a missing skill on My skills
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-3
 

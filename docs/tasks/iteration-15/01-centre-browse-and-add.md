@@ -1,6 +1,6 @@
 # Task 01: Centre Browse & Add Skills
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-1
 

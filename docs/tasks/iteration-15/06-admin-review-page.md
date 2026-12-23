@@ -1,6 +1,6 @@
 # Task 06: A page for added skills in the admin UI
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
