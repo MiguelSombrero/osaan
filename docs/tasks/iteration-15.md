@@ -66,7 +66,7 @@ the task files' Constraints.
 | [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | refined |
 | [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | done |
 | [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | refined |
-| [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | in-progress |
+| [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | done |
 | [05](iteration-15/05-decide-on-added-skills.md) | Approve, edit or reject an added skill | refined |
 | [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | refined |
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |

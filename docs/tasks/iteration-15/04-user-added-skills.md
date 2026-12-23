@@ -1,6 +1,6 @@
 # Task 04: User-added skills in the catalogue
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-3
 
@@ -63,23 +63,23 @@ reviewed one.
 
 ## Acceptance criteria
 
-- [ ] Controller and security tests show that a plain user adds a skill, that
+- [x] Controller and security tests show that a plain user adds a skill, that
       it is unapproved with source user even when the request claims
       otherwise, that an admin's is approved with source admin, and that no
       token answers 401, with `./mvnw test` in `microservices`.
-- [ ] Tests on PostgreSQL show that existing skills are approved after the
+- [x] Tests on PostgreSQL show that existing skills are approved after the
       migration, and that of two requests at the same moment for one name one
       succeeds and the other gets 409, with `./mvnw verify` in
       `microservices`.
-- [ ] A test on Valkey shows that an entry cached without the new fields is
+- [x] A test on Valkey shows that an entry cached without the new fields is
       not read as unapproved, with `./mvnw verify` in `microservices`.
-- [ ] Tests show that the catalogue's search and reads by id and name return an
+- [x] Tests show that the catalogue's search and reads by id and name return an
       unapproved skill marked as such, and that the user's own profile marks it
       too and reads a skill without the field as approved, with
       `./mvnw verify` in `microservices`.
-- [ ] Tests show that the 21st waiting skill of one person is refused, and that
+- [x] Tests show that the 21st waiting skill of one person is refused, and that
       an admin adding a waiting name gets its own problem type, with
       `./mvnw verify` in `microservices`.
-- [ ] `docs/architecture.md` says that users add skills and admins approve
+- [x] `docs/architecture.md` says that users add skills and admins approve
       them.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
