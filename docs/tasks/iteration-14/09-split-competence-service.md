@@ -1,6 +1,6 @@
 # Task 09: Split CompetenceService and say which ports are required
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-9
 
@@ -67,16 +67,16 @@ that exist, and sharing condition rules between services.
 
 ## Acceptance criteria
 
-- [ ] A domain test without Spring or mocks shows that no conditions, six
+- [x] A domain test without Spring or mocks shows that no conditions, six
       conditions, a repeated skill and a minimum of 0 or 6 are refused, and
       that five conditions at 1 and 5 are accepted. It replaces the service
       tests of the same cases (`./mvnw test` in `microservices`).
-- [ ] The other tests of `CompetenceServiceTest` are split between the two
+- [x] The other tests of `CompetenceServiceTest` are split between the two
       services and pass with their assertions unchanged (`./mvnw test`).
-- [ ] The controller, security and event tests pass with changes only to the
+- [x] The controller, security and event tests pass with changes only to the
       ports they name and to reads through a removed method, and the
       committed OpenAPI export is unchanged (`./mvnw verify`).
-- [ ] No class does both jobs: neither service calls the other or implements
+- [x] No class does both jobs: neither service calls the other or implements
       both ports.
-- [ ] `microservices/CLAUDE.md` states the rule for ports.
-- [ ] `make verify` is green.
+- [x] `microservices/CLAUDE.md` states the rule for ports.
+- [x] `make verify` is green.
