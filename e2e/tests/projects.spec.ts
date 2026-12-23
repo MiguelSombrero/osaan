@@ -296,7 +296,7 @@ test.describe("projects as mikko", () => {
       await dialog.getByRole("button", { name: /^(add 2 people to the project|lisää 2 henkilöä projektiin)$/i }).click();
       await dialog.getByRole("button", { name: /^(remove demand|poista tarve)$/i }).click();
       await expect(dialog).toHaveCount(0);
-      await expect(page.getByText(/^(demand removed|osaamistarve poistettu)\.$/i)).toBeVisible();
+      await expect(page.getByRole("button", { name: /^(remove demand|poista tarve)$/i })).toHaveCount(0);
 
       await page.reload();
       const roster = page.getByRole("region", { name: rosterName });

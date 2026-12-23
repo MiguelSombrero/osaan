@@ -52,7 +52,6 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   const { t } = useTranslation();
   const { query, save, remove } = useProjectDemand(projectId);
   const [edited, setEdited] = useState<Draft>();
-  const [removed, setRemoved] = useState<Draft>();
   const [status, setStatus] = useState('');
   const [notice, showNotice] = useTransient<string>();
   const [error, setError] = useState<unknown>();
@@ -73,19 +72,17 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
     setEdited({ conditions, people: Math.min(people, Math.max(1, conditions.length)) });
     setStatus('');
     setError(undefined);
-    setRemoved(undefined);
   }
 
-  async function store(terms: Draft, message: string) {
+  async function store(terms: Draft) {
     if (busy) return;
     setError(undefined);
     setStatus(t('demand.saving'));
     try {
       await save.mutateAsync({ projectId, data: termsOf(terms) });
       setEdited(terms);
-      setRemoved(undefined);
       setStatus('');
-      showNotice(message, 3000);
+      showNotice(t('demand.saved'), 3000);
     } catch (error) {
       setStatus('');
       setError(error);
@@ -97,7 +94,6 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
     setError(undefined);
     try {
       await remove.mutateAsync({ projectId });
-      setRemoved(draftOf(demand));
       setEdited(undefined);
       setStatus(t('demand.removed'));
       headingRef.current?.focus();
@@ -144,7 +140,7 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
         <div className="flex flex-wrap gap-2">
           {/* Not `disabled`: a disabled button drops the focus */}
           <Button type="button" aria-disabled={!unsaved || busy || undefined} className="aria-disabled:bg-disabled aria-disabled:text-disabled-text"
-            onClick={() => { if (unsaved) void store(draft, t('demand.saved')); }}>
+            onClick={() => { if (unsaved) void store(draft); }}>
             {t(demand ? 'demand.saveChanges' : 'demand.save')}
           </Button>
           {dirty && (
@@ -159,15 +155,8 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
         <p role="alert" className="text-sm text-error empty:sr-only">
           {error ? (problem && problems[problem] ? t(problems[problem]) : apiErrorMessage(error, t)) : ''}
         </p>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <p role="status">{status}</p>
-          {removed && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => {
-              headingRef.current?.focus();
-              void store(removed, t('demand.restored'));
-            }}>{t('demand.undo')}</Button>
-          )}
-        </div>
+        {/* A removal is for screen readers only: the emptied card shows it to everyone else */}
+        <p role="status" className={status === t('demand.removed') ? 'sr-only' : 'text-sm empty:sr-only'}>{status}</p>
       </section>
 
       <section aria-labelledby={teamsHeading} className="grid min-w-0 gap-3">

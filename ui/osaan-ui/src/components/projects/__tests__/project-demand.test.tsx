@@ -233,27 +233,18 @@ describe('ProjectDemand', () => {
     await waitForElementToBeRemoved(notice, { timeout: 4000 });
   });
 
-  it('removes the demand and brings it back on undo', async () => {
+  it('removes the demand and offers no way back', async () => {
     let removed = false;
-    let restored: DemandRequest | undefined;
     const user = setup();
-    server.use(
-      getRemoveDemandMockHandler(() => {
-        removed = true;
-        server.use(getGetDemandMockHandler({ demand: null }));
-      }),
-      getSaveDemandMockHandler(async ({ request }) => {
-        restored = await request.json();
-        server.use(getGetDemandMockHandler({ demand }));
-        return demand;
-      }),
-    );
+    server.use(getRemoveDemandMockHandler(() => {
+      removed = true;
+      server.use(getGetDemandMockHandler({ demand: null }));
+    }));
     await user.click(await screen.findByRole('button', { name: 'Poista tarve' }));
     expect(await screen.findByText('Tallenna osaamistarve, niin näet sopivat tekijät.')).toBeVisible();
     expect(removed).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Kumoa' }));
-    expect(await screen.findByText('2 tiimiä')).toBeVisible();
-    expect(restored).toEqual({ people: 2, competences: [{ skillId: java, minimumRating: 4 }, { skillId: python, minimumRating: 4 }] });
+    expect(screen.queryByRole('button', { name: 'Kumoa' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Osaamistarve' })).toHaveFocus();
   });
 
   it.each([

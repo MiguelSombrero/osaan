@@ -45,6 +45,12 @@ another, and halfway through someone may turn out to be booked.
   before every person has a value. 0% is a value.
 - **Removing the demand is the suggested answer, and the owner decides**
   (PO, 2026-12-22: "Ask, suggest removing"). Nothing removes it unasked.
+- **A removed demand cannot be undone** (PO, 2026-12-23, at the built page:
+  "Looks good but remove \"Osaamistarve poistettu.\" text from
+  \"Osaamistarve\" card. Also \"kumoa\" button should go. User can add
+  Osaamistarve again if she wants"). This replaces the undo of
+  [task 03](03-demands-in-the-ui.md). The removal is still announced to
+  screen readers.
 
 ## Open questions
 
