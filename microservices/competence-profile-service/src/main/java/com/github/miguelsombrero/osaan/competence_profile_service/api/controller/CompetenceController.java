@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.ColleagueProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
@@ -84,6 +85,17 @@ class CompetenceController {
     public List<EmployeeCompetences> getEmployeeCompetences(
             @RequestParam @Size(min = 1, max = 20) List<UUID> employeeIds) {
         return competences.getEmployeeCompetences(employeeIds);
+    }
+
+    @GetMapping("/employees/{employeeId}")
+    @Operation(summary = "Read a colleague's profile", description = "Name, email and competences, "
+            + "for any signed-in user")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid employee ID")
+    @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "503", description = UNAVAILABLE)
+    public ColleagueProfile getColleagueProfile(@PathVariable UUID employeeId) {
+        return competences.getColleagueProfile(employeeId);
     }
 
     @GetMapping("/employees/{employeeId}/history")
