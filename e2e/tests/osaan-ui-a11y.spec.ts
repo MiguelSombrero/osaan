@@ -140,6 +140,15 @@ async function showTeamDialog(page: Page, answer?: { status: number; body: objec
   return dialog;
 }
 
+// One of a team of two, for a demand that they meet only in part
+async function showOnePersonDialog(page: Page) {
+  const demand = { ...aDemand, people: 2, competences: [javaCondition, { ...javaCondition, skillId: aDemand.id, skillName: "python" }] };
+  await showProject(page, [], demand, someTeams);
+  await page.route(`**/api/projects/${aProject.id}/members/team`, answerWith(201, []));
+  await page.getByRole("button", { name: /^(take into project|ota projektiin) ?, /i }).first().click();
+  return page.getByRole("dialog");
+}
+
 async function submitTeam(dialog: Locator) {
   for (const field of await dialog.getByRole("combobox").all()) await field.selectOption("0");
   await dialog.getByRole("button", { name: /^(add 2 people to the project|lisää 2 henkilöä projektiin)$/i }).click();
@@ -705,6 +714,27 @@ const scenes: Scene[] = [
       const dialog = await showTeamDialog(page, { status: 201, body: [] });
       await submitTeam(dialog);
       await expect(dialog.getByRole("heading", { name: /^(remove the demand\?|poistetaanko osaamistarve\?)$/i })).toBeVisible();
+    },
+  },
+  {
+    name: "project, adding one person from a team",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const dialog = await showOnePersonDialog(page);
+      await dialog.getByRole("button", { name: /^(add to project|lisää projektiin)$/i }).press("Enter");
+      await expect(dialog.getByText(/^(choose an allocation\.|valitse allokaatio\.)$/i)).toHaveCount(1);
+    },
+  },
+  {
+    name: "project, offering to narrow the demand",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      const dialog = await showOnePersonDialog(page);
+      await dialog.getByRole("combobox").selectOption("0");
+      await dialog.getByRole("button", { name: /^(add to project|lisää projektiin)$/i }).click();
+      await expect(dialog.getByRole("heading", { name: /^(narrow the demand\?|rajataanko osaamistarve\?)$/i })).toBeVisible();
     },
   },
   {

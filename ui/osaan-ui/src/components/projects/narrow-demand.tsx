@@ -27,8 +27,10 @@ export function NarrowDemandQuestion({ person, demand, saving, failure, onNarrow
   onKeep: () => void;
 }) {
   const { t } = useTranslation();
-  // The demand as it was asked about: it changes under the dialog when the narrowing goes through
-  const [asked] = useState(demand);
+  // Kept while saving: a narrowing that goes through changes the demand just before the dialog closes. A demand
+  // read again after a refusal is what a retry would narrow, so the question moves on to it
+  const [asked, setAsked] = useState(demand);
+  if (!saving && asked.id !== demand.id) setAsked(demand);
   const focus = useCallback((text: HTMLParagraphElement | null) => text?.focus(), []);
   const name = person.firstName;
   const left = asked.competences.filter((competence) => !meets(person, competence)).length;
