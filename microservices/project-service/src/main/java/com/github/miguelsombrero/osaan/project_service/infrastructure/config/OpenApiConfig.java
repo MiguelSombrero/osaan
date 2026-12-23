@@ -8,10 +8,20 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Configuration
 @SecurityScheme(
@@ -54,7 +64,26 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("projects")
                 .pathsToMatch("/v1/projects/**", "/v1/availability/**")
+                .addOpenApiCustomizer(OpenApiConfig::describeTeamRefusals)
                 .build();
+    }
+
+    /** A refused team names people, which the ProblemDetail osaan-core documents for every error has no field for. */
+    private static void describeTeamRefusals(OpenAPI openApi) {
+        Schema<?> refusal = new ObjectSchema()
+                .addProperty("employeeId", new StringSchema().format("uuid"))
+                .addProperty("problem", new StringSchema())
+                .addProperty("free", new IntegerSchema().minimum(BigDecimal.ZERO).maximum(BigDecimal.valueOf(100)))
+                .required(List.of("employeeId", "problem", "free"));
+        Schema<?> problem = new ObjectSchema();
+        Schema<?> base = openApi.getComponents().getSchemas().get("ProblemDetail");
+        base.getProperties().forEach(problem::addProperty);
+        problem.addProperty("refusals", new ArraySchema().items(new Schema<>().$ref("#/components/schemas/TeamRefusal")));
+        problem.setRequired(base.getRequired());
+        openApi.getComponents().addSchemas("TeamRefusal", refusal).addSchemas("TeamRefusalProblem", problem);
+        openApi.getPaths().get("/v1/projects/{projectId}/members/team").getPost().getResponses().get("409")
+                .setContent(new Content().addMediaType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        new MediaType().schema(new Schema<>().$ref("#/components/schemas/TeamRefusalProblem"))));
     }
 
     @Bean

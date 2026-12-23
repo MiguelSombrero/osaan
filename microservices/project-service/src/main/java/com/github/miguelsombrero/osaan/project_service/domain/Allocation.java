@@ -22,9 +22,13 @@ public record Allocation(int percent) {
         }
     }
 
+    public boolean fits(int allocatedElsewhere) {
+        return allocatedElsewhere + percent <= FULL;
+    }
+
     /** Exactly {@value #FULL}% together with the person's other projects is allowed. */
     public void requireRoom(int allocatedElsewhere) {
-        if (allocatedElsewhere + percent > FULL) {
+        if (!fits(allocatedElsewhere)) {
             throw new AllocationCapacityExceededException();
         }
     }

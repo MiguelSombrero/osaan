@@ -392,6 +392,47 @@ export const AddMemberResponse = zod.object({
 
 
 /**
+ * @summary Add several employees to a project owned by the caller, all of them or none
+ */
+export const addTeamPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AddTeamParams = zod.object({
+  "projectId": zod.coerce.string().regex(addTeamPathProjectIdRegExp)
+})
+
+export const addTeamBodyMembersItemAllocationMin = 0;
+export const addTeamBodyMembersItemAllocationMax = 100;
+export const addTeamBodyMembersItemAllocationMultipleOf = 10;
+
+export const addTeamBodyMembersItemEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+export const addTeamBodyMembersMin = 1;
+export const addTeamBodyMembersMax = 10;
+
+
+
+export const AddTeamBody = zod.object({
+  "members": zod.array(zod.object({
+  "allocation": zod.int().min(addTeamBodyMembersItemAllocationMin).max(addTeamBodyMembersItemAllocationMax).multipleOf(addTeamBodyMembersItemAllocationMultipleOf).describe('Percent of the person\'s time, in steps of ten'),
+  "employeeId": zod.string().regex(addTeamBodyMembersItemEmployeeIdRegExp).describe('The employee\'s ID in employee-service')
+})).min(addTeamBodyMembersMin).max(addTeamBodyMembersMax)
+})
+
+export const addTeamResponseAllocationMin = 0;
+export const addTeamResponseAllocationMax = 100;
+export const addTeamResponseAllocationMultipleOf = 10;
+
+export const addTeamResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const AddTeamResponseItem = zod.object({
+  "allocation": zod.int().min(addTeamResponseAllocationMin).max(addTeamResponseAllocationMax).multipleOf(addTeamResponseAllocationMultipleOf),
+  "employeeId": zod.string().regex(addTeamResponseEmployeeIdRegExp)
+})
+export const AddTeamResponse = zod.array(AddTeamResponseItem)
+
+
+/**
  * @summary Remove an employee from a project owned by the caller, which frees their allocation
  */
 export const removeMemberPathProjectIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
