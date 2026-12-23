@@ -54,7 +54,7 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        return delegate.findById(id).flatMap(skill -> cacheUnlessDeleted(key, skill));
+        return delegate.findById(id).flatMap(skill -> cacheUnlessChanged(key, skill));
     }
 
     @Override
@@ -69,7 +69,7 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        return delegate.findByNameIgnoreCase(name).flatMap(skill -> cacheUnlessDeleted(key, skill));
+        return delegate.findByNameIgnoreCase(name).flatMap(skill -> cacheUnlessChanged(key, skill));
     }
 
     @Override
@@ -146,8 +146,8 @@ public class CachingSkillRepository implements SkillRepository {
     }
 
     private Skill cached(Skill saved) {
-        cacheUnlessDeleted(KEY_ID + saved.id(), saved);
-        cacheUnlessDeleted(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
+        cacheUnlessChanged(KEY_ID + saved.id(), saved);
+        cacheUnlessChanged(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
         return saved;
     }
 
@@ -155,7 +155,7 @@ public class CachingSkillRepository implements SkillRepository {
      * A delete or decision that committed after the row was read would be outlived by the put, so the row is
      * read again after it: a change this misses empties the cache later.
      */
-    private Optional<Skill> cacheUnlessDeleted(String key, Skill skill) {
+    private Optional<Skill> cacheUnlessChanged(String key, Skill skill) {
         cache.put(key, skill);
         Optional<Skill> current = delegate.findById(skill.id());
         if (!current.equals(Optional.of(skill))) {
