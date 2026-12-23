@@ -23,6 +23,9 @@ Base package: `com.github.miguelsombrero.osaan.<service_snake_case>`.
 - `domain/` — entities, value objects, domain repository interfaces
 - `infrastructure/` — driven adapters (`persistence/`, `cache/`, `client/`, `config/`)
 
+Ports: put an interface in front of everything a service calls (repositories, other services,
+messaging). None is needed in front of an application service; keep the ones that exist.
+
 Never restructure package layout or architecture without asking first. One
 exception: when already editing a service, you may move the classes you touch
 toward this layout. Re-laying out a whole service is a separate task.

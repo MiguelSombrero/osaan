@@ -3,7 +3,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 import com.github.miguelsombrero.osaan.competence_profile_service.RabbitMqTestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer;
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
@@ -50,7 +50,7 @@ class CompetenceRatedEventProducerIT {
     }
 
     @Autowired
-    private ManageCompetencesPort competences;
+    private ManageOwnProfilePort ownProfile;
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
@@ -77,9 +77,9 @@ class CompetenceRatedEventProducerIT {
         // The consumer has not run here: the producer declares its queue, or the events are dropped
         // Run inside the trace of the example, as a request carrying its traceparent would
         try (CurrentTraceContext.Scope ignored = tracer.currentTraceContext().newScope(exampleTrace())) {
-            competences.saveCompetences(anna, List.of(new Competence(null, null, dockerId, 3)));
-            competences.saveCompetences(anna, List.of(new Competence(null, null, skillId, 2)));
-            competences.saveCompetences(anna, List.of(new Competence(null, null, skillId, 4)));
+            ownProfile.saveCompetences(anna, List.of(new Competence(null, null, dockerId, 3)));
+            ownProfile.saveCompetences(anna, List.of(new Competence(null, null, skillId, 2)));
+            ownProfile.saveCompetences(anna, List.of(new Competence(null, null, skillId, 4)));
         }
 
         assertThat(rabbitTemplate.receive(GROUP_QUEUE, 10_000)).isNotNull();

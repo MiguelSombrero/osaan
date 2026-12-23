@@ -71,11 +71,6 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
     }
 
     @Override
-    public Optional<Skill> findSkillById(UUID skillId) {
-        return getCatalogSkill("/v1/skills/{skillId}", skillId);
-    }
-
-    @Override
     public List<Skill> findSkillsByIds(Collection<UUID> skillIds) {
         List<Skill> skills = new ArrayList<>();
         // The catalog takes at most MAX_IDS_PER_REQUEST IDs in a request
@@ -90,20 +85,6 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
             skills.addAll(page.skills());
         }
         return skills;
-    }
-
-    private Optional<Skill> getCatalogSkill(String path, Object uriVariable) {
-        try {
-            Skill skill = client.get()
-                    .uri(skillCatalogServiceUrl + path, uriVariable)
-                    .retrieve()
-                    .body(Skill.class);
-
-            // A 200 without a body is an invalid catalog response.
-            return Optional.of(skill);
-        } catch (HttpClientErrorException.NotFound e) {
-            return Optional.empty();
-        }
     }
 
     @Retry(name = "competence")

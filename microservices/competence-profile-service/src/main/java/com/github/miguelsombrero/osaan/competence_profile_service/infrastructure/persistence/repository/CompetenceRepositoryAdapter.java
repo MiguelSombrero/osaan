@@ -68,11 +68,6 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
     }
 
     @Override
-    public List<Competence> findBySkillId(UUID skillId) {
-        return toDomain(repository.findBySkillId(skillId));
-    }
-
-    @Override
     public List<Competence> findOfEmployeesMeeting(List<SkillCondition> conditions) {
         UUID[] skillIds = conditions.stream().map(SkillCondition::skillId).toArray(UUID[]::new);
         Integer[] minRatings = conditions.stream().map(SkillCondition::minRating).toArray(Integer[]::new);
