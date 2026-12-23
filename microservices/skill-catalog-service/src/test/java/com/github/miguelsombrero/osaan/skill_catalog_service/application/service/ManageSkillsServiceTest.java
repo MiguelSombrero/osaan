@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,6 +63,25 @@ class ManageSkillsServiceTest {
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().name()).isEqualTo("java");
         assertThat(captor.getValue().id()).isNull();
+    }
+
+    @Test
+    void createSkill_nameOfAWaitingSkill_isRefusedAsAwaitingReview() {
+        when(repository.findByNameIgnoreCase("java")).thenReturn(Optional.of(Skill.addedByUser("java")));
+
+        assertThatExceptionOfType(SkillAwaitsReviewException.class).isThrownBy(() -> service.createSkill("java"));
+
+        verify(repository, never()).save(any());
+    }
+
+    // The database's unique name refuses it, with the plain conflict
+    @Test
+    void createSkill_nameOfAnApprovedSkill_isLeftToTheDatabase() {
+        when(repository.findByNameIgnoreCase("java")).thenReturn(Optional.of(JAVA_SKILL));
+
+        service.createSkill("java");
+
+        verify(repository).save(Skill.create("java"));
     }
 
     @Test
