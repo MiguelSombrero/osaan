@@ -1,6 +1,6 @@
 # Task 04: Take a matching team into the project
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-4
@@ -52,7 +52,7 @@ another, and halfway through someone may turn out to be booked.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-23: "B, dialog"
 - [ ] Tests on PostgreSQL show that a team with one person over 100%, one
       with a person already in the project and one that exceeds the ten
       places each add nobody, and that the first two name the person and the
