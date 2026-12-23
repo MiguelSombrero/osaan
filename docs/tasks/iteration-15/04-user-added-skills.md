@@ -21,8 +21,10 @@ reviewed one.
   reach them.
 - A name the catalogue already has is refused with 409, whatever its case, and
   also when two people add it at the same moment.
-- Reads of the catalogue say whether a skill is approved, and show unapproved
-  ones as far as question 1 decides.
+- Reads of the catalogue include unapproved skills and say whether each is
+  approved. The time a user added a skill is kept, for the review.
+- The user's own profile (`GET /v1/competences`) says which of its skills are
+  waiting.
 - The API with its OpenAPI export committed. The review follows in
   [task 05](05-decide-on-added-skills.md), the pages in
   [06](06-admin-review-page.md) and [07](07-add-a-missing-skill.md).
@@ -37,40 +39,27 @@ reviewed one.
   change has neither new field. It must not be read as unapproved.
 - No notification to the user in this iteration (PO, 2026-12-22: "not for
   now").
+- **An unapproved skill shows everywhere** (PO, 2026-12-23):
+  anyone finds and rates it, and Find talent, subscriptions and demands use it
+  as any other. Only My skills marks it as waiting, in the catalogue and in
+  the user's own competences. Home, profiles, Find talent and projects show it
+  without the mark.
+- **A rejection is not remembered** (PO, 2026-12-23): the skill is deleted, and
+  the same name can be added again.
+- PO, 2026-12-23: of who added a skill only their Keycloak user id is kept.
+- No read returns the id of who added a skill.
+- PO, 2026-12-23: a person has at most 20 skills waiting at a time. One more is
+  refused with a problem type of its own.
+- PO, 2026-12-23: a user's skill name follows the admin's rules, 1 to 50
+  characters.
+- PO, 2026-12-23: an admin who adds a name that is already waiting gets 409
+  with a problem type of its own, so that the admin UI can point to the review.
+- competence-profile-service may run before or after the catalogue it reads is
+  updated. A skill that comes without the approval is read as approved.
 
 ## Open questions
 
-1. **Where does an unapproved skill show?** You said a rejected skill is
-   removed "from all employees", which suggests that several can have it.
-   - **Everywhere, marked as waiting** (recommended): others find and rate it,
-     so nobody adds it twice, and Find talent, subscriptions and demands work
-     at once. The cost is that unreviewed text reaches colleagues, on the home
-     page too.
-   - **Only to the one who added it:** nothing unreviewed is public. But a
-     second person who adds the same skill meets a 409 for something they
-     cannot see, and every read of the catalogue needs to know who asks.
-   - **To everyone's catalogue, but not to managers' search, subscriptions and
-     demands** until approved: safer matches, and one more rule in three
-     services.
-2. **Is a rejection remembered?** If the skill is simply deleted, anyone can
-   add it again the next day.
-   - **Not remembered** (recommended to start with): rejecting is then today's
-     delete, which already removes the skill everywhere.
-   - **Remembered:** the name is kept as rejected and refused with an
-     explanation. It then needs a way for an admin to change their mind.
-3. **What do we keep about who added it?** Recommended: the Keycloak user id
-   alone, which is enough for a later notification. The name can be looked up
-   if the review page is to show it
-   ([task 06](06-admin-review-page.md#open-questions), question 2).
-4. **Is there a limit per person?** Recommended: at most 20 unapproved skills
-   at a time, so that one person or a script cannot flood the review. The
-   alternative is no limit until it is a problem.
-5. **Which names are allowed?** Today: 1 to 50 characters in the API, trimmed
-   and lowercased. Recommended: the same for users. The review catches the
-   rest.
-6. **When an admin adds a skill that is already waiting,** what happens?
-   Recommended: 409 as today, with a problem code of its own so that the admin
-   UI can point to the review. The alternative is to approve it silently.
+**None.**
 
 ## Acceptance criteria
 
@@ -84,9 +73,13 @@ reviewed one.
       `microservices`.
 - [ ] A test on Valkey shows that an entry cached without the new fields is
       not read as unapproved, with `./mvnw verify` in `microservices`.
-- [ ] A test shows that the catalogue reads show an unapproved skill to those
-      the refinement decides, and to no one else, with `./mvnw verify` in
-      `microservices`.
+- [ ] Tests show that the catalogue's search and reads by id and name return an
+      unapproved skill marked as such, and that the user's own profile marks it
+      too and reads a skill without the field as approved, with
+      `./mvnw verify` in `microservices`.
+- [ ] Tests show that the 21st waiting skill of one person is refused, and that
+      an admin adding a waiting name gets its own problem type, with
+      `./mvnw verify` in `microservices`.
 - [ ] `docs/architecture.md` says that users add skills and admins approve
       them.
 - [ ] `make verify` is green.

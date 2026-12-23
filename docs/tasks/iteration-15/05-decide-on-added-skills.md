@@ -34,36 +34,35 @@ one: the catalogue has no operation that changes a skill.
   name shows everywhere without an event. The cache is the exception: it also
   finds a skill by name, and the old name must stop finding it.
 - No notification to the employee (PO, 2026-12-22: "not for now").
+- PO, 2026-12-23: an edited name that another skill has is refused with 409,
+  and nothing changes. The admin can reject the skill instead. Merging two
+  skills is not in this iteration.
+- PO, 2026-12-23: a skill is renamed only while it waits.
+- PO, 2026-12-23: rejecting also removes the managers' subscriptions and
+  project demands that use the skill, as a delete does today.
+- PO, 2026-12-23: who decided and when is written to the service log, not
+  stored.
+- **A rejection can be repeated**, as a delete can today: rejecting a skill
+  that is already gone publishes the event again and succeeds, which repairs a
+  rejection whose event was not sent. Approving one that is gone is 404.
 
 ## Open questions
 
-1. **What if the edited name already exists?** An admin corrects "reactjs" to
-   "react", which is in the catalogue.
-   - **Refuse with 409** (recommended): the admin rejects "reactjs" instead,
-     and its employees lose that rating and add "react" themselves.
-   - **Merge:** the employees move to "react" and keep their ratings. This is
-     kinder, but needs a new event, a rule for someone who has both, and the
-     same for subscriptions and demands. It would be a task of its own.
-2. **Can an approved skill be renamed later?** Recommended: no, only while it
-   waits, which is what you asked for. The alternative gives the Skills page
-   an edit for every skill.
-3. **Rejecting also deletes managers' subscriptions and project demands that
-   use the skill,** as a delete does today. Is that right here too?
-   Recommended: yes. It only matters if unapproved skills show to managers
-   (task 04, question 1).
-4. **Do we keep who decided and when?** Recommended: no, the service log is
-   enough. The alternative stores the admin and the time with the skill.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] Controller and security tests show an admin listing, approving, editing
-      and rejecting, a manager and a plain user getting 403, an unknown id 404
-      and an invalid name 400, with `./mvnw test` in `microservices`.
+      and rejecting, a manager and a plain user getting 403, approving an
+      unknown id 404, and an invalid name 400, with `./mvnw test` in
+      `microservices`.
 - [ ] A test on PostgreSQL shows that when an approval and a rejection meet,
-      one succeeds, the other gets 409 and an approved skill is never deleted,
-      with `./mvnw verify` in `microservices`.
+      the first one holds: a late rejection gets 409 and deletes nothing, a
+      late approval gets 404. An edit to a taken name gets 409. Run with
+      `./mvnw verify` in `microservices`.
 - [ ] A test on Valkey shows that after an edit the new name finds the skill
       and the old one does not, with `./mvnw verify` in `microservices`.
-- [ ] A test shows that a rejection publishes `SkillDeletedEvent` and an
-      approval does not, with `./mvnw verify` in `microservices`.
+- [ ] A test shows that a rejection publishes `SkillDeletedEvent`, a repeated
+      one publishes it again and an approval does not, with `./mvnw verify` in
+      `microservices`.
 - [ ] `make verify` is green.

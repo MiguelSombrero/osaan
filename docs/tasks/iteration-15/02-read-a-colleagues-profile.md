@@ -34,16 +34,13 @@ colleague's name and one rating, with the employee id but no way to go on.
   for the caller's own profile, so it answers this one too.
 - A read of someone else's profile changes nothing. Today's own-profile read
   removes competences whose skill is deleted; this one only leaves them out.
+- PO, 2026-12-23: the employee id is in the page's address. It is a random
+  UUID and says nothing about the person.
+- PO, 2026-12-23: a colleague's profile carries no dates of ratings.
 
 ## Open questions
 
-1. **Is the employee id fine in the page's address?** Recommended: yes. It is
-   a random UUID, the home page's data already carries it, and it says
-   nothing about the person. The alternative, a readable name, needs a rule
-   for two people with the same name.
-2. **Does a colleague's profile show when each skill was last rated?** The
-   home page shows it for the latest seven. Recommended: no, the profile
-   looks as the owner's own does, without dates.
+**None.**
 
 ## Acceptance criteria
 

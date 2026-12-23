@@ -1,6 +1,7 @@
 # Task 06: A page for added skills in the admin UI
 
 - **Status:** needs-refinement
+- **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
 
@@ -15,6 +16,9 @@ deletes. Admins need to see what users have added and decide on it.
   waiting for a decision.
 - From it an admin approves a skill, edits its name and approves it, or
   rejects it.
+- The link in the navigation shows how many skills are waiting.
+- The Skills page lists waiting skills too, marked. Adding a name that is
+  already waiting points to this page.
 - Rejecting asks for confirmation and says that the skill is removed from all
   employees.
 - The outcome is announced and the skill leaves the list. A name that is
@@ -29,41 +33,36 @@ deletes. Admins need to see what users have added and decide on it.
   [docs/design.md](../../design.md#admin-ui) and the Skills page.
 - Only admins see the page, as every admin page. Anyone else gets the 404
   page.
+- PO, 2026-12-23, on whether this is a design task: "Yes, three mockups". The
+  [design-task skill](../../../.claude/skills/design-task/SKILL.md) runs it. The
+  directions differ in how a name is edited, for example in the row or in a
+  dialog. Approving a name as it is takes one click in each.
+- PO, 2026-12-23: a row shows the name and the date it was added, not who
+  added it nor how many employees have it.
+- PO, 2026-12-23: the page is called "Ehdotetut osaamiset" and "Suggested
+  skills".
+- PO, 2026-12-23: skills are approved and rejected one at a time.
+- `make preview APP=osaan-admin-ui` runs skill-catalog-service alone, so its
+  browser tests cannot see an employee's profile. That a rejected skill leaves
+  every profile is held by [task 05](05-decide-on-added-skills.md)'s event and
+  competence-profile-service's own test of receiving it.
 
 ## Open questions
 
-1. **Is this a design task, with mockups to choose from?** Recommended: no.
-   It is the Skills page's table with two more actions, and you look at it on
-   `make preview`. Yes, if you want to compare, for example, a table with
-   editing in the row against a dialog.
-2. **What does a row show besides the name?**
-   - Who added it and when: helps to ask the person, but puts a name beside a
-     rejection, and the service then has to look names up.
-   - How many employees have it: shows what a rejection removes, but lives in
-     competence-profile-service, which the admin UI does not call today.
-
-   Recommended: the name and the date it was added, to start with.
-3. **How is a name edited?** Recommended: "Approve" and "Reject" on the row,
-   and "Edit" opening a dialog with the name and "Approve". The common case
-   then stays one click.
-4. **Does the navigation show how many are waiting?** Recommended: yes, a
-   number beside the link, as nothing else tells an admin there is work.
-5. **What does the Skills page show of unapproved skills?** Recommended: they
-   are in the list, marked as waiting, so that a search there explains why a
-   name is taken. The alternative leaves them out.
-6. **What is the page called?** Suggested: "Ehdotetut osaamiset" and
-   "Suggested skills".
-7. **Approve or reject several at once?** Recommended: not now.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] An e2e test adds a skill as a user would, then as `anna` edits its name
-      and approves it, and finds it under the new name on the Skills page. A
-      second one rejects a skill and finds it gone from the profile of the
-      user who had it. Both pass with `make e2e-preview APP=osaan-admin-ui`.
-- [ ] Component tests cover approving, editing and rejecting, a taken name, a
-      decision already made, a failed request and the empty list, with
-      `npm test` in `ui/osaan-admin-ui/frontend`.
+- [ ] The PO chose a direction, quoted here
+- [ ] An e2e test adds a skill through the users' endpoint, then as `anna`
+      finds it marked on the Skills page, edits its name and approves it, and
+      finds it there under the new name without the mark. A second one rejects
+      a skill and finds it gone from both pages. Both pass with `make
+      e2e-preview APP=osaan-admin-ui`.
+- [ ] Component tests cover approving, editing and rejecting, the number in
+      the navigation, a taken name, adding a waiting name, a decision already
+      made, a failed request and the empty list, with `npm test` in
+      `ui/osaan-admin-ui/frontend`.
 - [ ] The accessibility gate scans the page, the edit and the confirmation at
       both widths and passes, with the same command as the e2e tests.
 - [ ] A keyboard-only e2e run approves one skill and rejects another, and the

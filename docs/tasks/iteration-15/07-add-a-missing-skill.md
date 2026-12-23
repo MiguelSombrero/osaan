@@ -20,8 +20,8 @@ catalogue stops there.
   it and later in their own competences.
 - If someone else adds the same skill first, the user gets that skill instead
   of an error.
-- An invalid name and a failed request are explained, and the text the user
-  typed stays.
+- An invalid name, 20 skills already waiting and a failed request are
+  explained, and the text the user typed stays.
 - The BFF route with its row in `orval/mapping.ts`. All text in Finnish and
   English.
 
@@ -33,45 +33,37 @@ catalogue stops there.
 - The save bar and dialog stay as they are: a skill is on the user's profile
   only once rated and saved.
 - The page's layout follows [docs/design.md](../../design.md).
+- PO, 2026-12-23: adding is offered whenever no skill has exactly the searched
+  name, below the results if there are any. The search matches parts of names,
+  so "c" finds "docker" and could otherwise never be added. The results are in
+  pages, so an exact match may be on another page than the one shown.
+- PO, 2026-12-23: the skill is created at the click, and is then selected and
+  ready to rate. If the user leaves without saving, it still waits for review.
+- PO, 2026-12-23: no confirmation. The button shows the name it adds, such as
+  "Add “elm”".
+- PO, 2026-12-23: the mark shows on My skills only
+  ([task 04](04-user-added-skills.md#constraints)).
+- PO, 2026-12-23: a user cannot take back or rename a skill they added, only
+  remove it from their own competences. Skills are not added from Find talent.
+- PO, 2026-12-23: when adding, the page says that an admin may remove the
+  skill. Nothing tells the user after a rejection.
+- The e2e test's user cannot delete a skill from the catalogue. The test adds
+  one in Chromium only, with a prefix of its own that the admin suite's
+  clean-up also removes, so that leftovers in dev stay below the limit of 20.
 
 ## Open questions
 
-1. **When is adding offered?** The search matches parts of names.
-   - **When no skill has exactly that name** (recommended): someone looking
-     for "c" also gets "c++" and "docker", and could never add "c" if results
-     had to be empty. The offer sits below the results.
-   - **Only when nothing is found,** as you described it: simpler, but short
-     names cannot be added.
-2. **Is the skill added at the click, or when the profile is saved?**
-   Recommended: at the click, and it is then selected and ready to rate. If
-   the user leaves without saving, it still waits for review with nobody
-   having it. Adding on save avoids that, but one save then writes to two
-   services and can half fail.
-3. **Does adding ask for confirmation?** Recommended: no, but the button shows
-   the name it adds, such as "Add “elm”", so that a typo is
-   seen.
-4. **Who sees the "waiting for approval" mark?** Recommended: everyone who
-   sees the skill in the catalogue, and the owner in their own competences,
-   but not on the home page or a colleague's profile. It depends on task 04,
-   question 1.
-5. **Can the user take back or correct a skill they added?** Recommended: no.
-   They can remove it from their competences, and an admin fixes or rejects
-   the rest.
-6. **Can a manager add a missing skill in Find talent?** It has a skill field
-   too. Recommended: no, nobody has a skill that is not in the catalogue, so
-   there is nobody to find.
-7. **What does an employee see after a rejection?** With no notification the
-   skill just disappears from their competences. Recommended: accept that now,
-   and say when adding that an admin may remove it.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] An e2e test signs in as a plain user, searches for a skill that does not
       exist, adds it, rates and saves it, and finds it in their competences
-      marked as waiting, with `make e2e-preview`. It leaves no competence or
-      skill behind.
+      marked as waiting, with `make e2e-preview`. It leaves no competence
+      behind.
 - [ ] Component tests cover when the offer shows and when it does not, a skill
-      someone else added first, an invalid name and a failed request, with
+      someone else added first, an exact match on another page, an invalid
+      name, the limit of waiting skills and a failed request, with
       `npm test` in `ui/osaan-ui`.
 - [ ] A route handler test shows that the browser cannot set the source or the
       approval, with `npm test` in `ui/osaan-ui`.

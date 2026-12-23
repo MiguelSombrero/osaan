@@ -29,6 +29,12 @@ The PO set the scope on 2026-12-22:
 - **A profile shows how each skill has grown or declined**, "but only for
   managers and user itself". How it looks is a design task.
 
+At refinement, on 2026-12-23, the PO decided that an added skill shows
+everywhere at once and only My skills marks it as waiting, that a rejection is
+not remembered, that the rating history keeps the last rating of each day, and
+that the admin page for added skills is a design task too. The answers are in
+the task files' Constraints.
+
 ## Done when
 
 - **DW-1:** At desktop widths the "Browse & Add Skills" content has the same
@@ -73,7 +79,3 @@ nothing. 03 follows 02. 04, 05, 06 and 07 follow in that order, so that users
 can add skills only once admins can review them. 08 follows 03, as both change
 the home page, and can run beside 04 to 07. 09 depends on nothing and goes
 early, since changes made before it ships are lost. 10 follows 03 and 09.
-
-At refinement, ask [task 04](iteration-15/04-user-added-skills.md)'s first two
-questions first: where an unapproved skill shows and whether a rejection is
-remembered decide much of 05 to 07.
