@@ -56,7 +56,8 @@ What the app answers when it cannot sign a request in, 401 or 503, is the
 | What | Where |
 |---|---|
 | The session (who is signed in, their realm roles) | Valkey, under keys that start `auth:`, for one day; PostgreSQL when `REDIS_ENABLED=false` |
-| The account, and Keycloak's access and refresh tokens (encrypted with `BETTER_AUTH_SECRET`) and ID token (stored as issued, not encrypted: sign-out sends it to Keycloak as `id_token_hint`, and a refresh replaces it) | PostgreSQL, schema `auth` (tables `user`, `account`, and `session` when Valkey is off) |
+| Each session's Keycloak access, refresh and ID tokens, encrypted with `BETTER_AUTH_SECRET` (sign-out sends the ID token to Keycloak as `id_token_hint`) | Beside the session: Valkey; PostgreSQL when `REDIS_ENABLED=false` |
+| The account | PostgreSQL, schema `auth` (tables `user` and `account`) |
 | The browser | An opaque, `HttpOnly` session cookie, `better-auth.session_token` (`__Secure-` behind HTTPS). No token reaches it |
 
 The app creates the `auth` schema and its tables itself when it starts with
@@ -136,4 +137,18 @@ docker run -p 3000:3000 \\
   -e COMPETENCE_MATCHING_API_URL=http://host.docker.internal:8094 \\
   -e PROJECT_API_URL=http://host.docker.internal:8095 \\
   osaan-ui
+```
+
+## Modern Web Guidance
+
+Chrome's optional agent skill for current web practice. `.mwgrc` at the
+repository root turns its telemetry off; it sends search queries to Google otherwise.
+
+```bash
+# In Claude Code
+/plugin marketplace add GoogleChrome/modern-web-guidance
+/plugin install modern-web-guidance@googlechrome
+# Codex
+codex plugin marketplace add GoogleChrome/modern-web-guidance
+codex plugin add modern-web-guidance@googlechrome
 ```

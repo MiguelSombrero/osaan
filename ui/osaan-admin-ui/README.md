@@ -136,3 +136,17 @@ docker buildx build --platform linux/amd64,linux/arm64 -t miguelsombrero/osaan-a
 cd backend
 docker buildx build --platform linux/amd64,linux/arm64 -t miguelsombrero/osaan-admin-ui-backend:latest --push .
 ```
+
+## Modern Web Guidance
+
+Chrome's optional agent skill for current web practice. `.mwgrc` at the
+repository root turns its telemetry off; it sends search queries to Google otherwise.
+
+```bash
+# In Claude Code
+/plugin marketplace add GoogleChrome/modern-web-guidance
+/plugin install modern-web-guidance@googlechrome
+# Codex
+codex plugin marketplace add GoogleChrome/modern-web-guidance
+codex plugin add modern-web-guidance@googlechrome
+```
