@@ -18,7 +18,7 @@ import java.util.UUID;
 
 /**
  * Repository decorator that adds cache-aside caching for skill lookups.
- * Caches findById and findByNameIgnoreCase; write-through on save; emptied on deleteById.
+ * Caches findById and findByNameIgnoreCase; write-through on save and saveAdded; emptied on deleteById.
  * A deleted skill is never left in the cache, whatever lookups run during its delete.
  */
 @Slf4j
@@ -73,10 +73,12 @@ public class CachingSkillRepository implements SkillRepository {
 
     @Override
     public Skill save(Skill skill) {
-        Skill saved = delegate.save(skill);
-        cacheUnlessDeleted(KEY_ID + saved.id(), saved);
-        cacheUnlessDeleted(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
-        return saved;
+        return cached(delegate.save(skill));
+    }
+
+    @Override
+    public Skill saveAdded(Skill skill, String addedBy, int waitingLimit) {
+        return cached(delegate.saveAdded(skill, addedBy, waitingLimit));
     }
 
     @Override
@@ -112,6 +114,12 @@ public class CachingSkillRepository implements SkillRepository {
     @Override
     public long countByIdIn(Collection<UUID> ids) {
         return delegate.countByIdIn(ids);
+    }
+
+    private Skill cached(Skill saved) {
+        cacheUnlessDeleted(KEY_ID + saved.id(), saved);
+        cacheUnlessDeleted(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
+        return saved;
     }
 
     /**

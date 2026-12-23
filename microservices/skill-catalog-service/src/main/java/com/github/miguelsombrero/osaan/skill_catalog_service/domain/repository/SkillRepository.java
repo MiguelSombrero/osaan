@@ -16,6 +16,14 @@ public interface SkillRepository {
 
     Skill save(Skill skill);
 
+    /**
+     * Saves a new skill a user adds, noting who and when. Holds the limit for simultaneous adds by one person.
+     *
+     * @throws com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillWaitingLimitException
+     *         if {@code addedBy} already has {@code waitingLimit} skills waiting
+     */
+    Skill saveAdded(Skill skill, String addedBy, int waitingLimit);
+
     Optional<Skill> findByNameIgnoreCase(String name);
 
     List<Skill> findByNameContainingIgnoreCase(String name, Pageable pageable);

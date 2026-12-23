@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -28,7 +29,15 @@ public class ManageSkillsService implements ManageSkillsPort {
     @Override
     public Skill createSkill(String name) {
         Skill skill = Skill.create(name);
+        if (repository.findByNameIgnoreCase(skill.name()).filter(existing -> !existing.approved()).isPresent()) {
+            throw new SkillAwaitsReviewException();
+        }
         return repository.save(skill);
+    }
+
+    @Override
+    public Skill addSkill(String name, String userId) {
+        return repository.saveAdded(Skill.addedByUser(name), userId, Skill.MAX_WAITING_PER_PERSON);
     }
 
     @Override

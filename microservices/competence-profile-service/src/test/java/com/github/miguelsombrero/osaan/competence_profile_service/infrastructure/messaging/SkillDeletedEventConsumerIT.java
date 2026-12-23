@@ -3,7 +3,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.infrastructur
 import com.github.miguelsombrero.osaan.competence_profile_service.RabbitMqTestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer;
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
@@ -147,7 +147,7 @@ class SkillDeletedEventConsumerIT {
         verify(events).publishCompetenceRated(argThat((CompetenceRatedEvent event) -> event.skillId().equals(javaId)));
         verify(events).publishCompetenceRated(any());
         assertThat(ownProfile.getProfile(user).competences())
-                .extracting(CompetenceDetail::skillName)
+                .extracting(OwnCompetence::skillName)
                 .containsExactly("skill " + javaId);
     }
 

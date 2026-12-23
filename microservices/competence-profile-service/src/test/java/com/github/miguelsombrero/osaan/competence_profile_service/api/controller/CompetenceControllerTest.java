@@ -3,7 +3,7 @@ package com.github.miguelsombrero.osaan.competence_profile_service.api.controlle
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import java.time.Instant;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
@@ -173,7 +173,7 @@ class CompetenceControllerTest {
     void getProfile_returnsOwnProfile() throws Exception {
         Employee employee = new Employee(EMPLOYEE_ID, "John", "Doe", "john@example.com", USER.keycloakId());
         when(ownProfile.getProfile(USER)).thenReturn(new CompetenceProfile(
-                employee, List.of(new CompetenceDetail(COMPETENCE_ID, "Java", 4))));
+                employee, List.of(new OwnCompetence(COMPETENCE_ID, "Java", 4, true))));
 
         mockMvc.perform(get(COMPETENCES))
                 .andExpect(status().isOk())

@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
@@ -273,7 +273,7 @@ class OwnProfileServiceTest {
         CompetenceProfile profile = ownProfile.getProfile(user);
 
         assertThat(profile.employee()).isEqualTo(employee);
-        assertThat(profile.competences()).containsExactly(new CompetenceDetail(competenceId, "Python", 4));
+        assertThat(profile.competences()).containsExactly(new OwnCompetence(competenceId, "Python", 4, true));
     }
 
     @Test
@@ -287,7 +287,7 @@ class OwnProfileServiceTest {
 
         CompetenceProfile profile = ownProfile.getProfile(user);
 
-        assertThat(profile.competences()).containsExactly(new CompetenceDetail(competenceId, "Python", 4));
+        assertThat(profile.competences()).containsExactly(new OwnCompetence(competenceId, "Python", 4, true));
     }
 
     @Test

@@ -6,6 +6,8 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
@@ -77,6 +79,24 @@ class CompetenceProfileReadIT {
                 .andExpect(jsonPath("$.competences[*].skillName", contains("java")));
 
         assertThat(repository.findByEmployeeId(employeeId)).extracting(Competence::getSkillId).containsExactly(javaId);
+    }
+
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+            ',"approved":false', false
+            ',"approved":true',  true
+            '',                  true
+            """)
+    void getProfile_marksASkillAsNotApprovedOnlyWhenTheCatalogSaysSo(String approval, boolean approved)
+            throws Exception {
+        SERVICES.stub("GET", BY_IDS, 200, """
+                {"skills":[{"id":"%s","name":"java"%s}],"page":0,"size":100,"totalElements":1,\
+                "totalPages":1,"first":true,"last":true}""".formatted(javaId, approval));
+
+        mockMvc.perform(get("/v1/competences").with(anna()))
+                .andExpect(status().isOk())
+                .andExpect(matchesExport("openapi/competence-profile.json", "/v1/competences"))
+                .andExpect(jsonPath("$.competences[0].approved").value(approved));
     }
 
     @Test

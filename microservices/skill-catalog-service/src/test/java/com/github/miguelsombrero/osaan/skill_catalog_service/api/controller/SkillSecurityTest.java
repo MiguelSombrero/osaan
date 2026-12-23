@@ -110,7 +110,7 @@ class SkillSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"GET " + SKILLS, "POST /v1/admin/skills", "DELETE " + ADMIN_SKILL})
+    @ValueSource(strings = {"GET " + SKILLS, "POST " + SKILLS, "POST /v1/admin/skills", "DELETE " + ADMIN_SKILL})
     void skills_withoutToken_return401(String endpoint) throws Exception {
         String[] parts = endpoint.split(" ");
 

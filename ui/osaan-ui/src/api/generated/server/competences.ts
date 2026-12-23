@@ -40,6 +40,13 @@ export interface CompetenceHolder {
   ratings?: Rating[];
 }
 
+export interface OwnCompetence {
+  approved?: boolean;
+  id?: string;
+  rating?: number;
+  skillName?: string;
+}
+
 export interface Employee {
   email?: string;
   firstName?: string;
@@ -49,7 +56,7 @@ export interface Employee {
 }
 
 export interface CompetenceProfile {
-  competences?: CompetenceDetail[];
+  competences?: OwnCompetence[];
   employee?: Employee | null;
 }
 

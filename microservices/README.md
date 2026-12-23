@@ -34,8 +34,8 @@ the only actuator endpoints, and the only ones that answer without a token.
 ### Sign-in off (the default)
 
 The `local` profile turns sign-in off. Requests need no token, and a sent one
-is ignored. The competence profile and subscription endpoints read and write
-as the seeded user `mikko`. Send write bodies as `application/json`. Same-origin
+is ignored. The competence profile and subscription endpoints read and write,
+and a skill is added, as the seeded user `mikko`. Send write bodies as `application/json`. Same-origin
 Swagger requests and server-side clients can write directly. CSRF protection
 still applies to cross-origin writes and form content types.
 
