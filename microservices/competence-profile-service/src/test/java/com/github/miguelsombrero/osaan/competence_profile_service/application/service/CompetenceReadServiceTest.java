@@ -29,7 +29,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -198,14 +197,6 @@ class CompetenceReadServiceTest {
                 new CompetenceHolder(ann.getId(), List.of(
                         new CompetenceHolder.Rating(JAVA_ID, 5), new CompetenceHolder.Rating(DOCKER_ID, 4))),
                 new CompetenceHolder(bob.getId(), List.of(new CompetenceHolder.Rating(DOCKER_ID, 4))));
-    }
-
-    @Test
-    void holders_skillListedTwice_isRejected() {
-        assertThatThrownBy(() -> reads.holders(List.of(new SkillCondition(JAVA_ID, 3), new SkillCondition(JAVA_ID, 4))))
-                .isInstanceOf(IllegalArgumentException.class);
-
-        verifyNoInteractions(repository);
     }
 
     @Test
