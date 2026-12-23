@@ -204,6 +204,13 @@ export interface BffProblem {
   errors?: unknown;
 }
 
+/**
+ * The project's demand, or null when it has none
+ */
+export interface ProjectDemand {
+  demand: DemandResponse | null;
+}
+
 export type AvailabilityParams = {
   /** @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   employeeIds: string[];

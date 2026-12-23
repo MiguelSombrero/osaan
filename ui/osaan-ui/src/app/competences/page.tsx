@@ -14,6 +14,7 @@ import {
 } from '@/components/competences';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Notice } from '@/components/ui/notice';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
 import { useTransient } from '@/hooks/use-transient';
@@ -76,15 +77,12 @@ export default function CompetencesPage() {
   };
 
   const noticeBox = notice && (
-    <div className="flex items-center gap-2 px-4 py-3 bg-success-soft text-success border border-success rounded-card shadow-lifted text-sm font-medium font-sans">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
+    <Notice>
       {notice.kind === 'saved' && t('profileSaved')}
       {notice.kind === 'removed' && t('competenceRemoved', { skillName: notice.skillName })}
       {notice.kind === 'ratingUpdated' &&
         t('ratingUpdated', { skillName: notice.skillName, ratingLabel: t(`rating${notice.rating}`) })}
-    </div>
+    </Notice>
   );
 
   const panel = (heading: boolean) => (

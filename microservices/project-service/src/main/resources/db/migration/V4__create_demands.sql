@@ -1,11 +1,8 @@
 CREATE TABLE demands (
     id uuid PRIMARY KEY,
-    project_id uuid NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
-    people smallint NOT NULL CHECK (people BETWEEN 1 AND 5),
-    created_at timestamptz NOT NULL DEFAULT now()
+    project_id uuid NOT NULL UNIQUE REFERENCES projects (id) ON DELETE CASCADE,
+    people smallint NOT NULL CHECK (people BETWEEN 1 AND 5)
 );
-
-CREATE INDEX demands_by_project ON demands (project_id);
 
 CREATE TABLE demand_competences (
     demand_id uuid NOT NULL REFERENCES demands (id) ON DELETE CASCADE,

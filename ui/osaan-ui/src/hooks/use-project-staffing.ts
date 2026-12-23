@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useGetEmployeeCompetences } from '@/api/generated/competences/competences';
 import { useFindEmployeesByName } from '@/api/generated/employees/employees';
 import {
-  getAvailabilityQueryKey, getGetProjectQueryKey, getListProjectsQueryKey,
+  getAvailabilityQueryKey, getGetDemandTeamsQueryKey, getGetProjectQueryKey, getListProjectsQueryKey,
   useAddMember, useAvailability, useChangeAllocation, useRemoveMember,
 } from '@/api/generated/projects/projects';
 import type { EmployeeDirectoryEntry } from '@/api/generated/employees/employees.schemas';
@@ -53,6 +53,7 @@ export function useProjectStaffing(id: string) {
       client.invalidateQueries({ queryKey: getGetProjectQueryKey(id) }),
       client.invalidateQueries({ queryKey: getListProjectsQueryKey() }),
       client.invalidateQueries({ queryKey: getAvailabilityQueryKey() }),
+      client.invalidateQueries({ queryKey: getGetDemandTeamsQueryKey(id) }),
     ]);
   }
   const options = { mutation: { onSuccess: refresh } };

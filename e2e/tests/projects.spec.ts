@@ -221,6 +221,60 @@ test.describe("projects as mikko", () => {
     }
   });
 
+  test("adds a demand with the keyboard, sees its teams and removes it", async ({ page, browserName }) => {
+    const name = `e2e-demand-${browserName}`;
+    const key = tabKey(browserName);
+    try {
+      const id = await createProject(page.request, name);
+      await page.goto(`/projects/${id}`);
+      await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
+      const demand = page.getByRole("region", { name: /^(demand|osaamistarve)$/i });
+      const field = demand.getByRole("combobox", { name: /^(add a skill|lisää osaaminen)$/i });
+      for (const skill of ["java", "python", "scrum"]) {
+        await tabTo(page, field, key);
+        await page.keyboard.type(skill);
+        const option = demand.getByRole("option", { name: skill, exact: true });
+        await expect(option).toBeVisible();
+        // The catalog has other skills with the word in their name, some listed first
+        await expect(async () => {
+          await page.keyboard.press("ArrowDown");
+          await expect(option).toHaveAttribute("aria-selected", "true", { timeout: 200 });
+        }).toPass();
+        await page.keyboard.press("Enter");
+        const levels = demand.getByRole("group", { name: new RegExp(`(minimum level|vähimmäistaso): ${skill}$`, "i") });
+        // The new skill's level has the focus, so the next one up is a Tab away
+        await expect(levels.getByRole("button", { name: /^3 / })).toBeFocused();
+        await page.keyboard.press(key);
+        await page.keyboard.press("Enter");
+        await expect(levels.getByRole("button", { name: /^4 / })).toHaveAttribute("aria-pressed", "true");
+      }
+      const more = demand.getByRole("button", { name: /^(more people|lisää henkilöitä)$/i });
+      await tabTo(page, more, key);
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await expect(demand.getByRole("group", { name: /^(people, at most|henkilöitä enintään)$/i }).getByRole("status")).toHaveText("3");
+      await tabTo(page, demand.getByRole("button", { name: /^(save demand|tallenna tarve)$/i }), key);
+      await page.keyboard.press("Enter");
+
+      const teams = page.getByRole("region", { name: /^(who fits|sopivat tekijät)$/i }).locator("ol > li");
+      await expect(teams).toHaveCount(3);
+      for (const [index, first] of ["Petri Leinonen", "Emilia Salonen", "Jari Mäkinen"].entries()) {
+        await expect(teams.nth(index)).toContainText(first);
+        await expect(teams.nth(index)).toContainText("Sari Niemi");
+      }
+
+      await tabTo(page, demand.getByRole("button", { name: /^(remove demand|poista tarve)$/i }), key);
+      await page.keyboard.press("Enter");
+      await expect(demand.getByRole("heading")).toBeFocused();
+      await expectFocusInSight(page);
+      await expect(teams).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByText(/^(save the demand to see who fits|tallenna osaamistarve, niin näet sopivat tekijät)\.$/i)).toBeVisible();
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
   test("another manager's project looks the same as an unknown project", async ({ page, browser, browserName }) => {
     const sari = await browser.newContext({ storageState: authFile("sari"), baseURL: test.info().project.use.baseURL, ignoreHTTPSErrors: true });
     const name = `e2e-projects-owner-${browserName}`;

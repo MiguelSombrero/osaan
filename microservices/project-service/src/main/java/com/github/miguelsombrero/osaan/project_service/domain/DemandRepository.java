@@ -1,18 +1,21 @@
 package com.github.miguelsombrero.osaan.project_service.domain;
 
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * The demands of projects. It does not check who owns the project: the caller does, and holds
- * {@link StaffingRepository#lockProject} across a read and the {@link #add} that depends on it.
+ * {@link StaffingRepository#lockProject} across a read and the {@link #save} that depends on it.
  */
 public interface DemandRepository {
 
-    /** Oldest first. */
-    List<Demand> findByProject(UUID projectId);
+    Optional<Demand> find(UUID projectId);
 
-    void add(UUID projectId, Demand demand);
+    /** Replaces the project's demand. */
+    void save(UUID projectId, Demand demand);
 
-    boolean remove(UUID projectId, UUID demandId);
+    boolean remove(UUID projectId);
+
+    /** Removes the demand only while it is still the project's. */
+    void remove(UUID projectId, UUID demandId);
 }
