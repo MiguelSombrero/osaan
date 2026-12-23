@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "./support/test";
 import { expectFocusInSight, tabTo } from "./support/keyboard";
 import { accountMenu, authFile } from "./support/sign-in";
 

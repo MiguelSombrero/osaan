@@ -44,6 +44,9 @@ focused element is out of sight or looks the same focused or not. Both share the
 `tests/support/` with the user UI's gate. A scene loads once and is resized, as the admin backend
 allows a user 120 requests a minute.
 
+A UI test fails on an uncaught exception in any page it opens. A spec therefore imports
+`test` from `tests/support/test.ts`, not from `@playwright/test`; `config-check/` checks that.
+
 Both UI suites write to the shared dev database, and each run removes what an
 earlier, interrupted run of it left behind:
 

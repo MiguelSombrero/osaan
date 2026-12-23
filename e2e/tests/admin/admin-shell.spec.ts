@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "../support/test";
 import { logout, signIn, userMenu } from "../support/admin";
 import { expectFocusIndicator, tabTo } from "../support/keyboard";
 

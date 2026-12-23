@@ -1,4 +1,4 @@
-import { test, expect, type APIResponse } from "@playwright/test";
+import { test, expect, type APIResponse } from "../support/test";
 
 // What the frontend's nginx adds to what it serves. No browser and no sign-in:
 // the page and its files are public.
