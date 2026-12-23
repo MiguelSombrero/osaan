@@ -49,7 +49,9 @@ of their team no longer show.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-23: "A, dialog"
+  (A: each person of a team has their own button; adding and the offer to
+  narrow are two steps of one dialog).
 - [ ] A test shows the narrowed demand for the example above, for one where
       the number of people falls by one only, and for one where it falls to
       the number of competences left, with `./mvnw test` in `microservices`.
