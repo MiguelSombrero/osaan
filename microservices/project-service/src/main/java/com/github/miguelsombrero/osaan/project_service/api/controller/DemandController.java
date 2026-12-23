@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.project_service.api.controller;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandResponse;
+import com.github.miguelsombrero.osaan.project_service.api.dto.NarrowingRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.TeamsResponse;
 import com.github.miguelsombrero.osaan.project_service.application.DemandService;
 import com.github.miguelsombrero.osaan.project_service.application.TeamService;
@@ -19,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -81,6 +83,23 @@ class DemandController {
     public TeamsResponse teams(
             @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID projectId) {
         return TeamsResponse.from(teams.find(projectId, Callers.ownerSubject(caller)));
+    }
+
+    @Operation(summary = "Narrow the demand to what a member does not bring",
+            description = "Drops every competence the member meets at its minimum, by their ratings as they are now."
+                    + " The demand is then for one person less, or for as many as it has competences left when that"
+                    + " is fewer, and for at least one.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "400", description = "Invalid request or project ID")
+    @ApiResponse(responseCode = "404", description = "Project not found, it has no demand, or the employee is not in it")
+    @ApiResponse(responseCode = "409", description = "Nothing changed: " + ProjectProblems.ALL_MET + ", "
+            + ProjectProblems.NOTHING_MET + " or " + ProjectProblems.DEMAND_CHANGED)
+    @ApiResponse(responseCode = "503", description = "A service that is asked for skills or ratings does not answer: retry")
+    @PostMapping("/narrowing")
+    public DemandResponse narrowDemand(
+            @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID projectId,
+            @Valid @RequestBody NarrowingRequest request) {
+        return DemandResponse.from(demands.narrow(projectId, Callers.ownerSubject(caller), request.employeeId()));
     }
 
     @Operation(summary = "Remove the demand of a project owned by the caller")

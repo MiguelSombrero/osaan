@@ -170,6 +170,17 @@
         "required" : [ "allocation", "employeeId", "firstName", "lastName" ],
         "type" : "object"
       },
+      "NarrowingRequest" : {
+        "properties" : {
+          "employeeId" : {
+            "description" : "The member who was added, by their ID in employee-service",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "employeeId" ],
+        "type" : "object"
+      },
       "ProblemDetail" : {
         "description" : "An error, as RFC 9457 problem details",
         "properties" : {
@@ -1183,6 +1194,118 @@
           "bearer" : [ ]
         } ],
         "summary" : "Save the demand of a project owned by the caller",
+        "tags" : [ "Project demand" ]
+      }
+    },
+    "/v1/projects/{projectId}/demand/narrowing" : {
+      "post" : {
+        "description" : "Drops every competence the member meets at its minimum, by their ratings as they are now. The demand is then for one person less, or for as many as it has competences left when that is fewer, and for at least one.",
+        "operationId" : "narrowDemand",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NarrowingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemandResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Invalid request or project ID"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unauthorized"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Project not found, it has no demand, or the employee is not in it"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Nothing changed: urn:osaan:problem:demand-all-met, urn:osaan:problem:demand-nothing-met or urn:osaan:problem:demand-changed"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A service that is asked for skills or ratings does not answer: retry"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Narrow the demand to what a member does not bring",
         "tags" : [ "Project demand" ]
       }
     },
