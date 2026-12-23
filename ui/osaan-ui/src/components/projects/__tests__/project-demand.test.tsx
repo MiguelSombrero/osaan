@@ -390,6 +390,8 @@ describe('ProjectDemand', () => {
     let narrowed = 0;
     const user = setup({ instead: [added, getNarrowDemandMockHandler(() => { narrowed++; return demand; })] });
     const question = await takePetri(user);
+    // Not a button: a second Enter must not narrow the demand
+    expect(question.getByText(/^Petri Leinonen on nyt projektissa\./)).toHaveFocus();
     expect(question.getByRole('list')).toHaveTextContent('java✓ Petri täyttää');
     expect(question.getByRole('list')).toHaveTextContent('pythonjää tarpeeseen');
     expect(question.getByText('Henkilöitä enintään 1, nyt 2.')).toBeInTheDocument();
@@ -407,6 +409,8 @@ describe('ProjectDemand', () => {
       server.use(getGetDemandMockHandler({ demand: left }));
       return left;
     })] });
+    // An unsaved change in the card is to the demand that narrowing replaces
+    await user.click(await screen.findByRole('button', { name: 'Poista ehto: python' }));
     const question = await takePetri(user);
     await user.click(question.getByRole('button', { name: 'Rajaa tarve' }));
     expect(await screen.findByText('Osaamistarve rajattu.')).toBeInTheDocument();
@@ -444,6 +448,42 @@ describe('ProjectDemand', () => {
     await user.click(screen.getByRole('button', { name: 'Lisää projektiin' }));
     expect(await screen.findByRole('dialog', { name: 'Poistetaanko osaamistarve?' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Rajaa tarve' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [3, 'java', 'Henkilöitä enintään 2, nyt 3.'],
+    [2, 'java', 'Henkilöitä enintään 1, nyt 2.'],
+    [1, 'java', 'Henkilöitä enintään 1, nyt 1.'],
+    [3, 'both', 'Henkilöitä enintään 1, nyt 3.'],
+  ])('shows a demand for %i narrowed by someone who has %s', async (people, has, change) => {
+    const third = { skillId: '10000000-0000-0000-0000-000000000003', skillName: 'scrum', minimumRating: 4 };
+    const petri = person(1, 'Petri', 'Leinonen', 100, has === 'both' ? [['java', 4], ['python', 4]] : [['java', 4]]);
+    const user = setup({
+      saved: { ...demand, people, competences: [...demand.competences, third] },
+      teams: { ...found, teams: [{ people: [petri, found.teams[0].people[1]] }] }, instead: [added],
+    });
+    expect((await takePetri(user)).getByText(change)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['demand-nothing-met', 'Petri on projektissa, mutta ei enää täytä näitä osaamisia. Tarve on ennallaan.'],
+    ['demand-changed', 'Tarve muuttui kesken kaiken, joten sitä ei rajattu. Petri on projektissa.'],
+  ])('reads the demand again after %s and asks about what there is', async (problem, message) => {
+    const newer = { ...demand, id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd3', competences: [demand.competences[1]], people: 1 };
+    const user = setup({ instead: [added, getNarrowDemandMockHandler409(() => {
+      server.use(getGetDemandMockHandler({ demand: newer }));
+      return { title: 'Conflict', status: 409, type: `urn:osaan:problem:${problem}` };
+    })] });
+    const question = await takePetri(user);
+    await user.click(question.getByRole('button', { name: 'Rajaa tarve' }));
+    expect(await question.findByText(message)).toBeVisible();
+    await waitFor(() => expect(question.getByRole('list')).not.toHaveTextContent('java'));
+  });
+
+  it('offers nobody alone when the project is full', async () => {
+    setup({ memberCount: 10 });
+    await screen.findByRole('heading', { name: 'Tiimi 1 · 2 henkilöä' });
+    expect(screen.queryByRole('button', { name: /^Ota projektiin/ })).not.toBeInTheDocument();
   });
 
   it('offers one person of a team that is too large for the places left', async () => {

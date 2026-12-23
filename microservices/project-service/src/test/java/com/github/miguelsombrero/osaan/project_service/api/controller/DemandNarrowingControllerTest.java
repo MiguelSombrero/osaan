@@ -147,13 +147,23 @@ class DemandNarrowingControllerTest {
     @Test
     void narrow_someoneNotInTheProject_returnsNotFound() throws Exception {
         when(projects.find(PROJECT, OWNER)).thenReturn(Optional.of(
-                new Project(PROJECT, OWNER, new ProjectDetails("Delivery", null), List.of())));
+                new Project(PROJECT, OWNER, new ProjectDetails("Delivery", null),
+                List.of(new Member(UUID.randomUUID(), new Allocation(10))))));
 
         mvc.perform(narrow(OWNER, "MANAGER"))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, NARROWING));
 
         verifyNoInteractions(competences);
+    }
+
+    @Test
+    void narrow_projectWithoutADemand_returnsNotFound() throws Exception {
+        when(demands.find(PROJECT)).thenReturn(Optional.empty());
+
+        mvc.perform(narrow(OWNER, "MANAGER"))
+                .andExpect(status().isNotFound())
+                .andExpect(matchesExport(EXPORT, NARROWING));
     }
 
     @Test
