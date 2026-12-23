@@ -87,6 +87,21 @@ export interface ProblemDetail {
   type?: string;
 }
 
+export interface RatingHistoryEntry {
+  /**
+     * Null for a rating set before times were kept
+     * @nullable
+     */
+  ratedAt?: string | null;
+  rating?: number;
+}
+
+export interface RatingHistory {
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  competenceId?: string;
+  ratings?: RatingHistoryEntry[];
+}
+
 export interface RecentRating {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   employeeId?: string;

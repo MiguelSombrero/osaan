@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.RatingHistory;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 
@@ -29,4 +30,12 @@ public interface ReadCompetencesPort {
     List<RecentRating> getRecentRatings(AuthenticatedUser user);
 
     List<EmployeeCompetences> getEmployeeCompetences(List<UUID> employeeIds);
+
+    /**
+     * The rating history of the employee's competences.
+     *
+     * @throws com.github.miguelsombrero.osaan.core.exception.ForbiddenException if the user is neither the
+     *         employee nor a manager
+     */
+    List<RatingHistory> getRatingHistory(AuthenticatedUser user, boolean manager, UUID employeeId);
 }
