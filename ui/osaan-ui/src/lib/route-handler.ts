@@ -30,7 +30,9 @@ function failureResponse(error: unknown, label: string): NextResponse {
   if (error instanceof UpstreamError) {
     if (error.status === 401) return signInRequiredResponse();
     if (error.status < 500) {
-      return problemResponse(error.status, { type: error.problem.type, title: error.problem.title, detail: error.problem.detail });
+      // `refusals` is structured data about the people a team names, not text
+      const { type, title, detail, refusals } = error.problem;
+      return problemResponse(error.status, { type, title, detail, refusals });
     }
     console.error(`[BFF] ${label}: service answered ${error.status}`, error.problem);
     return problemResponse(502, { detail: 'The service failed to answer the request' });

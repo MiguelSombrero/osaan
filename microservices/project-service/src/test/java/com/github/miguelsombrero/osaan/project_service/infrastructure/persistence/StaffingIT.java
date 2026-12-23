@@ -10,6 +10,8 @@ import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectDetails;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectFullException;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
+import com.github.miguelsombrero.osaan.project_service.domain.TeamRefusal;
+import com.github.miguelsombrero.osaan.project_service.domain.TeamRefusedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -155,6 +157,94 @@ class StaffingIT {
         staffing.remove(project.id(), project.ownerSubject(), people.getFirst());
 
         staffing.add(project.id(), project.ownerSubject(), UUID.randomUUID(), new Allocation(10));
+    }
+
+    @Test
+    void addTeam_everyoneHasRoom_addsThemAll() {
+        Project project = project();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        staffing.addTeam(project.id(), project.ownerSubject(), List.of(member(first, 40), member(second, 0)));
+
+        assertThat(projects.find(project.id(), project.ownerSubject()).orElseThrow().members())
+                .containsExactlyInAnyOrder(member(first, 40), member(second, 0));
+    }
+
+    @Test
+    void addTeam_onePersonOverHundred_addsNobodyAndNamesThem() {
+        Project project = project();
+        UUID free = UUID.randomUUID();
+        UUID booked = UUID.randomUUID();
+        Project other = project();
+        staffing.add(other.id(), other.ownerSubject(), booked, new Allocation(80));
+
+        assertThatThrownBy(() -> staffing.addTeam(project.id(), project.ownerSubject(),
+                List.of(member(free, 30), member(booked, 30))))
+                .isInstanceOfSatisfying(TeamRefusedException.class, refused -> assertThat(refused.refusals())
+                        .containsExactly(new TeamRefusal(booked, TeamRefusal.Reason.CAPACITY_EXCEEDED, 20)));
+        assertThat(projects.find(project.id(), project.ownerSubject()).orElseThrow().members()).isEmpty();
+    }
+
+    @Test
+    void addTeam_onePersonAlreadyInTheProjectAndOneOverHundred_addsNobodyAndNamesBoth() {
+        Project project = project();
+        UUID fresh = UUID.randomUUID();
+        UUID member = UUID.randomUUID();
+        UUID booked = UUID.randomUUID();
+        Project other = project();
+        staffing.add(project.id(), project.ownerSubject(), member, new Allocation(10));
+        staffing.add(other.id(), other.ownerSubject(), booked, new Allocation(100));
+
+        assertThatThrownBy(() -> staffing.addTeam(project.id(), project.ownerSubject(),
+                List.of(member(fresh, 30), member(member, 30), member(booked, 30))))
+                .isInstanceOfSatisfying(TeamRefusedException.class, refused -> assertThat(refused.refusals())
+                        .containsExactly(new TeamRefusal(member, TeamRefusal.Reason.ALREADY_IN_PROJECT, 100),
+                                new TeamRefusal(booked, TeamRefusal.Reason.CAPACITY_EXCEEDED, 0)));
+        assertThat(projects.find(project.id(), project.ownerSubject()).orElseThrow().members())
+                .containsExactly(member(member, 10));
+    }
+
+    @Test
+    void addTeam_moreThanThePlacesLeft_addsNobody() {
+        Project project = project();
+        IntStream.range(0, 9).forEach(i -> staffing.add(project.id(), project.ownerSubject(), UUID.randomUUID(), new Allocation(0)));
+
+        assertThatThrownBy(() -> staffing.addTeam(project.id(), project.ownerSubject(),
+                List.of(member(UUID.randomUUID(), 0), member(UUID.randomUUID(), 0))))
+                .isInstanceOf(ProjectFullException.class);
+        assertThat(projects.find(project.id(), project.ownerSubject()).orElseThrow().members()).hasSize(9);
+    }
+
+    @Test
+    void addTeam_twoOwnersTakeTheSamePeopleInOppositeOrders_exactlyOneTeamIsIn() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            UUID one = UUID.randomUUID();
+            UUID two = UUID.randomUUID();
+            Project first = project();
+            Project second = project();
+
+            List<Boolean> outcomes = race(
+                    () -> tryAddTeam(first, member(one, 60), member(two, 60)),
+                    () -> tryAddTeam(second, member(two, 60), member(one, 60)));
+
+            assertThat(outcomes).containsExactlyInAnyOrder(true, false);
+            assertThat(totalOf(one)).isEqualTo(60);
+            assertThat(totalOf(two)).isEqualTo(60);
+        }
+    }
+
+    private static Member member(UUID person, int percent) {
+        return new Member(person, new Allocation(percent));
+    }
+
+    private boolean tryAddTeam(Project project, Member... team) {
+        try {
+            staffing.addTeam(project.id(), project.ownerSubject(), List.of(team));
+            return true;
+        } catch (TeamRefusedException refused) {
+            return false;
+        }
     }
 
     private Project project() {

@@ -25,11 +25,11 @@ const statusTitle = (status: number) => TITLES[status] ?? (status >= 500 ? 'Serv
  */
 export function problemResponse(
   status: number,
-  options: { type?: string; title?: string; detail?: string; errors?: unknown; headers?: Record<string, string> } = {}
+  options: { type?: string; title?: string; detail?: string; errors?: unknown; refusals?: unknown; headers?: Record<string, string> } = {}
 ): NextResponse {
-  const { type = TYPES[status], title = statusTitle(status), detail, errors, headers } = options;
+  const { type = TYPES[status], title = statusTitle(status), detail, errors, refusals, headers } = options;
   return NextResponse.json(
-    { ...(type && { type }), title, status, ...(detail !== undefined && { detail }), ...(errors !== undefined && { errors }) },
+    { ...(type && { type }), title, status, ...(detail !== undefined && { detail }), ...(errors !== undefined && { errors }), ...(refusals !== undefined && { refusals }) },
     { status, headers: { 'Content-Type': 'application/problem+json', ...headers } }
   );
 }

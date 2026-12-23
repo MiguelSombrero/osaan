@@ -101,6 +101,7 @@ export const MAPPING = {
     addMember: { path: '/api/projects/{projectId}/members', errors: [400, 404, 409] },
     changeAllocation: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404, 409] },
     removeMember: { path: '/api/projects/{projectId}/members/{employeeId}', errors: [400, 404] },
+    addTeam: { path: '/api/projects/{projectId}/members/team', errors: [400, 404, 409] },
     deleteProject: { path: '/api/projects/{id}', errors: [400, 404] },
     saveDemand: { path: '/api/projects/{projectId}/demand', errors: [400, 404] },
     getDemand: {
@@ -145,9 +146,9 @@ const ERROR_DESCRIPTIONS: Record<number, string> = {
   503: 'The service or the session could not be reached right now; retry',
 };
 
-const errorResponse = (status: number) => ({
+const errorResponse = (status: number, name = 'BffProblem') => ({
   description: ERROR_DESCRIPTIONS[status],
-  content: { 'application/problem+json': { schema: { $ref: '#/components/schemas/BffProblem' } } },
+  content: { 'application/problem+json': { schema: { $ref: `#/components/schemas/${name}` } } },
 });
 
 const refName = (schema: Json | undefined) => String(schema?.$ref ?? '').replace('#/components/schemas/', '');
@@ -196,7 +197,9 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
     if (route.response && status === '204') continue;
     responses[status] = route.response ? ownResponse(response as Json, route.response, schemas) : response;
   }
-  for (const status of new Set([...route.errors, ...ALWAYS])) responses[String(status)] = errorResponse(status);
+  for (const status of new Set([...route.errors, ...ALWAYS])) {
+    responses[String(status)] = errorResponse(status, ownProblem(operation, status, schemas));
+  }
 
   const { security: _security, requestBody, ...rest } = operation;
   void _security;
@@ -207,6 +210,17 @@ function browserOperation(operation: Json, route: Route, schemas: Record<string,
     ...(requestBody ? { requestBody: browserBody(requestBody as Json, route, schemas) } : {}),
     responses,
   };
+}
+
+// A service problem with fields of its own (a refused team names people): the BFF passes them on
+function ownProblem(operation: Json, status: number, schemas: Record<string, Json>): string | undefined {
+  const content = ((operation.responses as Json)[String(status)] as Json | undefined)?.content as Json | undefined;
+  const name = refName((content?.['application/problem+json'] as Json | undefined)?.schema as Json | undefined);
+  if (!name || name === 'ProblemDetail') return;
+  const base = (schemas.ProblemDetail.properties ?? {}) as Json;
+  const extras = Object.entries(schemas[name].properties as Json).filter(([property]) => !(property in base));
+  schemas[`Bff${name}`] = { ...BFF_PROBLEM, properties: { ...BFF_PROBLEM.properties, ...Object.fromEntries(extras) } };
+  return `Bff${name}`;
 }
 
 function ownResponse(response: Json, own: NonNullable<Route['response']>, schemas: Record<string, Json>): Json {

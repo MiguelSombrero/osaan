@@ -11,8 +11,8 @@ public record Project(UUID id, String ownerSubject, ProjectDetails details, List
         members = List.copyOf(members);
     }
 
-    public static void requireRoomForAnother(int memberCount) {
-        if (memberCount >= MAX_MEMBERS) {
+    public static void requireRoomFor(int memberCount, int newcomers) {
+        if (memberCount + newcomers > MAX_MEMBERS) {
             throw new ProjectFullException();
         }
     }

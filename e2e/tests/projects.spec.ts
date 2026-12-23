@@ -275,6 +275,39 @@ test.describe("projects as mikko", () => {
     }
   });
 
+  test("takes a matching team in, removes the demand and keeps both people", async ({ page, browserName }) => {
+    const name = `e2e-team-${browserName}`;
+    try {
+      const id = await createProject(page.request, name);
+      const competences = await Promise.all(["java", "python"].map(async (skill) => {
+        const found = await (await page.request.get(`/api/skills?query=${skill}`)).json() as { skills: { id: string; name: string }[] };
+        return { skillId: found.skills.find((known) => known.name === skill)!.id, minimumRating: 4 };
+      }));
+      expect((await page.request.put(`/api/projects/${id}/demand`, { data: { people: 2, competences } })).status()).toBe(200);
+      await page.goto(`/projects/${id}`);
+
+      const teams = page.getByRole("region", { name: /^(who fits|sopivat tekijät)$/i }).locator("ol > li");
+      const team = teams.filter({ hasText: "Petri Leinonen" }).filter({ hasText: "Sari Niemi" });
+      await team.getByRole("button", { name: /^(take the team in|ota tiimi projektiin)$/i }).click();
+      const dialog = page.getByRole("dialog");
+      // Small shares: the other projects of these people are shared with the dev database
+      await dialog.getByRole("combobox", { name: /Petri Leinonen$/ }).selectOption("10");
+      await dialog.getByRole("combobox", { name: /Sari Niemi$/ }).selectOption("0");
+      await dialog.getByRole("button", { name: /^(add 2 people to the project|lisää 2 henkilöä projektiin)$/i }).click();
+      await dialog.getByRole("button", { name: /^(remove demand|poista tarve)$/i }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^(remove demand|poista tarve)$/i })).toHaveCount(0);
+
+      await page.reload();
+      const roster = page.getByRole("region", { name: rosterName });
+      await expect(roster.getByRole("listitem").filter({ hasText: "Petri Leinonen" })).toContainText(/10\s?%/);
+      await expect(roster.getByRole("listitem").filter({ hasText: "Sari Niemi" })).toContainText(/(^|\D)0\s?%/);
+      await expect(page.getByText(/^(save the demand to see who fits|tallenna osaamistarve, niin näet sopivat tekijät)\.$/i)).toBeVisible();
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
   test("another manager's project looks the same as an unknown project", async ({ page, browser, browserName }) => {
     const sari = await browser.newContext({ storageState: authFile("sari"), baseURL: test.info().project.use.baseURL, ignoreHTTPSErrors: true });
     const name = `e2e-projects-owner-${browserName}`;

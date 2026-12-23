@@ -31,7 +31,7 @@ public final class OpenApiContractRules {
                 if (METHODS.contains(member.getKey())) {
                     String operation = member.getKey().toUpperCase() + " " + path.getKey();
                     checkSecurity(operation, member.getValue().path("security"), schemes, violations);
-                    checkResponses(operation, member.getValue().path("responses"), violations);
+                    checkResponses(document, operation, member.getValue().path("responses"), violations);
                 }
             }
         }
@@ -63,7 +63,7 @@ public final class OpenApiContractRules {
         }
     }
 
-    private static void checkResponses(String operation, JsonNode responses, List<String> violations) {
+    private static void checkResponses(JsonNode document, String operation, JsonNode responses, List<String> violations) {
         for (String required : List.of("401", "403", "500")) {
             if (!responses.has(required)) {
                 violations.add(operation + ": " + required + " is not declared");
@@ -85,11 +85,24 @@ public final class OpenApiContractRules {
             } else {
                 checkContent(where, content, "application/problem+json", violations);
                 String ref = content.path("application/problem+json").path("schema").path("$ref").asString("");
-                if (!PROBLEM_REF.equals(ref)) {
+                if (!isProblem(document, ref)) {
                     violations.add(where + ": the schema is not ProblemDetail");
                 }
             }
         }
+    }
+
+    // A problem may add fields of its own, as long as it keeps everything a ProblemDetail has
+    private static boolean isProblem(JsonNode document, String ref) {
+        if (PROBLEM_REF.equals(ref)) {
+            return true;
+        }
+        JsonNode schemas = document.path("components").path("schemas");
+        JsonNode base = schemas.path("ProblemDetail");
+        JsonNode schema = schemas.path(ref.replace("#/components/schemas/", ""));
+        return !base.isMissingNode()
+                && schema.path("properties").propertyNames().containsAll(base.path("properties").propertyNames())
+                && base.path("required").valueStream().allMatch(field -> schema.path("required").valueStream().anyMatch(field::equals));
     }
 
     private static void checkContent(String where, JsonNode content, String mediaType, List<String> violations) {
