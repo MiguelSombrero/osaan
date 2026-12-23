@@ -1,5 +1,9 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
+import org.junit.jupiter.api.Test;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import org.springframework.http.MediaType;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,6 +58,15 @@ class SkillLocalSecurityTest {
                 .andExpect(status().isNoContent());
 
         verifyNoInteractions(jwtDecoder);
+    }
+
+    @Test
+    void addSkill_localProfile_addsAsTheSeededUser() throws Exception {
+        when(manageSkillsPort.addSkill("elixir", "a1b2c3d4-0002-4000-a000-000000000002"))
+                .thenReturn(Skill.addedByUser("elixir"));
+
+        mockMvc.perform(post("/v1/skills").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"elixir\"}"))
+                .andExpect(status().isCreated());
     }
 
     private static MockHttpServletRequestBuilder withBearer(MockHttpServletRequestBuilder request, boolean sendsBearer) {

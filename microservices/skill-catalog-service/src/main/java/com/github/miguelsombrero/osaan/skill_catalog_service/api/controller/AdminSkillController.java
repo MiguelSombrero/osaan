@@ -34,7 +34,8 @@ class AdminSkillController {
     @PostMapping
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
-    @ApiResponse(responseCode = "409", description = "A skill with this name exists")
+    @ApiResponse(responseCode = "409", description = "A skill with this name exists; while it waits for a decision, "
+            + "the type is urn:osaan:problem:skill-awaits-review")
     @Operation(summary = "Create Skill", description = "Creates new skill and returns created skill with generated ID.")
     public ResponseEntity<SkillDto> createSkill(@Valid @RequestBody SkillDto skill) {
         Skill created = manageSkillsPort.createSkill(skill.getName());

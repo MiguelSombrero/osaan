@@ -45,6 +45,14 @@ export interface CompetenceHolder {
   ratings?: Rating[];
 }
 
+export interface OwnCompetence {
+  approved?: boolean;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  id?: string;
+  rating?: number;
+  skillName?: string;
+}
+
 export interface Employee {
   email?: string;
   firstName?: string;
@@ -55,7 +63,7 @@ export interface Employee {
 }
 
 export interface CompetenceProfile {
-  competences?: CompetenceDetail[];
+  competences?: OwnCompetence[];
   employee?: Employee | null;
 }
 

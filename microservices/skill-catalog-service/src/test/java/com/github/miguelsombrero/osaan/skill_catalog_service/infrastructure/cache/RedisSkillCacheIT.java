@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cache;
 
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.testcontainers.ComposeImages;
 import com.github.miguelsombrero.osaan.skill_catalog_service.TestcontainersConfiguration;
@@ -63,7 +64,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @Import(TestcontainersConfiguration.class)
 class RedisSkillCacheIT {
 
-    private static final Skill JAVA = new Skill(UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5"), "java");
+    private static final Skill JAVA = new Skill(UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5"), "java", SkillSource.ADMIN, true);
     private static final String ID_KEY_PREFIX = "skills::skill-catalog:skill:id:";
     private static final String APP_USER = "skill-catalog-service";
     private static final String APP_PASSWORD = "app-test";
@@ -175,14 +176,25 @@ class RedisSkillCacheIT {
     }
 
     @Test
-    void getSkill_entryInTheExistingJsonFormat_isRead() {
+    void getSkill_entryCachedWithoutSourceAndApproval_isReadAsAnApprovedAdminSkill() {
         // Not in the database, so only the cache can answer.
-        Skill cached = new Skill(UUID.randomUUID(), "only in the cache");
-        redis.opsForValue().set(ID_KEY_PREFIX + cached.id(), json(cached));
+        UUID id = UUID.randomUUID();
+        redis.opsForValue().set(ID_KEY_PREFIX + id, "{\"id\":\"" + id + "\",\"name\":\"only in the cache\"}");
 
-        assertThat(manageSkillsPort.getSkill(cached.id())).isEqualTo(cached);
+        assertThat(manageSkillsPort.getSkill(id))
+                .isEqualTo(new Skill(id, "only in the cache", SkillSource.ADMIN, true));
 
-        verify(skillRepositoryAdapter, never()).findById(cached.id());
+        verify(skillRepositoryAdapter, never()).findById(id);
+    }
+
+    @Test
+    void getSkill_waitingSkill_staysWaitingThroughTheCache() {
+        Skill added = manageSkillsPort.addSkill("waiting in the cache", UUID.randomUUID().toString());
+        clearInvocations(skillRepositoryAdapter);
+
+        assertThat(manageSkillsPort.getSkill(added.id()).approved()).isFalse();
+
+        verifyNoInteractions(skillRepositoryAdapter);
     }
 
     @Test
@@ -282,6 +294,7 @@ class RedisSkillCacheIT {
     }
 
     private static String json(Skill skill) {
-        return "{\"id\":\"" + skill.id() + "\",\"name\":\"" + skill.name() + "\"}";
+        return "{\"id\":\"" + skill.id() + "\",\"name\":\"" + skill.name() + "\",\"source\":\"" + skill.source()
+                + "\",\"approved\":" + skill.approved() + "}";
     }
 }

@@ -1,9 +1,11 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.application.service;
 
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import com.github.miguelsombrero.osaan.core.event.SkillDeletedEvent;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +42,7 @@ import static org.mockito.Mockito.when;
 class ManageSkillsServiceTest {
 
     private static final UUID SKILL_ID = UUID.fromString("a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5");
-    private static final Skill JAVA_SKILL = new Skill(SKILL_ID, "java");
+    private static final Skill JAVA_SKILL = new Skill(SKILL_ID, "java", SkillSource.ADMIN, true);
 
     @Mock
     private SkillRepository repository;
@@ -61,6 +63,25 @@ class ManageSkillsServiceTest {
         verify(repository).save(captor.capture());
         assertThat(captor.getValue().name()).isEqualTo("java");
         assertThat(captor.getValue().id()).isNull();
+    }
+
+    @Test
+    void createSkill_nameOfAWaitingSkill_isRefusedAsAwaitingReview() {
+        when(repository.findByNameIgnoreCase("java")).thenReturn(Optional.of(Skill.addedByUser("java")));
+
+        assertThatExceptionOfType(SkillAwaitsReviewException.class).isThrownBy(() -> service.createSkill("java"));
+
+        verify(repository, never()).save(any());
+    }
+
+    // The database's unique name refuses it, with the plain conflict
+    @Test
+    void createSkill_nameOfAnApprovedSkill_isLeftToTheDatabase() {
+        when(repository.findByNameIgnoreCase("java")).thenReturn(Optional.of(JAVA_SKILL));
+
+        service.createSkill("java");
+
+        verify(repository).save(Skill.create("java"));
     }
 
     @Test
