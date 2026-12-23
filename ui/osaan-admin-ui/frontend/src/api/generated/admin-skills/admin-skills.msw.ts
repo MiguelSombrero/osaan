@@ -15,16 +15,20 @@ import type { ProblemDetail, SkillDto } from './admin-skills.schemas';
 export const getCreateSkillResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 
 export const getCreateSkillResponseMock201 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 

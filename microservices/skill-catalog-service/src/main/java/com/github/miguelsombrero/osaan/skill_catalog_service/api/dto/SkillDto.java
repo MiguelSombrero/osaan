@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,4 +21,10 @@ public class SkillDto {
     @Size(max = 50)
     @Schema(description = "Name of the skill", example = "Java", requiredMode = Schema.RequiredMode.REQUIRED)
     private String name;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(description = "Who added the skill", example = "USER")
+    private SkillSource source;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Schema(description = "False while the skill waits for an admin's decision", example = "true")
+    private Boolean approved;
 }

@@ -8,9 +8,9 @@
 import { faker } from '@faker-js/faker';
 
 import { HttpResponse, http } from 'msw';
-import type { HttpResponseResolver, RequestHandlerOptions } from 'msw';
+import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'msw';
 
-import type { GetSkillsResponse, ProblemDetail, SkillDto } from './skills.schemas';
+import type { AddSkillRequest, GetSkillsResponse, ProblemDetail, SkillDto } from './skills.schemas';
 
 export const getGetSkillsResponseMock = (
   overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
@@ -20,7 +20,12 @@ export const getGetSkillsResponseMock = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+    () => ({
+      approved: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+    })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -35,7 +40,12 @@ export const getGetSkillsResponseMock200 = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+    () => ({
+      approved: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+    })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -78,6 +88,86 @@ export const getGetSkillsResponseMock500 = (
   ...overrideResponse,
 });
 
+export const getAddSkillResponseMock = (
+  overrideResponse: Partial<Extract<SkillDto, object>> = {}
+): SkillDto => ({
+  approved: faker.datatype.boolean(),
+  id: faker.string.uuid(),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock201 = (
+  overrideResponse: Partial<Extract<SkillDto, object>> = {}
+): SkillDto => ({
+  approved: faker.datatype.boolean(),
+  id: faker.string.uuid(),
+  name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock400 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock401 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock403 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock409 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAddSkillResponseMock500 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getGetSkillsByIdsResponseMock = (
   overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
 ): GetSkillsResponse => ({
@@ -86,7 +176,12 @@ export const getGetSkillsByIdsResponseMock = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+    () => ({
+      approved: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+    })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -101,7 +196,12 @@ export const getGetSkillsByIdsResponseMock200 = (
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({ id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 0, max: 50 } }) })
+    () => ({
+      approved: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
+    })
   ),
   totalElements: faker.number.int({ min: 0, max: 100 }),
   totalPages: faker.number.int({ min: 0, max: 100 }),
@@ -159,16 +259,20 @@ export const getGetSkillsByIdsResponseMock500 = (
 export const getGetSkillByNameResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 
 export const getGetSkillByNameResponseMock200 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 
@@ -235,16 +339,20 @@ export const getGetSkillByNameResponseMock500 = (
 export const getGetSkillResponseMock = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 
 export const getGetSkillResponseMock200 = (
   overrideResponse: Partial<Extract<SkillDto, object>> = {}
 ): SkillDto => ({
+  approved: faker.datatype.boolean(),
   id: faker.string.uuid(),
   name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+  source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
   ...overrideResponse,
 });
 
@@ -415,6 +523,174 @@ export const getGetSkillsMockHandler500 = (
             ? await overrideResponse(info)
             : overrideResponse
           : getGetSkillsResponseMock500(),
+        { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler = (
+  overrideResponse?:
+    | SkillDto
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<SkillDto> | SkillDto),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock(),
+        { status: 201 }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler201 = (
+  overrideResponse?:
+    | SkillDto
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<SkillDto> | SkillDto),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock201(),
+        { status: 201 }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler400 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock400(),
+        { status: 400, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler401 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock401(),
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler403 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock403(),
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler409 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock409(),
+        { status: 409, headers: { 'Content-Type': 'application/problem+json' } }
+      );
+    },
+    options
+  );
+};
+
+export const getAddSkillMockHandler500 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]
+      ) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.post<PathParams, AddSkillRequest>(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver<PathParams, AddSkillRequest>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddSkillResponseMock500(),
         { status: 500, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
@@ -879,6 +1155,7 @@ export const getGetSkillMockHandler500 = (
 };
 export const getSkillCatalogServiceAPIMock = () => [
   getGetSkillsMockHandler(),
+  getAddSkillMockHandler(),
   getGetSkillsByIdsMockHandler(),
   getGetSkillByNameMockHandler(),
   getGetSkillMockHandler(),

@@ -17,6 +17,7 @@ export const getProfileResponseEmployeeOneIdRegExp = new RegExp('^[0-9a-fA-F]{8}
 
 export const GetProfileResponse = zod.object({
   "competences": zod.array(zod.object({
+  "approved": zod.boolean().optional(),
   "id": zod.string().regex(getProfileResponseCompetencesItemIdRegExp).optional(),
   "rating": zod.int().optional(),
   "skillName": zod.string().optional()

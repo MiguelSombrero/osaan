@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +68,7 @@ class AdminSkillControllerTest {
 
     @Test
     void createSkill_returns201WithTheLocationOfTheCreatedSkill() throws Exception {
-        when(manageSkillsPort.createSkill("java")).thenReturn(new Skill(SKILL_ID, "java"));
+        when(manageSkillsPort.createSkill("java")).thenReturn(new Skill(SKILL_ID, "java", SkillSource.ADMIN, true));
 
         mockMvc.perform(post(SKILLS).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"java\"}"))
                 .andExpect(status().isCreated())

@@ -1,6 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Skill;
@@ -109,9 +109,13 @@ class OwnProfileService implements ManageOwnProfilePort {
         stored.stream()
                 .filter(c -> !skills.containsKey(c.getSkillId()))
                 .forEach(this::removeOrphan);
-        List<CompetenceDetail> competences = stored.stream()
+        List<OwnCompetence> competences = stored.stream()
                 .filter(c -> skills.containsKey(c.getSkillId()))
-                .map(c -> new CompetenceDetail(c.getId(), skills.get(c.getSkillId()).getName(), c.getRating()))
+                .map(c -> {
+                    Skill skill = skills.get(c.getSkillId());
+                    return new OwnCompetence(c.getId(), skill.getName(), c.getRating(),
+                            skill.approvedUnlessSaidOtherwise());
+                })
                 .toList();
 
         return new CompetenceProfile(employee.get(), competences);

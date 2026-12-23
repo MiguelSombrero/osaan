@@ -3,9 +3,12 @@ package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.per
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.mapper.DomainEntitySkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillWaitingLimitException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,10 +20,13 @@ public class SkillRepositoryAdapter implements SkillRepository {
 
     private final PagingAndSortingSkillRepository repository;
     private final DomainEntitySkillMapper mapper;
+    private final JdbcClient jdbc;
 
-    public SkillRepositoryAdapter(PagingAndSortingSkillRepository repository, DomainEntitySkillMapper mapper) {
+    public SkillRepositoryAdapter(
+            PagingAndSortingSkillRepository repository, DomainEntitySkillMapper mapper, JdbcClient jdbc) {
         this.repository = repository;
         this.mapper = mapper;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -36,6 +42,34 @@ public class SkillRepositoryAdapter implements SkillRepository {
     @Override
     public Skill save(Skill skill) {
         return mapper.entityToDomain(repository.save(mapper.domainToEntity(skill)));
+    }
+
+    @Override
+    @Transactional
+    public Skill saveAdded(Skill skill, String addedBy, int waitingLimit) {
+        // Held to the commit, so that one person's simultaneous adds are counted one after another
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "skill-added-by:" + addedBy)
+                .query((rs, row) -> true)
+                .single();
+        int waiting = jdbc.sql("SELECT count(*) FROM skills WHERE added_by = :addedBy AND NOT approved")
+                .param("addedBy", addedBy)
+                .query(Integer.class)
+                .single();
+        if (waiting >= waitingLimit) {
+            throw new SkillWaitingLimitException();
+        }
+        UUID id = jdbc.sql("""
+                        INSERT INTO skills (name, source, approved, added_by, added_at)
+                        VALUES (:name, :source, :approved, :addedBy, now())
+                        RETURNING id""")
+                .param("name", skill.name())
+                .param("source", skill.source().name())
+                .param("approved", skill.approved())
+                .param("addedBy", addedBy)
+                .query(UUID.class)
+                .single();
+        return new Skill(id, skill.name(), skill.source(), skill.approved());
     }
 
     @Override

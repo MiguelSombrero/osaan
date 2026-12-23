@@ -4,6 +4,6 @@ import java.util.List;
 
 public record CompetenceProfile(
         Employee employee,
-        List<CompetenceDetail> competences
+        List<OwnCompetence> competences
 ) {
 }

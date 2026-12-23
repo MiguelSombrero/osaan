@@ -5,20 +5,24 @@
  * API for managing skills
  * OpenAPI spec version: 1.0.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
 
 import type {
+  AddSkillRequest,
   GetSkillByNameParams,
   GetSkillsByIdsParams,
   GetSkillsParams,
@@ -28,9 +32,44 @@ import type {
 } from './skills.schemas';
 
 import { customFetch } from '../../fetcher';
-import type { ErrorType } from '../../fetcher';
+import type { ErrorType, BodyType } from '../../fetcher';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+const getHeaders = (
+  ...sources: (
+    | RequestInit['headers']
+    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              entry => Array.from(entry) as [string, string]
+            )
+          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(
+              source
+            );
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit['headers'],
+    Record<string, unknown>
+  >;
+};
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -212,6 +251,93 @@ export function useGetSkills<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getAddSkillUrl = () => {
+  return `/v1/skills`;
+};
+
+/**
+ * Adds a skill, for any signed-in user. A user's skill waits for an admin's approval; one an admin adds is approved.
+ * @summary Add skill
+ */
+export const addSkill = async (
+  addSkillRequest: AddSkillRequest,
+  options?: Parameters<typeof customFetch>[1]
+): Promise<SkillDto> => {
+  return customFetch<SkillDto>(getAddSkillUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addSkillRequest),
+  });
+};
+
+export const getAddSkillMutationKey = () => ['addSkill'] as const;
+
+export const getAddSkillMutationOptions = <
+  TError = ErrorType<ProblemDetail>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addSkill>>,
+    TError,
+    AddSkillMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addSkill>>,
+  TError,
+  AddSkillMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddSkillMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addSkill>>,
+    AddSkillMutationVariables
+  > = props => {
+    const { data } = props ?? {};
+
+    return addSkill(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddSkillMutationResult = NonNullable<Awaited<ReturnType<typeof addSkill>>>;
+export type AddSkillMutationBody = BodyType<AddSkillRequest>;
+export type AddSkillMutationError = ErrorType<ProblemDetail>;
+export type AddSkillMutationVariables = { data: BodyType<AddSkillRequest> };
+
+/**
+ * Adds a skill, for any signed-in user. A user's skill waits for an admin's approval; one an admin adds is approved.
+ * @summary Add skill
+ */
+export const useAddSkill = <TError = ErrorType<ProblemDetail>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addSkill>>,
+      TError,
+      AddSkillMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof addSkill>>,
+  TError,
+  AddSkillMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddSkillMutationOptions(options), queryClient);
+};
 
 export const getGetSkillsByIdsUrl = (params: GetSkillsByIdsParams) => {
   const normalizedParams = new URLSearchParams();

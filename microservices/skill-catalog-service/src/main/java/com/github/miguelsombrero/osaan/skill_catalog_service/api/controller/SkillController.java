@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
+import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.AddSkillRequest;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.GetSkillsResponse;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
@@ -20,6 +21,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +45,26 @@ class SkillController {
     public SkillController(ManageSkillsPort manageSkillsPort, ApiDomainSkillMapper apiMapper) {
         this.manageSkillsPort = manageSkillsPort;
         this.apiMapper = apiMapper;
+    }
+
+    @PostMapping
+    @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "409", description = "A skill with this name exists. The type is "
+            + "urn:osaan:problem:skill-waiting-limit when the user has as many skills waiting as a person may, and "
+            + "urn:osaan:problem:skill-awaits-review when an admin adds a name that is waiting")
+    @Operation(summary = "Add skill", description = "Adds a skill, for any signed-in user. A user's skill waits for "
+            + "an admin's approval; one an admin adds is approved.")
+    public ResponseEntity<SkillDto> addSkill(
+            @Valid @RequestBody AddSkillRequest request,
+            @Parameter(hidden = true) Authentication user) {
+        boolean admin = user.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        Skill added = admin
+                ? manageSkillsPort.createSkill(request.name())
+                : manageSkillsPort.addSkill(request.name(), user.getName());
+        SkillDto dto = apiMapper.domainToApi(added);
+        return ResponseEntity.created(URI.create("/v1/skills/" + dto.getId())).body(dto);
     }
 
     @GetMapping

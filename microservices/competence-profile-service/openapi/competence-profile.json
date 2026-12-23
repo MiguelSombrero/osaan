@@ -80,7 +80,7 @@
         "properties" : {
           "competences" : {
             "items" : {
-              "$ref" : "#/components/schemas/CompetenceDetail"
+              "$ref" : "#/components/schemas/OwnCompetence"
             },
             "type" : "array"
           },
@@ -154,6 +154,25 @@
               "$ref" : "#/components/schemas/RatedSkill"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnCompetence" : {
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillName" : {
+            "type" : "string"
           }
         },
         "type" : "object"

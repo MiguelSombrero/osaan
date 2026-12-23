@@ -13,7 +13,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 @EnableWebMvc
 @EnableWebSecurity
 @EnableSpringDataWebSupport
-@Import({SkillController.class, AdminSkillController.class, ApiDomainSkillMapperImpl.class, SecurityConfig.class})
+@Import({SkillController.class, AdminSkillController.class, SkillProblems.class, ApiDomainSkillMapperImpl.class, SecurityConfig.class})
 @ComponentScan(basePackageClasses = ResourceNotFoundException.class)
 class SkillMvcTestConfiguration {
 }

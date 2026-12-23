@@ -9,7 +9,8 @@ describe ([where details live](#where-details-live)).
 Osaan is a knowledge management system. Employees keep competence profiles
 (skills rated 1–5), project managers search for employees with a skill set,
 managers subscribe to skill criteria and get an email when a profile newly
-meets one, and admins keep the skill catalog. A hobby and study project.
+meets one, users add skills the catalog lacks and admins approve them. A hobby
+and study project.
 
 Quality goals, in order:
 
@@ -42,7 +43,7 @@ hexagonal ([layout](../microservices/CLAUDE.md)).
 |---|---|---|
 | `osaan-core` | Shared library: security, configuration, error contract | — |
 | employee-service | Employees, their name and email taken from their own token | `employees` |
-| skill-catalog-service | The skill catalog, cached in Valkey | `skills` |
+| skill-catalog-service | The skill catalog, which users add to and admins approve, cached in Valkey | `skills` |
 | competence-profile-service | Employees' rated competences and how each rating has changed | `competences`, `competence_rating_history` |
 | competence-matching-service | Managers' subscriptions and their notification emails | `subscriptions` |
 | project-service | Manager-owned projects, their people, allocations and demands | `projects`, `project_members`, `demands`, `demand_competences` |
