@@ -339,10 +339,8 @@ function clusterOps({ runId, output }) {
 
     async runWorkflow(name) {
       const env = { KUBECONFIG: pinned.path() };
-      // Named by this run, so that its failure is looked up as itself and never as the latest one.
-      output.execution = `${name}-${runId.split('-').at(-1)}`;
       try {
-        await show('testkube', ['run', 'testworkflow', name, '--name', output.execution, '--watch'], { env });
+        await show('testkube', ['run', 'testworkflow', name, '--watch'], { env });
         return true;
       } catch (err) {
         if (/is not installed/.test(err.message)) throw err;

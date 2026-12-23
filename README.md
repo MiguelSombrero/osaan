@@ -373,6 +373,21 @@ Each probe that fires appends one line to the trial log, `~/.osaan/trial-log/tri
 output). `make trial-log FROM=2026-12-21 TO=2026-12-31` prints a date range, `TASK=10-12`
 one task; the later trials of iteration 10 write to the same log.
 
+#### Failed steps
+
+When a step of `make verify` or `make cluster-verify` fails, the summary names the step,
+where its output is kept (`~/.osaan/failed-steps`, the last 20, readable only by you), a
+diagnosis and one next check. It names a [known failure](docs/common-failures.md)
+only when this run's own evidence supports that one alone, with the cause status the log
+gives it; otherwise it says what is missing. A 503 is diagnosed from the failed Testkube
+execution, the gateway's log of that time and the state of routes, pods, namespaces and
+certificates. These reads change nothing and end after 10 s, before `make cluster-verify`
+restores the cluster. The kept output is raw: never paste it into a PR.
+
+Each diagnosis appends a line to the trial log (`TASK=10-13`), and so does the first
+passing rerun of the step: `confirmed` when the diagnosed cause is gone, `wrong` when
+it is still there, `unconfirmed` when only the pass is known. CI diagnoses nothing.
+
 ### Mutation testing
 
 `make mutation` changes the production code this branch changed against

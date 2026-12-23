@@ -10,7 +10,14 @@ import { createFixture } from './test-support/lock-fixture.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const SECRET = 'planted-credential-7f3a';
-const EXECUTION = 'osaan-ui-e2e-local-0a1b2c3d';
+const EXECUTION = '6b2b56727437cded1f2d7c9a';
+// As Testkube's CLI prints it when it starts a run.
+const CLI = `Test Workflow Execution:
+Name:                 osaan-ui-e2e-local
+Execution ID:         ${EXECUTION}
+Execution name:       osaan-ui-e2e-local-64
+Execution namespace:  \nExecution number:     64
+`;
 const STARTED = '2026-12-23T10:00:00Z';
 const DURING = '2026-12-23T10:02:00.000Z';
 const SMOKE_503 = `Error: osaan.dev.test/ returned 503\nauthorization: Bearer ${SECRET}\n`;
@@ -28,7 +35,7 @@ const namespace = (name, ambient) => ({ metadata: { name, labels: ambient ? { 'i
 // The cluster as its read-only answers; every call is kept, so a test can say what was asked.
 function cluster(overrides = {}) {
   const state = {
-    execution: { id: '6b2a', name: EXECUTION, result: { status: 'failed', startedAt: STARTED, finishedAt: '2026-12-23T10:05:00Z' } },
+    execution: { id: EXECUTION, name: 'osaan-ui-e2e-local-64', result: { status: 'failed', startedAt: STARTED, finishedAt: '2026-12-23T10:05:00Z' } },
     gateway: [],
     direct: true,
     expired: [],
@@ -73,12 +80,11 @@ function harness(t, { fake = cluster(), command = 'cluster-verify', ...options }
   const create = () => commandDiagnostics({
     command, dir, enabled: true, branch: 'b', runner: fake.runner, certificates: fake.certificates, record: (entry) => trials.push(entry), ...options,
   });
-  const fail = async (output, { step = 'run osaan-ui-e2e-local', execution = EXECUTION } = {}) => {
+  const fail = async (output, { step = 'run osaan-ui-e2e-local' } = {}) => {
     const diagnostics = create();
     diagnostics.started(step);
-    diagnostics.output.execution = execution;
-    diagnostics.output.write(output);
-    return (await diagnostics.failed(new Error('workflow osaan-ui-e2e-local failed')))?.join('\n');
+    diagnostics.output.write(CLI + output);
+    return (await diagnostics.failed(new Error('workflow osaan-ui-e2e-local failed'), { gateway: true }))?.join('\n');
   };
   const pass = async (step = 'run osaan-ui-e2e-local') => {
     const diagnostics = create();
@@ -128,9 +134,9 @@ test('a 503 without distinguishing evidence names no diagnosis and says what is 
   }
 });
 
-test('the diagnosis reads this run by its execution name, whatever ran since', async (t) => {
+test('the diagnosis reads the execution this run started, whatever ran since', async (t) => {
   const { fail, fake } = harness(t, { fake: cluster({ gateway: [EXPIRED] }) });
-  assert.match(await fail(SMOKE_503), new RegExp(`execution ${EXECUTION} \\(failed\\)`));
+  assert.match(await fail(SMOKE_503), /execution osaan-ui-e2e-local-64 \(failed\)/);
   const testkube = fake.calls.filter((c) => c.includes('testkube-api-server'));
   assert.equal(testkube.length, 1);
   assert.ok(testkube[0].endsWith(`/test-workflow-executions/${EXECUTION}`), testkube[0]);
@@ -138,8 +144,8 @@ test('the diagnosis reads this run by its execution name, whatever ran since', a
   for (const call of fake.calls) assert.match(call, /^(kubectl --context k3d-osaan-dev (-n \S+ )?(get|logs) |git (grep|show) )/);
 });
 
-test('an execution that answers under another name is not used as evidence', async (t) => {
-  const execution = { name: 'osaan-ui-e2e-75', result: { status: 'passed', startedAt: STARTED } };
+test('an execution that answers under another ID is not used as evidence', async (t) => {
+  const execution = { id: '6b2b56727437cded1f2d7c9b', name: 'osaan-ui-e2e-75', result: { status: 'passed', startedAt: STARTED } };
   assert.doesNotMatch(await harness(t, { fake: cluster({ execution }) }).fail(SMOKE_503), /osaan-ui-e2e-75|passed/);
 });
 
@@ -148,7 +154,7 @@ test('no credential reaches the report or the trial log, and the kept output is 
   const report = await fail(SMOKE_503);
   assert.ok(!report.includes(SECRET) && !JSON.stringify(trials).includes(SECRET), report);
   const [log] = readdirSync(dir).filter((f) => f.endsWith('.log'));
-  assert.ok(readFileSync(join(dir, log), 'utf8').startsWith(SMOKE_503));
+  assert.ok(readFileSync(join(dir, log), 'utf8').includes(SMOKE_503));
   assert.equal(statSync(join(dir, log)).mode & 0o077, 0);
 });
 
@@ -204,6 +210,7 @@ test('a pass on rerun confirms only a cause that is gone, and refutes one that i
   for (const [result, broken, change] of [
     ['confirmed', { expired: ['osaan-dev/deploy/osaan-ui-dep'] }, { expired: [] }],
     ['wrong', { expired: ['osaan-dev/deploy/osaan-ui-dep'] }, {}],
+    ['unconfirmed', { expired: ['osaan-dev/deploy/osaan-ui-dep', 'istio-system/deploy/istio-ingressgateway'] }, { expired: ['osaan-dev/deploy/osaan-ui-dep'] }],
     ['confirmed', { declared: 'keycloak' }, { namespaces: [namespace('osaan-dev', false)] }],
     ['wrong', { declared: 'keycloak' }, {}],
     ['confirmed', { gateway: [SCRIPT] }, { pods: [pod('istio-system', 'istio-ingressgateway-ddd-2')] }],
@@ -273,7 +280,7 @@ test('verify names the JVM failure, keeps the exit code and the output, and is s
 test('a step that leaves a process holding its output still ends', async () => {
   const { runTeed } = await import('./lib/step-output.mjs');
   const before = Date.now();
-  const { status } = await runTeed('sh', ['-c', 'sleep 30 & exit 3']);
+  const { status } = await runTeed('sh', ['-c', 'sleep 10 & exit 3']);
   assert.equal(status, 3);
-  assert.ok(Date.now() - before < 10_000);
+  assert.ok(Date.now() - before < 8_000);
 });

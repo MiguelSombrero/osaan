@@ -32,8 +32,7 @@ const API = `/api/v1/namespaces/${NAMESPACE}/services/${SERVICE}/proxy/v1`;
 export const executionsPath = (workflow, pageSize = 1) =>
   `${API}/test-workflows/${encodeURIComponent(workflow)}/executions?pageSize=${pageSize}`;
 
-// One execution, by its name or id.
-export const executionPath = (execution) => `${API}/test-workflow-executions/${encodeURIComponent(execution)}`;
+export const executionPath = (id) => `${API}/test-workflow-executions/${encodeURIComponent(id)}`;
 
 export function readExecutions(context, workflow) {
   return kubectlJson(context, ['get', '--raw', executionsPath(workflow)]);

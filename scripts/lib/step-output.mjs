@@ -11,12 +11,9 @@ export function stepOutput() {
   let chunks = [];
   let size = 0;
   return {
-    // The Testkube execution the step started, by the name this run gave it.
-    execution: null,
     begin() {
       chunks = [];
       size = 0;
-      this.execution = null;
     },
     write(chunk) {
       const bytes = Buffer.from(chunk);

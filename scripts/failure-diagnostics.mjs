@@ -3,7 +3,7 @@
 // tell. Read-only: it repairs and reruns nothing, and never changes the command's result.
 //
 // A cluster step is diagnosed before cluster-verify restores anything, from the Testkube execution
-// the step started (by the name it was given), the gateway's log of that time and a few facts about
+// the step started (by the ID Testkube's CLI printed), the gateway's log of that time and a few facts about
 // routes, pods, namespaces and certificates. All of it ends after DEADLINE_MS; what has not
 // answered by then is unchecked. Reports are built from counts and checked names, never from raw
 // output, which may hold credentials.
@@ -34,6 +34,12 @@ const AMBIENT = 'istio.io/dataplane-mode';
 const GATEWAY_WORKLOAD = 'istio-system/deploy/istio-ingressgateway';
 const DEV_HOST = /^[a-z0-9-]+\.dev\.test$/;
 const SCRIPT_PATH = /^\/_next\/static\/[\w./~-]+$/;
+
+// The execution `testkube run --watch` says it started, never the workflow's latest one.
+export function startedExecution(output) {
+  const id = /^Execution ID:\s+([0-9a-f]{24})\s*$/m.exec(output)?.[1];
+  return id ? { id, name: /^Execution name:\s+([a-z0-9-]+)\s*$/m.exec(output)?.[1] ?? id } : null;
+}
 
 // ---- facts: what the cluster answers, reduced to what the rules compare ----
 
@@ -97,9 +103,9 @@ function reader({ runner, certificates, signal }) {
   const run = async (cmd, args) => (await runner(cmd, args, { signal })).stdout;
   const kubectl = (...args) => run('kubectl', ['--context', CONTEXT, ...args]);
   return {
-    execution: async (name) => {
-      const execution = JSON.parse(await kubectl('get', '--raw', executionPath(name)));
-      if (execution.name !== name) throw new Error('another execution answered');
+    execution: async ({ id }) => {
+      const execution = JSON.parse(await kubectl('get', '--raw', executionPath(id)));
+      if (execution.id !== id) throw new Error('another execution answered');
       const { status, startedAt, finishedAt } = execution.result ?? {};
       return { status: /^[a-z]+$/.test(status) ? status : 'unknown', from: time(startedAt), to: time(finishedAt) };
     },
@@ -157,6 +163,9 @@ const servedBy = ({ namespace, service }) => {
 const podOf = ({ namespace, service }) => (pod) => pod.namespace === namespace && pod.name.startsWith(`${service}-`);
 const gatewayPods = (pods) => pods.filter((p) => p.namespace === 'istio-system' && p.name.startsWith('istio-ingressgateway-')).map((p) => p.name);
 
+// What a passing rerun says of a cause that was seen in `before`, of which `left` are still there.
+const outcome = (before, left) => (left.length === 0 ? 'confirmed' : left.length === before.length ? 'wrong' : 'unconfirmed');
+
 const CLUSTER_RULES = {
   'mesh-certificate-expiry': {
     next: 'run make cluster-status, which lists each workload whose certificate has expired and how to recreate it.',
@@ -176,7 +185,7 @@ const CLUSTER_RULES = {
     async recheck({ workloads }, read) {
       if (workloads.length === 0) return 'unconfirmed';
       const expired = await read.certificates();
-      return workloads.some((w) => expired.includes(w)) ? 'wrong' : 'confirmed';
+      return outcome(workloads, workloads.filter((w) => expired.includes(w)));
     },
   },
   'gateway-script-503': {
@@ -215,7 +224,7 @@ const CLUSTER_RULES = {
     },
     async recheck({ namespaces }, read) {
       const [ambient, declared] = await Promise.all([read.ambient(), read.declared()]);
-      return namespaces.some((n) => ambient.includes(n) && !declared.includes(n)) ? 'wrong' : 'confirmed';
+      return outcome(namespaces, namespaces.filter((n) => ambient.includes(n) && !declared.includes(n)));
     },
   },
 };
@@ -263,7 +272,7 @@ export function diagnose({ output, facts, statuses }) {
 function format({ found, missing }, { step, log, execution, facts, logRead }) {
   const lines = [`failed step: ${step}`];
   if (log) lines.push(`output kept in ${log}`);
-  if (execution) lines.push(facts?.execution ? `execution ${execution} (${facts.execution.status})` : `execution ${execution} (unchecked: it could not be read)`);
+  if (execution) lines.push(facts?.execution ? `execution ${execution.name} (${facts.execution.status})` : `execution ${execution.name} (unchecked: it could not be read)`);
   if (found) {
     lines.push(`diagnosis: ${found.id} (cause ${found.status} in docs/common-failures.md)`);
     lines.push(...found.evidence.map((e) => `evidence: ${e}`), `next check: ${found.next}`);
@@ -275,7 +284,7 @@ function format({ found, missing }, { step, log, execution, facts, logRead }) {
   if (facts?.gateway?.length > 0 || missing.length > 1) {
     lines.push(`next check: read response_flags and upstream_transport_failure_reason of the 503s in kubectl --context ${CONTEXT} -n istio-system logs deploy/istio-ingressgateway --since=30m`);
   } else {
-    lines.push('next check: search docs/common-failures.md for the first error in the output above.');
+    lines.push('next check: search docs/common-failures.md for the first error in the kept output.');
   }
   return lines;
 }
@@ -365,13 +374,13 @@ export function commandDiagnostics({
     },
 
     // The report's lines, or null when nothing was diagnosed. `gateway`: the step went through it.
-    async failed(error, { gateway = Boolean(output.execution) } = {}) {
+    async failed(error, { gateway = false } = {}) {
       if (!enabled || step === null || interrupted()) return null;
       return quietly(async () => {
         const at = now();
         if (error) output.write(`\n${error.message}\n`);
         const log = await quietly(() => keepOutput(at));
-        const { execution } = output;
+        const execution = gateway ? startedExecution(output.text()) : null;
         let facts = null;
         if (gateway) {
           const answers = {};
