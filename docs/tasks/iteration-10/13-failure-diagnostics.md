@@ -1,6 +1,6 @@
 # Task 13: Diagnose failed verification runs from their own evidence
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-7
 
