@@ -109,6 +109,15 @@ window review"):
   window's numbers. A window with too few relevant cases is reported as
   inconclusive, not as a pass.
 
+### The measuring scripts at the close
+
+`scripts/process-metrics.mjs` and `scripts/trial-log.mjs` exist only for
+these measurements. When the iteration closes, delete both, with their
+tests, make targets, documentation and the calls that write to the trial
+log, unless a further experiment is planned that they would measure (PO,
+2026-12-22: "I think they should be deleted if there is no more
+experiments to mesure").
+
 ## Done when
 
 - **DW-1:** The process is measured. `make process-metrics` prints the
