@@ -27,8 +27,12 @@ export function declaredWorkflows(context) {
   return workflowNames(kubectlJson(context, ['-n', NAMESPACE, 'get', 'testworkflows.testworkflows.testkube.io', '-o', 'json']));
 }
 
+const API = `/api/v1/namespaces/${NAMESPACE}/services/${SERVICE}/proxy/v1`;
+
 export const executionsPath = (workflow, pageSize = 1) =>
-  `/api/v1/namespaces/${NAMESPACE}/services/${SERVICE}/proxy/v1/test-workflows/${encodeURIComponent(workflow)}/executions?pageSize=${pageSize}`;
+  `${API}/test-workflows/${encodeURIComponent(workflow)}/executions?pageSize=${pageSize}`;
+
+export const executionPath = (id) => `${API}/test-workflow-executions/${encodeURIComponent(id)}`;
 
 export function readExecutions(context, workflow) {
   return kubectlJson(context, ['get', '--raw', executionsPath(workflow)]);

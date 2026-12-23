@@ -2,7 +2,7 @@
 // Every call is logged with the tag of the command that made it. A call named in
 // STUB_HOLD stops until the test creates release-<name>, so that a run can be held
 // at that point. The prerequisite tests set faults: STUB_DOCKER_VERSION (down or hang),
-// STUB_DF_FREE (free 1K blocks of 1000) and STUB_EXPIRED (comma-separated
+// STUB_DF_FREE (free 1K blocks of 1000), STUB_MVNW_FAIL (what a failing Maven prints) and STUB_EXPIRED (comma-separated
 // `namespace/service-account` whose Istio certificate expired). Usage: node lock-stub.mjs <tool> <arguments>
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -82,4 +82,5 @@ if (tool === 'istioctl') {
     writeFileSync(join(target, 'service.jar'), 'jar');
   }
   await hold('mvnw');
+  if (process.env.STUB_MVNW_FAIL) fail(process.env.STUB_MVNW_FAIL);
 }
