@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +52,10 @@ class CompetenceLocalSecurityTest {
             "a1b2c3d4-0002-4000-a000-000000000002", "Mikko", "Virtanen", "mikko.virtanen@example.com");
 
     @MockitoBean
-    private ManageCompetencesPort service;
+    private ManageOwnProfilePort ownProfile;
+
+    @MockitoBean
+    private ReadCompetencesPort competences;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -68,7 +72,7 @@ class CompetenceLocalSecurityTest {
     void getProfile_localProfile_readsTheSeededUsersProfile(boolean sendsBearer) throws Exception {
         mockMvc.perform(withBearer(get(COMPETENCES), sendsBearer)).andExpect(status().isOk());
 
-        verify(service).getProfile(MIKKO);
+        verify(ownProfile).getProfile(MIKKO);
         verifyNoInteractions(jwtDecoder);
     }
 
@@ -85,7 +89,7 @@ class CompetenceLocalSecurityTest {
         mockMvc.perform(request)
                 .andExpect(status().isCreated());
 
-        verify(service).saveCompetences(eq(MIKKO), anyList());
+        verify(ownProfile).saveCompetences(eq(MIKKO), anyList());
         verifyNoInteractions(jwtDecoder);
     }
 
@@ -98,7 +102,7 @@ class CompetenceLocalSecurityTest {
                         .content(COMPETENCE_BODY))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(service, jwtDecoder);
+        verifyNoInteractions(ownProfile, competences, jwtDecoder);
     }
 
     @ParameterizedTest
@@ -107,13 +111,13 @@ class CompetenceLocalSecurityTest {
         mockMvc.perform(post(COMPETENCES).contentType(contentType))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(service, jwtDecoder);
+        verifyNoInteractions(ownProfile, competences, jwtDecoder);
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void updateCompetenceRating_localProfile_updatesTheSeededUsersCompetence(boolean sendsBearer) throws Exception {
-        when(service.updateCompetenceRating(MIKKO, ID, 4))
+        when(ownProfile.updateCompetenceRating(MIKKO, ID, 4))
                 .thenReturn(new Competence(ID, UUID.randomUUID(), UUID.randomUUID(), 4));
 
         mockMvc.perform(withBearer(patch(COMPETENCES + "/" + ID), sendsBearer)
@@ -121,7 +125,7 @@ class CompetenceLocalSecurityTest {
                         .content("{\"rating\":4}"))
                 .andExpect(status().isOk());
 
-        verify(service).updateCompetenceRating(MIKKO, ID, 4);
+        verify(ownProfile).updateCompetenceRating(MIKKO, ID, 4);
         verifyNoInteractions(jwtDecoder);
     }
 
@@ -131,7 +135,7 @@ class CompetenceLocalSecurityTest {
         mockMvc.perform(withBearer(delete(COMPETENCES + "/" + ID), sendsBearer))
                 .andExpect(status().isNoContent());
 
-        verify(service).deleteCompetence(MIKKO, ID);
+        verify(ownProfile).deleteCompetence(MIKKO, ID);
         verifyNoInteractions(jwtDecoder);
     }
 

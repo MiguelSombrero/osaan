@@ -14,9 +14,6 @@ public interface CompetenceDirectoryPort {
 
     Employee createEmployee();
 
-    /** Empty when the catalog has no skill with the ID. Any other failure is thrown. */
-    Optional<Skill> findSkillById(UUID skillId);
-
     /** One call for all the IDs. An ID the catalog has no skill for is left out. Any other failure is thrown. */
     List<Skill> findSkillsByIds(Collection<UUID> skillIds);
 

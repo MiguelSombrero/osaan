@@ -14,6 +14,8 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
@@ -123,35 +125,6 @@ class CompetenceIntegrationIT {
     }
 
     @Test
-    void findSkillById_returnsTheSkill() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
-
-        assertThat(client.findSkillById(SKILL_ID)).contains(new Skill(SKILL_ID, "Java"));
-    }
-
-    @Test
-    void findSkillById_notFound_returnsEmpty() {
-        assertThat(client.findSkillById(SKILL_ID)).isEmpty();
-    }
-
-    // Only a 404 says the skill is gone, so an answer without one must not pass for it
-    @Test
-    void findSkillById_failsOnAnAnswerWithoutASkill() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, "");
-
-        assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    @Test
-    void findSkillById_otherError_passesItOn() {
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 403, "{}");
-
-        assertThatThrownBy(() -> client.findSkillById(SKILL_ID))
-                .isInstanceOf(HttpClientErrorException.Forbidden.class);
-    }
-
-    @Test
     void findSkillsByIds_asksOnceAndLeavesOutTheSkillsTheCatalogDoesNotHave() {
         UUID unknownId = UUID.randomUUID();
         SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(new Skill(SKILL_ID, "Java"))));
@@ -204,13 +177,26 @@ class CompetenceIntegrationIT {
                 .andExpect(jsonPath("$[0].skills[*].skillName", contains("Java", "Docker", "Go")));
     }
 
+    // The port is real here, so this is the service refusing and the handler answering
+    @ParameterizedTest
+    @ValueSource(strings = {SEARCH, "/v1/competences/holders"})
+    void get_skillListedTwice_returns400(String path) throws Exception {
+        UUID skillId = UUID.randomUUID();
+
+        mockMvc.perform(get(path).param("condition", skillId + ":3").param("condition", skillId + ":4"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, path))
+                .andExpect(jsonPath("$.detail").value("The request contains invalid data"));
+        assertThat(SERVICES.requests()).isEmpty();
+    }
+
     @Test
     void requests_carryTheCallersBearerToken() {
         Jwt jwt = Jwt.withTokenValue("callers-token").header("alg", "RS256").subject("john-subject").build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-        SERVICES.stub("GET", "/v1/skills/" + SKILL_ID, 200, skillJson(SKILL_ID, "Java"));
+        SERVICES.stub("GET", "/v1/skills/by-ids", 200, pageJson(List.of(new Skill(SKILL_ID, "Java"))));
 
-        client.findSkillById(SKILL_ID);
+        client.findSkillsByIds(Set.of(SKILL_ID));
 
         assertThat(SERVICES.requests().getFirst().authorization()).isEqualTo("Bearer callers-token");
     }

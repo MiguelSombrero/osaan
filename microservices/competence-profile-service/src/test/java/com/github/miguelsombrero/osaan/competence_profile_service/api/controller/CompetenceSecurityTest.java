@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +47,10 @@ class CompetenceSecurityTest {
     private static final String BEARER = "Bearer competence-token";
 
     @MockitoBean
-    private ManageCompetencesPort service;
+    private ManageOwnProfilePort ownProfile;
+
+    @MockitoBean
+    private ReadCompetencesPort competences;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -78,7 +82,7 @@ class CompetenceSecurityTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES + route));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @ParameterizedTest
@@ -103,7 +107,7 @@ class CompetenceSecurityTest {
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(matchesExport("openapi/competence-profile.json", template(parts[1])));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @ParameterizedTest
@@ -127,7 +131,7 @@ class CompetenceSecurityTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(matchesExport("openapi/competence-profile.json", template(parts[1])));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
@@ -142,7 +146,7 @@ class CompetenceSecurityTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(matchesExport("openapi/competence-profile.json", COMPETENCES));
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(ownProfile, competences);
     }
 
     @Test
@@ -155,8 +159,8 @@ class CompetenceSecurityTest {
                 .andExpect(status().isNoContent());
 
         AuthenticatedUser caller = new AuthenticatedUser("competence-subject", null, null, null);
-        verify(service).getProfile(caller);
-        verify(service).deleteCompetence(caller, UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532"));
+        verify(ownProfile).getProfile(caller);
+        verify(ownProfile).deleteCompetence(caller, UUID.fromString("6fd12577-a52a-47e2-8459-15c1f1216532"));
     }
 
     // No handler is registered for these here, so 404 means security let the request through

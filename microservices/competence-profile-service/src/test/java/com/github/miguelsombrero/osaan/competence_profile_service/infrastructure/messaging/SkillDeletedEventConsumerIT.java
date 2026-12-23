@@ -5,8 +5,9 @@ import com.github.miguelsombrero.osaan.competence_profile_service.StubHttpServer
 import com.github.miguelsombrero.osaan.competence_profile_service.TestcontainersConfiguration;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.CompetenceEventPublisher;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
+import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.event.SkillDeletedEventExample;
@@ -71,7 +72,7 @@ class SkillDeletedEventConsumerIT {
     private CompetenceEventPublisher events;
 
     @Autowired
-    private ManageCompetencesPort competences;
+    private ManageOwnProfilePort ownProfile;
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
@@ -100,7 +101,7 @@ class SkillDeletedEventConsumerIT {
         publish(EXAMPLE.payloadBytes());
 
         await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertThat(repository.findBySkillId(DELETED_SKILL_ID)).isEmpty());
+                .untilAsserted(() -> assertThat(competencesOfTheDeletedSkill()).isEmpty());
         assertThat(jdbc.queryForList("SELECT id FROM competences", UUID.class))
                 .containsExactlyInAnyOrderElementsOf(List.of(annasOther.getId(), mikkosOther.getId()));
     }
@@ -133,21 +134,25 @@ class SkillDeletedEventConsumerIT {
             catalogHas(javaId);
             publish(EXAMPLE.payloadBytes());
             await().atMost(Duration.ofSeconds(10))
-                    .untilAsserted(() -> assertThat(repository.findBySkillId(DELETED_SKILL_ID)).isEmpty());
+                    .untilAsserted(() -> assertThat(competencesOfTheDeletedSkill()).isEmpty());
             return invocation.callRealMethod();
         }).when(repository).saveAll(anyList());
 
-        List<Competence> saved = competences.saveCompetences(user, List.of(
+        List<Competence> saved = ownProfile.saveCompetences(user, List.of(
                 new Competence(null, null, DELETED_SKILL_ID, 4),
                 new Competence(null, null, javaId, 3)));
 
-        assertThat(repository.findBySkillId(DELETED_SKILL_ID)).isEmpty();
+        assertThat(competencesOfTheDeletedSkill()).isEmpty();
         assertThat(saved).extracting(Competence::getSkillId).containsExactly(javaId);
         verify(events).publishCompetenceRated(argThat((CompetenceRatedEvent event) -> event.skillId().equals(javaId)));
         verify(events).publishCompetenceRated(any());
-        assertThat(competences.getProfile(user).competences())
+        assertThat(ownProfile.getProfile(user).competences())
                 .extracting(CompetenceDetail::skillName)
                 .containsExactly("skill " + javaId);
+    }
+
+    private List<Competence> competencesOfTheDeletedSkill() {
+        return repository.findMeetingAny(List.of(new SkillCondition(DELETED_SKILL_ID, 1)));
     }
 
     private static void catalogHas(UUID... skillIds) {

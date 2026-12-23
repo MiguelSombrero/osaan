@@ -7,7 +7,8 @@ import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.Api
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageCompetencesPort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
@@ -42,7 +43,8 @@ class CompetenceController {
     private static final String CONDITION_PATTERN = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[1-5]$";
     private static final String UNAVAILABLE = "employee-service or skill-catalog-service did not answer in time";
 
-    private final ManageCompetencesPort service;
+    private final ManageOwnProfilePort ownProfile;
+    private final ReadCompetencesPort competences;
     private final ApiDomainCompetenceMapper mapper;
 
     @PostMapping
@@ -55,9 +57,9 @@ class CompetenceController {
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
             @Parameter(hidden = true) AuthenticatedUser user,
-            @RequestBody List<@NotNull @Valid CompetenceDto> competences) {
-        List<Competence> toSave = competences.stream().map(mapper::toDomain).toList();
-        return service.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
+            @RequestBody List<@NotNull @Valid CompetenceDto> requested) {
+        List<Competence> toSave = requested.stream().map(mapper::toDomain).toList();
+        return ownProfile.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
     }
 
     @GetMapping
@@ -66,7 +68,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
     public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
-        return service.getProfile(user);
+        return ownProfile.getProfile(user);
     }
 
     @GetMapping("/employees")
@@ -76,7 +78,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     public List<EmployeeCompetences> getEmployeeCompetences(
             @RequestParam @Size(min = 1, max = 20) List<UUID> employeeIds) {
-        return service.getEmployeeCompetences(employeeIds);
+        return competences.getEmployeeCompetences(employeeIds);
     }
 
     @GetMapping("/recent")
@@ -84,7 +86,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Get Recent Ratings", description = "Returns the latest ratings of other employees, newest first")
     public List<RecentRating> getRecentRatings(@Parameter(hidden = true) AuthenticatedUser user) {
-        return service.getRecentRatings(user);
+        return competences.getRecentRatings(user);
     }
 
     @DeleteMapping("/{id}")
@@ -95,7 +97,7 @@ class CompetenceController {
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Delete Competence", description = "Deletes a competence from the authenticated user's profile")
     public void deleteCompetence(@Parameter(hidden = true) AuthenticatedUser user, @PathVariable UUID id) {
-        service.deleteCompetence(user, id);
+        ownProfile.deleteCompetence(user, id);
     }
 
     @PatchMapping("/{id}")
@@ -108,7 +110,7 @@ class CompetenceController {
             @Parameter(hidden = true) AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody UpdateRatingRequest request) {
-        return mapper.toDto(service.updateCompetenceRating(user, id, request.rating()));
+        return mapper.toDto(ownProfile.updateCompetenceRating(user, id, request.rating()));
     }
 
     private record UpdateRatingRequest(@Min(1) @Max(5) int rating) {}
@@ -126,7 +128,7 @@ class CompetenceController {
                     description = "One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5,"
                             + " as <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
-        return service.search(conditions.stream().map(CompetenceController::toCondition).toList());
+        return competences.search(conditions.stream().map(CompetenceController::toCondition).toList());
     }
 
     @GetMapping("/holders")
@@ -140,7 +142,7 @@ class CompetenceController {
                             pattern = CONDITION_PATTERN, example = "bbbbbbbb-0000-0000-0000-000000000001:4")),
                     description = "One to five conditions, each <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
-        return service.holders(conditions.stream().map(CompetenceController::toCondition).toList());
+        return competences.holders(conditions.stream().map(CompetenceController::toCondition).toList());
     }
 
     private static SkillCondition toCondition(String condition) {
