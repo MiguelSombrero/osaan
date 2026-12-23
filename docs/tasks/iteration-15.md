@@ -29,6 +29,12 @@ The PO set the scope on 2026-12-22:
 - **A profile shows how each skill has grown or declined**, "but only for
   managers and user itself". How it looks is a design task.
 
+At refinement, on 2026-12-23, the PO decided that an added skill shows
+everywhere at once and only My skills marks it as waiting, that a rejection is
+not remembered, that the rating history keeps the last rating of each day, and
+that the admin page for added skills is a design task too. The answers are in
+the task files' Constraints.
+
 ## Done when
 
 - **DW-1:** At desktop widths the "Browse & Add Skills" content has the same
@@ -57,23 +63,19 @@ The PO set the scope on 2026-12-22:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | needs-refinement |
-| [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | needs-refinement |
-| [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | needs-refinement |
-| [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | needs-refinement |
-| [05](iteration-15/05-decide-on-added-skills.md) | Approve, edit or reject an added skill | needs-refinement |
-| [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | needs-refinement |
-| [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | needs-refinement |
-| [08](iteration-15/08-attractive-home-page.md) | An attractive home page | needs-refinement |
-| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | needs-refinement |
-| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | needs-refinement |
+| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | refined |
+| [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | refined |
+| [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | refined |
+| [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | refined |
+| [05](iteration-15/05-decide-on-added-skills.md) | Approve, edit or reject an added skill | refined |
+| [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | refined |
+| [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |
+| [08](iteration-15/08-attractive-home-page.md) | An attractive home page | refined |
+| [09](iteration-15/09-record-rating-history.md) | Record how ratings change | refined |
+| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
 
 **Order.** Starts after [iteration 14](iteration-14.md). 01 depends on
 nothing. 03 follows 02. 04, 05, 06 and 07 follow in that order, so that users
 can add skills only once admins can review them. 08 follows 03, as both change
 the home page, and can run beside 04 to 07. 09 depends on nothing and goes
 early, since changes made before it ships are lost. 10 follows 03 and 09.
-
-At refinement, ask [task 04](iteration-15/04-user-added-skills.md)'s first two
-questions first: where an unapproved skill shows and whether a rejection is
-remembered decide much of 05 to 07.

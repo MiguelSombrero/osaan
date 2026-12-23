@@ -1,6 +1,6 @@
 # Task 08: An attractive home page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-6, DW-7
@@ -54,48 +54,37 @@ projects exist.
 - Check by hand that text over images keeps its contrast.
 - The PR states the size of the images home loads and that nothing on the
   page moves as they arrive.
+- PO, 2026-12-23: both the signed-in and the signed-out home, in one look, with
+  most effort on the signed-in one.
+- PO, 2026-12-23: today's colours and fonts stay. The boldness is in images,
+  scale and motion.
+- PO, 2026-12-23: images are illustrations drawn as SVG, or generated images,
+  each of which the PO approves before it is committed. No photographs. The
+  agent asks which tool to use before generating any.
+- PO, 2026-12-23: animation is CSS alone. If a direction the PO likes needs a
+  library, the PO is asked then.
+- PO, 2026-12-23: a manager with neither competences nor projects sees the
+  competence invitation first and large, and the project invitation below it.
+- PO, 2026-12-23: an admin without projects sees the project invitation too,
+  and an invitation cannot be dismissed.
+- PO, 2026-12-23: one of the three directions tries something more on home, such
+  as the user's strongest skills or a manager's projects, with data the app
+  already serves.
+- What feel the PO is after is asked by the design-task skill's step 2, before
+  any mockup.
 
 ## Open questions
 
-1. **Which home page: signed in, signed out, or both?** Recommended: both, in
-   one look, with most effort on the signed-in one, which users see every day.
-   The signed-out one makes the first impression but holds only the sign-in.
-2. **What feel are you after?** For example calm and editorial, playful with
-   illustrations, or bold with large type and colour. Are there sites or apps
-   you like the look of?
-3. **May the look go beyond today's plum and orange?** Recommended: keep the
-   colours and fonts, and be bold with images, scale and motion, so that home
-   still belongs with the other pages. The alternative opens the identity, and
-   the other pages then need to follow.
-4. **What kind of images, and from where?**
-   - **Illustrations drawn for Osaan as SVG** (recommended): light, in the
-     app's colours, able to move, and free of licences.
-   - **Photographs:** warmer, but need a source with a licence that allows
-     them in a public repository, and weigh more.
-   - **Generated images:** need a tool and your approval of each.
-5. **May an animation library be added?** Recommended: CSS alone, which covers
-   entrances, hover and simple loops. A library is a new dependency for effects
-   CSS cannot do, and can be decided once a prototype needs one.
-6. **A new manager may have neither competences nor projects. What shows?**
-   Recommended: the competence profile first and large, the project second
-   below it. The alternatives are two equal halves, or one at a time.
-7. **Does an admin without projects get the project invitation?** An admin can
-   use every manager page, so `anna` would see it. Recommended: yes, the same
-   rule as the Projects page itself.
-8. **Can an invitation be dismissed?** Someone may never want a project.
-   Recommended: no, to start with. Dismissing needs a place to remember it.
-9. **What else would you like to see on home?** For example the user's own
-   strongest skills, or a manager's projects at a glance. Recommended: let one
-   prototype try it, with data the app already serves.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] The PO chose a direction, quoted here
 - [ ] Component tests show the competence invitation to a plain user, a
       manager and an admin without competences, the project invitation to a
-      manager without projects and never to a plain user, and neither while
-      loading, after a failed load or once one exists, with `npm test` in
-      `ui/osaan-ui`.
+      manager without projects and never to a plain user, both in that order
+      when both are missing, and neither while loading, after a failed load or
+      once one exists, with `npm test` in `ui/osaan-ui`.
 - [ ] An e2e test follows each invitation to the page where the competence or
       project is created, with `make e2e-preview`.
 - [ ] A browser test under reduced motion finds no running animation on home,

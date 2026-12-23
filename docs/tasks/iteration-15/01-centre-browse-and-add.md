@@ -1,6 +1,6 @@
 # Task 01: Centre Browse & Add Skills
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-1
 
@@ -26,15 +26,13 @@ not centre it, so all the spare width falls on the right: about 96 px in a
   skills.
 - Look at the page on `make preview` at 375, 768, 1440 and 1920 px. The PR
   says how it looked.
+- PO, 2026-12-23: the content is centred in the area right of the competences
+  panel, not in the window. The heading, search and cards move as one block,
+  and its text stays left-aligned.
 
 ## Open questions
 
-1. **Centred in what?** Recommended: the area right of the competences panel,
-   which is what looks uneven today. The alternative, the middle of the whole
-   window, would leave uneven space beside the panel again.
-2. **Do the heading and search field move too?** Recommended: yes, the whole
-   block moves as one and its own text stays left-aligned. The alternative
-   is to centre the cards alone, which breaks their shared left edge.
+**None.**
 
 ## Acceptance criteria
 
