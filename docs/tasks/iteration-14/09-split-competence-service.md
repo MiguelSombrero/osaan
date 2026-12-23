@@ -1,6 +1,6 @@
 # Task 09: Split CompetenceService and say which ports are required
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-9
 

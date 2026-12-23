@@ -14,6 +14,8 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.EnableTestBinder;
@@ -202,6 +204,19 @@ class CompetenceIntegrationIT {
                 .andExpect(jsonPath("$[0].id").value(both.toString()))
                 .andExpect(jsonPath("$[0].score").value(9))
                 .andExpect(jsonPath("$[0].skills[*].skillName", contains("Java", "Docker", "Go")));
+    }
+
+    // The port is real here, so this is the service refusing and the handler answering
+    @ParameterizedTest
+    @ValueSource(strings = {SEARCH, "/v1/competences/holders"})
+    void get_skillListedTwice_returns400(String path) throws Exception {
+        UUID skillId = UUID.randomUUID();
+
+        mockMvc.perform(get(path).param("condition", skillId + ":3").param("condition", skillId + ":4"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, path))
+                .andExpect(jsonPath("$.detail").value("The request contains invalid data"));
+        assertThat(SERVICES.requests()).isEmpty();
     }
 
     @Test
