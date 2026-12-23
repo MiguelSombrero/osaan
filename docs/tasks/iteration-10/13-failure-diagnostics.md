@@ -1,6 +1,6 @@
 # Task 13: Diagnose failed verification runs from their own evidence
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [10](../iteration-10.md)
 - **Covers:** DW-1, DW-7
 
@@ -58,14 +58,14 @@ for a normal dev workflow can belong to a different build.
 
 ## Acceptance criteria
 
-- [ ] `make verify COMPONENTS=scripts` replays two 503s with different
+- [x] `make verify COMPONENTS=scripts` replays two 503s with different
       supporting evidence, a 503 alone and a local JVM failure. Only
       supported matches name a diagnosis. A newer unrelated workflow
       result cannot change it.
-- [ ] Fixtures exercise a diagnostic that outlasts its 10 s limit (restoration
+- [x] Fixtures exercise a diagnostic that outlasts its 10 s limit (restoration
       then starts at the limit), an interrupt and a failed restore. The
       original failure and recovery instructions survive.
       No probe mutates state, leaks a planted credential or reruns a test.
-- [ ] Demonstrate the failure summary on a controlled failing command and
+- [x] Demonstrate the failure summary on a controlled failing command and
       silence on success. Show the exit codes and diagnostic time in the
       PR. `make verify` passes.

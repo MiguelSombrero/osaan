@@ -7,6 +7,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPLOYED_APPS as APPS, DEPLOYED_APP_NAMES as NAMES, REGISTRY_FILE, WORKFLOWS, appNamed, sourcePaths } from './apps.mjs';
 import { verifyClientAddress } from './check-client-address.mjs';
+import { commandDiagnostics } from './failure-diagnostics.mjs';
 import { ROOT_APP, disableAutoSync, isAutoSyncOn, withTracking } from './lib/argocd.mjs';
 import { parseSelection } from './lib/args.mjs';
 import { CLUSTER, CONTEXT, NAMESPACE } from './lib/cluster.mjs';
@@ -14,6 +15,7 @@ import { repositoryFiles } from './lib/git.mjs';
 import { getJson, kubectl, patch, pinnedKubeconfig, sh, toObjects, waitFor } from './lib/kubernetes.mjs';
 import { deploymentImageOps, imageStorageOps } from './lib/local-images.mjs';
 import { runMain } from './lib/main-script.mjs';
+import { runTeed } from './lib/step-output.mjs';
 import { triggerOps } from './lib/test-triggers.mjs';
 import { undoableRun, watchInterrupts } from './lib/undoable-run.mjs';
 import { acquire } from './locks.mjs';
@@ -61,11 +63,24 @@ export function clusterVerdict(files) {
 export const parseArgs = (argv) => parseSelection(argv, { names: NAMES, changed: 'origin/dev' });
 
 // `ops` does everything that touches the cluster, so a test can make any one of them fail.
-export async function runClusterVerify({ apps, tests }, ops, { log = console.log, interrupted = () => false } = {}) {
+// `diagnostics` follows the steps (failure-diagnostics.mjs).
+export async function runClusterVerify({ apps, tests }, ops, { log = console.log, interrupted = () => false, diagnostics = null } = {}) {
   const run = undoableRun({ log, interrupted });
-  const { step } = run;
+  // `gateway`: the step's requests go through the gateway, so a failure is worth asking it about.
+  let gatewayStep = false;
+  const step = async (label, fn, { gateway = false } = {}) => {
+    const value = await run.step(label, () => {
+      gatewayStep = gateway;
+      // An image tag names the run, not the step.
+      diagnostics?.started(label.replace(/ with osaan-local\/.*$/, ''));
+      return fn();
+    });
+    // A workflow that failed answers false.
+    if (value !== false) await diagnostics?.passed();
+    return value;
+  };
   const register = (action, restore) => run.register({ action, restore });
-  const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [] };
+  const result = { ok: false, error: null, interrupted: false, restoreErrors: [], cleanupErrors: [], diagnosis: null };
   const checkDisk = (stage) => step(`check Docker disk ${stage}`, () => ops.checkDisk(stage));
   let pausedTriggers = null;
   let deployAttempted = false;
@@ -107,14 +122,14 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
       for (const app of apps) await step(`wait for ${app} to roll out`, () => ops.waitForRollout(app));
     }
     if (tests) {
-      await step('check the client address through the gateway', ops.checkClientAddress);
+      await step('check the client address through the gateway', ops.checkClientAddress, { gateway: true });
       for (const workflow of WORKFLOWS) {
         const copy = await step(`create ${workflow} with the working tree's e2e/`, async () => {
           const created = await ops.createWorkflowCopy(workflow);
           register(`delete TestWorkflow ${created.name}`, created.remove);
           return created;
         });
-        const passed = await step(`run ${copy.name}`, () => ops.runWorkflow(copy.name));
+        const passed = await step(`run ${copy.name}`, () => ops.runWorkflow(copy.name), { gateway: true });
         if (!passed) throw new Error(`workflow ${copy.name} failed`);
       }
     }
@@ -125,6 +140,10 @@ export async function runClusterVerify({ apps, tests }, ops, { log = console.log
   } catch (err) {
     result.error = err;
     result.interrupted = run.stoppedBy(err);
+    // Before anything is restored: the facts are the ones the failure saw.
+    if (!result.interrupted && diagnostics) {
+      result.diagnosis = await diagnostics.failed(err, { gateway: gatewayStep }).catch(() => null);
+    }
   }
   if (run.hasChanges()) log('restore auto-sync and remove the workflow copies');
   await run.restore(({ action }, err) => result.restoreErrors.push(new Error(`${action}: ${err.message}`)));
@@ -230,10 +249,18 @@ function e2eFiles() {
   return files;
 }
 
-function clusterOps({ runId }) {
+function clusterOps({ runId, output }) {
   const deployments = new Map();
   const pinned = pinnedKubeconfig();
   const images = deploymentImageOps();
+  // A command whose output is shown, and kept for the diagnosis of a failure.
+  const show = async (cmd, args, { cwd = '.', env, input } = {}) => {
+    console.log(`$ ${cwd === '.' ? '' : `cd ${cwd} && `}${[cmd, ...args].join(' ')}`);
+    const { status, signal, error } = await runTeed(cmd, args, { cwd: join(ROOT, cwd), env: { ...process.env, ...env }, input, output });
+    if (error) throw new Error(error.code === 'ENOENT' ? `${cmd} is not installed` : error.message);
+    if (status !== 0) throw new Error(`${[cmd, ...args].slice(0, 5).join(' ')} exited with ${status ?? signal}`);
+  };
+  const showKubectl = (args, options) => show('kubectl', ['--context', CONTEXT, ...args], options);
 
   return {
     ...imageStorageOps({ runId }),
@@ -241,12 +268,12 @@ function clusterOps({ runId }) {
     ...images,
     async build(name) {
       const image = `osaan-local/${name}:${runId}`;
-      for (const [cmd, args, options] of buildCommands(appNamed(name), image)) sh(cmd, args, options);
+      for (const [cmd, args, options] of buildCommands(appNamed(name), image)) await show(cmd, args, options);
       return image;
     },
 
     async importImages(images) {
-      sh('k3d', ['image', 'import', '--cluster', CLUSTER, ...images]);
+      await show('k3d', ['image', 'import', '--cluster', CLUSTER, ...images]);
     },
 
     disableAutoSync,
@@ -286,7 +313,7 @@ function clusterOps({ runId }) {
       const objects = withTracking(name, toObjects(yaml, NAMESPACE));
       const appDeployments = objects.filter((o) => o.kind === 'Deployment');
       images.rememberDeployments(appDeployments);
-      kubectl(['apply', '-f', '-'], { input: JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objects }) });
+      await showKubectl(['apply', '-f', '-'], { input: JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objects }) });
       deployments.set(
         name,
         appDeployments.map((o) => ({ namespace: o.metadata.namespace ?? NAMESPACE, name: o.metadata.name })),
@@ -295,14 +322,14 @@ function clusterOps({ runId }) {
 
     async waitForRollout(name) {
       for (const d of deployments.get(name) ?? []) {
-        kubectl(['-n', d.namespace, 'rollout', 'status', `deployment/${d.name}`, '--timeout=5m']);
+        await showKubectl(['-n', d.namespace, 'rollout', 'status', `deployment/${d.name}`, '--timeout=5m']);
       }
     },
 
     async createWorkflowCopy(name) {
       const [manifest] = toObjects(readFileSync(join(ROOT, `${ENVIRONMENT}/testkube/${name}.yaml`), 'utf8'));
       const copy = workflowCopy(manifest, e2eFiles());
-      kubectl(['apply', '-f', '-'], { input: JSON.stringify(copy) });
+      await showKubectl(['apply', '-f', '-'], { input: JSON.stringify(copy) });
       const { name: copyName, namespace } = copy.metadata;
       return {
         name: copyName,
@@ -313,7 +340,7 @@ function clusterOps({ runId }) {
     async runWorkflow(name) {
       const env = { KUBECONFIG: pinned.path() };
       try {
-        sh('testkube', ['run', 'testworkflow', name, '--watch'], { env });
+        await show('testkube', ['run', 'testworkflow', name, '--watch'], { env });
         return true;
       } catch (err) {
         if (/is not installed/.test(err.message)) throw err;
@@ -390,14 +417,15 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   // Before the first build or change; the staged disk checks stay where the space may have changed.
   if (!(await preflight(planCluster(selection, { context: CONTEXT })))) return 2;
   // A deploy reads the ApplicationSets with the scripts' YAML package.
-  if (selection.apps.length > 0 && !installPackages('scripts', { ci: false })) throw new Error('npm ci in scripts/ failed');
+  if (selection.apps.length > 0 && !(await installPackages('scripts', { ci: false }))) throw new Error('npm ci in scripts/ failed');
 
   const interrupted = watchInterrupts('cluster-verify', 'auto-sync');
 
   console.log(`cluster-verify: apps [${selection.apps.join(', ')}], tests ${selection.tests ? 'yes' : 'no'}`);
   const timestamp = new Date().toISOString().replace(/\D/g, '');
   const runId = `cluster-verify-${timestamp}-${process.pid}-${randomBytes(4).toString('hex')}`;
-  const ops = clusterOps({ runId });
+  const diagnostics = commandDiagnostics({ command: 'cluster-verify', interrupted });
+  const ops = clusterOps({ runId, output: diagnostics.output });
   const pauseTriggers = ops.pauseTriggers;
   // The first change a process that dies could not undo.
   ops.pauseTriggers = () => {
@@ -407,6 +435,7 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   const result = await runClusterVerify(selection, ops, {
     log: (msg) => console.log(`\n=== cluster-verify: ${msg}`),
     interrupted,
+    diagnostics,
   });
   ops.dispose();
   setRestored(result.restoreErrors.length === 0);
@@ -414,6 +443,7 @@ async function verifyOnCluster(options, selection, lock, setRestored) {
   console.log('\n=== cluster-verify summary');
   if (result.ok) console.log('ok: deployed, tested and restored');
   if (result.error) console.error(`FAIL: ${result.error.message}`);
+  if (result.diagnosis) console.error(result.diagnosis.join('\n'));
   for (const err of result.restoreErrors) console.error(`RESTORE FAILED: ${err.message}`);
   for (const err of result.cleanupErrors) console.error(`CLEANUP FAILED: ${err.message}`);
   if (result.restoreErrors.length > 0) console.error('Check the reported restore failures. Once the affected Deployments use dev images, run make cluster-reset to restore any paused TestTriggers.');

@@ -8,7 +8,8 @@
 //   task    the iteration 10 task, such as "10-12"
 //   id      the probe or failure, `<command>.<name>`, such as "verify.docker"
 //   branch  the branch it ran on
-//   ms      the milliseconds the mechanism spent
+//   ms      the milliseconds the mechanism spent; for `<command>.<failure>.recovery`, from the failed
+//           step to its first passing rerun
 //   chars   the characters it showed
 //   result  what it concluded: a short token such as ok, stopped, warned or unchecked
 // Never command output, paths or credentials: a value that is not a short token is refused.

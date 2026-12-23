@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // The one gate; CI runs the same command on every pull request.
-import { spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAVEN_SHARED_PATHS, REGISTRY_FILE, SERVICE_APPS, appNamed } from './apps.mjs';
+import { commandDiagnostics } from './failure-diagnostics.mjs';
 import { parseSelection } from './lib/args.mjs';
 import { git, gitPaths } from './lib/git.mjs';
 import { runMain } from './lib/main-script.mjs';
+import { runTeed } from './lib/step-output.mjs';
 import { acquire } from './locks.mjs';
 import { planVerify, preflight } from './prerequisites.mjs';
 import { RELEASE_FILE } from './release.mjs';
@@ -194,26 +195,30 @@ function mtime(path) {
   return existsSync(path) ? statSync(path).mtimeMs : null;
 }
 
-function exec({ cmd, args, cwd }) {
+async function exec({ cmd, args, cwd }, output) {
   console.log(`\n$ (cd ${cwd} && ${[cmd, ...args].join(' ')})`);
-  const result = spawnSync(cmd, args, { cwd: join(ROOT, cwd), stdio: 'inherit' });
+  const result = await runTeed(cmd, args, { cwd: join(ROOT, cwd), output });
+  if (result.error) console.error(`${cmd} could not start: ${result.error.message}`);
   return result.status === 0;
 }
 
 // False when npm failed. `ci` installs even over an up-to-date install.
-export function installPackages(cwd, { ci = Boolean(process.env.CI) } = {}) {
+export async function installPackages(cwd, { ci = Boolean(process.env.CI), output } = {}) {
   const dir = join(ROOT, cwd);
   const install = {
     ci,
     installedAt: mtime(join(dir, 'node_modules', '.package-lock.json')),
     lockfileAt: mtime(join(dir, 'package-lock.json')),
   };
-  return !needsNpmCi(install) || exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd });
+  return !needsNpmCi(install) || exec({ cmd: 'npm', args: ['ci', '--no-audit', '--no-fund'], cwd }, output);
 }
 
-function runStep(step, component) {
+const describe = (step) =>
+  step.kind === 'npm-ci' ? 'npm ci' : step.kind === 'generated-unchanged' ? `${step.path} unchanged` : [step.cmd, ...step.args].join(' ');
+
+async function runStep(step, component, output) {
   const cwd = step.dir ?? component.dir;
-  if (step.kind === 'npm-ci') return installPackages(cwd);
+  if (step.kind === 'npm-ci') return installPackages(cwd, { output });
   if (step.kind === 'generated-unchanged') {
     const generated = join(cwd, step.path);
     const advice =
@@ -225,13 +230,13 @@ function runStep(step, component) {
       console.error(`\n${generated} has uncommitted changes:\n${uncommitted}\n${advice}`);
       return false;
     }
-    if (!exec({ ...step.generate, cwd })) return false;
+    if (!(await exec({ ...step.generate, cwd }, output))) return false;
     const drift = status();
     if (!drift) return true;
     console.error(`\n${generated} differs from what the generator produces:\n${drift}\n${advice}`);
     return false;
   }
-  return exec({ ...step, cwd });
+  return exec({ ...step, cwd }, output);
 }
 
 async function main(argv) {
@@ -252,16 +257,27 @@ async function main(argv) {
   const selected = COMPONENTS.filter((c) => names.includes(c.name));
   // Held from the first Maven step to the last, so that a competing run fails at its start.
   const lock = acquire({ command: 'verify', maven: selected.some((c) => c.steps.some((s) => s.cmd === './mvnw')) });
+  const diagnostics = commandDiagnostics({ command: 'verify' });
   const results = [];
+  let report = null;
   try {
     // Before the first step, so that a missing tool shows as itself and not as a failed step.
     if (!(await preflight(planVerify(selected)))) return 2;
     for (const component of selected) {
       const started = Date.now();
       console.log(`\n=== verify ${component.name}`);
-      const ok = component.steps.every((step) => runStep(step, component));
+      let ok = true;
+      for (const step of component.steps) {
+        diagnostics.started(`${component.name}: ${describe(step)}`);
+        ok = await runStep(step, component, diagnostics.output);
+        if (!ok) break;
+        await diagnostics.passed();
+      }
       results.push({ name: component.name, ok, seconds: Math.round((Date.now() - started) / 1000) });
-      if (!ok) break;
+      if (!ok) {
+        report = await diagnostics.failed();
+        break;
+      }
     }
   } finally {
     lock.release();
@@ -270,6 +286,7 @@ async function main(argv) {
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'}  ${r.name} (${r.seconds}s)`);
   const skipped = names.filter((n) => !results.some((r) => r.name === n));
   if (skipped.length > 0) console.log(`not run after the failure: ${skipped.join(', ')}`);
+  if (report) console.error(`\n${report.join('\n')}`);
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
