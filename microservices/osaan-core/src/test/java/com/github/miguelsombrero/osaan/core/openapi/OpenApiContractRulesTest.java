@@ -48,6 +48,24 @@ class OpenApiContractRulesTest {
         assertThat(violations(VALID.replace(from, to))).anyMatch(violation -> violation.contains(expected));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            "title": {}, "extra": {} | false
+            "extra": {}              | true
+            """)
+    void violations_errorWithItsOwnSchema_mustKeepEveryProblemDetailField(String properties, boolean reported) {
+        String document = VALID
+                .replaceFirst("\\{\"components\": \\{", """
+                        {"components": {"schemas": {
+                          "ProblemDetail": {"properties": {"title": {}}, "required": ["title"]},
+                          "Wider": {"properties": {%s}, "required": ["title"]}},
+                        """.formatted(properties))
+                .replace("\"500\": " + PROBLEM, "\"500\": " + PROBLEM.replace("ProblemDetail", "Wider"));
+
+        assertThat(violations(document).stream().anyMatch(violation -> violation.contains("not ProblemDetail")))
+                .isEqualTo(reported);
+    }
+
     private static List<String> violations(String document) {
         return OpenApiContractRules.violations(JsonMapper.builder().build().readTree(document));
     }

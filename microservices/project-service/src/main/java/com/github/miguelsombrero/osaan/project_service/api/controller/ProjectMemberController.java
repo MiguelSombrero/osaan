@@ -4,8 +4,10 @@ import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.project_service.api.dto.AddMemberRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.AllocationRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.AllocationResponse;
+import com.github.miguelsombrero.osaan.project_service.api.dto.TeamRequest;
 import com.github.miguelsombrero.osaan.project_service.application.ProjectService;
 import com.github.miguelsombrero.osaan.project_service.domain.Allocation;
+import com.github.miguelsombrero.osaan.project_service.domain.Member;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -51,6 +54,27 @@ class ProjectMemberController {
             @Valid @RequestBody AddMemberRequest request) {
         return AllocationResponse.from(projects.addMember(
                 projectId, Callers.ownerSubject(caller), request.employeeId(), Allocation.of(request.allocation())));
+    }
+
+    @Operation(summary = "Add several employees to a project owned by the caller, all of them or none")
+    @ApiResponse(responseCode = "201", description = "Created")
+    @ApiResponse(responseCode = "400", description = PROBLEMS + ProjectProblems.PERSON_REPEATED
+            + ", or no members, more than ten or invalid IDs")
+    @ApiResponse(responseCode = "404", description = "Project not found, or no such employee (" + ProjectProblems.UNKNOWN_EMPLOYEE + ")")
+    @ApiResponse(responseCode = "409", description = ProjectProblems.PROJECT_FULL + ": the team does not fit the places left, or "
+            + ProjectProblems.TEAM_REFUSED + ", whose `refusals` name everyone concerned")
+    @ApiResponse(responseCode = "503", description = "employee-service does not answer, so the employees cannot be checked: retry")
+    @PostMapping("/team")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<AllocationResponse> addTeam(
+            @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID projectId,
+            @Valid @RequestBody TeamRequest request) {
+        List<Member> team = request.members().stream()
+                .map(member -> new Member(member.employeeId(), Allocation.of(member.allocation())))
+                .toList();
+        return projects.addTeam(projectId, Callers.ownerSubject(caller), team).stream()
+                .map(AllocationResponse::from)
+                .toList();
     }
 
     @Operation(summary = "Change the allocation of an employee in a project owned by the caller")

@@ -59,6 +59,7 @@ that exist, and sharing condition rules between services.
   2026-12-23: "Yes, remove both".
 - Merged before iteration 15's tasks that change this service, so that they
   build on the split.
+- The PR names the two services and their line counts.
 
 ## Open questions
 
@@ -76,6 +77,6 @@ that exist, and sharing condition rules between services.
       ports they name and to reads through a removed method, and the
       committed OpenAPI export is unchanged (`./mvnw verify`).
 - [ ] No class does both jobs: neither service calls the other or implements
-      both ports. The PR names the two and their line counts.
+      both ports.
 - [ ] `microservices/CLAUDE.md` states the rule for ports.
 - [ ] `make verify` is green.

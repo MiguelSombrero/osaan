@@ -38,9 +38,10 @@ PRs branch off `dev` after that merge.
    - edge cases and failure handling
    - trade-offs, and decisions already made elsewhere that bind it
    - how "done" is verified
-5. **Check every acceptance criterion.** It must be checkable on the task's
-   own branch before merge; prefer one that fails today. Reword a criterion
-   that needs the merge or a later run. If rewording is a choice, it becomes an agenda item.
+5. **Check every acceptance criterion** against
+   [the template's rules](../../../docs/tasks/TASK_TEMPLATE.md#rules) and
+   reword one that breaks them. If rewording is a choice, it becomes an
+   agenda item.
 6. **Merge into one agenda.** Questions several tasks ask are one decision;
    note which tasks it binds. Drop questions another answer settles, and
    questions no task's `Scope` depends on. Put upstream decisions first.

@@ -1,6 +1,9 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
+import com.github.miguelsombrero.osaan.project_service.api.dto.TeamRefusalResponse;
 import com.github.miguelsombrero.osaan.project_service.domain.AllocationCapacityExceededException;
+import com.github.miguelsombrero.osaan.project_service.domain.RepeatedPersonException;
+import com.github.miguelsombrero.osaan.project_service.domain.TeamRefusedException;
 import com.github.miguelsombrero.osaan.project_service.domain.DuplicateProjectNameException;
 import com.github.miguelsombrero.osaan.project_service.domain.EmployeeAlreadyInProjectException;
 import com.github.miguelsombrero.osaan.project_service.domain.InvalidAllocationException;
@@ -33,6 +36,8 @@ class ProjectProblems {
     static final String PROJECT_FULL = "urn:osaan:problem:project-full";
     static final String ALREADY_IN_PROJECT = "urn:osaan:problem:employee-already-in-project";
     static final String CAPACITY_EXCEEDED = "urn:osaan:problem:allocation-capacity-exceeded";
+    static final String PERSON_REPEATED = "urn:osaan:problem:team-person-repeated";
+    static final String TEAM_REFUSED = "urn:osaan:problem:team-refused";
     static final String COMPETENCE_COUNT = "urn:osaan:problem:demand-competence-count";
     static final String SKILL_REPEATED = "urn:osaan:problem:demand-skill-repeated";
     static final String INVALID_RATING = "urn:osaan:problem:demand-rating-invalid";
@@ -68,6 +73,23 @@ class ProjectProblems {
     @ExceptionHandler(AllocationCapacityExceededException.class)
     ProblemDetail capacityExceeded() {
         return problem(HttpStatus.CONFLICT, "The employee's allocations over all projects would exceed 100%", CAPACITY_EXCEEDED);
+    }
+
+    @ExceptionHandler(RepeatedPersonException.class)
+    ProblemDetail repeatedPerson() {
+        return problem(HttpStatus.BAD_REQUEST, "A team names each person once", PERSON_REPEATED);
+    }
+
+    @ExceptionHandler(TeamRefusedException.class)
+    ProblemDetail teamRefused(TeamRefusedException refused) {
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, "Nobody was added: some of the team cannot be", TEAM_REFUSED);
+        problem.setProperty("refusals", refused.refusals().stream()
+                .map(refusal -> new TeamRefusalResponse(refusal.employeeId(), switch (refusal.reason()) {
+                    case ALREADY_IN_PROJECT -> ALREADY_IN_PROJECT;
+                    case CAPACITY_EXCEEDED -> CAPACITY_EXCEEDED;
+                }, refusal.free()))
+                .toList());
+        return problem;
     }
 
     @ExceptionHandler(CompetenceCountException.class)

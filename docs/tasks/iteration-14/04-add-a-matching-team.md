@@ -1,6 +1,6 @@
 # Task 04: Take a matching team into the project
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [14](../iteration-14.md)
 - **Covers:** DW-4
@@ -45,6 +45,12 @@ another, and halfway through someone may turn out to be booked.
   before every person has a value. 0% is a value.
 - **Removing the demand is the suggested answer, and the owner decides**
   (PO, 2026-12-22: "Ask, suggest removing"). Nothing removes it unasked.
+- **A removed demand cannot be undone** (PO, 2026-12-23, at the built page:
+  "Looks good but remove \"Osaamistarve poistettu.\" text from
+  \"Osaamistarve\" card. Also \"kumoa\" button should go. User can add
+  Osaamistarve again if she wants"). This replaces the undo of
+  [task 03](03-demands-in-the-ui.md). The removal is still announced to
+  screen readers.
 
 ## Open questions
 
@@ -52,27 +58,27 @@ another, and halfway through someone may turn out to be booked.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
-- [ ] Tests on PostgreSQL show that a team with one person over 100%, one
+- [x] The PO chose a direction, quoted here. PO, 2026-12-23: "B, dialog"
+- [x] Tests on PostgreSQL show that a team with one person over 100%, one
       with a person already in the project and one that exceeds the ten
       places each add nobody, and that the first two name the person and the
       reason, with `./mvnw verify` in `microservices`.
-- [ ] A test on PostgreSQL shows that two owners who take teams with the
+- [x] A test on PostgreSQL shows that two owners who take teams with the
       same two people at the same moment, listed in opposite orders and
       together over 100%, end with one team in and no deadlock, with
       `./mvnw verify` in `microservices`.
-- [ ] A test shows another manager and an admin get 404 and a plain user
+- [x] A test shows another manager and an admin get 404 and a plain user
       403, with `./mvnw test` in `microservices`.
-- [ ] An e2e test shows `mikko` takes a team of two into a project from a
+- [x] An e2e test shows `mikko` takes a team of two into a project from a
       demand, accepts removing the demand, and after a reload both people
       are there with their allocations and the demand is gone, with
       `make cluster-verify`.
-- [ ] Component tests show a missing allocation stops the submit, a refusal
+- [x] Component tests show a missing allocation stops the submit, a refusal
       keeps what was entered and names the person, and declining keeps the
       demand, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans adding a team, a refused one and the
+- [x] The accessibility gate scans adding a team, a refused one and the
       question about the demand, at both widths and at 320 px, in
       `make cluster-verify`.
-- [ ] The criteria axe cannot see were checked on the built page at both
+- [x] The criteria axe cannot see were checked on the built page at both
       widths, and the PR says how.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

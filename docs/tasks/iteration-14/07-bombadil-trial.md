@@ -66,6 +66,14 @@ the fixes for findings.
   from the registry when the task starts. If it stays, `make verify`
   type-checks its specification, `e2e/README.md` says how to run it, and it
   gates nothing.
+- With an uncaught exception planted in a page, an existing user UI test and
+  an existing admin UI test fail and name it, and pass once it is removed.
+  The PR shows both runs.
+- A rule of the specification fails when its behaviour is broken on purpose,
+  for each of Osaan's own rules, and the PR says how.
+- The PR gives the length and number of the runs per user, the pages and
+  dialogs they reached, every finding with the PO's decision, and the number
+  of false alarms with their causes.
 
 ## Open questions
 
@@ -73,16 +81,6 @@ the fixes for findings.
 
 ## Acceptance criteria
 
-- [ ] With an uncaught exception planted in a page, an existing user UI test
-      and an existing admin UI test fail and name it, and pass once it is
-      removed. The PR shows both runs.
-- [ ] Both e2e suites pass with the page error check, in
-      `make cluster-verify`.
-- [ ] A rule of the specification fails when its behaviour is broken on
-      purpose, for each of Osaan's own rules, and the PR says how.
-- [ ] The PR gives the length and number of the runs per user, the pages and
-      dialogs they reached, every finding with the PO's decision, and the
-      number of false alarms with their causes.
-- [ ] The PR quotes the PO on whether Bombadil stays. If it does not, no
-      dependency or specification of it is left.
+- [ ] The PO's decision on whether Bombadil stays is quoted in this file. If
+      it does not, no dependency or specification of it is left.
 - [ ] `make verify` is green.

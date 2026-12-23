@@ -58,6 +58,9 @@ this orders them.
    labels, routes and i18n keys the change removed or renamed, and fix those.
    Then run the specs that cover the change against `make preview` with
    `make e2e-preview` ([how](../../../e2e/README.md#run-against-make-preview)).
+   A new or changed page is also checked by hand at both design widths
+   ([Checked by hand](../../../docs/design.md#checked-by-hand)), and the PR
+   says how.
    Never run the whole suite locally before a PR: the `browser` jobs of the
    PR's `Verify` run do, and `verify-passed` needs them. Fix a red one before
    the PR is ready.
@@ -116,13 +119,16 @@ this orders them.
     "Iteration N task NN: <task title>", the title starting in lower case
     unless its first word is a name ("Iteration 7 task 13: skill cache and
     delete races"), with: what changed, each acceptance criterion and what
-    its check showed, the verifier's table with each FAIL's outcome, each
+    its check showed, what the task's `Constraints` ask the PR to report, the
+    verifier's table with each FAIL's outcome, each
     surviving mutant of `make mutation` that was justified instead of killed,
     and anything skipped with the reason. Never merge.
     The table goes under the template's `## Criteria verifier` heading, one
     PASS, FAIL or UNVERIFIABLE row per acceptance criterion: the `Verify`
     job `task-status` reads the PR's current body and fails a PR that sets a
-    task to `done` without it. If it fails, fix the body and re-run the failed
+    task to `done` without it. Before opening the PR, commit and run the same
+    check: `node scripts/check-tasks.mjs --pr origin/dev --body-file <file>`.
+    If the job still fails, fix the body and re-run the failed
     job by hand (`gh run rerun --failed <run id>`); no push is needed.
     Never write the body without
     [the PR template](../../../.github/PULL_REQUEST_TEMPLATE.md):
