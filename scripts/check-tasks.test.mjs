@@ -372,6 +372,13 @@ test('FAIL and UNVERIFIABLE are verdicts too, bold or not, and the body may use 
   assert.deepEqual(verifierTableErrors(two, body), []);
 });
 
+test('a verdict cell may carry the outcome after the verdict, but not a word that only starts like one', () => {
+  const body = (first, second) => prBody(`## ${VERIFIER_SECTION}\n\n| 1 | a | ${first} | x |\n| 2 | b | ${second} | y |`);
+  assert.deepEqual(verifierTableErrors(two, body('FAIL, then fixed', 'UNVERIFIABLE (needs the cluster)')), []);
+  assert.deepEqual(verifierTableErrors(two, body('**FAIL**, fixed', '**FAIL, disputed**')), []);
+  assert.equal(verifierTableErrors(two, body('PASS', 'PASSING')).length, 1);
+});
+
 test('a body without the section fails, and the message names the section and the task', () => {
   const [error, ...rest] = verifierTableErrors(two, prBody(null));
   assert.equal(rest.length, 0);
