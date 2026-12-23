@@ -348,6 +348,17 @@
     "added": "{{count}} people added to the project.",
     "askRemove": "Remove the demand?",
     "askRemoveWhy": "The team this demand was for is now in the project, so we suggest removing it.",
+    "askNarrow": "Narrow the demand?",
+    "narrowWhy": "{{name}} is now in the project. The demand can be narrowed to what is still missing.",
+    "met": "✓ {{name}} meets",
+    "stays": "stays in the demand",
+    "peopleChange": "People at most {{to}}, now {{from}}.",
+    "narrow": "Narrow demand",
+    "keepAsIs": "Keep as it is",
+    "narrowed": "Demand narrowed.",
+    "narrowFailed": "Narrowing failed. {{name}} is in the project and the demand is as it was.",
+    "narrowNothing": "{{name}} is in the project but no longer meets these competences. The demand is as it was.",
+    "narrowChanged": "The demand changed meanwhile, so it was not narrowed. {{name}} is in the project.",
     "keep": "Keep the demand"
   }
 }

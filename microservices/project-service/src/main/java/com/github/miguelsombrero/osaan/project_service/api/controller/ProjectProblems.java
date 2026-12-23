@@ -1,6 +1,9 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
 import com.github.miguelsombrero.osaan.project_service.api.dto.TeamRefusalResponse;
+import com.github.miguelsombrero.osaan.project_service.domain.AllCompetencesMetException;
+import com.github.miguelsombrero.osaan.project_service.domain.DemandChangedException;
+import com.github.miguelsombrero.osaan.project_service.domain.NoCompetenceMetException;
 import com.github.miguelsombrero.osaan.project_service.domain.AllocationCapacityExceededException;
 import com.github.miguelsombrero.osaan.project_service.domain.RepeatedPersonException;
 import com.github.miguelsombrero.osaan.project_service.domain.TeamRefusedException;
@@ -44,6 +47,9 @@ class ProjectProblems {
     static final String INVALID_PEOPLE = "urn:osaan:problem:demand-people-invalid";
     static final String TOO_MANY_PEOPLE = "urn:osaan:problem:demand-too-many-people";
     static final String UNKNOWN_SKILL = "urn:osaan:problem:demand-skill-unknown";
+    static final String ALL_MET = "urn:osaan:problem:demand-all-met";
+    static final String NOTHING_MET = "urn:osaan:problem:demand-nothing-met";
+    static final String DEMAND_CHANGED = "urn:osaan:problem:demand-changed";
 
     @ExceptionHandler(DuplicateProjectNameException.class)
     ProblemDetail duplicateName() {
@@ -120,6 +126,21 @@ class ProjectProblems {
     @ExceptionHandler(UnknownSkillException.class)
     ProblemDetail unknownSkill() {
         return problem(HttpStatus.NOT_FOUND, "No skill has this ID", UNKNOWN_SKILL);
+    }
+
+    @ExceptionHandler(AllCompetencesMetException.class)
+    ProblemDetail allMet() {
+        return problem(HttpStatus.CONFLICT, "The person meets every competence, so nothing is left to ask for", ALL_MET);
+    }
+
+    @ExceptionHandler(NoCompetenceMetException.class)
+    ProblemDetail nothingMet() {
+        return problem(HttpStatus.CONFLICT, "The person meets none of the competences", NOTHING_MET);
+    }
+
+    @ExceptionHandler(DemandChangedException.class)
+    ProblemDetail demandChanged() {
+        return problem(HttpStatus.CONFLICT, "The demand changed while it was being narrowed", DEMAND_CHANGED);
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail, String type) {

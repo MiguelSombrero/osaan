@@ -114,6 +114,11 @@ export interface DemandRequest {
   people?: number | null;
 }
 
+export interface NarrowingRequest {
+  /** The member who was added, by their ID in employee-service */
+  employeeId: string;
+}
+
 export interface TeamRatingResponse {
   /**
      * @minimum 1
@@ -461,6 +466,32 @@ export const saveDemand = async (projectId: string,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(demandRequest)
+  }
+);}
+
+
+
+export const getNarrowDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/v1/projects/${projectId}/demand/narrowing`
+}
+
+/**
+ * Drops every competence the member meets at its minimum, by their ratings as they are now. The demand is then for one person less, or for as many as it has competences left when that is fewer, and for at least one.
+ * @summary Narrow the demand to what a member does not bring
+ */
+export const narrowDemand = async (projectId: string,
+    narrowingRequest: NarrowingRequest, options?: Parameters<typeof projectFetch>[1]): Promise<DemandResponse> => {
+
+  return projectFetch<DemandResponse>(getNarrowDemandUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(narrowingRequest)
   }
 );}
 

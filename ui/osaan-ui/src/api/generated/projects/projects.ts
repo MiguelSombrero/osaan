@@ -34,6 +34,7 @@ import type {
   BffTeamRefusalProblem,
   DemandRequest,
   DemandResponse,
+  NarrowingRequest,
   ProjectDemand,
   ProjectRequest,
   ProjectResponse,
@@ -891,6 +892,83 @@ export const useRemoveDemand = <TError = ErrorType<BffProblem>,
         TContext
       > => {
       return useMutation(getRemoveDemandMutationOptions(options), queryClient);
+    }
+
+export const getNarrowDemandUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/demand/narrowing`
+}
+
+/**
+ * Drops every competence the member meets at its minimum, by their ratings as they are now. The demand is then for one person less, or for as many as it has competences left when that is fewer, and for at least one.
+ * @summary Narrow the demand to what a member does not bring
+ */
+export const narrowDemand = async (projectId: string,
+    narrowingRequest: NarrowingRequest, options?: Parameters<typeof customFetch>[1]): Promise<DemandResponse> => {
+
+  return customFetch<DemandResponse>(getNarrowDemandUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(narrowingRequest)
+  }
+);}
+
+
+
+
+
+export const getNarrowDemandMutationKey = () => ['narrowDemand'] as const;
+
+export const getNarrowDemandMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof narrowDemand>>, TError,NarrowDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof narrowDemand>>, TError,NarrowDemandMutationVariables, TContext> => {
+
+const mutationKey = getNarrowDemandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof narrowDemand>>, NarrowDemandMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  narrowDemand(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NarrowDemandMutationResult = NonNullable<Awaited<ReturnType<typeof narrowDemand>>>
+    export type NarrowDemandMutationBody = BodyType<NarrowingRequest>
+    export type NarrowDemandMutationError = ErrorType<BffProblem>
+    export type NarrowDemandMutationVariables = {projectId: string;data: BodyType<NarrowingRequest>}
+
+    /**
+ * Drops every competence the member meets at its minimum, by their ratings as they are now. The demand is then for one person less, or for as many as it has competences left when that is fewer, and for at least one.
+ * @summary Narrow the demand to what a member does not bring
+ */
+export const useNarrowDemand = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof narrowDemand>>, TError,NarrowDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof narrowDemand>>,
+        TError,
+        NarrowDemandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNarrowDemandMutationOptions(options), queryClient);
     }
 
 export const getGetDemandTeamsUrl = (projectId: string,) => {

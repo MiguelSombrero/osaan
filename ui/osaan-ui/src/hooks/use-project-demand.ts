@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import {
   getGetDemandQueryKey, getGetDemandTeamsQueryKey,
-  useGetDemand, useGetDemandTeams, useRemoveDemand, useSaveDemand,
+  useGetDemand, useGetDemandTeams, useNarrowDemand, useRemoveDemand, useSaveDemand,
 } from '@/api/generated/projects/projects';
 
 export function useProjectDemand(projectId: string) {
@@ -13,6 +13,7 @@ export function useProjectDemand(projectId: string) {
   return {
     query: useGetDemand(projectId),
     save: useSaveDemand({ mutation: { onSuccess: (demand) => client.setQueryData(key, { demand }) } }),
+    narrow: useNarrowDemand({ mutation: { onSuccess: (demand) => client.setQueryData(key, { demand }) } }),
     remove: useRemoveDemand({ mutation: { onSuccess: () => client.setQueryData(key, { demand: null }) } }),
   };
 }
