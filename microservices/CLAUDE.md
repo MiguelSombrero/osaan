@@ -1,6 +1,6 @@
 # Microservices — agent conventions
 
-Loaded when you work under `microservices/`. Java 25, Spring Boot 4, Maven.
+Java 25, Spring Boot 4, Maven.
 
 ## Commands
 
@@ -11,9 +11,8 @@ cd microservices
 ./mvnw -pl skill-catalog-service -am test -Dtest=SkillControllerTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-`verify` runs `*IT.java` through Maven Failsafe. Repository integration
-tests start PostgreSQL with Testcontainers. To run a service on the host
-or in an IDE, follow the [local run commands](README.md#run-locally).
+Run a service on the host: [local run commands](README.md#run-locally).
+Regenerate the OpenAPI exports after an API change: [export](README.md#export-openapi-specs).
 
 ## Layout: DDD + hexagonal (ports and adapters)
 
@@ -24,10 +23,9 @@ Base package: `com.github.miguelsombrero.osaan.<service_snake_case>`.
 - `domain/` — entities, value objects, domain repository interfaces
 - `infrastructure/` — driven adapters (`persistence/`, `cache/`, `client/`, `config/`)
 
-**Refactoring policy:** do not restructure package layout or architecture
-without asking first. The one standing exception: when already editing a
-service for another reason, moving the classes you touch toward the layout
-above is fine. Re-laying out a whole service is a separate task.
+Never restructure package layout or architecture without asking first. One
+exception: when already editing a service, you may move the classes you touch
+toward this layout. Re-laying out a whole service is a separate task.
 
 ## Java conventions
 
@@ -35,22 +33,45 @@ above is fine. Re-laying out a whole service is a separate task.
 - Do **not** use `var`; use explicit types
 - Business logic in the domain layer, not in controllers or infrastructure adapters
 - One class per file
-- Errors: `osaan-core`'s `GlobalControllerExceptionHandler` answers invalid input 400, a data integrity violation (a duplicate name or email) 409 and a downstream 401, 403, 404 or 409 with that status. A call to another service that times out, is refused or is stopped by an open circuit breaker is a 503 (`ServiceUnavailableException`; never an empty answer). Every such call has the connect and read timeouts of `osaan-core`'s `spring.http.clients.*` (2 s and 5 s, overridable by `SPRING_HTTP_CLIENTS_CONNECT_TIMEOUT` and `SPRING_HTTP_CLIENTS_READ_TIMEOUT`). Any other failure is a 500 with a fixed text, its stack trace logged. An exception's message never reaches the client: throw `ResourceNotFoundException` for a 404 whose text you wrote for callers, and `ForbiddenException` for a 403. `application/` and `domain/` import nothing from `org.springframework.web` or `org.springframework.http` (an ArchUnit rule in `osaan-core`), so they never throw `ResponseStatusException`
-- A controller declares only its success status and the 400, 404, 409 and 503 it can answer; `osaan-core`'s `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` body of every error
-- Never edit a committed Flyway migration, not even a comment: Flyway refuses to start on a changed checksum
-- A release's migrations must not break the release before it, which a rollback runs on the new schema: add what the new code reads, and drop or rename in a later release (`make staging-rehearsal` checks it before a promotion merges)
+- `application/` and `domain/` import nothing from `org.springframework.web` or
+  `org.springframework.http` (an ArchUnit rule), so they never throw `ResponseStatusException`
+
+## Errors
+
+`osaan-core`'s `GlobalControllerExceptionHandler` answers:
+
+| Situation | Status |
+|---|---|
+| Invalid input | 400 |
+| `ForbiddenException` | 403 |
+| `ResourceNotFoundException`, with a text you wrote for callers | 404 |
+| Data integrity violation (a duplicate name or email) | 409 |
+| A downstream 401, 403, 404 or 409 | The same status |
+| A downstream timeout, refusal or open circuit breaker (`ServiceUnavailableException`) | 503, never an empty answer |
+| Anything else | 500 with a fixed text, the stack trace logged |
+
+- No other exception's message ever reaches the client
+- Every call to another service has the timeouts of `osaan-core`'s `spring.http.clients.*`
+  (`SPRING_HTTP_CLIENTS_CONNECT_TIMEOUT` 2 s, `SPRING_HTTP_CLIENTS_READ_TIMEOUT` 5 s)
+- A controller declares only its success status and the 400, 404, 409 and 503 it can
+  answer; `ErrorContractCustomizer` documents 401, 403, 500 and the `ProblemDetail` bodies
+
+## Migrations (Flyway)
+
+- Never edit a committed migration, not even a comment: Flyway refuses to start on a changed checksum
+- Never let a release's migrations break the release before it, which a rollback runs on the
+  new schema: add what the new code reads, and drop or rename in a later release
+  (`make staging-rehearsal` checks it before a promotion merges)
 
 ## Testing
 
-Every test earns its place: it catches a mistake nothing cheaper would
-([How we work](../docs/tasks/README.md#how-we-work), step 5). A test sits in
-`src/test/java` in the package of the class it tests: `<Class>Test` for a
-unit or slice test (`./mvnw test`), `<Class>IT` when it starts containers
-(Failsafe runs it in `verify`; it needs Docker). Test classes and methods
-are package-private. A test method is named `<method>_<condition>_<result>`
-in camelCase segments, such as `getSkill_unknownId_returns404`: the method,
-endpoint, event or setting under test, then the case (left out when there is
-none), then what happens.
+Every test earns its place ([the rule](../docs/tasks/README.md#how-we-work), step 5).
+
+- Place: `src/test/java`, in the package of the class under test; classes and methods package-private
+- `<Class>Test`: unit or slice (`./mvnw test`). `<Class>IT`: starts containers (`verify`, needs Docker)
+- Method name: `<method>_<condition>_<result>` in camelCase segments, such as
+  `getSkill_unknownId_returns404`. The first is the method, endpoint, event or setting
+  under test; leave the condition out when there is none
 
 | What | How | Example |
 |---|---|---|
@@ -62,36 +83,34 @@ none), then what happens.
 | Cache, REST client, events | Valkey, a `StubHttpServer`, RabbitMQ in Testcontainers | `RedisSkillCacheIT`, `CompetenceIntegrationIT`, `CompetenceRatedEventConsumerIT` |
 | Configuration | `ServiceConfiguration` from `osaan-core`: the settings as k3d and a local run resolve them | `ServiceConfigurationTest` |
 
-**Controllers:** test each endpoint's success and each 400 and 404 it can
-really answer, plus one 500 per service, and never leave a response without
-`.andExpect(matchesExport(<export>, <path>))`, which holds it to the
-committed OpenAPI export. The real slice runs the real mapper, error
-handling and security; never mock a mapper or write an error handler in a
-test. Never test a write without an Authorization bearer header and a stubbed
-`JwtDecoder`: with them the resource-server filter applies its real CSRF and
-role rules.
+**Controllers**
 
-**Integration tests:** each test creates rows only it can see (random
-UUIDs, unique names and emails) and commits them; no rolled-back
-`@Transactional` and no cleanup, so constraints and commits run as in
-production. Containers take their image from `docker-compose.yaml` with
-`ComposeImages.of("rabbitmq")` from `osaan-core`'s test jar, so they follow
-Compose and k3d; never write an image tag in a test. Wait for
-asynchronous work with Awaitility's `untilAsserted` or a receive with a
-timeout, never `Thread.sleep`.
+- Test each endpoint's success, each 400 and 404 it can really answer, and one 500 per service
+- Never leave a response without `.andExpect(matchesExport(<export>, <path>))`, which holds
+  it to the committed OpenAPI export
+- Never mock a mapper or write an error handler in a test: the slice runs the real ones
+- Never test a write without an Authorization bearer header and a stubbed `JwtDecoder`:
+  only then does the resource-server filter apply its real CSRF and role rules
 
-**Events:** a producer IT and a consumer IT meet at the example message in
-`osaan-core/src/test/resources/messages/`. A producer
-declares its consumers' groups (`requiredGroups`, with `autoBindDlq` as the
-consumer has it) and waits for the broker's confirm
-(`spring.rabbitmq.publisher-confirm-type: correlated`), so that no event is
-dropped for lack of a queue. Its IT reads the message from the group's queue,
-which the producer declared.
+**Integration tests**
 
-**Do not test:** Spring Data's own CRUD and derived behaviour, a method that
-only passes a call on, values copied from a configuration file, getters,
-setters and mappers on their own, or anything a test in another layer
-already proves.
+- Each test creates rows only it can see (random UUIDs, unique names and emails) and commits
+  them. No rolled-back `@Transactional`, no cleanup: constraints and commits run as in production
+- Never write an image tag in a test: `ComposeImages.of("rabbitmq")` (`osaan-core`'s test jar)
+  reads it from `docker-compose.yaml`
+- Never `Thread.sleep`: wait with Awaitility's `untilAsserted` or a receive with a timeout
+
+**Events**
+
+- A producer IT and a consumer IT meet at the example message in
+  `osaan-core/src/test/resources/messages/`
+- A producer declares its consumers' groups (`requiredGroups`, with `autoBindDlq` as the
+  consumer has it) and waits for the broker's confirm (`publisher-confirm-type: correlated`),
+  so no event is dropped for lack of a queue. Its IT reads from the group's queue
+
+**Do not test:** Spring Data's own CRUD and derived behaviour, a method that only passes a
+call on, values copied from a configuration file, getters, setters and mappers on their own,
+or anything a test in another layer already proves.
 
 **Style:**
 

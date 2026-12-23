@@ -108,7 +108,7 @@ Only these are kept up to date, and only with what really matters:
 
 | File | Holds |
 |---|---|
-| `CLAUDE.md` | Rules and commands an agent needs every session; under 150 lines. A component's own `CLAUDE.md` holds its test conventions, which load when an agent touches its files |
+| `CLAUDE.md` | Rules and commands an agent needs every session. A subtree's own `CLAUDE.md` holds its conventions, which load when an agent touches its files. Each file stays under about 7 KB, one rule per bullet, and repeats nothing a checker, a skill or a README holds |
 | [`AGENTS.md`](../../AGENTS.md) | Entry point to the shared instructions and skills for other agent harnesses |
 | [`docs/design.md`](../design.md) | The standing design intent of the UIs: the accessibility standard, widths, layout rules and the chosen identity. No rejected directions |
 | `docs/architecture.md` | The system's shape, and a **Key decisions** table — one row per main decision, with the alternative rejected. No ADRs. `scripts/check-architecture-doc.mjs` holds it to a word budget; when it is full, merge or drop a decision |
