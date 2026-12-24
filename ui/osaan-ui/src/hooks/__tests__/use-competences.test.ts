@@ -3,12 +3,14 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
   getDeleteCompetenceMockHandler,
+  getGetOwnRatingHistoryMockHandler,
   getGetProfileMockHandler,
   getUpdateCompetenceRatingMockHandler,
 } from '@/api/generated/competences/competences.msw';
 import {
   useCompetences,
   useDeleteCompetence,
+  useOwnRatingHistory,
   useUpdateCompetenceRating,
   useSaveCompetences,
 } from '@/hooks/use-competences';
@@ -131,6 +133,28 @@ describe('useSaveCompetences', () => {
 
     await waitFor(() => expect(result.current.save.isSuccess).toBe(true));
     expect(posted).toHaveBeenCalledWith([{ skillId: SKILL_ID, rating: 3 }]);
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('useOwnRatingHistory', () => {
+  it('is read afresh, with nothing old shown, after a rating changes', async () => {
+    const reads = vi.fn();
+    server.use(
+      getGetOwnRatingHistoryMockHandler(() => {
+        reads();
+        return [];
+      }),
+      getUpdateCompetenceRatingMockHandler()
+    );
+    const { result } = renderHook(
+      () => ({ history: useOwnRatingHistory(), update: useUpdateCompetenceRating() }),
+      { wrapper: Providers }
+    );
+    await waitFor(() => expect(result.current.history.isSuccess).toBe(true));
+
+    await result.current.update.mutateAsync({ id: java.id!, data: { rating: 4 } });
+
     await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });

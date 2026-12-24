@@ -501,6 +501,88 @@ test.describe("signed in as petri", () => {
     await expect(main.getByRole("region", { name: /^(your roles|roolisi)$/i })).toHaveCount(0);
   });
 
+  test.describe("rating history", () => {
+    // en | fi, in the levels' order
+    const levels = [/^(beginner|aloittelija)$/i, familiar, /^(proficient|osaava)$/i, advanced, /^(expert|asiantuntija)$/i];
+    // Seeded with a history of three rises in java (examples in local runs and dev)
+    const aleksi = "e1a2b3c4-d5e6-47f8-a9b0-c1d2e3f4a5b6";
+    const skillsCard = (page: Page) => page.getByRole("main").getByRole("region", { name: /^(skills|osaamiset)$/i });
+    const historyOf = (page: Page, skill: string) => skillsCard(page).getByRole("button", { name: new RegExp(`^${skill} `) });
+
+    test.describe("as a plain user", () => {
+      test.use({ storageState: authFile("petri") });
+      let changed: Competence | undefined;
+
+      // Set back the same day, which leaves no change in the history
+      test.afterEach(async ({ page }) => {
+        if (!changed) return;
+        const restored = await page.request.patch(`/api/competences/me/${changed.id}`, { data: { rating: changed.rating } });
+        expect(restored.ok(), "set the rating back").toBe(true);
+      });
+
+      test("a changed rating shows on the own profile", async ({ page }) => {
+        await openSignedIn(page);
+        const response = await page.request.get("/api/competences/me/history");
+        const histories: { competenceId: string; ratings: { ratedAt: string | null }[] }[] = await response.json();
+        const day = (date: Date) => date.toLocaleDateString("sv-SE", { timeZone: "Europe/Helsinki" });
+        // Last set on an earlier day, or today's change would replace it
+        changed = (await otherCompetences(page)).find((competence) => {
+          const last = histories.find((h) => h.competenceId === competence.id)?.ratings.at(-1);
+          return last && (!last.ratedAt || day(new Date(last.ratedAt)) < day(new Date()));
+        });
+        expect(changed, "a competence of petri's last rated before today").toBeTruthy();
+        const { skillName, rating } = changed!;
+        const next = rating === 5 ? 4 : rating + 1;
+        const toProfile = async () => {
+          await page.getByRole("button", { name: userMenu }).click();
+          await page.getByRole("group", { name: userMenuPanel }).getByRole("link", { name: /^(profile|profiili)$/i }).click();
+        };
+        // Read once before the change, so that an old history is in the cache
+        await toProfile();
+        await expect(historyOf(page, skillName)).toBeVisible();
+
+        await page.getByRole("navigation").getByRole("link", { name: mySkills }).first().click();
+        const row = page
+          .getByRole("region", { name: yourCompetences })
+          .getByRole("listitem")
+          .filter({ has: page.getByText(skillName, { exact: true }) });
+        await row.getByRole("button", { name: levels[next - 1] }).click();
+        await expect(page.getByText(/(updated to|päivitetty tasoksi)/i)).toBeVisible();
+        await toProfile();
+
+        await expect(historyOf(page, skillName)).toHaveAccessibleName(new RegExp(`(Rose|Fell|Nousi|Laski) ${rating} → ${next}`));
+        await expect(skillsCard(page).getByText(/(you and managers|näet sinä ja esimiehet)/i)).toBeVisible();
+      });
+
+      test("a colleague's profile shows no history", async ({ page }) => {
+        const asked: string[] = [];
+        page.on("request", (request) => {
+          if (request.url().includes("/history")) asked.push(request.url());
+        });
+
+        await page.goto(`/profile/${aleksi}`);
+
+        await expect(skillsCard(page).getByText("java", { exact: true })).toBeVisible();
+        await expect(skillsCard(page).getByRole("button")).toHaveCount(0);
+        await expect(page.getByRole("main").getByText(/histor/i)).toHaveCount(0);
+        expect(asked).toEqual([]);
+      });
+    });
+
+    test.describe("as a manager", () => {
+      test.use({ storageState: authFile("mikko") });
+
+      test("a seeded change shows on a colleague's profile", async ({ page }) => {
+        await page.goto(`/profile/${aleksi}`);
+
+        const java = historyOf(page, "java");
+        await expect(java).toHaveAccessibleName(/(Rose|Nousi) 4 → 5/);
+        await java.click();
+        await expect(page.getByRole("list", { name: /^java: (history|muutoshistoria)$/i }).getByRole("listitem")).toHaveCount(3);
+      });
+    });
+  });
+
   test.describe("competence profile", () => {
     const testSkill = () => {
       const skill = testCompetenceSkills[test.info().project.name];

@@ -109,6 +109,22 @@ const aColleague = {
   competences: [{ id: colleagueId, skillName: "java", rating: 5 }, { id: aProject.id, skillName: "docker", rating: 2 }],
 };
 
+// Rises, a fall and a rating from before history was kept
+const aHistory = [{
+  competenceId: colleagueId,
+  ratings: [
+    { rating: 2, ratedAt: null },
+    { rating: 4, ratedAt: "2026-04-03T12:00:00Z" },
+    { rating: 3, ratedAt: "2026-06-17T12:00:00Z" },
+    { rating: 5, ratedAt: "2026-09-01T12:00:00Z" },
+  ],
+}];
+
+async function openHistory(page: Page) {
+  await page.getByRole("main").getByRole("button", { name: /(show history|näytä historia)$/i }).first().click();
+  await expect(page.getByRole("list", { name: /: (history|muutoshistoria)$/i })).toBeVisible();
+}
+
 async function showColleague(page: Page, answer: (route: Route) => Promise<void>, id = colleagueId) {
   await page.route(`**/api/competences/employees/${id}`, answer);
   await page.goto(`/profile/${id}`);
@@ -568,6 +584,32 @@ const scenes: Scene[] = [
     open: async (page) => {
       await showColleague(page, failure);
       await expect(page.getByRole("button", { name: /^(try again|yritä uudelleen)$/i })).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "profile, a history open",
+    user: "mikko",
+    open: async (page) => {
+      await visit(page, "/profile");
+      await openHistory(page);
+    },
+  },
+  {
+    name: "colleague profile with a history open, as a manager",
+    user: "mikko",
+    open: async (page) => {
+      await page.route(`**/api/competences/employees/${colleagueId}/history`, answerWith(200, aHistory));
+      await showColleague(page, answerWith(200, aColleague));
+      await openHistory(page);
+    },
+  },
+  {
+    name: "colleague profile, history failed",
+    user: "mikko",
+    open: async (page) => {
+      await page.route(`**/api/competences/employees/${colleagueId}/history`, failure);
+      await showColleague(page, answerWith(200, aColleague));
+      await expect(page.getByText(/(history could not be loaded|muutoshistoriaa ei voitu hakea)/i)).toBeVisible({ timeout: 30_000 });
     },
   },
   {

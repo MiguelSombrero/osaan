@@ -120,6 +120,47 @@ export const GetColleagueProfileResponse = zod.object({
 
 
 /**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getOwnRatingHistoryResponseCompetenceIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetOwnRatingHistoryResponseItem = zod.object({
+  "competenceId": zod.string().regex(getOwnRatingHistoryResponseCompetenceIdRegExp).optional(),
+  "ratings": zod.array(zod.object({
+  "ratedAt": zod.iso.datetime({"offset":true}).nullish().describe('Null for a rating set before times were kept'),
+  "rating": zod.int().optional()
+})).optional()
+})
+export const GetOwnRatingHistoryResponse = zod.array(GetOwnRatingHistoryResponseItem)
+
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getRatingHistoryPathEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetRatingHistoryParams = zod.object({
+  "employeeId": zod.coerce.string().regex(getRatingHistoryPathEmployeeIdRegExp)
+})
+
+export const getRatingHistoryResponseCompetenceIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const GetRatingHistoryResponseItem = zod.object({
+  "competenceId": zod.string().regex(getRatingHistoryResponseCompetenceIdRegExp).optional(),
+  "ratings": zod.array(zod.object({
+  "ratedAt": zod.iso.datetime({"offset":true}).nullish().describe('Null for a rating set before times were kept'),
+  "rating": zod.int().optional()
+})).optional()
+})
+export const GetRatingHistoryResponse = zod.array(GetRatingHistoryResponseItem)
+
+
+/**
  * Returns the latest ratings of other employees, newest first
  * @summary Get Recent Ratings
  */
