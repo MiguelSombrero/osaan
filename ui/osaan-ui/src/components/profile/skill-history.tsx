@@ -77,7 +77,7 @@ function VinePiece({ entry, newer, older }: { entry: RatingEntry; newer?: Rating
   const midway = (other: RatingEntry) => stemX((entry.rating + other.rating) / 2);
 
   return (
-    <span className="relative w-33 shrink-0 self-stretch" aria-hidden="true">
+    <span className="relative w-[132px] shrink-0 self-stretch" aria-hidden="true">
       {/* Stretches with a text that wraps, so the stem stays whole */}
       <svg viewBox={`0 0 ${VINE_WIDTH} 72`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
         <g fill="none" stroke="var(--brand)" strokeWidth={3.5} strokeLinecap="round">
@@ -89,7 +89,7 @@ function VinePiece({ entry, newer, older }: { entry: RatingEntry; newer?: Rating
           )}
         </g>
       </svg>
-      <svg viewBox={`0 0 ${VINE_WIDTH} 72`} className="absolute top-1/2 h-18 w-full -translate-y-1/2 overflow-visible">
+      <svg viewBox={`0 0 ${VINE_WIDTH} 72`} className="absolute top-1/2 h-[72px] w-full -translate-y-1/2 overflow-visible">
         {LEAF_ANGLES.slice(0, entry.rating).map((angle) => (
           <Leaf key={angle} x={x} y={36} size={13} angle={angle} fill={`var(--rating-${entry.rating})`} />
         ))}
@@ -128,7 +128,7 @@ function HistoryVine({ entries, label }: { entries: RatingEntry[]; label: string
   );
 }
 
-const ROW = 'grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2 text-left @2xl:grid-cols-[minmax(0,10rem)_12rem_1fr_auto]';
+const ROW = 'grid w-full grid-cols-[minmax(0,1fr)_minmax(0,max-content)] items-center gap-x-4 gap-y-1 py-2 text-left @2xl:grid-cols-[minmax(0,10rem)_12rem_1fr_auto]';
 const HOVER = '-mx-2 w-[calc(100%+1rem)] rounded-field px-2 hover:bg-tint';
 
 /**
@@ -143,11 +143,14 @@ function HistoryRow({ name, rating, entries }: { name: string; rating: ReactNode
     <>
       <span className="min-w-0 wrap-anywhere">{name}</span>
       {rating}
-      <span className="col-start-1 flex min-h-10 items-center @2xl:col-start-3 @2xl:row-start-1">
-        {entries && <ChangeSign entries={entries} />}
-      </span>
-      <span className="col-start-2 row-start-2 justify-self-end text-sm font-medium text-action underline underline-offset-4 @2xl:col-start-4 @2xl:row-start-1 @2xl:w-28 @2xl:text-right">
-        {entries && t(open ? 'history.hide' : 'history.show')}
+      {/* A line of its own on a phone, so the rating's width does not squeeze the sign */}
+      <span className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 @2xl:contents">
+        <span className="flex min-h-10 items-center @2xl:col-start-3 @2xl:row-start-1">
+          {entries && <ChangeSign entries={entries} />}
+        </span>
+        <span className="ml-auto text-sm font-medium text-action underline underline-offset-4 @2xl:col-start-4 @2xl:row-start-1 @2xl:w-28 @2xl:text-right">
+          {entries && t(open ? 'history.hide' : 'history.show')}
+        </span>
       </span>
     </>
   );

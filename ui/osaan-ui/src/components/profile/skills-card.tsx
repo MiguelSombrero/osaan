@@ -73,7 +73,7 @@ export function SkillsCard({ competences: saved, isLoading = false, failed = fal
           <ul>
             {competences.map((competence) => {
               const rating = (
-                <span className="flex items-center justify-end gap-2.5 text-sm text-muted @2xl:justify-start">
+                <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-2.5 text-sm text-muted @2xl:justify-start">
                   <RatingBar rating={competence.rating} />
                   <span aria-hidden="true">{t(`rating${competence.rating}`)}</span>
                 </span>
@@ -83,7 +83,7 @@ export function SkillsCard({ competences: saved, isLoading = false, failed = fal
                   {history ? (
                     <HistoryRow name={competence.skillName} rating={rating} entries={history.entries?.get(competence.id)} />
                   ) : (
-                    <div className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-field px-2 py-1 hover:bg-tint">
+                    <div className="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-field px-2 py-1 hover:bg-tint">
                       <span>{competence.skillName}</span>
                       {rating}
                     </div>

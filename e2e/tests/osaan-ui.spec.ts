@@ -562,7 +562,7 @@ test.describe("signed in as petri", () => {
 
         await page.goto(`/profile/${aleksi}`);
 
-        await expect(skillsCard(page).getByRole("listitem").filter({ hasText: "java" })).toBeVisible();
+        await expect(skillsCard(page).getByText("java", { exact: true })).toBeVisible();
         await expect(skillsCard(page).getByRole("button")).toHaveCount(0);
         await expect(page.getByRole("main").getByText(/histor/i)).toHaveCount(0);
         expect(asked).toEqual([]);
