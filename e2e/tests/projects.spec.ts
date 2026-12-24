@@ -160,6 +160,8 @@ test.describe("projects as mikko", () => {
       await roster.getByRole("button", { name: /^(edit allocation for Liisa Laine|muokkaa henkilön Liisa Laine allokaatiota)$/i }).click();
       await roster.getByRole("combobox", { name: allocationName }).selectOption("40");
       await roster.getByRole("button", { name: save }).click();
+      // Until the editor closes, its "40 %" option matches the text below too
+      await expect(roster.getByRole("combobox", { name: allocationName })).toHaveCount(0);
       await expect(roster.getByText(/^40\s?%$/)).toBeVisible();
       await page.reload();
       await expect(page.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
