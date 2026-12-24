@@ -12,7 +12,7 @@ import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'ms
 
 import type {
   ApproveSkillRequest,
-  GetSkillsResponse,
+  GetWaitingSkillsResponse,
   ProblemDetail,
   SkillDto,
 } from './admin-skills.schemas';
@@ -98,17 +98,18 @@ export const getCreateSkillResponseMock500 = (
 });
 
 export const getGetWaitingSkillsResponseMock = (
-  overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
-): GetSkillsResponse => ({
+  overrideResponse: Partial<Extract<GetWaitingSkillsResponse, object>> = {}
+): GetWaitingSkillsResponse => ({
   first: faker.datatype.boolean(),
   last: faker.datatype.boolean(),
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
-      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
     })
   ),
@@ -118,17 +119,18 @@ export const getGetWaitingSkillsResponseMock = (
 });
 
 export const getGetWaitingSkillsResponseMock200 = (
-  overrideResponse: Partial<Extract<GetSkillsResponse, object>> = {}
-): GetSkillsResponse => ({
+  overrideResponse: Partial<Extract<GetWaitingSkillsResponse, object>> = {}
+): GetWaitingSkillsResponse => ({
   first: faker.datatype.boolean(),
   last: faker.datatype.boolean(),
   page: faker.number.int({ min: 0, max: 100 }),
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
-      name: faker.string.alpha({ length: { min: 0, max: 50 } }),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       source: faker.helpers.arrayElement(['ADMIN', 'USER'] as const),
     })
   ),
@@ -555,10 +557,10 @@ export const getCreateSkillMockHandler500 = (
 
 export const getGetWaitingSkillsMockHandler = (
   overrideResponse?:
-    | GetSkillsResponse
+    | GetWaitingSkillsResponse
     | ((
         info: Parameters<HttpResponseResolver>[0]
-      ) => Promise<GetSkillsResponse> | GetSkillsResponse),
+      ) => Promise<GetWaitingSkillsResponse> | GetWaitingSkillsResponse),
   options?: RequestHandlerOptions
 ) => {
   return http.get(
@@ -579,10 +581,10 @@ export const getGetWaitingSkillsMockHandler = (
 
 export const getGetWaitingSkillsMockHandler200 = (
   overrideResponse?:
-    | GetSkillsResponse
+    | GetWaitingSkillsResponse
     | ((
         info: Parameters<HttpResponseResolver>[0]
-      ) => Promise<GetSkillsResponse> | GetSkillsResponse),
+      ) => Promise<GetWaitingSkillsResponse> | GetWaitingSkillsResponse),
   options?: RequestHandlerOptions
 ) => {
   return http.get(

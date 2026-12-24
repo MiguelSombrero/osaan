@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -118,13 +120,15 @@ class AdminSkillControllerTest {
     void getWaitingSkills_returnsTheAskedPage() throws Exception {
         Skill waiting = new Skill(SKILL_ID, "rust", SkillSource.USER, false);
         PageRequest page = PageRequest.of(1, 5);
-        when(manageSkillsPort.getWaitingSkills(page)).thenReturn(new PageImpl<>(List.of(waiting), page, 6));
+        when(manageSkillsPort.getWaitingSkills(page)).thenReturn(new PageImpl<>(
+                List.of(new WaitingSkill(waiting, Instant.parse("2026-12-02T10:15:30Z"))), page, 6));
 
         mockMvc.perform(get(WAITING).param("page", "1").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, WAITING))
                 .andExpect(jsonPath("$.skills[0].id").value(SKILL_ID.toString()))
                 .andExpect(jsonPath("$.skills[0].approved").value(false))
+                .andExpect(jsonPath("$.skills[0].addedAt").value("2026-12-02T10:15:30Z"))
                 .andExpect(jsonPath("$.totalElements").value(6))
                 .andExpect(jsonPath("$.totalPages").value(2));
     }

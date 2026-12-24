@@ -1,7 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.ApproveSkillRequest;
-import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.GetSkillsResponse;
+import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.GetWaitingSkillsResponse;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
@@ -54,11 +54,11 @@ class AdminSkillController {
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Get waiting skills", description = "Get the skills waiting for a decision, oldest first")
-    public GetSkillsResponse getWaitingSkills(
+    public GetWaitingSkillsResponse getWaitingSkills(
             @Parameter(description = "Page number, from 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Skills on a page") @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     ) {
-        return apiMapper.domainToApi(manageSkillsPort.getWaitingSkills(PageRequest.of(page, size)));
+        return apiMapper.waitingToApi(manageSkillsPort.getWaitingSkills(PageRequest.of(page, size)));
     }
 
     @PostMapping("/{skillId}/approval")

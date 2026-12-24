@@ -1,6 +1,6 @@
 # Task 06: A page for added skills in the admin UI
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
@@ -53,7 +53,8 @@ deletes. Admins need to see what users have added and decide on it.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-24: "B, dialog"
+  (B edits the name in a small dialog; approving as it is takes one click.)
 - [ ] An e2e test adds a skill through the users' endpoint, then as `anna`
       finds it marked on the Skills page, edits its name and approves it, and
       finds it there under the new name without the mark. A second one rejects

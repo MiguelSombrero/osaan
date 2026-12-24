@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.application.port;
 
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -37,7 +38,7 @@ public interface ManageSkillsPort {
     void deleteSkill(UUID skillId);
 
     /** Oldest first; the page's sort is ignored. */
-    Page<Skill> getWaitingSkills(Pageable pageable);
+    Page<WaitingSkill> getWaitingSkills(Pageable pageable);
 
     /**
      * Approves a waiting skill, under {@code newName} when that is not null.

@@ -23,8 +23,8 @@ import type {
 
 import type {
   ApproveSkillRequest,
-  GetSkillsResponse,
   GetWaitingSkillsParams,
+  GetWaitingSkillsResponse,
   ProblemDetail,
   SkillDto,
 } from './admin-skills.schemas';
@@ -236,8 +236,8 @@ export const getGetWaitingSkillsUrl = (params?: GetWaitingSkillsParams) => {
 export const getWaitingSkills = async (
   params?: GetWaitingSkillsParams,
   options?: Parameters<typeof customFetch>[1]
-): Promise<GetSkillsResponse> => {
-  return customFetch<GetSkillsResponse>(getGetWaitingSkillsUrl(params), {
+): Promise<GetWaitingSkillsResponse> => {
+  return customFetch<GetWaitingSkillsResponse>(getGetWaitingSkillsUrl(params), {
     ...options,
     method: 'GET',
   });
