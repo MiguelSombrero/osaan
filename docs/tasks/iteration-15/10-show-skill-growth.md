@@ -1,6 +1,6 @@
 # Task 10: Show the growth of each skill on the profile
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-9
@@ -69,16 +69,16 @@ decline, and users their own progress.
 - [x] The PO chose a direction, quoted here. PO, 2026-12-24: "C it is but add
   light hover effect in Osaamiset list. No need for prototype, just build it"
   (C is the climbing vine, shown as a mockup.)
-- [ ] An e2e test changes a rating as a plain user and finds the change on
+- [x] An e2e test changes a rating as a plain user and finds the change on
       their own profile, a manager finds a seeded change on a colleague's
       profile, and another plain user finds none there, with
       `make e2e-preview`.
-- [ ] Route handler tests show that a plain user asking for someone else's
+- [x] Route handler tests show that a plain user asking for someone else's
       history is refused before a service is called, with `npm test` in
       `ui/osaan-ui`.
-- [ ] Component tests cover growth, decline, no change, many changes and a
+- [x] Component tests cover growth, decline, no change, many changes and a
       failed load, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the user's own profile and a colleague's as
+- [x] The accessibility gate scans the user's own profile and a colleague's as
       a manager, with a history open, at both widths, and passes with
       `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
