@@ -19,7 +19,10 @@ const waiting = [
   { id: '3', name: 'rust', addedAt: '2026-12-11T10:00:00Z' },
 ];
 
-function setup(skills = waiting, route = '/suggested-skills') {
+function setup(
+  skills: Parameters<typeof waitingSkillsBackedBy>[0] = waiting,
+  route = '/suggested-skills'
+) {
   const requests: Parameters<typeof waitingSkillsBackedBy>[1] = [];
   server.use(...waitingSkillsBackedBy(skills, requests));
   const user = userEvent.setup();
@@ -34,7 +37,7 @@ const gone = (name: string) =>
 
 describe('SuggestedSkillsPage', () => {
   it('lists each waiting skill with the date it was added, and without one if there is none', async () => {
-    setup([waiting[0], { id: '9', name: 'go' } as (typeof waiting)[number]]);
+    setup([waiting[0], { id: '9', name: 'go' }]);
 
     expect(await row('figma')).toHaveTextContent('2.12.2026');
     expect(await row('go')).not.toHaveTextContent('Lisätty');
