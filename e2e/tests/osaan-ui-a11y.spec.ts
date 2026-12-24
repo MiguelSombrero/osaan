@@ -415,7 +415,7 @@ const scenes: Scene[] = [
       })));
       await openCompetences(page);
       await showCompetences(page);
-      await expect(page.getByText(/^(waiting for approval|odottaa hyväksyntää)$/i).first()).toBeVisible();
+      await expect(page.getByText(/^(waiting for approval|odottaa hyväksyntää)$/i).filter({ visible: true }).first()).toBeVisible();
     },
   },
   {
