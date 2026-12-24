@@ -4,6 +4,7 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.Ma
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SkillSecurityTest {
 
     private static final String SKILLS = "/v1/skills";
-    private static final String ADMIN_SKILL = "/v1/admin/skills/c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String SKILL_ID = "c4a6f97b-2d51-49c7-8a7e-5f2d9a1e34b8";
+    private static final String ADMIN_SKILL = "/v1/admin/skills/" + SKILL_ID;
     private static final String BEARER = "Bearer skill-token";
 
     @MockitoBean
@@ -90,6 +92,22 @@ class SkillSecurityTest {
                 .andExpect(jsonPath("$.type").value("https://problems.osaan.fi/forbidden"))
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(matchesExport("openapi/admin.json", "/v1/admin/skills/{skillId}"));
+
+        verifyNoInteractions(manageSkillsPort);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "USER, GET, /waiting", "MANAGER, GET, /waiting",
+            "USER, POST, /{id}/approval", "MANAGER, POST, /{id}/approval",
+            "USER, POST, /{id}/rejection", "MANAGER, POST, /{id}/rejection"})
+    void decisionEndpoints_otherRole_return403(String role, String method, String path) throws Exception {
+        authenticateWithRole(role);
+
+        mockMvc.perform(request(HttpMethod.valueOf(method), "/v1/admin/skills" + path.replace("{id}", SKILL_ID))
+                        .header(HttpHeaders.AUTHORIZATION, BEARER)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
 
         verifyNoInteractions(manageSkillsPort);
     }

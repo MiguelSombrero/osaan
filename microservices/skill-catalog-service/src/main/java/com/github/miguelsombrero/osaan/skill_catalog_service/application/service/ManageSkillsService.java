@@ -5,8 +5,11 @@ import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAlreadyApprovedException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillName;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class ManageSkillsService implements ManageSkillsPort {
 
@@ -84,6 +88,32 @@ public class ManageSkillsService implements ManageSkillsPort {
         // skill that is still there. It leaves for an unknown ID too, so that deleting again
         // repairs a delete whose cache eviction or publishing failed.
         repository.deleteById(skillId);
+        events.publishSkillDeletedEvent(new SkillDeletedEvent(skillId));
+    }
+
+    @Override
+    public Page<Skill> getWaitingSkills(Pageable pageable) {
+        return repository.findWaiting(pageable);
+    }
+
+    @Override
+    public Skill approveSkill(UUID skillId, String newName, String adminId) {
+        String normalized = newName == null ? null : SkillName.of(newName).value();
+        Skill approved = repository.approveWaiting(skillId, normalized)
+                .orElseThrow(() -> repository.existsById(skillId)
+                        ? new SkillAlreadyApprovedException()
+                        : new ResourceNotFoundException("Skill not found"));
+        // The log is the only record of who decided, and of when
+        log.info("Skill {} approved{} by {}", skillId, normalized == null ? "" : " with an edited name", adminId);
+        return approved;
+    }
+
+    @Override
+    public void rejectSkill(UUID skillId, String adminId) {
+        if (!repository.deleteWaiting(skillId) && repository.existsById(skillId)) {
+            throw new SkillAlreadyApprovedException();
+        }
+        log.info("Skill {} rejected by {}", skillId, adminId);
         events.publishSkillDeletedEvent(new SkillDeletedEvent(skillId));
     }
 }

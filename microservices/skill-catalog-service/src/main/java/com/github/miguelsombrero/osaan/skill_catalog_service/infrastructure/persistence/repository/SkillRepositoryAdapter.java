@@ -4,12 +4,17 @@ import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.S
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.mapper.DomainEntitySkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillWaitingLimitException;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -73,6 +78,44 @@ public class SkillRepositoryAdapter implements SkillRepository {
     }
 
     @Override
+    public Page<Skill> findWaiting(Pageable pageable) {
+        List<Skill> waiting = jdbc.sql("""
+                        SELECT id, name, source, approved FROM skills WHERE NOT approved
+                        ORDER BY added_at, id LIMIT :limit OFFSET :offset""")
+                .param("limit", pageable.getPageSize())
+                .param("offset", pageable.getOffset())
+                .query((rs, row) -> toSkill(rs))
+                .list();
+        long total = jdbc.sql("SELECT count(*) FROM skills WHERE NOT approved").query(Long.class).single();
+        return new PageImpl<>(waiting, pageable, total);
+    }
+
+    // The condition is in the write itself: a simultaneous decision waits for the row and then finds it no longer waiting
+    @Override
+    public Optional<Skill> approveWaiting(UUID id, String newName) {
+        return jdbc.sql("""
+                        UPDATE skills SET approved = TRUE, name = coalesce(:name, name)
+                        WHERE id = :id AND NOT approved
+                        RETURNING id, name, source, approved""")
+                .param("name", newName, Types.VARCHAR)
+                .param("id", id)
+                .query((rs, row) -> toSkill(rs))
+                .optional();
+    }
+
+    @Override
+    public boolean deleteWaiting(UUID id) {
+        return jdbc.sql("DELETE FROM skills WHERE id = :id AND NOT approved")
+                .param("id", id)
+                .update() > 0;
+    }
+
+    @Override
+    public boolean existsById(UUID id) {
+        return repository.existsById(id);
+    }
+
+    @Override
     public Optional<Skill> findByNameIgnoreCase(String name) {
         return repository.findByNameIgnoreCase(name).map(mapper::entityToDomain);
     }
@@ -104,5 +147,10 @@ public class SkillRepositoryAdapter implements SkillRepository {
     @Override
     public void deleteById(UUID id) {
         repository.deleteById(id);
+    }
+
+    private static Skill toSkill(ResultSet row) throws SQLException {
+        return new Skill(row.getObject("id", UUID.class), row.getString("name"),
+                SkillSource.valueOf(row.getString("source")), row.getBoolean("approved"));
     }
 }

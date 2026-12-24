@@ -1,6 +1,6 @@
 # Task 05: Approve, edit or reject an added skill
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
 
@@ -52,17 +52,17 @@ one: the catalogue has no operation that changes a skill.
 
 ## Acceptance criteria
 
-- [ ] Controller and security tests show an admin listing, approving, editing
+- [x] Controller and security tests show an admin listing, approving, editing
       and rejecting, a manager and a plain user getting 403, approving an
       unknown id 404, and an invalid name 400, with `./mvnw test` in
       `microservices`.
-- [ ] A test on PostgreSQL shows that when an approval and a rejection meet,
+- [x] A test on PostgreSQL shows that when an approval and a rejection meet,
       the first one holds: a late rejection gets 409 and deletes nothing, a
       late approval gets 404. An edit to a taken name gets 409. Run with
       `./mvnw verify` in `microservices`.
-- [ ] A test on Valkey shows that after an edit the new name finds the skill
+- [x] A test on Valkey shows that after an edit the new name finds the skill
       and the old one does not, with `./mvnw verify` in `microservices`.
-- [ ] A test shows that a rejection publishes `SkillDeletedEvent`, a repeated
+- [x] A test shows that a rejection publishes `SkillDeletedEvent`, a repeated
       one publishes it again and an approval does not, with `./mvnw verify` in
       `microservices`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

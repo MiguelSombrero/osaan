@@ -5,16 +5,14 @@
  * API for managing skills
  * OpenAPI spec version: 1.0.0
  */
-/**
- * An error, as RFC 9457 problem details
- */
-export interface ProblemDetail {
-  detail?: string;
-  instance?: string;
-  status: number;
-  timestamp?: string;
-  title: string;
-  type?: string;
+export interface ApproveSkillRequest {
+  /**
+   * New name for the skill. Leave out to keep the name it has
+   * @minLength 0
+   * @maxLength 50
+   * @pattern .*\S.*
+   */
+  name?: string;
 }
 
 /**
@@ -41,3 +39,49 @@ export interface SkillDto {
   /** Who added the skill */
   readonly source?: SkillDtoSource;
 }
+
+/**
+ * Paginated response containing skills and pagination metadata
+ */
+export interface GetSkillsResponse {
+  /** Whether this is the first page */
+  first?: boolean;
+  /** Whether this is the last page */
+  last?: boolean;
+  /** Current page number (zero-based) */
+  page?: number;
+  /** Number of items per page */
+  size?: number;
+  /** @minItems 0 */
+  skills?: SkillDto[];
+  /** Total number of items */
+  totalElements?: number;
+  /** Total number of pages */
+  totalPages?: number;
+}
+
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
+export type GetWaitingSkillsParams = {
+  /**
+   * Page number, from 0
+   * @minimum 0
+   */
+  page?: number;
+  /**
+   * Skills on a page
+   * @minimum 1
+   * @maximum 100
+   */
+  size?: number;
+};

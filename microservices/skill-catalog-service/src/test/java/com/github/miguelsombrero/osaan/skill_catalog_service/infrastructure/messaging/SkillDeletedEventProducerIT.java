@@ -17,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -83,6 +84,28 @@ class SkillDeletedEventProducerIT {
         assertThat(rabbitTemplate.receive(QUEUE, 10_000)).isNotNull();
         assertThat(rabbitTemplate.receive(MATCHING_QUEUE, 10_000)).isNotNull();
         assertThat(rabbitTemplate.receive(MATCHING_QUEUE, 10_000)).isNotNull();
+    }
+
+    @Test
+    void rejectSkill_publishesEachTimeAndApproveSkillNever() {
+        UUID approved = skills.addSkill("approved quietly", UUID.randomUUID().toString()).id();
+        UUID rejected = skills.addSkill("rejected twice", UUID.randomUUID().toString()).id();
+
+        skills.approveSkill(approved, null, "admin");
+        skills.rejectSkill(rejected, "admin");
+        skills.rejectSkill(rejected, "admin");
+
+        for (String queue : List.of(QUEUE, MATCHING_QUEUE)) {
+            assertThat(deletedSkillId(queue)).isEqualTo(rejected);
+            assertThat(deletedSkillId(queue)).isEqualTo(rejected);
+            assertThat(rabbitTemplate.receive(queue, 500)).isNull();
+        }
+    }
+
+    private UUID deletedSkillId(String queue) {
+        Message published = rabbitTemplate.receive(queue, 10_000);
+        assertThat(published).isNotNull();
+        return UUID.fromString(JsonMapper.builder().build().readTree(published.getBody()).get("skillId").asString());
     }
 
     private TraceContext exampleTrace() {
