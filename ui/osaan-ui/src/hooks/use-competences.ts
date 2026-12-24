@@ -6,7 +6,9 @@ import {
   useCreateCompetences,
   useDeleteCompetence as useGeneratedDeleteCompetence,
   useGetColleagueProfile,
+  useGetOwnRatingHistory,
   useGetProfile,
+  useGetRatingHistory,
   useGetRecentRatings,
   useUpdateCompetenceRating as useGeneratedUpdateCompetenceRating,
 } from '@/api/generated/competences/competences';
@@ -24,9 +26,24 @@ function useColleagueProfile(employeeId: string, enabled: boolean) {
   return useGetColleagueProfile(employeeId, { query: { enabled } });
 }
 
+/** How the signed-in user's own ratings have changed */
+function useOwnRatingHistory() {
+  return useGetOwnRatingHistory();
+}
+
+/** A colleague's rating history, which only a manager may ask for */
+function useColleagueRatingHistory(employeeId: string, enabled: boolean) {
+  return useGetRatingHistory(employeeId, { query: { enabled } });
+}
+
 function useInvalidateProfile() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+  return () => {
+    // Reset, not invalidated: an old history must not show while the new one is read. A manager's
+    // own history is cached under their colleague address too, so every history goes.
+    void queryClient.resetQueries({ predicate: ({ queryKey }) => String(queryKey[0]).endsWith('/history') });
+    return queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+  };
 }
 
 function useSaveCompetences() {
@@ -45,4 +62,4 @@ function useRecentRatings() {
   return useGetRecentRatings();
 }
 
-export { useColleagueProfile, useCompetences, useRecentRatings, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };
+export { useColleagueProfile, useColleagueRatingHistory, useOwnRatingHistory, useCompetences, useRecentRatings, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };

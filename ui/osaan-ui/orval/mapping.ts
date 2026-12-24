@@ -24,8 +24,8 @@ interface Route {
   response?: { name: string; schema: Json };
 }
 
-/** Per spec key, then the service's operationId. */
-export type Mapping = Record<string, Record<string, Route>>;
+/** Per spec key, then the service's operationId: one route, or several that call the same operation. */
+export type Mapping = Record<string, Record<string, Route | Route[]>>;
 
 // What GET /api/employees/me answers: the service's record, or null before the first save made
 // one, and the user's roles from the access token, which no service returns.
@@ -75,6 +75,11 @@ export const MAPPING = {
     getRecentRatings: { path: '/api/competences/recent', errors: [] },
     getEmployeeCompetences: { path: '/api/competences/employees', errors: [400, 404] },
     getColleagueProfile: { path: '/api/competences/employees/{employeeId}', errors: [400, 404] },
+    getRatingHistory: [
+      // The user's own: the BFF takes the id from the session
+      { path: '/api/competences/me/history', operationId: 'getOwnRatingHistory', errors: [] },
+      { path: '/api/competences/employees/{employeeId}/history', errors: [400, 404] },
+    ],
     search: {
       path: '/api/employees/search',
       operationId: 'searchEmployees',
@@ -172,11 +177,13 @@ export function toBrowserSpec(key: MappingKey): InputTransformerFn {
     for (const item of Object.values(source.paths)) {
       for (const method of METHODS) {
         const operation = item[method];
-        const route = operation && routes[operation.operationId as string];
-        if (!operation || !route) continue;
+        const entry = operation && routes[operation.operationId as string];
+        if (!operation || !entry) continue;
         mapped.add(operation.operationId as string);
-        paths[route.path] ??= {};
-        paths[route.path][method] = browserOperation(operation, route, schemas);
+        for (const route of [entry].flat()) {
+          paths[route.path] ??= {};
+          paths[route.path][method] = browserOperation(operation, route, schemas);
+        }
       }
     }
 

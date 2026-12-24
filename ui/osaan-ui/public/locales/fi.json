@@ -391,5 +391,25 @@
   "openSearchCount": "Avaa haku: {{count}} osaajaa",
   "moreMatches_one": "{{count}} muu osaaja",
   "moreMatches": "{{count}} muuta osaajaa",
-  "noMatchesYet": "Ei vielä yhtään osaajaa. Saat sähköpostin, kun joku löytyy."
+  "noMatchesYet": "Ei vielä yhtään osaajaa. Saat sähköpostin, kun joku löytyy.",
+  "history": {
+    "noteOwn": "Muutoshistorian näet sinä ja esimiehet.",
+    "noteOther": "Muutoshistorian näkevät hän itse ja esimiehet.",
+    "loading": "Ladataan muutoshistoriaa…",
+    "loadError": "Muutoshistoriaa ei voitu hakea.",
+    "show": "Näytä historia",
+    "hide": "Sulje historia",
+    "rose": "Nousi {{from}} → {{to}}",
+    "fell": "Laski {{from}} → {{to}}",
+    "unchanged": "Ei muutoksia",
+    "severalRises": ", useita nousuja peräkkäin",
+    "severalFalls": ", useita laskuja peräkkäin",
+    "inMonth": "{{month}}ssa {{year}}",
+    "list": "{{skill}}: muutoshistoria",
+    "start": "Alkutaso",
+    "up": "Nousi",
+    "down": "Laski",
+    "entry": "{{step}}: {{rating}}/5 {{level}}",
+    "before": "ennen historian tallennusta"
+  }
 }

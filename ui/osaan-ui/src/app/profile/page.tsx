@@ -11,10 +11,10 @@ import { buttonClasses } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Spinner } from '@/components/ui/spinner';
 import { useAppSession } from '@/hooks/use-app-session';
-import { useCompetences } from '@/hooks/use-competences';
+import { useCompetences, useOwnRatingHistory } from '@/hooks/use-competences';
 import { useOwnEmployee } from '@/hooks/use-own-employee';
 import { apiErrorMessage } from '@/lib/api-error-message';
-import { isCompetence } from '@/types/api';
+import { isCompetence, toRatingHistories } from '@/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +23,7 @@ export default function ProfilePage() {
   const session = useAppSession();
   const own = useOwnEmployee();
   const competences = useCompetences();
+  const history = useOwnRatingHistory();
 
   const record = own.data?.employee;
   // The record is what managers see in Find talent, and the service refreshes it from Keycloak
@@ -46,6 +47,12 @@ export default function ProfilePage() {
     <AppShell header={<ProfileHeader name={name} email={email} />}>
       <div className="grid gap-4 md:grid-cols-[20rem_1fr] md:items-start md:gap-6">
         <SkillsCard
+          history={{
+            entries: history.data && toRatingHistories(history.data),
+            failed: history.isError,
+            onRetry: () => void history.refetch(),
+            note: t('history.noteOwn'),
+          }}
           competences={(competences.data?.competences ?? []).filter(isCompetence)}
           isLoading={competences.isLoading}
           failed={competences.isError}

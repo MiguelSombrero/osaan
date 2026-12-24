@@ -206,6 +206,9 @@ Follow the 4 px scale. Use the parent's `gap` between siblings.
   A colleague's page has the same title band and competences card, without
   roles or edit links, and at its own address a link to `/profile`.
   A person's name links to it, and a link that opens a new tab says so.
+  For the user and managers, a skill's row also shows its last change and
+  opens the [history as a vine](../ui/osaan-ui/src/components/profile/skill-history.tsx):
+  growth and decline look alike in colour and weight.
 - **My skills** lists competences best first in a side panel beside the
   catalogue from tablet width up, in a sheet opened from the title band
   on phones. Hover previews a rating. Focus alone changes nothing.
