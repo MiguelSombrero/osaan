@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route, type Locator } from "@playwright/test";
+import { test, expect, type Page, type Route, type Locator } from "./support/test";
 import { expectNoViolations } from "./support/a11y";
 import { expectFocusInSight, tabTo } from "./support/keyboard";
 import {

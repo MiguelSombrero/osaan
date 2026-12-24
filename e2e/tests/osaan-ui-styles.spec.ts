@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support/test";
 import { authFile } from "./support/sign-in";
 
 // The values are the app's own tokens (ui/osaan-ui/src/app/globals.css), not Tailwind's defaults,

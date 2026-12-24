@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/test";
 import { logout, removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 
 // The admin UI starts in Finnish and can be switched to English, so every text
