@@ -87,3 +87,72 @@ run beside any. 09 merges before iteration 15 changes the same service.
 
 DW-5, mail when a rating change makes a new team possible, was dropped with
 [task 05](iteration-14/05-demand-notifications.md) at refinement.
+
+## Closing notes
+
+The `Done when` criteria were checked on 2026-12-23 and 2026-12-24, last
+against `dev` at `2158393c` and the running cluster, every ArgoCD Application
+Synced and Healthy. Dev ran `osaan-ui` and `competence-profile-service`
+`b62fd75`, `project-service` `abd4764`, `employee-service` and
+`competence-matching-service` `8270f1e`, `skill-catalog-service` and
+`osaan-admin-ui` `a7d9bd2`, and `osaan-admin-backend` `2158393`.
+`osaan-ui-e2e` execution 84 (277 passed, 1 flaky, 326 skipped),
+`osaan-admin-ui-e2e` 63 (21 passed) and `cluster-smoke` 84 (10 passed) ran on
+those images. `make verify` passed on the closing branch.
+
+- **Seen running:**
+  - DW-1: `projects.spec.ts` in execution 84 adds a demand with the keyboard,
+    sees its teams and removes it. `DemandsIT` and `DemandControllerTest`
+    cover the change and the refusals.
+  - DW-2: `TeamMatchingTest` runs the PO's four examples, and the e2e test
+    above lists teams from real profiles.
+  - DW-3: the accessibility gate's project and demand scenes in execution 84.
+    The PO's choice is quoted in [task 03](iteration-14/03-demands-in-the-ui.md).
+  - DW-4: `projects.spec.ts` takes a matching team in and keeps both people
+    when the demand is removed. `StaffingIT` holds the limits.
+  - DW-6: `projects.spec.ts` takes one person from a team in and narrows the
+    demand.
+  - DW-7: the check failed `osaan-ui-e2e` 81 to 83 (below) and passes in 84.
+    The PO's "Remove it" is quoted in [task 07](iteration-14/07-bombadil-trial.md).
+  - DW-8: `auth-session-tokens.test.ts` signs one of two sessions out and
+    reads the other's tokens.
+  - DW-9: `OwnProfileService` and `CompetenceReadService` do not call each
+    other, and `microservices/CLAUDE.md` has the rule on ports.
+- **Shown by a task's PR only:**
+  - DW-7: the exceptions planted in both UIs (PR of task 07).
+  - DW-8: two browsers against a real Keycloak, past the access token's
+    renewal (PR of task 08).
+- **No criterion's wording changed** at close-out.
+- No release carries this iteration yet. Staging runs `v2026.12.5`.
+
+Dropped or not taken up:
+
+- Task 05 and DW-5, mail about new teams: dropped by the PO at refinement.
+- Bombadil: "Remove it". Its two findings are
+  [iteration 15 task 11](iteration-15/11-keep-focus-after-removal.md).
+- Six Bombadil runs that ended signed out. Most likely an accidental click on
+  Sign out in the phone menu as it slid in; not proven, as the server's log
+  was not kept. Dropped: no user reported it and Bombadil is gone.
+- `CompetenceRepository.findByEmployeeIdAndSkillId` has no caller but tests.
+  Dropped: it costs nothing, and goes when that repository is next changed.
+- No test of `competence-profile-service` reads `GET /v1/competences/employees`
+  successfully over HTTP. Dropped: `CompetenceReadServiceTest` covers what it
+  returns, and if it breaks the project page says the skills are unavailable
+  and still works.
+- With a demand removed in another tab while the narrowing question is open,
+  the message says the demand is as it was. Dropped: it takes one owner in two
+  tabs, nothing is lost, and a reload shows the truth.
+- The mutation survivors are justified in the tasks' PRs. Dropped.
+
+The findings the checks left:
+
+- The page error check failed `osaan-ui-e2e` 81, 82 and 83 in WebKit, which
+  reports a request that a navigation cancels as a page error. A pull
+  request's browser tests run in Chromium alone, so it showed only after the
+  merge. Fixed in [PR 339](https://github.com/MiguelSombrero/osaan/pull/339).
+- `Verify` on `dev` failed once when `eyJ` appeared by chance in a cookie's
+  signature. Fixed in [PR 335](https://github.com/MiguelSombrero/osaan/pull/335).
+- `saves details and allocation through reloads…` could match the closing
+  editor's "40 %" option as well as the saved value. Fixed in the closing PR.
+- `the user menu shows the signed-in user's name` failed its first attempt in
+  execution 84. Cause not found; in `docs/common-failures.md`.
