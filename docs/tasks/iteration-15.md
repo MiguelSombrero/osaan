@@ -74,7 +74,7 @@ the task files' Constraints.
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | done |
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | done |
 | [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
-| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
+| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | in-progress |
 | [11](iteration-15/11-keep-focus-after-removal.md) | Keep the focus after deselecting a skill and deleting a project | needs-refinement |
 
 **Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,

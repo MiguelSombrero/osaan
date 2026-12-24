@@ -1,6 +1,6 @@
 # Task 10: Show the growth of each skill on the profile
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-9
@@ -56,6 +56,9 @@ decline, and users their own progress.
 - The history keeps [one entry a day](09-record-rating-history.md#constraints),
   so the e2e test changes a rating last set on an earlier day and sets it back,
   which leaves no change to see.
+- PO, 2026-12-24, on the mockup's row arrow: "Change this arrow to be vertical
+  up when employee has at least two increases row and vertical down when at
+  least two decreases. And like this 90 degrees when only one change in row".
 
 ## Open questions
 
@@ -63,7 +66,9 @@ decline, and users their own progress.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-24: "C it is but add
+  light hover effect in Osaamiset list. No need for prototype, just build it"
+  (C is the climbing vine, shown as a mockup.)
 - [ ] An e2e test changes a rating as a plain user and finds the change on
       their own profile, a manager finds a seeded change on a colleague's
       profile, and another plain user finds none there, with
