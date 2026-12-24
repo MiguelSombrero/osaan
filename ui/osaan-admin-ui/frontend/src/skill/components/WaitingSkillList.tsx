@@ -127,128 +127,132 @@ export function WaitingSkillList() {
     setDialog(kind);
   };
 
-  if (isPending || pastTheEnd || (isPlaceholderData && noRows)) return <Loading />;
-  if (error) return <ApiErrorAlert error={error} />;
+  const list = () => {
+    if (isPending || pastTheEnd || (isPlaceholderData && noRows)) return <Loading />;
+    if (error) return <ApiErrorAlert error={error} />;
 
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
-
-  return (
-    <>
-      {totalElements === 0 ? (
-        <Paper ref={empty} tabIndex={-1} sx={{ p: 4, textAlign: 'center' }}>
-          {t('suggested.empty')}
-        </Paper>
-      ) : (
-        // The columns follow the card's width in rem: enlarged text stacks them as a phone does
-        <Paper sx={{ overflow: 'hidden', containerType: 'inline-size' }}>
-          {/* The column names are a sighted reader's: each entry says what its parts are */}
-          <Box
-            aria-hidden="true"
-            sx={{
-              ...columns,
-              display: 'none',
-              [wide]: { display: 'grid', py: 2, ...wideColumns },
-              bgcolor: 'secondary.light',
-              color: 'secondary.main',
-              typography: 'subtitle2',
-            }}
-          >
-            <span>{t('skillName')}</span>
-            <span>{t('suggested.added')}</span>
-            <Box component="span" sx={{ textAlign: 'right' }}>
-              {t('suggested.decision')}
-            </Box>
+    const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+    return totalElements === 0 ? (
+      <Paper ref={empty} tabIndex={-1} sx={{ p: 4, textAlign: 'center' }}>
+        {t('suggested.empty')}
+      </Paper>
+    ) : (
+      // The columns follow the card's width in rem: enlarged text stacks them as a phone does
+      <Paper sx={{ overflow: 'hidden', containerType: 'inline-size' }}>
+        {/* The column names are a sighted reader's: each entry says what its parts are */}
+        <Box
+          aria-hidden="true"
+          sx={{
+            ...columns,
+            display: 'none',
+            [wide]: { display: 'grid', py: 2, ...wideColumns },
+            bgcolor: 'secondary.light',
+            color: 'secondary.main',
+            typography: 'subtitle2',
+          }}
+        >
+          <span>{t('skillName')}</span>
+          <span>{t('suggested.added')}</span>
+          <Box component="span" sx={{ textAlign: 'right' }}>
+            {t('suggested.decision')}
           </Box>
-          <Box
-            component="ul"
-            aria-label={t('suggestedSkills')}
-            aria-busy={isPlaceholderData}
-            sx={{ listStyle: 'none', m: 0, p: 0, opacity: isPlaceholderData ? 0.7 : 1 }}
-          >
-            {skills.map((skill, index) => (
+        </Box>
+        <Box
+          component="ul"
+          aria-label={t('suggestedSkills')}
+          aria-busy={isPlaceholderData}
+          sx={{ listStyle: 'none', m: 0, p: 0, opacity: isPlaceholderData ? 0.7 : 1 }}
+        >
+          {skills.map((skill, index) => (
+            <Box
+              component="li"
+              key={skill.id}
+              ref={(element: HTMLLIElement | null) => {
+                rows.current[index] = element;
+              }}
+              tabIndex={-1}
+              aria-label={skill.name}
+              sx={{
+                ...columns,
+                minHeight: 56,
+                py: 1.5,
+                [wide]: { py: 0.75, ...wideColumns },
+                borderBottom: 1,
+                borderColor: 'divider',
+                // Inside the card, which clips an outer ring
+                '&:focus-visible': { outlineOffset: '-2px !important' },
+              }}
+            >
+              <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+                {skill.name}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
+              >
+                {/* Missing from a service that is not yet rolled out */}
+                {skill.addedAt && (
+                  <>
+                    <Box component="span" sx={{ [wide]: { display: 'none' } }}>
+                      {t('suggested.added')}{' '}
+                    </Box>
+                    {date.format(new Date(skill.addedAt))}
+                  </>
+                )}
+              </Typography>
               <Box
-                component="li"
-                key={skill.id}
-                ref={(element: HTMLLIElement | null) => {
-                  rows.current[index] = element;
-                }}
-                tabIndex={-1}
-                aria-label={skill.name}
                 sx={{
-                  ...columns,
-                  minHeight: 56,
-                  py: 1.5,
-                  [wide]: { py: 0.75, ...wideColumns },
-                  borderBottom: 1,
-                  borderColor: 'divider',
-                  // Inside the card, which clips an outer ring
-                  '&:focus-visible': { outlineOffset: '-2px !important' },
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 1,
+                  justifyContent: 'flex-start',
+                  [wide]: { justifyContent: 'flex-end' },
                 }}
               >
-                <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
-                  {skill.name}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  startIcon={<CheckIcon />}
+                  aria-label={t('suggested.approveNamed', { name: skill.name })}
+                  onClick={() => approveSkill(skill)}
+                  sx={{ minHeight: 44 }}
                 >
-                  {/* Missing from a service that is not yet rolled out */}
-                  {skill.addedAt && (
-                    <>
-                      <Box component="span" sx={{ [wide]: { display: 'none' } }}>
-                        {t('suggested.added')}{' '}
-                      </Box>
-                      {date.format(new Date(skill.addedAt))}
-                    </>
-                  )}
-                </Typography>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 1,
-                    justifyContent: 'flex-start',
-                    [wide]: { justifyContent: 'flex-end' },
-                  }}
+                  {t('suggested.approve')}
+                </Button>
+                <Button
+                  aria-label={t('suggested.editNamed', { name: skill.name })}
+                  onClick={() => open('edit', skill)}
+                  sx={{ minHeight: 44, px: 1.5 }}
                 >
-                  <Button
-                    variant="outlined"
-                    color="secondary"
-                    startIcon={<CheckIcon />}
-                    aria-label={t('suggested.approveNamed', { name: skill.name })}
-                    onClick={() => approveSkill(skill)}
-                    sx={{ minHeight: 44 }}
-                  >
-                    {t('suggested.approve')}
-                  </Button>
-                  <Button
-                    aria-label={t('suggested.editNamed', { name: skill.name })}
-                    onClick={() => open('edit', skill)}
-                    sx={{ minHeight: 44, px: 1.5 }}
-                  >
-                    {t('suggested.edit')}
-                  </Button>
-                  <Button
-                    color="error"
-                    aria-label={t('suggested.rejectNamed', { name: skill.name })}
-                    onClick={() => open('reject', skill)}
-                    sx={{ minHeight: 44, px: 1.5 }}
-                  >
-                    {t('suggested.reject')}
-                  </Button>
-                </Box>
+                  {t('suggested.edit')}
+                </Button>
+                <Button
+                  color="error"
+                  aria-label={t('suggested.rejectNamed', { name: skill.name })}
+                  onClick={() => open('reject', skill)}
+                  sx={{ minHeight: 44, px: 1.5 }}
+                >
+                  {t('suggested.reject')}
+                </Button>
               </Box>
-            ))}
-          </Box>
-          <SkillPagination
-            total={totalElements}
-            page={Math.min(page, lastPage)}
-            size={size}
-            onPageChange={updatePage}
-            onSizeChange={updateSize}
-          />
-        </Paper>
-      )}
+            </Box>
+          ))}
+        </Box>
+        <SkillPagination
+          total={totalElements}
+          page={Math.min(page, lastPage)}
+          size={size}
+          onPageChange={updatePage}
+          onSizeChange={updateSize}
+        />
+      </Paper>
+    );
+  };
+
+  // The dialogs stay when the list gives way to its spinner: closing is what announces the outcome
+  return (
+    <>
+      {list()}
       <EditSkillDialog
         open={dialog === 'edit'}
         skill={selected}

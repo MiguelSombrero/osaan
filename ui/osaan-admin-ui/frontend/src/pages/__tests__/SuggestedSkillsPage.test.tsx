@@ -204,6 +204,40 @@ describe('SuggestedSkillsPage', () => {
     await waitFor(async () => expect(await row('skill 09')).toHaveFocus());
   });
 
+  // The list shows its spinner while it moves back, which must not take the dialog with it
+  it('announces the rejection of the last skill on a page', async () => {
+    const skills = Array.from({ length: 11 }, (_, i) => ({ id: String(i), name: `skill ${i}` }));
+    const { user } = setup(skills, '/suggested-skills?size=10&page=1');
+
+    await user.click(await screen.findByRole('button', { name: 'Hylkää skill 10' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää “skill 10”' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Osaaminen “skill 10” hylättiin')
+    );
+  });
+
+  it('keeps the outcome of a save that is typed over while it runs', async () => {
+    const { user } = setup();
+    let answer = () => {};
+    server.use(
+      http.post('*/v1/admin/skills/:skillId/approval', async () => {
+        await new Promise<void>(resolve => (answer = resolve));
+        return HttpResponse.json({ id: '1', name: 'figma 2', approved: true });
+      })
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Muokkaa figma' }));
+    const field = screen.getByRole('textbox', { name: 'Osaamisen nimi' });
+    await user.type(field, 'figma 2{Enter}');
+    await user.type(field, 'x');
+    answer();
+
+    await waitFor(() =>
+      expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('“figma 2”')
+    );
+  });
+
   it('says there is nothing to decide, and focuses that after the last one', async () => {
     const { user } = setup([waiting[0]]);
 

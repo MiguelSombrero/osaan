@@ -113,7 +113,8 @@ function EditSkillForm({
           }}
           error={!!fieldError}
           helperText={fieldError}
-          slotProps={{ formHelperText: { role: 'alert' } }}
+          // Typing drops what the running request was to be told, its success included
+          slotProps={{ htmlInput: { readOnly: pending }, formHelperText: { role: 'alert' } }}
         />
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1, px: 3, pb: 2.5 }}>
