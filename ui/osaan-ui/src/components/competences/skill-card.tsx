@@ -94,7 +94,8 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
       {/* Inert while closed, so focus cannot reach it */}
       <div
         className={cn(
-          'expandable',
+          // The sideways room keeps a focus ring inside what `expandable` clips
+          'expandable -mx-1 px-1',
           selected ? 'expandable-open mt-3' : 'expandable-closed'
         )}
         inert={!selected}
