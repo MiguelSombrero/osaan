@@ -12,8 +12,8 @@ import type { CreateSubscriptionRequest } from '@/api/generated/subscriptions/su
 import type { Subscription } from '@/types/api';
 
 /** The generated subscription hooks; a write refreshes the list, which the generated hooks leave to the caller. */
-export function useSubscriptions() {
-  return useGetSubscriptions();
+export function useSubscriptions(enabled = true) {
+  return useGetSubscriptions({ query: { enabled } });
 }
 
 function useInvalidateSubscriptions() {

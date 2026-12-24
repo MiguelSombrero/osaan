@@ -267,7 +267,7 @@
   "featureFindTitle": "Find Talent",
   "featureFindDesc": "Managers can search employees by skill and minimum rating.",
   "featureGrowTitle": "Track Growth",
-  "featureGrowDesc": "Update your profile as you learn. Growth is visible to everyone.",
+  "featureGrowDesc": "Update your profile as you learn.",
 
   "errors": {
     "network": "Cannot reach the server. Check your connection and try again.",
@@ -377,5 +377,19 @@
     "narrowNothing": "{{name}} is in the project but no longer meets these competences. The demand is as it was.",
     "narrowChanged": "The demand changed meanwhile, so it was not narrowed. {{name}} is in the project.",
     "keep": "Keep the demand"
-  }
+  },
+  "strongestSkills": "Your strongest skills",
+  "allProjects": "All projects",
+  "allocationOf": "allocation {{value}} %",
+  "createProfile": "Create your competence profile",
+  "noSkillsInvite": "You have no skills yet. Add them, so that your colleagues can find you.",
+  "firstProjectTitle": "Create your first project",
+  "firstProjectText": "You have no projects yet.",
+  "openSearch": "Open the search",
+  "openSearchUnknown": "Open the search: matches unavailable",
+  "openSearchCount_one": "Open the search: {{count}} match",
+  "openSearchCount": "Open the search: {{count}} matches",
+  "moreMatches_one": "{{count}} more match",
+  "moreMatches": "{{count}} more matches",
+  "noMatchesYet": "No matches yet. You will get an email when someone is found."
 }

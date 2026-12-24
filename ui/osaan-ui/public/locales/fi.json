@@ -267,7 +267,7 @@
   "featureFindTitle": "Etsi osaajia",
   "featureFindDesc": "Esimiehet voivat hakea työntekijöitä osaamisella ja vähimmäistasolla.",
   "featureGrowTitle": "Seuraa kehitystä",
-  "featureGrowDesc": "Päivitä profiilisi oppimisen myötä. Kehitys näkyy kaikille.",
+  "featureGrowDesc": "Päivitä profiilisi oppimisen myötä.",
 
   "errors": {
     "network": "Yhteys palvelimeen ei toimi. Tarkista verkkoyhteys ja yritä uudelleen.",
@@ -377,5 +377,19 @@
     "narrowNothing": "{{name}} on projektissa, mutta ei enää täytä näitä osaamisia. Tarve on ennallaan.",
     "narrowChanged": "Tarve muuttui kesken kaiken, joten sitä ei rajattu. {{name}} on projektissa.",
     "keep": "Säilytä tarve"
-  }
+  },
+  "strongestSkills": "Vahvimmat osaamisesi",
+  "allProjects": "Kaikki projektit",
+  "allocationOf": "allokaatio {{value}} %",
+  "createProfile": "Luo osaamisprofiili",
+  "noSkillsInvite": "Sinulla ei vielä ole osaamisia. Lisää ne, niin kollegat löytävät sinut.",
+  "firstProjectTitle": "Luo ensimmäinen projektisi",
+  "firstProjectText": "Sinulla ei vielä ole projekteja.",
+  "openSearch": "Avaa haku",
+  "openSearchUnknown": "Avaa haku: osaajia ei saatu",
+  "openSearchCount_one": "Avaa haku: {{count}} osaaja",
+  "openSearchCount": "Avaa haku: {{count}} osaajaa",
+  "moreMatches_one": "{{count}} muu osaaja",
+  "moreMatches": "{{count}} muuta osaajaa",
+  "noMatchesYet": "Ei vielä yhtään osaajaa. Saat sähköpostin, kun joku löytyy."
 }

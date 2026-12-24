@@ -7,7 +7,7 @@ const signInButton = /^(sign in|kirjaudu sisään)$/i;
 
 const background = "rgb(251, 245, 242)"; // --background
 const frame = "rgb(71, 21, 64)"; // --frame
-const frameText = "rgb(255, 243, 248)"; // --frame-text
+const brand = "rgb(86, 28, 75)"; // --brand
 const accent = "rgb(255, 174, 114)"; // --accent, also the focus ring on the frame
 
 test.describe("user UI styling", () => {
@@ -18,7 +18,7 @@ test.describe("user UI styling", () => {
 
   test("custom theme colours and fonts are applied", async ({ page }) => {
     const heading = page.getByRole("heading", { level: 1 });
-    await expect(heading).toHaveCSS("color", frameText);
+    await expect(heading).toHaveCSS("color", brand);
     // The custom font-display utility, over the next/font variable.
     await expect(heading).toHaveCSS("font-family", /fraunces/i);
     await expect(page.locator("body")).toHaveCSS("background-color", background);
@@ -30,12 +30,12 @@ test.describe("user UI styling", () => {
     ).toHaveCSS("background-color", accent);
   });
 
-  test("the hero heading follows the sm breakpoint", async ({ page }) => {
+  test("the hero heading follows the md breakpoint", async ({ page }) => {
     const heading = page.getByRole("heading", { level: 1 });
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(heading).toHaveCSS("font-size", "48px"); // text-5xl
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(heading).toHaveCSS("font-size", "60px"); // sm:text-6xl
+    await expect(heading).toHaveCSS("font-size", "72px"); // md:text-7xl
   });
 
   test("keyboard focus shows the outline of the frame it sits on", async ({ page }) => {
