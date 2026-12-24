@@ -1,6 +1,6 @@
 # Task 08: An attractive home page
 
-- **Status:** in-progress
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-6, DW-7
@@ -86,15 +86,15 @@ projects exist.
       plant. I think "+22" is enough to explain that there is more to be found"
   The PO looked at the built page and its drawings on `make preview`.
   PO, 2026-12-24: "Approved"
-- [ ] Component tests show the competence invitation to a plain user, a
+- [x] Component tests show the competence invitation to a plain user, a
       manager and an admin without competences, the project invitation to a
       manager without projects and never to a plain user, both in that order
       when both are missing, and neither while loading, after a failed load or
       once one exists, with `npm test` in `ui/osaan-ui`.
-- [ ] An e2e test follows each invitation to the page where the competence or
+- [x] An e2e test follows each invitation to the page where the competence or
       project is created, with `make e2e-preview`.
-- [ ] A browser test under reduced motion finds no running animation on home,
+- [x] A browser test under reduced motion finds no running animation on home,
       with `make e2e-preview`.
-- [ ] The accessibility gate scans home signed out, signed in and with each
+- [x] The accessibility gate scans home signed out, signed in and with each
       invitation, at both widths, and passes with `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
