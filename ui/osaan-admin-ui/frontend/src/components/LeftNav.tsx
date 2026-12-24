@@ -17,7 +17,7 @@ import { useIsAdmin } from '@/hooks/useAuth';
 import { useNavCollapsed } from '@/hooks/useNavCollapsed';
 import { useWaitingSkills } from '@/skill/hooks/useSkills';
 
-const navWidth = 248;
+const navWidth = 280;
 const drawerWidth = 280;
 const onlyRead = {
   position: 'absolute',
@@ -71,7 +71,10 @@ export default function LeftNav({ open = false, onClose }: LeftNavProps) {
               sx={{ minHeight: 44, borderRadius: 1.25, gap: 1.25 }}
             >
               <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
-              <ListItemText primary={label} slotProps={{ primary: { sx: { fontWeight: 500 } } }} />
+              <ListItemText
+                primary={label}
+                slotProps={{ primary: { sx: { fontWeight: 500, overflowWrap: 'anywhere' } } }}
+              />
               {/* Read as part of the link's name, "… 3 odottaa", which contains what it shows */}
               {count > 0 && (
                 <Box

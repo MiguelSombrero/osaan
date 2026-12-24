@@ -139,17 +139,18 @@ export function WaitingSkillList() {
           {t('suggested.empty')}
         </Paper>
       ) : (
-        <Paper sx={{ overflow: 'hidden' }}>
+        // The columns follow the card's width in rem: enlarged text stacks them as a phone does
+        <Paper sx={{ overflow: 'hidden', containerType: 'inline-size' }}>
           {/* The column names are a sighted reader's: each entry says what its parts are */}
           <Box
             aria-hidden="true"
             sx={{
               ...columns,
-              display: { xs: 'none', md: 'grid' },
+              display: 'none',
+              [wide]: { display: 'grid', py: 2, ...wideColumns },
               bgcolor: 'secondary.light',
               color: 'secondary.main',
               typography: 'subtitle2',
-              py: 2,
             }}
           >
             <span>{t('skillName')}</span>
@@ -176,7 +177,8 @@ export function WaitingSkillList() {
                 sx={{
                   ...columns,
                   minHeight: 56,
-                  py: { xs: 1.5, md: 0.75 },
+                  py: 1.5,
+                  [wide]: { py: 0.75, ...wideColumns },
                   borderBottom: 1,
                   borderColor: 'divider',
                   // Inside the card, which clips an outer ring
@@ -193,7 +195,7 @@ export function WaitingSkillList() {
                   {/* Missing from a service that is not yet rolled out */}
                   {skill.addedAt && (
                     <>
-                      <Box component="span" sx={{ display: { md: 'none' } }}>
+                      <Box component="span" sx={{ [wide]: { display: 'none' } }}>
                         {t('suggested.added')}{' '}
                       </Box>
                       {date.format(new Date(skill.addedAt))}
@@ -205,7 +207,8 @@ export function WaitingSkillList() {
                     display: 'flex',
                     flexWrap: 'wrap',
                     gap: 1,
-                    justifyContent: { xs: 'flex-start', md: 'flex-end' },
+                    justifyContent: 'flex-start',
+                    [wide]: { justifyContent: 'flex-end' },
                   }}
                 >
                   <Button
@@ -269,10 +272,14 @@ export function WaitingSkillList() {
   );
 }
 
+const wide = '@container (min-width: 44rem)';
+
 const columns = {
   display: 'grid',
   alignItems: 'center',
-  gap: { xs: 0.75, md: 2 },
-  gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 7rem 22rem' },
+  gap: 0.75,
+  gridTemplateColumns: 'minmax(0, 1fr)',
   px: { xs: 2, md: 3 },
 } as const;
+
+const wideColumns = { gap: 2, gridTemplateColumns: 'minmax(0, 1fr) 7rem 22rem' } as const;
