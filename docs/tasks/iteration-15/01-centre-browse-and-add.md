@@ -1,6 +1,6 @@
 # Task 01: Centre Browse & Add Skills
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-1
 
@@ -36,7 +36,7 @@ not centre it, so all the spare width falls on the right: about 96 px in a
 
 ## Acceptance criteria
 
-- [ ] A browser test on My skills at 1440 px and 1920 px finds the space left
+- [x] A browser test on My skills at 1440 px and 1920 px finds the space left
       and right of the content equal to within 1 px. It fails today and
       passes with `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
