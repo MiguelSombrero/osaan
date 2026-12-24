@@ -75,7 +75,7 @@ the task files' Constraints.
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | done |
 | [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
 | [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
-| [11](iteration-15/11-keep-focus-after-removal.md) | Keep the focus after deselecting a skill and deleting a project | needs-refinement |
+| [11](iteration-15/11-keep-focus-after-removal.md) | Keep the focus after deselecting a skill and deleting a project | refined |
 
 **Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,
 2026-12-23: "Start 09"), 02 (PO, 2026-12-23: "Start 02"), 04 (PO,
