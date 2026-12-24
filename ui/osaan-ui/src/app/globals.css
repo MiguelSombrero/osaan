@@ -220,6 +220,84 @@
   opacity: 1;
 }
 
+/* Home's drawings and reveals. Without these rules everything is drawn complete and in place. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Once, as the page opens: with delays, all over within five seconds */
+  .grow-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: homeDraw 2s ease-out forwards;
+  }
+
+  .grow-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: homePop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  /* Tied to scrolling, so the reader moves them; a browser without view() shows them still */
+  @supports (animation-timeline: view()) {
+  @supports (animation-range: entry) {
+    /* The drawing is the timeline's subject: browsers measure a shape inside an SVG wrongly */
+    @supports (view-timeline: --grows) {
+    @supports (view-timeline-inset: 0px) {
+      .grows {
+        view-timeline: --grows;
+        /* The page's scroll padding is for keyboard focus: it must not delay the drawings */
+        view-timeline-inset: 0px;
+      }
+    }
+    }
+
+    .scroll-draw {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: homeDraw linear both;
+      animation-timeline: --grows;
+      animation-range: entry 0% cover 25%;
+    }
+
+    .scroll-pop {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: homePop linear both;
+      animation-timeline: --grows;
+      animation-range: entry 0% cover 22%;
+    }
+
+    .scroll-rise {
+      animation: homeRise linear both;
+      animation-timeline: view(0px);
+      animation-range: entry 5% cover 25%;
+    }
+
+    .grow-sprout {
+      transform-origin: bottom center;
+      animation: homeSprout linear both;
+      animation-timeline: view(0px);
+      animation-range: entry 0% cover 25%;
+    }
+  }
+  }
+}
+
+@keyframes homeDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes homePop {
+  from { opacity: 0; scale: 0; }
+}
+
+@keyframes homeRise {
+  from { opacity: 0; translate: 0 3.5rem; }
+}
+
+@keyframes homeSprout {
+  0% { opacity: 0; scale: 0.2 0; }
+  70% { opacity: 1; scale: 1.08 1.12; }
+}
+
 /* The query devtools button, which only `next dev` has, must not cover the bottom bar */
 .tsqd-open-btn-container {
   margin-bottom: var(--bottom-nav);

@@ -205,6 +205,15 @@ const aRating = {
 };
 const update = /( updated |päivitti osaamisen)/i;
 const yourSubscriptions = /^(your subscriptions|tilauksesi)/i;
+const createProfile = /^(create your competence profile|luo osaamisprofiili)$/i;
+const firstProject = /^(create your first project|luo ensimmäinen projektisi)$/i;
+const noProfile = { employee: null, competences: [] };
+const someMatches = Array.from({ length: 7 }, (_, index) => ({
+  id: `00000000-0000-0000-0000-00000000002${index}`,
+  firstName: "Aleksanteri-Aleksi",
+  lastName: "Pitkäsukunimenhaltija",
+  skills: [{ skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", rating: 5 }],
+}));
 
 // The account menu shows once the page is interactive, so what is typed or clicked is not lost
 async function visit(page: Page, path: string) {
@@ -301,7 +310,7 @@ const scenes: Scene[] = [
       await page.route("**/api/employees/search**", answerWith(200, []));
       await visit(page, "/");
       await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
-      await expect(page.getByRole("main").getByRole("link", { name: /java.*0 (matches|osumaa)/i })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: /0 (matches|osaajaa).*java/i })).toBeVisible();
     },
   },
   {
@@ -332,6 +341,45 @@ const scenes: Scene[] = [
       await visit(page, "/");
       await expect(page.getByRole("main").getByRole("listitem").filter({ hasText: update })).toBeVisible();
       await expect(page.getByRole("heading", { name: yourSubscriptions })).toHaveCount(0);
+    },
+  },
+  {
+    name: "home, more matches than are shown",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/subscriptions", answerWith(200, [aSubscription]));
+      await page.route("**/api/employees/search**", answerWith(200, someMatches));
+      await visit(page, "/");
+      await expect(page.getByRole("main").getByRole("link", { name: /^2 (more matches|muuta osaajaa)$/i })).toBeAttached();
+    },
+  },
+  {
+    name: "home, the project invitation",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/projects", answerWith(200, []));
+      await visit(page, "/");
+      await expect(page.getByRole("heading", { name: firstProject })).toBeVisible();
+    },
+  },
+  {
+    name: "home, both invitations",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/me", answerWith(200, noProfile));
+      await page.route("**/api/projects", answerWith(200, []));
+      await visit(page, "/");
+      await expect(page.getByRole("heading", { name: firstProject })).toBeVisible();
+      await expect(page.getByRole("heading", { name: createProfile })).toBeVisible();
+    },
+  },
+  {
+    name: "home, the competence invitation to a plain user",
+    user: "petri",
+    open: async (page) => {
+      await page.route("**/api/competences/me", answerWith(200, noProfile));
+      await visit(page, "/");
+      await expect(page.getByRole("heading", { name: createProfile })).toBeVisible();
     },
   },
   { name: "my skills", user: "mikko", open: openCompetences },

@@ -1,6 +1,6 @@
 # Task 08: An attractive home page
 
-- **Status:** refined
+- **Status:** in-progress
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-6, DW-7
@@ -79,7 +79,13 @@ projects exist.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
+- [x] The PO chose a direction, quoted here. PO, 2026-12-24: "A1 it is", with
+      "3 juuret it is" for the subscriptions and "1 Dashed plant it is", and
+      "In "Vahivmmat osaamiset" lower the skill name and ratings so that they do
+      not overlap with the plant stem" and "Remove "muuta" text from dashed
+      plant. I think "+22" is enough to explain that there is more to be found"
+  The PO looked at the built page and its drawings on `make preview`.
+  PO, 2026-12-24: "Approved"
 - [ ] Component tests show the competence invitation to a plain user, a
       manager and an admin without competences, the project invitation to a
       manager without projects and never to a plain user, both in that order

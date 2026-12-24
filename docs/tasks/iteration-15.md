@@ -72,7 +72,7 @@ the task files' Constraints.
 | [05](iteration-15/05-decide-on-added-skills.md) | Approve, edit or reject an added skill | done |
 | [06](iteration-15/06-admin-review-page.md) | A page for added skills in the admin UI | done |
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | refined |
-| [08](iteration-15/08-attractive-home-page.md) | An attractive home page | refined |
+| [08](iteration-15/08-attractive-home-page.md) | An attractive home page | in-progress |
 | [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
 | [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
 | [11](iteration-15/11-keep-focus-after-removal.md) | Keep the focus after deselecting a skill and deleting a project | needs-refinement |

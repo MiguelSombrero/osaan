@@ -20,10 +20,10 @@ async function readManagerAccess({ signal }: { signal: AbortSignal }): Promise<b
   return permissions.isManager === true;
 }
 
-/** Whether the signed-in user is a manager; false until that is known */
-export function useIsManager(): boolean {
+/** Whether the signed-in user is a manager, and whether that is still unknown */
+export function useManagerAccess(): { isManager: boolean; isPending: boolean } {
   const { isAuthenticated, userId } = useAppSession();
-  const { data: isManager } = useQuery({
+  const { data: isManager, isPending } = useQuery({
     queryKey: ['manager-access', userId],
     queryFn: readManagerAccess,
     enabled: isAuthenticated,
@@ -32,7 +32,12 @@ export function useIsManager(): boolean {
     refetchOnWindowFocus: true,
     retry: false,
   });
-  return isManager === true;
+  return { isManager: isManager === true, isPending };
+}
+
+/** Whether the signed-in user is a manager; false until that is known */
+export function useIsManager(): boolean {
+  return useManagerAccess().isManager;
 }
 
 /** The signed-in user's pages: `links` for a navigation bar, `pages` for one that lists home too */

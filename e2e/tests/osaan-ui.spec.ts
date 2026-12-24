@@ -211,6 +211,37 @@ test.describe("signed in as mikko", () => {
     await expect(main.getByRole("button", { name: signInButton })).toHaveCount(0);
   });
 
+  // Each invitation is shown by answering that there is nothing: the seeded users have both
+  test("each invitation on home leads to where the thing is created", async ({ page }) => {
+    await page.route("**/api/competences/me", (route) => route.fulfill({ json: { employee: null, competences: [] } }));
+    await page.route("**/api/projects", (route) => route.fulfill({ json: [] }));
+    const main = page.getByRole("main");
+
+    await page.goto("/");
+    await main.getByRole("link", { name: /^(create your competence profile|luo osaamisprofiili)$/i }).click();
+    await expect(page).toHaveURL(/\/competences$/);
+    await expect(page.getByRole("heading", { level: 1, name: /^(my skills|osaamiseni)$/i })).toBeVisible();
+
+    await page.goto("/");
+    await main.getByRole("link", { name: /^(create project|luo projekti)$/i }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(main.getByRole("button", { name: /^(create project|luo projekti)$/i })).toBeVisible();
+  });
+
+  test("home runs no animation under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    // The last section, so every drawing above it is on the page
+    await page.getByRole("main").getByRole("heading", { name: yourSubscriptions }).scrollIntoViewIfNeeded();
+
+    // The computed styles too: a short animation may have ended already
+    const animated = await page.evaluate(() =>
+      [...document.querySelectorAll("*")].filter((element) => getComputedStyle(element).animationName !== "none").length,
+    );
+    expect(animated).toBe(0);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+
   test("the session cookie carries no Keycloak token", async ({ page, context }) => {
     await openSignedIn(page);
 
@@ -333,7 +364,7 @@ test.describe("signed in as mikko", () => {
       const { id } = await created.json();
 
       await page.goto("/");
-      await page.getByRole("main").getByRole("link", { name: new RegExp(`^${skill}`) }).click();
+      await page.getByRole("main").getByRole("link", { name: new RegExp(`(open the search|avaa haku).*, ${skill} `, "i") }).click();
 
       await expect(page).toHaveURL(new RegExp(`/manager\\?subscription=${id}$`));
       await expect(page.getByRole("list", { name: /^(conditions|hakuehdot)$/i })).toContainText(skill);
@@ -432,7 +463,8 @@ test.describe("signed in as petri", () => {
 
   test("a colleague's profile opens from their name on the home page, with no roles", async ({ page }) => {
     await page.goto("/");
-    const names = page.getByRole("main").getByRole("listitem").getByRole("link").filter({ hasNotText: "Petri Leinonen" });
+    const updates = page.getByRole("main").getByRole("region", { name: /(latest updates|viimeisimmät päivitykset)$/i });
+    const names = updates.getByRole("listitem").getByRole("link").filter({ hasNotText: "Petri Leinonen" });
     const name = (await names.first().textContent())!;
 
     const answered = page.waitForResponse((response) => /\/api\/competences\/employees\//.test(response.url()));
