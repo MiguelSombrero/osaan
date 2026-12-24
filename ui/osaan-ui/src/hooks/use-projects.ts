@@ -12,8 +12,9 @@ import {
   useListProjects,
 } from '@/api/generated/projects/projects';
 
-export function useProjects() {
-  return useListProjects();
+/** `enabled` is false for a user who has no projects to ask for */
+export function useProjects(enabled = true) {
+  return useListProjects({ query: { enabled } });
 }
 
 export function useProject(id: string) {

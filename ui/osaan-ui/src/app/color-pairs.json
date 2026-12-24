@@ -56,5 +56,16 @@
   {"use": "Number on a filled rating button, level 4", "fg": "--rating-text", "bg": "--rating-4", "min": 4.5},
   {"use": "Rating level 5 segment", "fg": "--rating-5", "bg": "--surface", "min": 3},
   {"use": "Rating level 5 segment on tint", "fg": "--rating-5", "bg": "--surface-tint", "min": 3},
-  {"use": "Number on a filled rating button, level 5", "fg": "--rating-text", "bg": "--rating-5", "min": 4.5}
+  {"use": "Number on a filled rating button, level 5", "fg": "--rating-text", "bg": "--rating-5", "min": 4.5},
+  {"use": "Text on the second invitation", "fg": "--text", "bg": "--brand-soft", "min": 4.5},
+  {"use": "Primary button on the second invitation", "fg": "--action", "bg": "--brand-soft", "min": 3},
+  {"use": "Focus ring on the second invitation", "fg": "--focus-ring", "bg": "--brand-soft", "min": 3},
+  {"use": "Home's drawings on page", "fg": "--brand", "bg": "--surface-tint", "min": 3},
+  {"use": "Rating level 1 leaf and petal on page", "fg": "--rating-1", "bg": "--background", "min": 3},
+  {"use": "Rating level 2 leaf and petal on page", "fg": "--rating-2", "bg": "--background", "min": 3},
+  {"use": "Rating level 3 leaf and petal on page", "fg": "--rating-3", "bg": "--background", "min": 3},
+  {"use": "Rating level 4 leaf and petal on page", "fg": "--rating-4", "bg": "--background", "min": 3},
+  {"use": "Rating level 5 leaf and petal on page", "fg": "--rating-5", "bg": "--background", "min": 3},
+  {"use": "Heading link on tinted area", "fg": "--action", "bg": "--surface-tint", "min": 4.5},
+  {"use": "Empty allocation leaf on tinted area", "fg": "--border-control", "bg": "--surface-tint", "min": 3}
 ]

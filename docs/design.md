@@ -66,7 +66,7 @@ Include interactive states.
 | Where | Use |
 |---|---|
 | Page and cards | `background`, `surface`, `text`, `text-muted` |
-| Top bar, title band, home banner and footer | `frame`, `frame-text`, `frame-hover` |
+| Top bar, title band, home invitation and footer | `frame`, `frame-text`, `frame-hover` |
 | Main action on light surfaces / plum | `action` / `accent`, each with its own text and hover tokens |
 | Unavailable action | `disabled-text` on `disabled-bg` |
 | Heading or selection | `brand`. Hover and selection may use `surface-tint`. Mark selection with words, a check or a changed control too |
@@ -172,7 +172,7 @@ Follow the 4 px scale. Use the parent's `gap` between siblings.
   `secondary` or `ghost` for alternatives. On plum use `accent` and `frame`.
   Reserve `danger` for destructive actions.
 - “Tallenna profiili” in the [white save bar](../ui/osaan-ui/src/components/competences/selection-summary-bar.tsx)
-  is a primary button. “Hallitse osaamisiasi” in the [plum home band](../ui/osaan-ui/src/components/home/signed-in-home.tsx)
+  is a primary button. “Luo osaamisprofiili” on the [plum invitation](../ui/osaan-ui/src/components/home/invitation.tsx)
   opens My skills, so it is an accent link.
 - Reuse the same [line icon](../ui/osaan-ui/src/components/layout/icon.tsx)
   and verb for the same action. Hide decorative icons from assistive
@@ -193,6 +193,12 @@ Follow the 4 px scale. Use the parent's `gap` between siblings.
 ## Page-specific rules
 
 - **Home** greets, shows news and links to work. All edits happen elsewhere.
+  It is the roomy page of the app: large type, full-width sections and
+  [drawn plants](../ui/osaan-ui/src/components/home/art.tsx) that say the same
+  as the text beside them (a leaf for each rating level). They grow once as
+  the page opens or as it is scrolled, and are complete and still without
+  motion. An invitation to create something shows only once it is known that
+  there is nothing, and cannot be dismissed. Other pages stay quiet.
 - **Profile** puts the avatar, name (`h1`) and email in the title band.
   Private roles use a tinted card, lock and “Vain sinä näet”. Competences
   use a white card, eye and “Näkyy kaikille kirjautuneille” for their
