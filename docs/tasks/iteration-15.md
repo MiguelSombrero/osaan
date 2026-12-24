@@ -65,7 +65,7 @@ the task files' Constraints.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | refined |
+| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | in-progress |
 | [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | done |
 | [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | done |
 | [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | done |
