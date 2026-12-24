@@ -33,6 +33,7 @@ import type {
   EmployeeCompetences,
   EmployeeSearchResult,
   GetEmployeeCompetencesParams,
+  RatingHistory,
   RecentRating,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
@@ -487,6 +488,234 @@ export function useGetColleagueProfile<TData = Awaited<ReturnType<typeof getColl
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetColleagueProfileQueryOptions(employeeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOwnRatingHistoryUrl = () => {
+
+
+
+
+  return `/api/competences/me/history`
+}
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getOwnRatingHistory = async ( options?: Parameters<typeof customFetch>[1]): Promise<RatingHistory[]> => {
+
+  return customFetch<RatingHistory[]>(getGetOwnRatingHistoryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOwnRatingHistoryQueryKey = () => {
+    return [
+    `/api/competences/me/history`
+    ] as const;
+    }
+
+
+export const getGetOwnRatingHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getOwnRatingHistory>>, TError = ErrorType<BffProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOwnRatingHistoryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOwnRatingHistory>>> = ({ signal }) => getOwnRatingHistory({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOwnRatingHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getOwnRatingHistory>>>
+export type GetOwnRatingHistoryQueryError = ErrorType<BffProblem>
+
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetOwnRatingHistory<TData = Awaited<ReturnType<typeof getOwnRatingHistory>>, TError = ErrorType<BffProblem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnRatingHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnRatingHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetOwnRatingHistory<TData = Awaited<ReturnType<typeof getOwnRatingHistory>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnRatingHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnRatingHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetOwnRatingHistory<TData = Awaited<ReturnType<typeof getOwnRatingHistory>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetOwnRatingHistory<TData = Awaited<ReturnType<typeof getOwnRatingHistory>>, TError = ErrorType<BffProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOwnRatingHistoryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRatingHistoryUrl = (employeeId: string,) => {
+
+
+
+
+  return `/api/competences/employees/${employeeId}/history`
+}
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export const getRatingHistory = async (employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<RatingHistory[]> => {
+
+  return customFetch<RatingHistory[]>(getGetRatingHistoryUrl(employeeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRatingHistoryQueryKey = (employeeId: string,) => {
+    return [
+    `/api/competences/employees/${employeeId}/history`
+    ] as const;
+    }
+
+
+export const getGetRatingHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getRatingHistory>>, TError = ErrorType<BffProblem>>(employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRatingHistoryQueryKey(employeeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRatingHistory>>> = ({ signal }) => getRatingHistory(employeeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRatingHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getRatingHistory>>>
+export type GetRatingHistoryQueryError = ErrorType<BffProblem>
+
+
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetRatingHistory<TData = Awaited<ReturnType<typeof getRatingHistory>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRatingHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getRatingHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetRatingHistory<TData = Awaited<ReturnType<typeof getRatingHistory>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRatingHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getRatingHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetRatingHistory<TData = Awaited<ReturnType<typeof getRatingHistory>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For the employee and for managers. One entry a day at most, oldest first
+ * @summary Read how an employee's ratings have changed
+ */
+export function useGetRatingHistory<TData = Awaited<ReturnType<typeof getRatingHistory>>, TError = ErrorType<BffProblem>>(
+ employeeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRatingHistoryQueryOptions(employeeId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

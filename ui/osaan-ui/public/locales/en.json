@@ -391,5 +391,25 @@
   "openSearchCount": "Open the search: {{count}} matches",
   "moreMatches_one": "{{count}} more match",
   "moreMatches": "{{count}} more matches",
-  "noMatchesYet": "No matches yet. You will get an email when someone is found."
+  "noMatchesYet": "No matches yet. You will get an email when someone is found.",
+  "history": {
+    "noteOwn": "You and managers see how your skills have changed.",
+    "noteOther": "This person and managers see how these skills have changed.",
+    "loading": "Loading the history…",
+    "loadError": "The history could not be loaded.",
+    "show": "Show history",
+    "hide": "Hide history",
+    "rose": "Rose {{from}} → {{to}}",
+    "fell": "Fell {{from}} → {{to}}",
+    "unchanged": "No changes",
+    "severalRises": ", several rises in a row",
+    "severalFalls": ", several falls in a row",
+    "inMonth": "{{month}} {{year}}",
+    "list": "{{skill}}: history",
+    "start": "Starting level",
+    "up": "Rose",
+    "down": "Fell",
+    "entry": "{{step}}: {{rating}}/5 {{level}}",
+    "before": "before history was kept"
+  }
 }

@@ -28,6 +28,7 @@ import type {
   Employee,
   EmployeeCompetences,
   EmployeeSearchResult,
+  RatingHistory,
   RecentRating,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
@@ -123,6 +124,46 @@ export const getGetColleagueProfileResponseMock502 = (overrideResponse: Partial<
 
 
 export const getGetColleagueProfileResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getGetOwnRatingHistoryResponseMock = (overrideResponse?: RatingHistory[]): RatingHistory[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competenceId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ratings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ratedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), rating: faker.number.int({min: 1, max: 5})}))})))
+
+
+export const getGetOwnRatingHistoryResponseMock200 = (overrideResponse?: RatingHistory[]): RatingHistory[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competenceId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ratings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ratedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), rating: faker.number.int({min: 1, max: 5})}))})))
+
+
+export const getGetOwnRatingHistoryResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetOwnRatingHistoryResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetOwnRatingHistoryResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetOwnRatingHistoryResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+export const getGetRatingHistoryResponseMock = (overrideResponse?: RatingHistory[]): RatingHistory[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competenceId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ratings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ratedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), rating: faker.number.int({min: 1, max: 5})}))})))
+
+
+export const getGetRatingHistoryResponseMock200 = (overrideResponse?: RatingHistory[]): RatingHistory[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competenceId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), ratings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ratedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), rating: faker.number.int({min: 1, max: 5})}))})))
+
+
+export const getGetRatingHistoryResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetRatingHistoryResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetRatingHistoryResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetRatingHistoryResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetRatingHistoryResponseMock502 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
+export const getGetRatingHistoryResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 export const getGetRecentRatingsResponseMock = (overrideResponse?: RecentRating[]): RecentRating[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
 
@@ -606,6 +647,186 @@ export const getGetColleagueProfileMockHandler503 = (overrideResponse?: BffProbl
   }, options)
 }
 
+export const getGetOwnRatingHistoryMockHandler = (overrideResponse?: RatingHistory[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RatingHistory[]> | RatingHistory[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetOwnRatingHistoryMockHandler200 = (overrideResponse?: RatingHistory[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RatingHistory[]> | RatingHistory[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetOwnRatingHistoryMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetOwnRatingHistoryMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetOwnRatingHistoryMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetOwnRatingHistoryMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get('*/api/competences/me/history', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetOwnRatingHistoryResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getGetRatingHistoryMockHandler = (overrideResponse?: RatingHistory[] | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<RatingHistory[]> | RatingHistory[]), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler200 = (overrideResponse?: RatingHistory[] | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<RatingHistory[]> | RatingHistory[]), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock200(),
+      { status: 200
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler400 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock400(),
+      { status: 400, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler401 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock401(),
+      { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler500 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock500(),
+      { status: 500, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler502 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock502(),
+      { status: 502, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getGetRatingHistoryMockHandler503 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId/history', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetRatingHistoryResponseMock503(),
+      { status: 503, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getGetRecentRatingsMockHandler = (overrideResponse?: RecentRating[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RecentRating[]> | RecentRating[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/competences/recent', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -992,6 +1213,8 @@ export const getCompetenceServiceAPIMock = () => [
   getCreateCompetencesMockHandler(),
   getGetEmployeeCompetencesMockHandler(),
   getGetColleagueProfileMockHandler(),
+  getGetOwnRatingHistoryMockHandler(),
+  getGetRatingHistoryMockHandler(),
   getGetRecentRatingsMockHandler(),
   getSearchEmployeesMockHandler(),
   getDeleteCompetenceMockHandler(),

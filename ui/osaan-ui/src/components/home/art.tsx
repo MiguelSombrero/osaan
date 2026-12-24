@@ -200,4 +200,4 @@ function Roots({ count, className }: { count: number; className?: string }) {
   );
 }
 
-export { AllocationVine, MorePlant, PersonFlower, Roots, Seed, SkillPlant, Tree };
+export { AllocationVine, Leaf, MorePlant, PersonFlower, Roots, Seed, SkillPlant, Tree };
