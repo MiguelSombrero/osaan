@@ -209,6 +209,8 @@ describe('SkillBrowser', () => {
     answer();
 
     expect(await screen.findByRole('button', { name: 'Lisää “c”' })).toBeInTheDocument();
+    // "No such skill" is an answer, not a failed check
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('offers nothing when the name is on another page', async () => {
@@ -238,6 +240,8 @@ describe('SkillBrowser', () => {
       getAddSkillMockHandler(async ({ request }) => {
         added(await request.json());
         await answered;
+        // The search, read again after the add, now has it too
+        server.use(getGetSkillsMockHandler({ skills: [elm], page: 0, totalElements: 1, totalPages: 1 }));
         return elm;
       })
     );
@@ -253,6 +257,8 @@ describe('SkillBrowser', () => {
     expect(screen.getByRole('group', { name: 'elm' })).toHaveTextContent('Odottaa hyväksyntää');
     expect(offer('elm')).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('Elm');
+    await screen.findByText('1 osaaminen');
+    expect(screen.getAllByRole('checkbox', { name: 'elm' })).toHaveLength(1);
 
     // Saving empties the selection as this does, and the request to rate and save must not stay
     await user.click(screen.getByRole('button', { name: 'Poista elm' }));

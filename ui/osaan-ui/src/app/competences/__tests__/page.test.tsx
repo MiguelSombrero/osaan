@@ -1,6 +1,7 @@
 import { notifyManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
@@ -10,7 +11,7 @@ import {
   getGetProfileMockHandler,
   getGetProfileMockHandler500,
 } from '@/api/generated/competences/competences.msw';
-import { getGetSkillByNameMockHandler404, getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
+import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import CompetencesPage from '@/app/competences/page';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { mockCompetenceProfile } from '@/test/mocks/data';
@@ -235,22 +236,31 @@ describe('CompetencesPage', () => {
   it('takes a skill that has left the catalogue off the selection and says so', async () => {
     const user = userEvent.setup();
     session.current = { data: null, isPending: false };
+    const zag = { id: '00000000-0000-4000-8000-000000000151', name: 'Zag' };
     server.use(
-      catalogueOf('Zig'),
+      getGetSkillsMockHandler({
+        skills: [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig' }, zag],
+        page: 0, size: 12, totalElements: 2, totalPages: 1, first: true, last: true,
+      }),
       getCreateCompetencesMockHandler404({ title: 'Not Found', status: 404 }),
-      getGetSkillByNameMockHandler404()
+      http.get('*/api/skills/by-name', ({ request }) =>
+        new URL(request.url).searchParams.get('name') === 'Zag'
+          ? HttpResponse.json(zag)
+          : HttpResponse.json({ title: 'Not Found', status: 404 }, { status: 404 })
+      )
     );
     renderWithProviders(<CompetencesPage />);
 
     await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
-    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Zag' }));
+    for (const rating of screen.getAllByRole('button', { name: /3 — Osaava/ })) await user.click(rating);
     await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('poistettiin valinnasta: Zig');
-    expect(within(dialog).getByRole('button', { name: 'Tallenna profiili' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Zig' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Zag' })).toBeChecked();
   });
 
   it('says the selection was saved, and empties it', async () => {
