@@ -1,4 +1,5 @@
 import CloseIcon from '@mui/icons-material/Close';
+import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import SchoolIcon from '@mui/icons-material/School';
 import {
   Box,
@@ -14,9 +15,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { useIsAdmin } from '@/hooks/useAuth';
 import { useNavCollapsed } from '@/hooks/useNavCollapsed';
+import { useWaitingSkills } from '@/skill/hooks/useSkills';
 
-const navWidth = 200;
+const navWidth = 280;
 const drawerWidth = 280;
+const onlyRead = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;
 
 interface LeftNavProps {
   /** Whether the collapsed navigation is open: the drawer on a screen too narrow for it beside the page */
@@ -29,33 +39,67 @@ export default function LeftNav({ open = false, onClose }: LeftNavProps) {
   const location = useLocation();
   const { t } = useTranslation();
   const isAdmin = useIsAdmin();
+  // One skill is enough to learn how many there are
+  const waiting = useWaitingSkills(0, 1, isAdmin).data?.totalElements ?? 0;
 
   // No landmark at all for anyone else: there is nothing to navigate to
   if (!isAdmin) return null;
 
   const isSelected = (path: string) => location.pathname.startsWith(path);
 
+  const entries = [
+    { path: '/skills', label: t('skills'), icon: <SchoolIcon />, count: 0 },
+    {
+      path: '/suggested-skills',
+      label: t('suggestedSkills'),
+      icon: <PlaylistAddCheckIcon />,
+      count: waiting,
+    },
+  ];
+
   const links = (
     <Box component="nav" aria-label={t('mainNavigation')} sx={{ p: 1 }}>
       <List disablePadding>
-        <ListItem disablePadding>
-          <ListItemButton
-            component={Link}
-            to="/skills"
-            aria-current={isSelected('/skills') ? 'page' : undefined}
-            selected={isSelected('/skills')}
-            onClick={onClose}
-            sx={{ minHeight: 44, borderRadius: 1.25, gap: 1.25 }}
-          >
-            <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
-              <SchoolIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary={t('skills')}
-              slotProps={{ primary: { sx: { fontWeight: 500 } } }}
-            />
-          </ListItemButton>
-        </ListItem>
+        {entries.map(({ path, label, icon, count }) => (
+          <ListItem key={path} disablePadding>
+            <ListItemButton
+              component={Link}
+              to={path}
+              aria-current={isSelected(path) ? 'page' : undefined}
+              selected={isSelected(path)}
+              onClick={onClose}
+              sx={{ minHeight: 44, borderRadius: 1.25, gap: 1.25 }}
+            >
+              <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
+              <ListItemText
+                primary={label}
+                slotProps={{ primary: { sx: { fontWeight: 500, overflowWrap: 'anywhere' } } }}
+              />
+              {/* Read as part of the link's name, "… 3 odottaa", which contains what it shows */}
+              {count > 0 && (
+                <Box
+                  component="span"
+                  sx={{
+                    minWidth: 24,
+                    px: 0.75,
+                    borderRadius: 999,
+                    typography: 'caption',
+                    lineHeight: '24px',
+                    textAlign: 'center',
+                    bgcolor: 'accent.main',
+                    color: 'accent.contrastText',
+                  }}
+                >
+                  {count}
+                  <Box component="span" sx={onlyRead}>
+                    {' '}
+                    {t('suggested.waiting')}
+                  </Box>
+                </Box>
+              )}
+            </ListItemButton>
+          </ListItem>
+        ))}
       </List>
     </Box>
   );

@@ -1,6 +1,7 @@
-import { test, expect, type Page } from "../support/test";
+import { test, expect, type APIRequestContext, type Page } from "../support/test";
 import { removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 import { expectNoViolations } from "../support/a11y";
+import { canSuggestSkills, suggestingNeedsPreview, suggestSkill } from "../support/suggest";
 
 // The accessibility gate: WCAG 2.2 AA on every page of the admin UI. A new page or state is added
 // to `scenes`. No axe rule is turned off and no element excluded without the PO's approval.
@@ -27,7 +28,9 @@ interface Scene {
   name: string;
   user: User;
   /** Opens the state and waits until it is shown, so that no spinner is scanned in its place */
-  open: (page: Page) => Promise<void>;
+  open: (page: Page, request: APIRequestContext) => Promise<void>;
+  /** `open` adds a skill as a user, which only a preview allows */
+  suggests?: boolean;
   /** Removes what `open` created, so that the shared database is as it was */
   cleanup?: boolean;
   /** The widths it is scanned at, the first one also where it is opened. Both design widths unless the state exists at one */
@@ -41,8 +44,61 @@ async function openSkills(page: Page) {
   await expect(page.getByRole("table")).toHaveAttribute("aria-busy", "false");
 }
 
+// The suggested skills with one added just now, which is the newest and so on the last page of fifty
+async function openSuggested(page: Page, request: APIRequestContext) {
+  const name = `${testSkillPrefix}${Date.now()}`;
+  await suggestSkill(request, name);
+  await page.goto("/suggested-skills?size=50");
+  await expect(page.getByRole("listitem", { name })).toBeVisible();
+  return name;
+}
+
 const scenes: Scene[] = [
   { name: "skills", user: "anna", open: openSkills },
+  {
+    name: "suggested skills",
+    user: "anna",
+    suggests: true,
+    cleanup: true,
+    open: async (page, request) => {
+      await openSuggested(page, request);
+    },
+  },
+  {
+    name: "suggested skills, the name edited",
+    user: "anna",
+    suggests: true,
+    cleanup: true,
+    open: async (page, request) => {
+      const name = await openSuggested(page, request);
+      await page.getByRole("button", { name: new RegExp(`^(edit|muokkaa) ${name}$`, "i") }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+  {
+    name: "suggested skills, a taken name",
+    user: "anna",
+    suggests: true,
+    cleanup: true,
+    open: async (page, request) => {
+      const name = await openSuggested(page, request);
+      await page.getByRole("button", { name: new RegExp(`^(edit|muokkaa) ${name}$`, "i") }).click();
+      await page.getByRole("dialog").getByRole("textbox").fill("java");
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("alert").filter({ hasText: /java/ })).toBeVisible();
+    },
+  },
+  {
+    name: "suggested skills, rejection asked",
+    user: "anna",
+    suggests: true,
+    cleanup: true,
+    open: async (page, request) => {
+      const name = await openSuggested(page, request);
+      await page.getByRole("button", { name: new RegExp(`^(reject|hylkää) ${name}$`, "i") }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
   {
     name: "skills, a search without a match",
     user: "anna",
@@ -178,13 +234,14 @@ const scenes: Scene[] = [
 // One sign-in and one load of the state, resized for each width: the admin backend allows a user
 // 120 requests a minute, which a test per width would pass. The page reflows as the screen narrows.
 for (const scene of scenes) {
-  test(scene.name, async ({ page }) => {
+  test(scene.name, async ({ page, request }) => {
+    test.skip(!!scene.suggests && !canSuggestSkills, suggestingNeedsPreview);
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (scene.user) await signIn(page, scene.user);
     const widths = scene.widths ?? [1280, 375];
     await page.setViewportSize({ width: widths[0], height: 800 });
     try {
-      await scene.open(page);
+      await scene.open(page, request);
 
       for (const width of widths) {
         await test.step(`passes the axe scan at ${width} px`, async () => {

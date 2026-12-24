@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.cache;
 
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.repository.SkillRepositoryAdapter;
 import lombok.extern.slf4j.Slf4j;
@@ -98,7 +99,7 @@ public class CachingSkillRepository implements SkillRepository {
     }
 
     @Override
-    public Page<Skill> findWaiting(Pageable pageable) {
+    public Page<WaitingSkill> findWaiting(Pageable pageable) {
         return delegate.findWaiting(pageable);
     }
 

@@ -18,6 +18,65 @@ export interface ApproveSkillRequest {
 /**
  * Who added the skill
  */
+export type WaitingSkillDtoSource =
+  (typeof WaitingSkillDtoSource)[keyof typeof WaitingSkillDtoSource];
+
+export const WaitingSkillDtoSource = {
+  ADMIN: 'ADMIN',
+  USER: 'USER',
+} as const;
+
+/**
+ * A skill waiting for an admin's decision
+ */
+export interface WaitingSkillDto {
+  /** When the skill was added */
+  addedAt?: string;
+  /** False, as the skill waits */
+  approved?: boolean;
+  /** Unique identifier of the skill */
+  id?: string;
+  /** Name of the skill */
+  name: string;
+  /** Who added the skill */
+  source?: WaitingSkillDtoSource;
+}
+
+/**
+ * A page of the skills waiting for a decision
+ */
+export interface GetWaitingSkillsResponse {
+  /** Whether this is the first page */
+  first?: boolean;
+  /** Whether this is the last page */
+  last?: boolean;
+  /** Current page number (zero-based) */
+  page?: number;
+  /** Number of items per page */
+  size?: number;
+  /** @minItems 0 */
+  skills?: WaitingSkillDto[];
+  /** Total number of items */
+  totalElements?: number;
+  /** Total number of pages */
+  totalPages?: number;
+}
+
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface ProblemDetail {
+  detail?: string;
+  instance?: string;
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
+/**
+ * Who added the skill
+ */
 export type SkillDtoSource = (typeof SkillDtoSource)[keyof typeof SkillDtoSource];
 
 export const SkillDtoSource = {
@@ -38,38 +97,6 @@ export interface SkillDto {
   name: string;
   /** Who added the skill */
   readonly source?: SkillDtoSource;
-}
-
-/**
- * Paginated response containing skills and pagination metadata
- */
-export interface GetSkillsResponse {
-  /** Whether this is the first page */
-  first?: boolean;
-  /** Whether this is the last page */
-  last?: boolean;
-  /** Current page number (zero-based) */
-  page?: number;
-  /** Number of items per page */
-  size?: number;
-  /** @minItems 0 */
-  skills?: SkillDto[];
-  /** Total number of items */
-  totalElements?: number;
-  /** Total number of pages */
-  totalPages?: number;
-}
-
-/**
- * An error, as RFC 9457 problem details
- */
-export interface ProblemDetail {
-  detail?: string;
-  instance?: string;
-  status: number;
-  timestamp?: string;
-  title: string;
-  type?: string;
 }
 
 export type GetWaitingSkillsParams = {

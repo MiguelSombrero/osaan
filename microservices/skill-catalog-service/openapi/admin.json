@@ -14,8 +14,8 @@
         },
         "type" : "object"
       },
-      "GetSkillsResponse" : {
-        "description" : "Paginated response containing skills and pagination metadata",
+      "GetWaitingSkillsResponse" : {
+        "description" : "A page of the skills waiting for a decision",
         "properties" : {
           "first" : {
             "description" : "Whether this is the first page",
@@ -24,7 +24,7 @@
           },
           "last" : {
             "description" : "Whether this is the last page",
-            "example" : false,
+            "example" : true,
             "type" : "boolean"
           },
           "page" : {
@@ -41,21 +41,20 @@
           },
           "skills" : {
             "items" : {
-              "$ref" : "#/components/schemas/SkillDto",
-              "description" : "List of skills"
+              "$ref" : "#/components/schemas/WaitingSkillDto"
             },
             "minItems" : 0,
             "type" : "array"
           },
           "totalElements" : {
             "description" : "Total number of items",
-            "example" : 100,
+            "example" : 3,
             "format" : "int64",
             "type" : "integer"
           },
           "totalPages" : {
             "description" : "Total number of pages",
-            "example" : 5,
+            "example" : 1,
             "format" : "int32",
             "type" : "integer"
           }
@@ -117,6 +116,41 @@
             "enum" : [ "ADMIN", "USER" ],
             "example" : "USER",
             "readOnly" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "WaitingSkillDto" : {
+        "description" : "A skill waiting for an admin's decision",
+        "properties" : {
+          "addedAt" : {
+            "description" : "When the skill was added",
+            "example" : "2026-12-02T10:15:30Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "approved" : {
+            "description" : "False, as the skill waits",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "Unique identifier of the skill",
+            "example" : "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Name of the skill",
+            "example" : "rust",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "Who added the skill",
+            "enum" : [ "ADMIN", "USER" ],
+            "example" : "USER",
             "type" : "string"
           }
         },
@@ -267,7 +301,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/GetSkillsResponse"
+                  "$ref" : "#/components/schemas/GetWaitingSkillsResponse"
                 }
               }
             },
@@ -415,8 +449,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SkillDto",
-                  "description" : "List of skills"
+                  "$ref" : "#/components/schemas/SkillDto"
                 }
               }
             },

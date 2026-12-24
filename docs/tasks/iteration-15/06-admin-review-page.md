@@ -1,6 +1,6 @@
 # Task 06: A page for added skills in the admin UI
 
-- **Status:** refined
+- **Status:** done
 - **Kind:** design
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-4, DW-5
@@ -53,18 +53,19 @@ deletes. Admins need to see what users have added and decide on it.
 
 ## Acceptance criteria
 
-- [ ] The PO chose a direction, quoted here
-- [ ] An e2e test adds a skill through the users' endpoint, then as `anna`
+- [x] The PO chose a direction, quoted here. PO, 2026-12-24: "B, dialog"
+  (B edits the name in a small dialog; approving as it is takes one click.)
+- [x] An e2e test adds a skill through the users' endpoint, then as `anna`
       finds it marked on the Skills page, edits its name and approves it, and
       finds it there under the new name without the mark. A second one rejects
       a skill and finds it gone from both pages. Both pass with `make
       e2e-preview APP=osaan-admin-ui`.
-- [ ] Component tests cover approving, editing and rejecting, the number in
+- [x] Component tests cover approving, editing and rejecting, the number in
       the navigation, a taken name, adding a waiting name, a decision already
       made, a failed request and the empty list, with `npm test` in
       `ui/osaan-admin-ui/frontend`.
-- [ ] The accessibility gate scans the page, the edit and the confirmation at
+- [x] The accessibility gate scans the page, the edit and the confirmation at
       both widths and passes, with the same command as the e2e tests.
-- [ ] A keyboard-only e2e run approves one skill and rejects another, and the
+- [x] A keyboard-only e2e run approves one skill and rejects another, and the
       focus lands on something useful after each.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

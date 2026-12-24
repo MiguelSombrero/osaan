@@ -3,6 +3,7 @@ package com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.per
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
 import com.github.miguelsombrero.osaan.skill_catalog_service.infrastructure.persistence.mapper.DomainEntitySkillMapper;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillWaitingLimitException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.valueobject.SkillSource;
 import org.springframework.data.domain.Page;
@@ -15,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -78,13 +81,13 @@ public class SkillRepositoryAdapter implements SkillRepository {
     }
 
     @Override
-    public Page<Skill> findWaiting(Pageable pageable) {
-        List<Skill> waiting = jdbc.sql("""
-                        SELECT id, name, source, approved FROM skills WHERE NOT approved
+    public Page<WaitingSkill> findWaiting(Pageable pageable) {
+        List<WaitingSkill> waiting = jdbc.sql("""
+                        SELECT id, name, source, approved, added_at FROM skills WHERE NOT approved
                         ORDER BY added_at, id LIMIT :limit OFFSET :offset""")
                 .param("limit", pageable.getPageSize())
                 .param("offset", pageable.getOffset())
-                .query((rs, row) -> toSkill(rs))
+                .query((rs, row) -> new WaitingSkill(toSkill(rs), instant(rs, "added_at")))
                 .list();
         long total = jdbc.sql("SELECT count(*) FROM skills WHERE NOT approved").query(Long.class).single();
         return new PageImpl<>(waiting, pageable, total);
@@ -147,6 +150,11 @@ public class SkillRepositoryAdapter implements SkillRepository {
     @Override
     public void deleteById(UUID id) {
         repository.deleteById(id);
+    }
+
+    private static Instant instant(ResultSet row, String column) throws SQLException {
+        OffsetDateTime time = row.getObject(column, OffsetDateTime.class);
+        return time == null ? null : time.toInstant();
     }
 
     private static Skill toSkill(ResultSet row) throws SQLException {

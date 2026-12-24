@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.ManageSkillsPort;
 import com.github.miguelsombrero.osaan.skill_catalog_service.application.port.SkillEventPublisher;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAlreadyApprovedException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAwaitsReviewException;
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository.SkillRepository;
@@ -92,7 +93,7 @@ public class ManageSkillsService implements ManageSkillsPort {
     }
 
     @Override
-    public Page<Skill> getWaitingSkills(Pageable pageable) {
+    public Page<WaitingSkill> getWaitingSkills(Pageable pageable) {
         return repository.findWaiting(pageable);
     }
 

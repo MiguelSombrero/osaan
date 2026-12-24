@@ -23,8 +23,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -158,6 +161,31 @@ class DecideSkillsIT {
         waitingSkill(newer);
 
         assertThat(allWaitingNames()).containsSubsequence(older, newer).doesNotContain(approved, "java");
+    }
+
+    @Test
+    void getWaitingSkills_tellsWhenEachWasAddedButNotByWhom() throws Exception {
+        UUID id = waitingSkill(skillName());
+        Instant added = jdbc.queryForObject("SELECT added_at FROM skills WHERE id = ?", OffsetDateTime.class, id)
+                .toInstant();
+
+        List<Map<String, Object>> row = waitingRows(id);
+
+        assertThat(row).singleElement().satisfies(skill -> {
+            assertThat(Instant.parse((String) skill.get("addedAt"))).isEqualTo(added);
+            assertThat(skill).containsOnlyKeys("id", "name", "source", "approved", "addedAt");
+        });
+    }
+
+    private List<Map<String, Object>> waitingRows(UUID id) throws Exception {
+        for (int page = 0; ; page++) {
+            String body = mockMvc.perform(get(ADMIN_SKILLS + "/waiting").param("page", "" + page).with(admin()))
+                    .andReturn().getResponse().getContentAsString();
+            List<Map<String, Object>> rows = JsonPath.read(body, "$.skills[?(@.id == '" + id + "')]");
+            if (!rows.isEmpty() || (boolean) JsonPath.read(body, "$.last")) {
+                return rows;
+            }
+        }
     }
 
     private List<String> allWaitingNames() throws Exception {

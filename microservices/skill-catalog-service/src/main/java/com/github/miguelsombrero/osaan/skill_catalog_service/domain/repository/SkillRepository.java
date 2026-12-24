@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.domain.repository;
 
 import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.Skill;
+import com.github.miguelsombrero.osaan.skill_catalog_service.domain.entity.WaitingSkill;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -25,7 +26,7 @@ public interface SkillRepository {
     Skill saveAdded(Skill skill, String addedBy, int waitingLimit);
 
     /** The skills waiting for a decision, oldest first; the page's sort is ignored. */
-    Page<Skill> findWaiting(Pageable pageable);
+    Page<WaitingSkill> findWaiting(Pageable pageable);
 
     /**
      * Approves a skill that is still waiting, renaming it in the same write when {@code newName} is not null.

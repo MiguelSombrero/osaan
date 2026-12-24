@@ -483,4 +483,18 @@ describe('SkillList', () => {
       'Palvelinvirhe. Yritä myöhemmin uudelleen.'
     );
   });
+
+  it('marks the skills waiting for a decision, and only those', async () => {
+    server.use(
+      ...skillsBackedBy([
+        { id: '1', name: 'java', approved: true },
+        { id: '2', name: 'rust', approved: false },
+      ])
+    );
+
+    renderWithProviders(<SkillList />);
+
+    expect(await screen.findByRole('row', { name: /rust/ })).toHaveTextContent('Odottaa päätöstä');
+    expect(screen.getByRole('row', { name: /java/ })).not.toHaveTextContent('Odottaa päätöstä');
+  });
 });

@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "../support/test";
 import { logout, removeTestSkills, signIn, testSkillPrefix, userMenu } from "../support/admin";
 import { expectFocusIndicator, tabTo } from "../support/keyboard";
+import { canSuggestSkills, suggestingNeedsPreview, suggestSkill } from "../support/suggest";
 
 // Only Tab, Shift+Tab, Enter, Space, Escape and the arrow keys: no mouse. At every element the
 // focus lands on, it is in sight and has an indicator.
@@ -113,6 +114,42 @@ test.describe("keyboard only, as anna", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.locator("input#username")).toBeVisible({ timeout: 30_000 });
+  });
+});
+
+test.describe("keyboard only, as anna, on suggested skills", () => {
+  test.skip(!canSuggestSkills, suggestingNeedsPreview);
+
+  test.afterEach(async ({ page }) => {
+    await removeTestSkills(page);
+  });
+
+  test("approve one and reject another, the focus landing on the next each time", async ({ page, request }) => {
+    test.slow();
+    const names = [1, 2, 3].map((n) => `${testSkillPrefix}${Date.now()}-${n}`);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await signIn(page, "anna");
+    await removeTestSkills(page);
+    for (const name of names) await suggestSkill(request, name);
+    await page.goto("/suggested-skills?size=50");
+    const entry = (name: string) => page.getByRole("listitem", { name });
+    const action = (verbs: string, name: string) =>
+      page.getByRole("button", { name: new RegExp(`^(${verbs}) ${name}$`, "i") });
+
+    await tab(page, action("approve|hyväksy", names[0]));
+    await page.keyboard.press("Enter");
+    await expect(entry(names[0])).toHaveCount(0);
+    await expect(entry(names[1])).toBeFocused();
+    await expectFocusIndicator(page);
+
+    await tab(page, action("reject|hylkää", names[1]));
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await tab(page, dialog.getByRole("button", { name: /^(reject|hylkää) “/i }));
+    await page.keyboard.press("Enter");
+    await expect(entry(names[1])).toHaveCount(0);
+    await expect(entry(names[2])).toBeFocused();
+    await expectFocusIndicator(page);
   });
 });
 

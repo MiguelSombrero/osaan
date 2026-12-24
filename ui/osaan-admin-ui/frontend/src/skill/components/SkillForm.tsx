@@ -1,16 +1,16 @@
 import AddIcon from '@mui/icons-material/Add';
 import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined';
-import { Box, Button, FormHelperText, TextField, Typography } from '@mui/material';
+import { Box, Button, FormHelperText, Link, TextField, Typography } from '@mui/material';
 import { useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router';
 import { useSkillSearchParams } from '../hooks/useSkillSearchParams';
 import { useCreateSkill } from '../hooks/useSkills';
 import { useSkillNotice } from './SkillNotice';
+import { SKILL_NAME_MAX_LENGTH } from '../skillName';
 
 type FormData = { name: string };
-
-const SKILL_NAME_MAX_LENGTH = 50;
 
 export default function SkillForm() {
   const { t } = useTranslation();
@@ -64,8 +64,13 @@ export default function SkillForm() {
       value.trim().length <= SKILL_NAME_MAX_LENGTH || t('validation.skillNameMaxLength'),
   };
   const nameError = errors.name?.type === 'required' && !isSubmitted ? undefined : errors.name;
+  // A user's suggestion holds the name: the admin decides on it on its own page
+  const awaitsReview = create.error?.problem.type === 'urn:osaan:problem:skill-awaits-review';
   const fieldError =
-    nameError?.message ?? (create.error?.status === 409 ? t('error.skillExists') : undefined);
+    nameError?.message ??
+    (create.error?.status === 409
+      ? t(awaitsReview ? 'error.skillAwaitsReview' : 'error.skillExists')
+      : undefined);
 
   return (
     <Box
@@ -137,7 +142,17 @@ export default function SkillForm() {
         >
           <Box component="span" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <ErrorOutlinedIcon fontSize="small" aria-hidden="true" />
-            {fieldError}
+            <span>
+              {fieldError}
+              {awaitsReview && !nameError && (
+                <>
+                  {' '}
+                  <Link component={RouterLink} to="/suggested-skills">
+                    {t('suggestedSkills')}
+                  </Link>
+                </>
+              )}
+            </span>
           </Box>
         </FormHelperText>
       )}
