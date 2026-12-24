@@ -62,7 +62,7 @@ describe('SuggestedSkillsPage', () => {
     const field = within(dialog).getByRole('textbox', { name: 'Osaamisen nimi' });
     expect(field).toHaveValue('figma');
     await user.clear(field);
-    await user.type(field, 'Figma design');
+    await user.type(field, '  Figma design ');
     await user.click(within(dialog).getByRole('button', { name: 'Hyväksy tällä nimellä' }));
 
     await gone('figma');
@@ -201,7 +201,9 @@ describe('SuggestedSkillsPage', () => {
     }));
     const { user } = setup(skills, '/suggested-skills?size=10&page=1');
 
-    await user.click(await screen.findByRole('button', { name: 'Hyväksy skill 10' }));
+    const last = await screen.findByRole('button', { name: 'Hyväksy skill 10' });
+    expect(screen.queryByRole('button', { name: 'Hyväksy skill 09' })).not.toBeInTheDocument();
+    await user.click(last);
 
     expect(await screen.findByRole('button', { name: 'Hyväksy skill 09' })).toBeInTheDocument();
     await waitFor(async () => expect(await row('skill 09')).toHaveFocus());
@@ -239,6 +241,66 @@ describe('SuggestedSkillsPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('“figma 2”')
     );
+  });
+
+  it.each([
+    { status: 400, message: 'Tarkista syöttämäsi tiedot' },
+    { status: 500, message: 'Osaamisen “figma” hyväksyminen epäonnistui.' },
+  ])(
+    'says in the dialog why an edited name was not saved ($status)',
+    async ({ status, message }) => {
+      const { user } = setup();
+      server.use(http.post('*/v1/admin/skills/:skillId/approval', () => problemResponse(status)));
+
+      await user.click(await screen.findByRole('button', { name: 'Muokkaa figma' }));
+      await user.type(screen.getByRole('textbox', { name: 'Osaamisen nimi' }), 'figma 2{Enter}');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    }
+  );
+
+  it('sends a decision once, and keeps the confirmation open until it is answered', async () => {
+    const { user } = setup();
+    let sent = 0;
+    server.use(
+      http.post('*/v1/admin/skills/:skillId/:decision', () => {
+        sent++;
+        return new Promise<never>(() => {});
+      })
+    );
+
+    const approve = await screen.findByRole('button', { name: 'Hyväksy figma' });
+    await user.click(approve);
+    await user.click(approve);
+    await user.click(screen.getByRole('button', { name: 'Hylkää figma' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää “figma”' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(sent).toBe(2);
+  });
+
+  it('forgets a failed rejection once the confirmation is closed', async () => {
+    const { user } = setup();
+    server.use(http.post('*/v1/admin/skills/:skillId/rejection', () => problemResponse(500)));
+
+    await user.click(await screen.findByRole('button', { name: 'Hylkää figma' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää “figma”' }));
+    await screen.findByRole('alert');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Hylkää svelte' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says that the list could not be loaded', async () => {
+    server.use(http.get('*/v1/admin/skills/waiting', () => problemResponse(500)));
+
+    renderWithProviders(<SuggestedSkillsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Palvelinvirhe');
   });
 
   it('says there is nothing to decide, and focuses that after the last one', async () => {
