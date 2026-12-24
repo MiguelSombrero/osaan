@@ -65,7 +65,7 @@ the task files' Constraints.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | refined |
+| [01](iteration-15/01-centre-browse-and-add.md) | Centre Browse & Add Skills | done |
 | [02](iteration-15/02-read-a-colleagues-profile.md) | Read a colleague's profile | done |
 | [03](iteration-15/03-colleague-profile-page.md) | A colleague's profile page, opened from home | done |
 | [04](iteration-15/04-user-added-skills.md) | User-added skills in the catalogue | done |
@@ -74,7 +74,7 @@ the task files' Constraints.
 | [07](iteration-15/07-add-a-missing-skill.md) | Add a missing skill on My skills | done |
 | [08](iteration-15/08-attractive-home-page.md) | An attractive home page | done |
 | [09](iteration-15/09-record-rating-history.md) | Record how ratings change | done |
-| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | refined |
+| [10](iteration-15/10-show-skill-growth.md) | Show the growth of each skill on the profile | done |
 | [11](iteration-15/11-keep-focus-after-removal.md) | Keep the focus after deselecting a skill and deleting a project | needs-refinement |
 
 **Order.** Starts after [iteration 14](iteration-14.md), except 09 (PO,

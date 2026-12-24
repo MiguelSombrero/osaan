@@ -147,7 +147,7 @@ export default function CompetencesPage() {
         </div>
 
         <div className={cn('min-w-0 flex-1 px-[var(--page-x)] py-6', selectedCount > 0 && 'pb-28')}>
-          <div className="max-w-4xl">
+          <div className="mx-auto max-w-4xl">
             {/* On a phone the panel, and its error, are behind the button above */}
             {profileError && (
               <p role="alert" className="mb-4 text-sm text-error font-sans md:hidden">
