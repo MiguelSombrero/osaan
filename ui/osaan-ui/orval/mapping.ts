@@ -50,6 +50,8 @@ const PROJECT_DEMAND: Json = {
 export const MAPPING = {
   skills: {
     getSkills: { path: '/api/skills', errors: [400] },
+    addSkill: { path: '/api/skills', errors: [400, 409] },
+    getSkillByName: { path: '/api/skills/by-name', errors: [400, 404] },
   },
   competences: {
     getProfile: {
@@ -59,7 +61,7 @@ export const MAPPING = {
     createCompetences: {
       path: '/api/competences/me',
       body: { name: 'CreateCompetence', omit: ['id', 'employeeId'], require: ['rating'] },
-      errors: [400, 409],
+      errors: [400, 404, 409],
     },
     updateCompetenceRating: {
       path: '/api/competences/me/{id}',

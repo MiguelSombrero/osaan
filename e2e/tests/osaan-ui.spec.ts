@@ -7,6 +7,7 @@ import {
   newMailsTo,
   sendHistoricalMail,
 } from "./support/mail";
+import { addedSkillPrefix } from "./support/admin";
 import {
   authFile,
   phoneMenu,
@@ -58,6 +59,8 @@ const testSubscriptionSkills: Record<string, string> = {
   webkit: "selenium",
 };
 
+const waiting = /^(waiting for approval|odottaa hyväksyntää)$/i;
+
 // The session of a user that osaan-ui.setup.ts signed in, opened on its start page
 async function openSignedIn(page: Page) {
   await page.goto("/competences");
@@ -89,7 +92,9 @@ async function competences(page: Requester): Promise<Competence[]> {
 // Every competence that no test created.
 async function otherCompetences(page: Requester) {
   const testSkills = Object.values(testCompetenceSkills);
-  return (await competences(page)).filter((c) => !testSkills.includes(c.skillName));
+  return (await competences(page)).filter(
+    (c) => !testSkills.includes(c.skillName) && !c.skillName.startsWith(addedSkillPrefix),
+  );
 }
 
 async function removeCompetence(page: Requester, skill: string) {
@@ -496,6 +501,35 @@ test.describe("signed in as petri", () => {
       await removeCompetence(page, skill);
       expect((await competences(page)).map((c) => c.skillName)).not.toContain(skill);
       expect(await otherCompetences(page), "the rest of the profile").toEqual(before);
+    });
+
+    test("a skill the catalogue lacks is added, rated, saved and marked as waiting", async ({ page, browserName }) => {
+      // petri may have 20 waiting at a time, and only the admin suite removes them
+      test.skip(browserName !== "chromium", "adds to the shared catalogue in Chromium only");
+      const name = `${addedSkillPrefix}${Date.now()}`;
+      await openSignedIn(page);
+
+      try {
+        await page.getByPlaceholder(searchSkills).fill(name);
+        await page.getByRole("button", { name: new RegExp(`^(add|lisää) “${name}”$`, "i") }).click();
+        const card = skillCard(page, name);
+        await expect(card.getByRole("checkbox")).toBeChecked();
+        await expect(card.getByText(waiting)).toBeVisible();
+        await card.getByRole("button", { name: rate(2) }).click();
+        await page.getByRole("button", { name: saveProfile }).click();
+        await page.getByRole("dialog").getByRole("button", { name: saveProfile }).click();
+        await expect(page.getByText(profileSaved)).toBeVisible();
+
+        await page.reload();
+        const row = page
+          .getByRole("region", { name: yourCompetences })
+          .getByRole("listitem")
+          .filter({ has: page.getByText(name, { exact: true }) });
+        await expect(row.getByText(familiar)).toBeVisible();
+        await expect(row.getByText(waiting)).toBeVisible();
+      } finally {
+        await removeCompetence(page, name);
+      }
     });
 
     // Chromium stops honouring a cancelled Escape after a few presses; only `closedby="none"` holds the dialog.
