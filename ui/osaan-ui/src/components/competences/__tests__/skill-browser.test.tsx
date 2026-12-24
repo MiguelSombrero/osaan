@@ -232,15 +232,19 @@ describe('SkillBrowser', () => {
     const user = userEvent.setup();
     catalogue([]);
     const added = vi.fn();
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
     server.use(
       getAddSkillMockHandler(async ({ request }) => {
         added(await request.json());
+        await answered;
         return elm;
       })
     );
     await searchFor(user, 'Elm');
 
     await user.dblClick(await screen.findByRole('button', { name: 'Lisää “elm”' }));
+    answer();
 
     expect(await screen.findByRole('checkbox', { name: 'elm' })).toBeChecked();
     expect(added).toHaveBeenCalledExactlyOnceWith({ name: 'elm' });

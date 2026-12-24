@@ -1,7 +1,8 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
-import { useRemovedSkills } from '@/hooks/use-skills';
+import { describe, expect, it, vi } from 'vitest';
+import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
+import { useAddSkill, useRemovedSkills, useSkills } from '@/hooks/use-skills';
 import { Providers } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
@@ -24,5 +25,30 @@ describe('useRemovedSkills', () => {
     const { result } = renderHook(() => useRemovedSkills(), { wrapper: Providers });
 
     expect(await result.current(chosen)).toEqual(['id-elm', 'id-cobol']);
+  });
+
+  it('keeps a skill that could not be checked', async () => {
+    server.use(http.get('*/api/skills/by-name', () => HttpResponse.json({ status: 500 }, { status: 500 })));
+    const { result } = renderHook(() => useRemovedSkills(), { wrapper: Providers });
+
+    expect(await result.current(chosen)).toEqual([]);
+  });
+});
+
+describe('useAddSkill', () => {
+  it('reads the search again, which the added skill is now part of', async () => {
+    const reads = vi.fn();
+    server.use(getGetSkillsMockHandler(() => {
+      reads();
+      return { skills: [] };
+    }));
+    const { result } = renderHook(() => ({ search: useSkills({ query: 'elm' }), add: useAddSkill() }), {
+      wrapper: Providers,
+    });
+    await waitFor(() => expect(result.current.search.isSuccess).toBe(true));
+
+    await result.current.add.mutateAsync({ data: { name: 'elm' } });
+
+    await waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
   });
 });

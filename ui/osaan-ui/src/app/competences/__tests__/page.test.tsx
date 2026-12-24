@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCreateCompetencesMockHandler,
+  getCreateCompetencesMockHandler404,
   getCreateCompetencesMockHandler503,
   getDeleteCompetenceMockHandler,
   getGetProfileMockHandler,
   getGetProfileMockHandler500,
 } from '@/api/generated/competences/competences.msw';
-import { getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
+import { getGetSkillByNameMockHandler404, getGetSkillsMockHandler } from '@/api/generated/skills/skills.msw';
 import CompetencesPage from '@/app/competences/page';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { mockCompetenceProfile } from '@/test/mocks/data';
@@ -228,6 +229,28 @@ describe('CompetencesPage', () => {
     pressEscape(dialog);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('checkbox', { name: 'Zig' })).toBeChecked();
+  });
+
+  // Rejected by an admin after it was chosen: left selected, no save would ever succeed
+  it('takes a skill that has left the catalogue off the selection and says so', async () => {
+    const user = userEvent.setup();
+    session.current = { data: null, isPending: false };
+    server.use(
+      catalogueOf('Zig'),
+      getCreateCompetencesMockHandler404({ title: 'Not Found', status: 404 }),
+      getGetSkillByNameMockHandler404()
+    );
+    renderWithProviders(<CompetencesPage />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Zig' }));
+    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Tallenna profiili' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('poistettiin valinnasta: Zig');
+    expect(within(dialog).getByRole('button', { name: 'Tallenna profiili' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Zig' })).not.toBeChecked();
   });
 
   it('says the selection was saved, and empties it', async () => {
