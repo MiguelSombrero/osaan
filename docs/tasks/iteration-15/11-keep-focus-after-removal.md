@@ -26,13 +26,23 @@ Not in this task: other removals, which already move the focus.
 ## Constraints
 
 - PO, 2026-12-23: both findings are a "Task in iteration 15".
+- PO, 2026-12-24: after a selected skill is removed with the X, the focus is on
+  the same card's checkbox, which stays in the list and is now unchecked.
+- PO, 2026-12-24: after a project is deleted, the focus is on the heading of
+  the project list ("My projects"), as adding or removing a project member
+  focuses the roster's heading. It is there also when the list is empty, still
+  loading or failed to load.
+- Opening the project list in any other way moves the focus as it does today.
 
 ## Open questions
 
-- Where does the focus go after each of the two?
+**None.**
 
 ## Acceptance criteria
 
-- [ ] With the keyboard, neither removal leaves the focus on the page, shown by
-      an automated test of each (`make e2e-preview` or `npm test`).
+- [ ] An automated test removes a selected skill with the X, using the keyboard,
+      and finds the focus on that card's checkbox (`npm test` in `ui/osaan-ui`
+      or `make e2e-preview`).
+- [ ] An e2e test deletes a project with the keyboard and finds the focus on the
+      project list's heading, in sight, with `make e2e-preview`.
 - [ ] `make verify` is green.
