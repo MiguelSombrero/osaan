@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GetSkillsQueryParams } from '@/api/generated/zod/skills';
+import { AddSkillBody, GetSkillsQueryParams } from '@/api/generated/zod/skills';
 
 export const SKILL_NAME_MAX_LENGTH = 255;
 
@@ -16,3 +16,10 @@ export const getSkillsRequestSchema = GetSkillsQueryParams.extend({
   size: GetSkillsQueryParams.shape.size.removeDefault().max(100).optional(),
   sort: z.array(z.string().trim().min(1).max(100)).optional(),
 });
+
+/** What POST /api/skills accepts: the name alone, trimmed before the service's bounds apply */
+export const addSkillRequestSchema = AddSkillBody.extend({
+  name: z.string().trim().pipe(AddSkillBody.shape.name.min(1)),
+});
+
+export const skillByNameRequestSchema = z.object({ name: skillNameSchema });

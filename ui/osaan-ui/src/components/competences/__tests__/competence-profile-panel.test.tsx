@@ -52,6 +52,16 @@ describe('CompetenceProfilePanel', () => {
       .toEqual(['Python', 'Java', 'Scala']);
   });
 
+  it('marks only the skill that waits for approval', () => {
+    const profile = profileOf(['Elm', 2], ['Java', 4]);
+    renderWithProviders(
+      panelFor({ ...profile, competences: profile.competences.map((c) => ({ ...c, approved: c.skillName !== 'Elm' })) })
+    );
+
+    expect(row('Elm')).toHaveTextContent('Odottaa hyväksyntää');
+    expect(row('Java')).not.toHaveTextContent('Odottaa');
+  });
+
   // A row that moved at once would put another skill under the pointer, and the next click would rate it
   it('keeps a re-rated skill where it is until the pointer leaves the list', async () => {
     const user = userEvent.setup();

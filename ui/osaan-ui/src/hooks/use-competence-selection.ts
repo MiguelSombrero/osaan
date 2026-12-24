@@ -12,6 +12,9 @@ interface SelectedSkill {
 interface CompetenceSelection {
   selected: Map<string, SelectedSkill>;
   toggle: (skill: { id: string; name: string }) => void;
+  /** Chooses the skill, or leaves it as it is when already chosen */
+  select: (skill: { id: string; name: string }) => void;
+  deselect: (skillIds: string[]) => void;
   setRating: (skillId: string, rating: Rating) => void;
   clear: () => void;
   selectedCount: number;
@@ -34,6 +37,14 @@ function useCompetenceSelection(): CompetenceSelection {
     });
   }, []);
 
+  const select = useCallback(({ id, name }: { id: string; name: string }) => {
+    setSelected((prev) => (prev.has(id) ? prev : new Map(prev).set(id, { name, rating: null })));
+  }, []);
+
+  const deselect = useCallback((skillIds: string[]) => {
+    setSelected((prev) => new Map(Array.from(prev).filter(([id]) => !skillIds.includes(id))));
+  }, []);
+
   const setRating = useCallback((skillId: string, rating: Rating) => {
     setSelected((prev) => {
       const skill = prev.get(skillId);
@@ -52,7 +63,7 @@ function useCompetenceSelection(): CompetenceSelection {
   const unratedCount = Array.from(selected.values()).filter((skill) => skill.rating === null).length;
   const readyToSave = selectedCount > 0 && unratedCount === 0;
 
-  return { selected, toggle, setRating, clear, selectedCount, unratedCount, readyToSave };
+  return { selected, toggle, select, deselect, setRating, clear, selectedCount, unratedCount, readyToSave };
 }
 
 export { useCompetenceSelection };

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/fetcher';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import { AppShell } from '@/components/layout/app-shell';
@@ -17,6 +18,7 @@ import { Modal } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
+import { useRemovedSkills } from '@/hooks/use-skills';
 import { useTransient } from '@/hooks/use-transient';
 import { isCompetence } from '@/types/api';
 import type { Rating } from '@/types/rating';
@@ -25,7 +27,7 @@ export const dynamic = 'force-dynamic';
 
 export default function CompetencesPage() {
   const { t } = useTranslation();
-  const { selected, toggle, setRating, clear, selectedCount, unratedCount } =
+  const { selected, toggle, select, deselect, setRating, clear, selectedCount, unratedCount } =
     useCompetenceSelection();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -38,6 +40,9 @@ export default function CompetencesPage() {
   >();
 
   const saveMutation = useSaveCompetences();
+  const findRemoved = useRemovedSkills();
+  // Skills found to be gone from the catalogue when a save was refused
+  const [removed, setRemoved] = useState<string[]>([]);
   // Not `isPending`: it renders a timer late, after the request has left, and Escape in between would close the dialog
   const [isSaving, setIsSaving] = useState(false);
   const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences();
@@ -70,7 +75,16 @@ export default function CompetencesPage() {
       clear();
       showNotice({ kind: 'saved' }, 3000);
     } catch (err) {
-      setSaveError(apiErrorMessage(err, t));
+      // A chosen skill may have been rejected since it was chosen: take it off, or no save succeeds
+      const gone = err instanceof ApiError && err.status === 404 ? await findRemoved(selected) : [];
+      if (gone.length > 0) {
+        deselect(gone);
+        setRemoved((earlier) => [...earlier, ...gone]);
+        const names = gone.map((id) => selected.get(id)?.name).join(', ');
+        setSaveError(t('selectedSkillsGone', { names }));
+      } else {
+        setSaveError(apiErrorMessage(err, t));
+      }
     } finally {
       setIsSaving(false);
     }
@@ -150,6 +164,8 @@ export default function CompetencesPage() {
               selectedSkills={selected}
               owned={owned}
               onToggle={toggle}
+              onSelect={select}
+              removed={removed}
               onRate={setRating}
             />
           </div>

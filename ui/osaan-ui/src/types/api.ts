@@ -34,7 +34,7 @@ const has = <T extends object, K extends keyof T>(item: T, ...keys: K[]) =>
 
 export const isSkill = (skill: SkillDto): skill is Skill => has(skill, 'id');
 
-export const isCompetence = (competence: CompetenceDetail): competence is Competence =>
+export const isCompetence = <T extends CompetenceDetail>(competence: T): competence is T & Competence =>
   has(competence, 'id', 'skillName', 'rating');
 
 export const isRecentRating = (rating: GeneratedRecentRating): rating is RecentRating =>

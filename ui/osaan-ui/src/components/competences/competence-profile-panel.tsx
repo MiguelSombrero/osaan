@@ -6,7 +6,7 @@ import { RatingSegment } from '@/components/ui/rating-bar';
 import { Spinner } from '@/components/ui/spinner';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { useDeleteCompetence, useUpdateCompetenceRating } from '@/hooks/use-competences';
-import type { CompetenceProfile } from '@/api/generated/competences/competences.schemas';
+import type { CompetenceProfile, OwnCompetence } from '@/api/generated/competences/competences.schemas';
 import { isCompetence, type Competence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
@@ -20,12 +20,14 @@ interface CompetenceProfilePanelProps {
   heading?: boolean;
 }
 
-export function bestFirst(competences: Competence[]): Competence[] {
+export function bestFirst<T extends Competence>(competences: T[]): T[] {
   return competences.toSorted((a, b) => b.rating - a.rating || a.skillName.localeCompare(b.skillName, 'fi'));
 }
 
+type PanelCompetence = Competence & Pick<OwnCompetence, 'approved'>;
+
 interface CompetenceRowProps {
-  competence: Competence;
+  competence: PanelCompetence;
   onDelete: (id: string, skillName: string) => void;
   onUpdateRating: (id: string, rating: Rating, skillName: string, byPointer: boolean) => void;
   isPending: boolean;
@@ -81,9 +83,14 @@ function CompetenceRow({ competence, onDelete, onUpdateRating, isPending }: Comp
       className="group flex items-center justify-between px-4 py-3 gap-3 transition-colors hover:bg-tint"
       onMouseLeave={() => setPreviewedRating(null)}
     >
-      <span className="text-sm font-medium text-foreground font-sans leading-tight min-w-0 truncate">
-        {competence.skillName}
-      </span>
+      <div className="min-w-0">
+        <span className="block text-sm font-medium text-foreground font-sans leading-tight truncate">
+          {competence.skillName}
+        </span>
+        {competence.approved === false && (
+          <span className="block text-xs text-brand font-sans">{t('skillWaiting')}</span>
+        )}
+      </div>
 
       <div className="flex items-center gap-2 shrink-0">
         <div className="flex flex-col items-end">

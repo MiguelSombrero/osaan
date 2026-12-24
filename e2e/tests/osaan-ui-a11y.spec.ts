@@ -180,6 +180,27 @@ async function showProjectCandidate(page: Page, conflicting = false) {
   }
 }
 
+// A name no skill has, and what the service would answer to adding it. Nothing is written
+const unknownSkill = "e2e-ei-ole";
+const anAddedSkill = {
+  id: "00000000-0000-0000-0000-000000000008",
+  name: unknownSkill,
+  source: "USER",
+  approved: false,
+};
+const addUnknownSkill = new RegExp(`^(add|lisää) “${unknownSkill}”$`, "i");
+
+async function searchUnknownSkill(page: Page) {
+  await openCompetences(page);
+  await page.getByPlaceholder(searchSkills).fill(unknownSkill);
+  await expect(page.getByRole("button", { name: addUnknownSkill })).toBeVisible();
+}
+
+const answerAdd = (page: Page) =>
+  page.route("**/api/skills", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ status: 201, json: anAddedSkill }) : route.fallback(),
+  );
+
 const aRating = {
   employeeId: "00000000-0000-0000-0000-000000000002",
   firstName: "Jari",
@@ -351,6 +372,36 @@ const scenes: Scene[] = [
       await openCompetences(page);
       await showCompetences(page);
       await expect(page.getByRole("button", { name: deleteSkill }).first()).toBeVisible();
+    },
+  },
+  {
+    name: "my skills, adding offered",
+    user: "mikko",
+    scanAt320: true,
+    open: searchUnknownSkill,
+  },
+  {
+    name: "my skills, a skill added",
+    user: "mikko",
+    scanAt320: true,
+    open: async (page) => {
+      await answerAdd(page);
+      await searchUnknownSkill(page);
+      await page.getByRole("button", { name: addUnknownSkill }).click();
+      await expect(page.getByRole("group", { name: unknownSkill }).getByRole("checkbox")).toBeChecked();
+    },
+  },
+  {
+    name: "my skills, a competence waiting for approval",
+    user: "mikko",
+    open: async (page) => {
+      await page.route("**/api/competences/me", patched((profile) => ({
+        ...profile,
+        competences: profile.competences.map((c: object) => ({ ...c, approved: false })),
+      })));
+      await openCompetences(page);
+      await showCompetences(page);
+      await expect(page.getByText(/^(waiting for approval|odottaa hyväksyntää)$/i).first()).toBeVisible();
     },
   },
   {
@@ -893,6 +944,25 @@ test.describe("keyboard only, as sari", () => {
     await expect(row).toHaveCount(0);
     // Focus goes on to what is left, rather than falling to the page
     await expect(page.locator("body")).not.toBeFocused();
+  });
+
+  test("add a skill the catalogue lacks and rate it", async ({ page }) => {
+    await answerAdd(page);
+    await openCompetences(page);
+
+    await tabTo(page, page.getByPlaceholder(searchSkills));
+    await page.keyboard.type(unknownSkill);
+    await tabTo(page, page.getByRole("button", { name: addUnknownSkill }));
+    await page.keyboard.press("Enter");
+
+    // Focus lands on the added skill's rating, rather than falling to the page
+    const card = page.getByRole("group", { name: unknownSkill });
+    await expect(card.getByRole("button", { name: rate(1) })).toBeFocused();
+    await expectFocusInSight(page);
+    await tabTo(page, card.getByRole("button", { name: rate(3) }));
+    await page.keyboard.press("Enter");
+    await expect(card.getByRole("button", { name: rate(3) })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: saveProfile })).toBeEnabled();
   });
 
   test("find an employee by skill and add them to the team", async ({ page }) => {
