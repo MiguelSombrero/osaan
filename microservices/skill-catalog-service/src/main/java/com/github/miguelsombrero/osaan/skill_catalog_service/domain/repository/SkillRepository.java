@@ -24,6 +24,22 @@ public interface SkillRepository {
      */
     Skill saveAdded(Skill skill, String addedBy, int waitingLimit);
 
+    /** The skills waiting for a decision, oldest first; the page's sort is ignored. */
+    Page<Skill> findWaiting(Pageable pageable);
+
+    /**
+     * Approves a skill that is still waiting, renaming it in the same write when {@code newName} is not null.
+     *
+     * @return the approved skill, or empty when no waiting skill has the ID
+     */
+    Optional<Skill> approveWaiting(UUID id, String newName);
+
+    /** Deletes a skill only while it waits, and tells whether it did. */
+    boolean deleteWaiting(UUID id);
+
+    /** Read from the database, never from a cache. */
+    boolean existsById(UUID id);
+
     Optional<Skill> findByNameIgnoreCase(String name);
 
     List<Skill> findByNameContainingIgnoreCase(String name, Pageable pageable);

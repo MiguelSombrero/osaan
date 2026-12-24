@@ -78,7 +78,7 @@ class SkillController {
             @ParameterObject @PageableDefault(size = 20, sort = "name")
             Pageable pageable
     ) {
-        return toResponse(manageSkillsPort.getSkills(query, pageable));
+        return apiMapper.domainToApi(manageSkillsPort.getSkills(query, pageable));
     }
 
     @GetMapping("/by-name")
@@ -104,7 +104,7 @@ class SkillController {
             @ParameterObject @PageableDefault(size = MAX_IDS, sort = "name")
             Pageable pageable
     ) {
-        return toResponse(manageSkillsPort.getSkillsByIds(ids, pageable));
+        return apiMapper.domainToApi(manageSkillsPort.getSkillsByIds(ids, pageable));
     }
 
     @Operation(summary = "Get skill", description = "Get skill by ID")
@@ -118,20 +118,5 @@ class SkillController {
     ) {
         Skill skill = manageSkillsPort.getSkill(skillId);
         return apiMapper.domainToApi(skill);
-    }
-
-    private GetSkillsResponse toResponse(Page<Skill> page) {
-        List<SkillDto> skills = page.getContent().stream()
-                .map(apiMapper::domainToApi)
-                .toList();
-        return new GetSkillsResponse(
-                skills,
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalElements(),
-                page.getTotalPages(),
-                page.isFirst(),
-                page.isLast()
-        );
     }
 }

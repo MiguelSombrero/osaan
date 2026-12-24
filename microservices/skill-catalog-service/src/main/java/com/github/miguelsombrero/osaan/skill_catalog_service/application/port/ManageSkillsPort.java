@@ -35,4 +35,24 @@ public interface ManageSkillsPort {
     Page<Skill> getSkillsByIds(List<UUID> ids, Pageable pageable);
 
     void deleteSkill(UUID skillId);
+
+    /** Oldest first; the page's sort is ignored. */
+    Page<Skill> getWaitingSkills(Pageable pageable);
+
+    /**
+     * Approves a waiting skill, under {@code newName} when that is not null.
+     *
+     * @throws com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException if there is no such skill
+     * @throws com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAlreadyApprovedException
+     *         if the skill no longer waits
+     */
+    Skill approveSkill(UUID skillId, String newName, String adminId);
+
+    /**
+     * Deletes a waiting skill. A skill that is already gone succeeds, and publishes its deletion again.
+     *
+     * @throws com.github.miguelsombrero.osaan.skill_catalog_service.domain.exception.SkillAlreadyApprovedException
+     *         if the skill is approved
+     */
+    void rejectSkill(UUID skillId, String adminId);
 }

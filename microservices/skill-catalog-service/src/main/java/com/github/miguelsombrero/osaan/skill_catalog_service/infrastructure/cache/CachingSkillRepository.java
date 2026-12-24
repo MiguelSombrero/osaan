@@ -15,11 +15,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Repository decorator that adds cache-aside caching for skill lookups.
- * Caches findById and findByNameIgnoreCase; write-through on save and saveAdded; emptied on deleteById.
- * A deleted skill is never left in the cache, whatever lookups run during its delete.
+ * Caches findById and findByNameIgnoreCase; write-through on save and saveAdded; emptied on a delete or decision.
+ * A deleted or decided skill is never left in the cache as it was, whatever lookups run meanwhile.
  */
 @Slf4j
 @Repository
@@ -53,7 +54,7 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        return delegate.findById(id).flatMap(skill -> cacheUnlessDeleted(key, skill));
+        return delegate.findById(id).flatMap(skill -> cacheUnlessChanged(key, skill));
     }
 
     @Override
@@ -68,7 +69,7 @@ public class CachingSkillRepository implements SkillRepository {
             log.warn("Evicting incompatible cache entry for key: {}", key);
             cache.evict(key);
         }
-        return delegate.findByNameIgnoreCase(name).flatMap(skill -> cacheUnlessDeleted(key, skill));
+        return delegate.findByNameIgnoreCase(name).flatMap(skill -> cacheUnlessChanged(key, skill));
     }
 
     @Override
@@ -82,13 +83,31 @@ public class CachingSkillRepository implements SkillRepository {
     }
 
     @Override
+    public Optional<Skill> approveWaiting(UUID id, String newName) {
+        return changing(id, () -> delegate.approveWaiting(id, newName));
+    }
+
+    @Override
+    public boolean deleteWaiting(UUID id) {
+        return changing(id, () -> delegate.deleteWaiting(id));
+    }
+
+    @Override
+    public boolean existsById(UUID id) {
+        return delegate.existsById(id);
+    }
+
+    @Override
+    public Page<Skill> findWaiting(Pageable pageable) {
+        return delegate.findWaiting(pageable);
+    }
+
+    @Override
     public void deleteById(UUID id) {
-        // A cache that is down fails the delete here, while nothing has changed
-        cache.evict(KEY_ID + id);
-        delegate.deleteById(id);
-        // Only after the delete has committed, or a lookup would cache the row again. All of it, so
-        // that deleting again repairs a failed eviction when the name can no longer be looked up.
-        cache.invalidate();
+        changing(id, () -> {
+            delegate.deleteById(id);
+            return null;
+        });
     }
 
     @Override
@@ -116,23 +135,34 @@ public class CachingSkillRepository implements SkillRepository {
         return delegate.countByIdIn(ids);
     }
 
+    private <T> T changing(UUID id, Supplier<T> write) {
+        // A cache that is down fails the request here, while nothing has changed
+        cache.evict(KEY_ID + id);
+        T result = write.get();
+        // Only after the write has committed, or a lookup would cache the old row again. All of it, even
+        // when nothing changed, so that repeating repairs a failed eviction of a name no longer known.
+        cache.invalidate();
+        return result;
+    }
+
     private Skill cached(Skill saved) {
-        cacheUnlessDeleted(KEY_ID + saved.id(), saved);
-        cacheUnlessDeleted(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
+        cacheUnlessChanged(KEY_ID + saved.id(), saved);
+        cacheUnlessChanged(KEY_NAME + normalizeForCacheKey(saved.name()), saved);
         return saved;
     }
 
     /**
-     * A delete that committed after the row was read would be outlived by the put, so the row is read
-     * again after it: a delete this misses empties the cache later.
+     * A delete or decision that committed after the row was read would be outlived by the put, so the row is
+     * read again after it: a change this misses empties the cache later.
      */
-    private Optional<Skill> cacheUnlessDeleted(String key, Skill skill) {
+    private Optional<Skill> cacheUnlessChanged(String key, Skill skill) {
         cache.put(key, skill);
-        if (delegate.findById(skill.id()).isEmpty()) {
+        Optional<Skill> current = delegate.findById(skill.id());
+        if (!current.equals(Optional.of(skill))) {
             cache.evict(key);
-            return Optional.empty();
         }
-        return Optional.of(skill);
+        // A lookup that began before a change may answer with what it read
+        return current.map(row -> skill);
     }
 
     private static String normalizeForCacheKey(String name) {
