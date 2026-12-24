@@ -91,6 +91,12 @@ describe('SuggestedSkillsPage', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByRole('alert')).toHaveTextContent('enintään 50 merkkiä');
     expect(requests).toEqual([]);
+    // Fifty is still a name
+    await user.type(field, '{Backspace}{Enter}', {
+      initialSelectionStart: 51,
+      initialSelectionEnd: 51,
+    });
+    await waitFor(() => expect(requests).toHaveLength(1));
   });
 
   it('keeps the dialog and what was typed when the name is taken, and says so', async () => {
