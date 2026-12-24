@@ -21,6 +21,8 @@ configMap:
     PORT: "3001"
     TARGET_API: http://skill-catalog-service:80
     SESSION_COOKIE_SECURE: "true"
+    # The browser tests sign in as one user and pass the default of 120 requests a minute
+    ADMIN_API_RATE_LIMIT: "600"
     BASE_URL: https://admin.dev.test
     LOGIN_REDIRECT_URL: https://admin.dev.test/skills
     LOGOUT_REDIRECT_URL: https://admin.dev.test

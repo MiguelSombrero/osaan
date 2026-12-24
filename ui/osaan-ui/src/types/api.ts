@@ -5,6 +5,7 @@ import type {
   EmployeeSearchResult as GeneratedEmployeeSearchResult,
   RecentRating as GeneratedRecentRating,
   RatedSkill as GeneratedRatedSkill,
+  RatingHistory as GeneratedRatingHistory,
 } from '@/api/generated/competences/competences.schemas';
 import type { ConditionDto, SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
@@ -41,6 +42,24 @@ export const isSkill = (skill: SkillDto): skill is Skill => has(skill, 'id');
 
 export const isCompetence = <T extends CompetenceDetail>(competence: T): competence is T & Competence =>
   has(competence, 'id', 'skillName', 'rating');
+
+export interface RatingEntry {
+  rating: number;
+  /** Null for a rating set before times were kept */
+  ratedAt: string | null;
+}
+
+/** Each competence's history, oldest first, keyed by the competence's id */
+export function toRatingHistories(histories: GeneratedRatingHistory[] | undefined): Map<string, RatingEntry[]> {
+  return new Map(
+    (histories ?? []).flatMap(({ competenceId, ratings }) => {
+      const entries = (ratings ?? []).flatMap(({ rating, ratedAt }) =>
+        rating === undefined ? [] : [{ rating, ratedAt: ratedAt ?? null }]
+      );
+      return competenceId && entries.length > 0 ? [[competenceId, entries] as const] : [];
+    })
+  );
+}
 
 /** The colleague's profile with its complete competences, or none without a name and an email */
 export function toColleagueProfile(profile: GeneratedColleagueProfile | undefined): ColleagueProfile | undefined {
