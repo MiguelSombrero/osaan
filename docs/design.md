@@ -212,6 +212,8 @@ Follow the 4 px scale. Use the parent's `gap` between siblings.
   Enter or Space commits.
   Reorder when the pointer leaves the list, or immediately for keyboard
   changes with focus following the row.
+  The catalogue column is centred in the area right of the panel, not aligned
+  with the title band's container; its text stays left-aligned.
 - **Find talent** puts conditions and one add field above subscriptions in
   the side panel. List subscriptions with matches first. Picking one loads
   its conditions and ranked results, best first. Changed conditions start

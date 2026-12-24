@@ -80,3 +80,27 @@ test.describe("user UI with reduced motion", () => {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 });
+
+test.describe("user UI layout on My skills", () => {
+  test.use({ storageState: authFile("mikko") });
+
+  for (const width of [1440, 1920]) {
+    test(`Browse & Add Skills is centred beside the panel at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/competences");
+      const heading = page.getByRole("heading", { name: /^(browse & add skills|selaa ja lisää osaamisia)$/i });
+      await expect(heading).toBeVisible();
+
+      const space = await heading.evaluate((element) => {
+        const block = element.parentElement!.parentElement!;
+        const panel = block.parentElement!.previousElementSibling!;
+        // clientWidth leaves out a visible scroll bar
+        return {
+          left: block.getBoundingClientRect().left - panel.getBoundingClientRect().right,
+          right: document.documentElement.clientWidth - block.getBoundingClientRect().right,
+        };
+      });
+      expect(Math.abs(space.left - space.right), JSON.stringify(space)).toBeLessThanOrEqual(1);
+    });
+  }
+});
