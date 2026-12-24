@@ -1,6 +1,7 @@
 # What staging changes of dev's values.
 configMap:
   data:
+    ADMIN_API_RATE_LIMIT: "120"
     BASE_URL: https://admin.staging.test
     LOGIN_REDIRECT_URL: https://admin.staging.test/skills
     LOGOUT_REDIRECT_URL: https://admin.staging.test
