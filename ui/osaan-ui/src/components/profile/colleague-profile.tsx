@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/fetcher';
 import { getColleagueProfilePathEmployeeIdRegExp } from '@/api/generated/zod/competences';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
@@ -13,7 +14,6 @@ import { useColleagueProfile } from '@/hooks/use-competences';
 import { useOwnEmployee } from '@/hooks/use-own-employee';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { toColleagueProfile } from '@/types/api';
-import { ApiError } from '@/api/fetcher';
 
 /** A profile as colleagues see it: no roles, and nothing that edits it */
 export function ColleagueProfile({ employeeId }: { employeeId: string }) {
@@ -22,8 +22,8 @@ export function ColleagueProfile({ employeeId }: { employeeId: string }) {
   const colleague = useColleagueProfile(employeeId, isId);
   const own = useOwnEmployee();
 
-  const profile = toColleagueProfile(colleague.data);
   const unknown = !isId || (colleague.error instanceof ApiError && colleague.error.status === 404);
+  const profile = unknown ? undefined : toColleagueProfile(colleague.data);
   // Data without a name or an email is no profile to show either
   const failed = !unknown && !profile && !colleague.isPending;
   const loading = !unknown && !profile && !failed;

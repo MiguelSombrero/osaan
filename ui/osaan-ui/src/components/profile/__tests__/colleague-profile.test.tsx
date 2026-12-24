@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getGetColleagueProfileMockHandler,
@@ -65,8 +65,26 @@ describe('ColleagueProfile', () => {
     expect(main.queryAllByRole('link')).toEqual([]);
   });
 
-  it('says that a colleague with no competences has none', async () => {
-    server.use(getGetColleagueProfileMockHandler({ ...colleague, competences: [] }));
+  it('says it is loading, and nothing else, until the profile has come', async () => {
+    server.use(
+      getGetColleagueProfileMockHandler(async () => {
+        await delay('infinite');
+        return colleague;
+      })
+    );
+
+    renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
+
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain('Ladataan…');
+    expect(screen.queryByText('Henkilöä ei löytynyt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Yritä uudelleen' })).not.toBeInTheDocument();
+  });
+
+  it('says that a colleague with no competences has none, also to a user with no record of their own', async () => {
+    server.use(
+      getGetOwnEmployeeMockHandler({ employee: null, roles: ['USER'] }),
+      getGetColleagueProfileMockHandler({ ...colleague, competences: [] })
+    );
 
     renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
 
@@ -80,7 +98,32 @@ describe('ColleagueProfile', () => {
     renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Henkilöä ei löytynyt' })).toBeInTheDocument();
+    expect(screen.getByText('Tässä osoitteessa ei ole kenenkään profiilia.')).toBeInTheDocument();
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain('Henkilöä ei löytynyt');
     expect(screen.queryByRole('button', { name: 'Yritä uudelleen' })).not.toBeInTheDocument();
+  });
+
+  it('lists only the competences that have a name and a rating', async () => {
+    server.use(
+      getGetColleagueProfileMockHandler({
+        ...colleague,
+        competences: [...colleague.competences, { id: 'cccccccc-0000-4000-8000-000000000003', skillName: 'Rust' }],
+      })
+    );
+
+    renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
+
+    expect(await screen.findByText('Java')).toBeInTheDocument();
+    expect(screen.queryByText('Rust')).not.toBeInTheDocument();
+  });
+
+  it('takes an answer without a name for a failed load', async () => {
+    server.use(getGetColleagueProfileMockHandler({ email: colleague.email, competences: [] }));
+
+    renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
+
+    expect(await screen.findByRole('button', { name: 'Yritä uudelleen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Profiili' })).toBeInTheDocument();
   });
 
   it('says the same of an address that is no id, without asking the service', async () => {
@@ -118,6 +161,7 @@ describe('ColleagueProfile', () => {
 
     const main = within(screen.getByRole('main'));
     expect(await main.findByRole('link', { name: 'Avaa oma profiilisi' })).toHaveAttribute('href', '/profile');
+    expect(main.getByText('Näin kollegat näkevät profiilisi.', { exact: false })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Roolisi' })).not.toBeInTheDocument();
   });
 });
