@@ -1,6 +1,6 @@
 # Task 07: Add a missing skill on My skills
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-3
 
@@ -57,17 +57,17 @@ catalogue stops there.
 
 ## Acceptance criteria
 
-- [ ] An e2e test signs in as a plain user, searches for a skill that does not
+- [x] An e2e test signs in as a plain user, searches for a skill that does not
       exist, adds it, rates and saves it, and finds it in their competences
       marked as waiting, with `make e2e-preview`. It leaves no competence
       behind.
-- [ ] Component tests cover when the offer shows and when it does not, a skill
+- [x] Component tests cover when the offer shows and when it does not, a skill
       someone else added first, an exact match on another page, an invalid
       name, the limit of waiting skills and a failed request, with
       `npm test` in `ui/osaan-ui`.
-- [ ] A route handler test shows that the browser cannot set the source or the
+- [x] A route handler test shows that the browser cannot set the source or the
       approval, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the offer and the added skill at both
+- [x] The accessibility gate scans the offer and the added skill at both
       widths, and a keyboard-only e2e run adds and rates a skill, with
       `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
