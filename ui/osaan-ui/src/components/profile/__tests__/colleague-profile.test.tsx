@@ -219,6 +219,36 @@ describe('ColleagueProfile', () => {
       expect(await row('Java')).toHaveAccessibleName(/Ei muutoksia/);
     });
 
+    it('says when a run of falls, and not when the last change turned', async () => {
+      server.use(getGetRatingHistoryMockHandler([
+        { competenceId: java.id, ratings: [{ rating: 5, ratedAt: null }, { rating: 4, ratedAt: at('2026-05-02') }, { rating: 3, ratedAt: at('2026-09-02') }] },
+        { competenceId: docker.id, ratings: [{ rating: 2, ratedAt: null }, { rating: 4, ratedAt: at('2026-05-02') }, { rating: 3, ratedAt: at('2026-09-02') }] },
+      ]));
+      const user = userEvent.setup();
+
+      renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
+
+      expect(await row('Java')).toHaveAccessibleName(/Laski 4 → 3, useita laskuja peräkkäin/);
+      expect(await row('Docker')).not.toHaveAccessibleName(/peräkkäin/);
+      await user.click(await row('Java'));
+      const history = within(screen.getByRole('list', { name: 'Java: muutoshistoria' }));
+      expect(history.getAllByRole('listitem')[0]).toHaveTextContent('Laski: 3/5');
+    });
+
+    it('draws no skill before it knows whether the history shows, so no row changes after', async () => {
+      server.use(
+        http.get('*/api/auth/manager', async () => {
+          await delay(50);
+          return HttpResponse.json({ isManager: true });
+        }),
+        getGetRatingHistoryMockHandler([])
+      );
+
+      renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
+
+      expect(await screen.findByRole('region', { name: 'Osaamiset' })).toHaveTextContent('Muutoshistorian näkevät hän itse ja esimiehet.');
+    });
+
     it('keeps the skills when the history cannot be read, and says so', async () => {
       server.use(getGetRatingHistoryMockHandler500());
 

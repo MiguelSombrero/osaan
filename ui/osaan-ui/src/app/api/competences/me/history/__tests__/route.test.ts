@@ -31,6 +31,10 @@ describe('GET /api/competences/me/history', () => {
     const response = await read();
 
     expect(await response.json()).toStrictEqual(history);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    for (const [, , options] of vi.mocked(fetchWithAuth).mock.calls) {
+      expect(options).toEqual(expect.objectContaining({ accessToken: token }));
+    }
     expect(vi.mocked(fetchWithAuth).mock.calls.map(([, path]) => path)).toEqual([
       `/v1/employees/${keycloakId}`,
       `/v1/competences/employees/${employeeId}/history`,
@@ -44,6 +48,13 @@ describe('GET /api/competences/me/history', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([]);
+    expect(fetchWithAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails, and reads no history, when the employee cannot be read', async () => {
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamError(500, { title: 'Broken' }));
+
+    expect((await read()).status).toBe(502);
     expect(fetchWithAuth).toHaveBeenCalledTimes(1);
   });
 });
