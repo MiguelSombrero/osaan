@@ -1,0 +1,214 @@
+import { describe, it, expect } from 'vitest';
+import { http, HttpResponse } from 'msw/http';
+import {
+  renderWithProviders,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from '@/test/utils/renderWithProviders';
+import { server } from '@/test/mocks/server';
+import { waitingSkillsBackedBy } from '@/test/mocks/data';
+import { problemBody, problemResponse } from '@/test/mocks/problem';
+import { getApproveSkillMockHandler409 } from '@/api/generated/admin-skills/admin-skills.msw';
+import SuggestedSkillsPage from '../SuggestedSkillsPage';
+
+const waiting = [
+  { id: '1', name: 'figma', addedAt: '2026-12-02T10:00:00Z' },
+  { id: '2', name: 'svelte', addedAt: '2026-12-09T10:00:00Z' },
+  { id: '3', name: 'rust', addedAt: '2026-12-11T10:00:00Z' },
+];
+
+function setup(skills = waiting, route = '/suggested-skills') {
+  const requests: Parameters<typeof waitingSkillsBackedBy>[1] = [];
+  server.use(...waitingSkillsBackedBy(skills, requests));
+  const user = userEvent.setup();
+  renderWithProviders(<SuggestedSkillsPage />, { initialRoute: route });
+  return { user, requests };
+}
+
+const row = async (name: string) =>
+  (await screen.findByText(name, { selector: 'li *' })).closest('li')!;
+const gone = (name: string) =>
+  waitFor(() => expect(screen.queryByText(name, { selector: 'li *' })).not.toBeInTheDocument());
+
+describe('SuggestedSkillsPage', () => {
+  it('lists each waiting skill with the date it was added, and without one if there is none', async () => {
+    setup([waiting[0], { id: '9', name: 'go' } as (typeof waiting)[number]]);
+
+    expect(await row('figma')).toHaveTextContent('2.12.2026');
+    expect(await row('go')).not.toHaveTextContent('Lisätty');
+  });
+
+  it('approves a name as it is with one click, announces it and focuses the next skill', async () => {
+    const { user, requests } = setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Hyväksy svelte' }));
+
+    await gone('svelte');
+    expect(requests).toEqual([{ decision: 'approval', id: '2' }]);
+    expect(screen.getByRole('status')).toHaveTextContent('Osaaminen “svelte” hyväksyttiin.');
+    await waitFor(async () => expect(await row('rust')).toHaveFocus());
+  });
+
+  it('edits the name in a dialog and approves it under the new one', async () => {
+    const { user, requests } = setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Muokkaa figma' }));
+    const dialog = screen.getByRole('dialog', { name: 'Muokkaa nimeä ja hyväksy' });
+    const field = within(dialog).getByRole('textbox', { name: 'Osaamisen nimi' });
+    expect(field).toHaveValue('figma');
+    await user.clear(field);
+    await user.type(field, 'Figma design');
+    await user.click(within(dialog).getByRole('button', { name: 'Hyväksy tällä nimellä' }));
+
+    await gone('figma');
+    expect(requests).toEqual([{ decision: 'approval', id: '1', name: 'Figma design' }]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Osaaminen “figma design” hyväksyttiin.')
+    );
+  });
+
+  it('does not send an empty or too long name', async () => {
+    const { user, requests } = setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Muokkaa figma' }));
+    const field = screen.getByRole('textbox', { name: 'Osaamisen nimi' });
+    await user.clear(field);
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('Osaamisen nimi on pakollinen');
+    await user.type(field, 'x'.repeat(51));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('enintään 50 merkkiä');
+    expect(requests).toEqual([]);
+  });
+
+  it('keeps the dialog and what was typed when the name is taken, and says so', async () => {
+    const { user } = setup();
+    server.use(getApproveSkillMockHandler409(problemBody(409)));
+
+    await user.click(await screen.findByRole('button', { name: 'Muokkaa figma' }));
+    const field = screen.getByRole('textbox', { name: 'Osaamisen nimi' });
+    await user.clear(field);
+    await user.type(field, 'java{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nimi “java” on jo käytössä.');
+    expect(field).toHaveValue('java');
+    expect(field).toHaveAccessibleDescription(/on jo käytössä/);
+  });
+
+  it('asks before rejecting, saying the skill is removed from all employees', async () => {
+    const { user, requests } = setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Hylkää figma' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hylätäänkö osaaminen?' });
+    expect(dialog).toHaveTextContent('poistetaan kaikilta työntekijöiltä');
+    await user.click(within(dialog).getByRole('button', { name: 'Peruuta' }));
+    expect(requests).toEqual([]);
+
+    await user.click(await screen.findByRole('button', { name: 'Hylkää figma' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää “figma”' }));
+
+    await gone('figma');
+    expect(requests).toEqual([{ decision: 'rejection', id: '1' }]);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Osaaminen “figma” hylättiin ja poistettiin kaikilta työntekijöiltä.'
+      )
+    );
+    await waitFor(async () => expect(await row('svelte')).toHaveFocus());
+  });
+
+  // The other admin's decision: the list is fetched again, without the skill
+  it.each([
+    {
+      decision: 'approving, after another admin approved it',
+      status: 409,
+      type: 'urn:osaan:problem:skill-already-approved',
+      click: ['Hyväksy figma'],
+      message: 'Toinen ylläpitäjä ehti jo hyväksyä osaamisen “figma”.',
+    },
+    {
+      decision: 'approving, after another admin rejected it',
+      status: 404,
+      type: undefined,
+      click: ['Hyväksy figma'],
+      message: 'Toinen ylläpitäjä ehti jo hylätä osaamisen “figma”.',
+    },
+    {
+      decision: 'rejecting, after another admin approved it',
+      status: 409,
+      type: 'urn:osaan:problem:skill-already-approved',
+      click: ['Hylkää figma', 'Hylkää “figma”'],
+      message: 'Toinen ylläpitäjä ehti jo hyväksyä osaamisen “figma”.',
+    },
+  ])('explains $decision', async ({ status, type, click, message }) => {
+    const { user } = setup();
+    await row('figma');
+    server.use(
+      // The backend's own type, which the generated handlers do not take
+      http.post('*/v1/admin/skills/:skillId/:decision', () => {
+        server.use(...waitingSkillsBackedBy(waiting.slice(1)));
+        return HttpResponse.json(
+          { ...(type && { type }), title: 'Error', status },
+          { status, headers: { 'Content-Type': 'application/problem+json' } }
+        );
+      })
+    );
+
+    for (const name of click) await user.click(await screen.findByRole('button', { name }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    await gone('figma');
+  });
+
+  it('names the skill and keeps it when the request fails', async () => {
+    const { user } = setup();
+    await row('figma');
+    server.use(http.post('*/v1/admin/skills/:skillId/approval', () => problemResponse(500)));
+
+    await user.click(screen.getByRole('button', { name: 'Hyväksy figma' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Osaamisen “figma” hyväksyminen epäonnistui.');
+    expect(alert).toHaveTextContent('Palvelinvirhe');
+    expect(await row('figma')).toBeInTheDocument();
+  });
+
+  it('keeps a failed rejection in the confirmation, to try again', async () => {
+    const { user } = setup();
+    await row('figma');
+    server.use(http.post('*/v1/admin/skills/:skillId/rejection', () => HttpResponse.error()));
+
+    await user.click(screen.getByRole('button', { name: 'Hylkää figma' }));
+    await user.click(screen.getByRole('button', { name: 'Hylkää “figma”' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Osaamisen “figma” hylkääminen epäonnistui.'
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('goes back a page after the last skill on it is decided', async () => {
+    const skills = Array.from({ length: 11 }, (_, i) => ({
+      id: String(i),
+      name: `skill ${String(i).padStart(2, '0')}`,
+      addedAt: '2026-12-02T10:00:00Z',
+    }));
+    const { user } = setup(skills, '/suggested-skills?size=10&page=1');
+
+    await user.click(await screen.findByRole('button', { name: 'Hyväksy skill 10' }));
+
+    expect(await screen.findByRole('button', { name: 'Hyväksy skill 09' })).toBeInTheDocument();
+    await waitFor(async () => expect(await row('skill 09')).toHaveFocus());
+  });
+
+  it('says there is nothing to decide, and focuses that after the last one', async () => {
+    const { user } = setup([waiting[0]]);
+
+    await user.click(await screen.findByRole('button', { name: 'Hyväksy figma' }));
+
+    await waitFor(() => expect(screen.getByText('Ei päätöstä odottavia osaamisia.')).toHaveFocus());
+  });
+});

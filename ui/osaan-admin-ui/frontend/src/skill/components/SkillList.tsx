@@ -2,6 +2,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import {
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -128,7 +129,7 @@ export const SkillList: React.FC = () => {
               {skills.map(s => (
                 <TableRow key={s.id} hover>
                   <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                       <Box
                         aria-hidden="true"
                         sx={{
@@ -148,6 +149,13 @@ export const SkillList: React.FC = () => {
                       >
                         {s.name}
                       </Typography>
+                      {s.approved === false && (
+                        <Chip
+                          label={t('awaitingDecision')}
+                          size="small"
+                          sx={{ bgcolor: 'secondary.light', color: 'secondary.main' }}
+                        />
+                      )}
                     </Box>
                   </TableCell>
                   <TableCell align="right">

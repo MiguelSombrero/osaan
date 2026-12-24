@@ -12,6 +12,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 // Each page's code is loaded when its route is first shown. NotFoundPage is not:
 // RequireAdmin needs it for every route.
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
+const SuggestedSkillsPage = lazy(() => import('./pages/SuggestedSkillsPage'));
 
 export default function App() {
   const { i18n } = useTranslation();
@@ -32,6 +33,7 @@ export default function App() {
                 <Routes>
                   <Route path="/" element={<Navigate to="/skills" replace />} />
                   <Route path="/skills" element={<SkillsPage />} />
+                  <Route path="/suggested-skills" element={<SuggestedSkillsPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>

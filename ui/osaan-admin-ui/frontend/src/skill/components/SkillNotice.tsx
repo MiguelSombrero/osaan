@@ -4,7 +4,10 @@ import type { ApiError } from '@/api/errors';
 import { ApiErrorAlert } from '@/components/ApiErrorAlert';
 
 export type Notice =
-  { kind: 'success'; message: string } | { kind: 'error'; error: ApiError; context: string };
+  | { kind: 'success'; message: string }
+  // A decision another admin made first: nothing failed, but the admin has to be told
+  | { kind: 'warning'; message: string }
+  | { kind: 'error'; error: ApiError; context: string };
 
 interface NoticeApi {
   notice: Notice | null;
@@ -40,6 +43,11 @@ export function SkillNotice() {
           </Alert>
         )}
       </div>
+      {notice?.kind === 'warning' && (
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          {notice.message}
+        </Alert>
+      )}
       {notice?.kind === 'error' && (
         <Box sx={{ mt: 2, '& > .MuiAlert-root': { mb: 0 } }}>
           <ApiErrorAlert error={notice.error} context={notice.context} />

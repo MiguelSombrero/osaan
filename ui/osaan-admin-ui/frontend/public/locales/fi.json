@@ -46,7 +46,8 @@
     "validation": "Tarkista syöttämäsi tiedot ja yritä uudelleen.",
     "serverError": "Palvelinvirhe. Yritä myöhemmin uudelleen.",
     "serviceUnavailable": "Palvelu ei ole tilapäisesti käytettävissä. Yritä myöhemmin uudelleen.",
-    "skillExists": "Osaaminen on jo olemassa."
+    "skillExists": "Osaaminen on jo olemassa.",
+    "skillAwaitsReview": "Osaaminen odottaa jo päätöstä."
   },
   "validation": {
     "skillNameRequired": "Osaamisen nimi on pakollinen",
@@ -73,5 +74,37 @@
     "range": "{{from}}–{{to}} / {{total}}",
     "showing": "Näytetään {{from}}–{{to}} / {{total}}"
   },
-  "skillSearchPlaceholder": "esim. Kotlin"
+  "skillSearchPlaceholder": "esim. Kotlin",
+  "suggestedSkills": "Ehdotetut osaamiset",
+  "suggestedSkillsDescription": "Hyväksy tai hylkää käyttäjien lisäämät osaamiset.",
+  "awaitingDecision": "Odottaa päätöstä",
+  "suggested": {
+    "waitingCount": "{{count}} odottaa",
+    "empty": "Ei päätöstä odottavia osaamisia.",
+    "added": "Lisätty",
+    "decision": "Päätös",
+    "approve": "Hyväksy",
+    "edit": "Muokkaa",
+    "reject": "Hylkää",
+    "approveNamed": "Hyväksy {{name}}",
+    "editNamed": "Muokkaa {{name}}",
+    "rejectNamed": "Hylkää {{name}}",
+    "approved": "Osaaminen “{{name}}” hyväksyttiin.",
+    "rejected": "Osaaminen “{{name}}” hylättiin ja poistettiin kaikilta työntekijöiltä.",
+    "approveFailed": "Osaamisen “{{name}}” hyväksyminen epäonnistui.",
+    "rejectFailed": "Osaamisen “{{name}}” hylkääminen epäonnistui.",
+    "alreadyApproved": "Toinen ylläpitäjä ehti jo hyväksyä osaamisen “{{name}}”.",
+    "alreadyRejected": "Toinen ylläpitäjä ehti jo hylätä osaamisen “{{name}}”.",
+    "nameTaken": "Nimi “{{name}}” on jo käytössä. Anna toinen nimi tai hylkää ehdotus."
+  },
+  "editSuggested": {
+    "title": "Muokkaa nimeä ja hyväksy",
+    "original": "Ehdotettu nimi: “{{name}}”",
+    "confirm": "Hyväksy tällä nimellä"
+  },
+  "rejectSkill": {
+    "title": "Hylätäänkö osaaminen?",
+    "message": "Osaaminen “{{name}}” poistetaan kaikilta työntekijöiltä. Toimintoa ei voi perua.",
+    "confirm": "Hylkää “{{name}}”"
+  }
 }

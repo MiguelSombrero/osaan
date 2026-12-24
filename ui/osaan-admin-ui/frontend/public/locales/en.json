@@ -46,7 +46,8 @@
     "validation": "Please check your input and try again.",
     "serverError": "A server error occurred. Please try again later.",
     "serviceUnavailable": "The service is temporarily unavailable. Please try again later.",
-    "skillExists": "The skill already exists."
+    "skillExists": "The skill already exists.",
+    "skillAwaitsReview": "The skill is already waiting for a decision."
   },
   "validation": {
     "skillNameRequired": "Skill name is required",
@@ -73,5 +74,37 @@
     "range": "{{from}}–{{to}} / {{total}}",
     "showing": "Showing {{from}}–{{to}} / {{total}}"
   },
-  "skillSearchPlaceholder": "e.g. Kotlin"
+  "skillSearchPlaceholder": "e.g. Kotlin",
+  "suggestedSkills": "Suggested skills",
+  "suggestedSkillsDescription": "Approve or reject the skills users have added.",
+  "awaitingDecision": "Awaiting decision",
+  "suggested": {
+    "waitingCount": "{{count}} waiting",
+    "empty": "No skills waiting for a decision.",
+    "added": "Added",
+    "decision": "Decision",
+    "approve": "Approve",
+    "edit": "Edit",
+    "reject": "Reject",
+    "approveNamed": "Approve {{name}}",
+    "editNamed": "Edit {{name}}",
+    "rejectNamed": "Reject {{name}}",
+    "approved": "The skill “{{name}}” was approved.",
+    "rejected": "The skill “{{name}}” was rejected and removed from all employees.",
+    "approveFailed": "Approving the skill “{{name}}” failed.",
+    "rejectFailed": "Rejecting the skill “{{name}}” failed.",
+    "alreadyApproved": "Another admin already approved the skill “{{name}}”.",
+    "alreadyRejected": "Another admin already rejected the skill “{{name}}”.",
+    "nameTaken": "The name “{{name}}” is already taken. Give another name or reject the suggestion."
+  },
+  "editSuggested": {
+    "title": "Edit the name and approve",
+    "original": "Suggested name: “{{name}}”",
+    "confirm": "Approve with this name"
+  },
+  "rejectSkill": {
+    "title": "Reject skill?",
+    "message": "The skill “{{name}}” will be removed from all employees. This cannot be undone.",
+    "confirm": "Reject “{{name}}”"
+  }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/utils/renderWithProviders';
 import Form from '../SkillForm';
@@ -275,5 +275,28 @@ describe('SkillForm', () => {
 
       expect(await submit('Kotlin')).toHaveTextContent('Yhteyttä palvelimeen ei saatu.');
     });
+  });
+
+  it('points to the suggested skills when the name is already waiting', async () => {
+    server.use(
+      http.post('*/v1/admin/skills', () =>
+        HttpResponse.json(
+          { type: 'urn:osaan:problem:skill-awaits-review', title: 'Conflict', status: 409 },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } }
+        )
+      )
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<SkillForm />);
+
+    await user.type(screen.getByLabelText(fieldName), 'Rust');
+    await user.click(screen.getByRole('button', { name: 'Lisää' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Osaaminen odottaa jo päätöstä.');
+    expect(within(alert).getByRole('link', { name: 'Ehdotetut osaamiset' })).toHaveAttribute(
+      'href',
+      '/suggested-skills'
+    );
   });
 });
