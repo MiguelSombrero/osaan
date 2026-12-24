@@ -35,6 +35,12 @@ const row = async (name: string) =>
 const gone = (name: string) =>
   waitFor(() => expect(screen.queryByText(name, { selector: 'li *' })).not.toBeInTheDocument());
 
+// A dialog that closes is still in the page while it fades out: give it the time to go
+const staysOpen = () =>
+  expect(
+    waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 500 })
+  ).rejects.toThrow();
+
 describe('SuggestedSkillsPage', () => {
   it('lists each waiting skill with the date it was added, and without one if there is none', async () => {
     setup([waiting[0], { id: '9', name: 'go' }]);
@@ -190,7 +196,7 @@ describe('SuggestedSkillsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Osaamisen “figma” hylkääminen epäonnistui.'
     );
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await staysOpen();
   });
 
   it('goes back a page after the last skill on it is decided', async () => {
@@ -236,6 +242,8 @@ describe('SuggestedSkillsPage', () => {
     const field = screen.getByRole('textbox', { name: 'Osaamisen nimi' });
     await user.type(field, 'figma 2{Enter}');
     await user.type(field, 'x');
+    await user.keyboard('{Escape}');
+    await staysOpen();
     answer();
 
     await waitFor(() =>
@@ -256,7 +264,7 @@ describe('SuggestedSkillsPage', () => {
       await user.type(screen.getByRole('textbox', { name: 'Osaamisen nimi' }), 'figma 2{Enter}');
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await staysOpen();
     }
   );
 
@@ -277,7 +285,7 @@ describe('SuggestedSkillsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Hylkää “figma”' }));
     await user.keyboard('{Escape}');
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await staysOpen();
     expect(sent).toBe(2);
   });
 
