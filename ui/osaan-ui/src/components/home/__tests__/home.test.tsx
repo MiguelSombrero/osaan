@@ -282,7 +282,7 @@ describe('Home', () => {
     renderHome();
     await answered();
 
-    expect(main().getByRole('status', { name: 'Ladataan…' })).toBeInTheDocument();
+    expect(main().getByRole('status')).toHaveTextContent('Ladataan…');
     expect(competenceInvitation()).not.toBeInTheDocument();
     expect(projectInvitation()).not.toBeInTheDocument();
   });

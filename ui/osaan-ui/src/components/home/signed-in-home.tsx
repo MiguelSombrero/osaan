@@ -60,8 +60,12 @@ function SignedInHome() {
         <Tree className="h-[42svh] w-full self-end md:h-[76svh]" />
       </Container>
 
+      {/* There before its text, so that the text is announced; the spinner is only its picture */}
+      <p role="status" className="sr-only">
+        {shown ? '' : t('loading')}
+      </p>
       {!shown && (
-        <div className="min-h-svh py-10 text-center">
+        <div aria-hidden="true" className="min-h-svh py-10 text-center">
           <Spinner />
         </div>
       )}
