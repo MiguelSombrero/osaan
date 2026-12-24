@@ -2,7 +2,6 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  getGetOwnRatingHistoryQueryKey,
   getGetProfileQueryKey,
   useCreateCompetences,
   useDeleteCompetence as useGeneratedDeleteCompetence,
@@ -42,10 +41,7 @@ function useInvalidateProfile() {
   return () => {
     // Reset, not invalidated: an old history must not show while the new one is read. A manager's
     // own history is cached under their colleague address too, so every history goes.
-    void queryClient.resetQueries({
-      predicate: ({ queryKey }) =>
-        queryKey[0] === getGetOwnRatingHistoryQueryKey()[0] || String(queryKey[0]).endsWith('/history'),
-    });
+    void queryClient.resetQueries({ predicate: ({ queryKey }) => String(queryKey[0]).endsWith('/history') });
     return queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
   };
 }
