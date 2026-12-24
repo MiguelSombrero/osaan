@@ -94,7 +94,8 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate, onSelect, remov
 
       {/* Always there, so that a screen reader announces what appears in it */}
       <div role="status">
-        {pinned && (
+        {/* Gone once it is saved or deselected: it asks for a rating and a save */}
+        {pinned && selectedSkills.has(pinned.skill.id) && (
           <p className="mb-3 text-sm text-foreground font-sans wrap-anywhere">
             {t(
               pinned.outcome === 'existing'

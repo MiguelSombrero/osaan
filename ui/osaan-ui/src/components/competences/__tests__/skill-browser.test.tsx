@@ -249,6 +249,10 @@ describe('SkillBrowser', () => {
     expect(screen.getByRole('group', { name: 'elm' })).toHaveTextContent('Odottaa hyväksyntää');
     expect(offer('elm')).not.toBeInTheDocument();
     expect(searchBox()).toHaveValue('Elm');
+
+    // Saving empties the selection as this does, and the request to rate and save must not stay
+    await user.click(screen.getByRole('button', { name: 'Poista elm' }));
+    expect(screen.queryByText(/“elm” lisätty/)).not.toBeInTheDocument();
   });
 
   it('does not call the skill an admin adds waiting', async () => {
