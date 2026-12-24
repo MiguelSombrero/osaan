@@ -130,7 +130,7 @@ describe('ManagerPage', () => {
 
     expect(await screen.findByText('2 osaajaa löytyi, parhaat ensin')).toBeInTheDocument();
     expect(requested).toHaveBeenCalledWith([`${JAVA}:4`]);
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.replace(' (avautuu uuteen välilehteen)', ''))).toEqual([
       'Aleksi Järvinen',
       'Anna Korhonen',
     ]);
@@ -229,7 +229,7 @@ describe('ManagerPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Lisää tiimiin: Anna Korhonen' }));
     await user.click(screen.getByRole('button', { name: 'Lisää tiimiin: Aleksi Järvinen' }));
-    const row = screen.getByRole('heading', { name: 'Anna Korhonen' }).closest('li')!;
+    const row = screen.getByRole('heading', { name: /^Anna Korhonen/ }).closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Poista tiimistä: Anna Korhonen' }));
 
     const tray = screen.getByRole('region', { name: 'Tiimini' });

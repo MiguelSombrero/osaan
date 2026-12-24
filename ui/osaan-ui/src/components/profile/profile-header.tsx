@@ -19,8 +19,8 @@ export function ProfileHeader({ name, email }: { name: string; email: string }) 
         </span>
         <div className="min-w-0">
           <p className="text-sm uppercase tracking-wider text-accent" suppressHydrationWarning>{t('profile')}</p>
-          <h1 className="font-display text-3xl font-semibold text-frame-text md:text-4xl">{name}</h1>
-          <p className="mt-1 break-words text-sm">{email}</p>
+          <h1 className="wrap-anywhere font-display text-3xl font-semibold text-frame-text md:text-4xl">{name}</h1>
+          <p className="mt-1 wrap-anywhere text-sm">{email}</p>
         </div>
       </Container>
     </div>

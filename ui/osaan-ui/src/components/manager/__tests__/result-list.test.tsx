@@ -18,7 +18,8 @@ const results = [
   person('jari', 'Jari', 'Mäkinen', 4),
 ];
 
-const names = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+const names = () =>
+  screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.replace(/ \(avautuu uuteen välilehteen\)$/, ''));
 
 describe('ResultList', () => {
   it('lists the people in the order the service gave, numbered from one', () => {
@@ -37,6 +38,14 @@ describe('ResultList', () => {
     await user.click(screen.getByRole('button', { name: 'Lisää tiimiin: Petri Leinonen' }));
 
     expect(onToggle).toHaveBeenCalledWith(results[2]);
+  });
+
+  it("links each name to the person's profile in a new tab, and says so", () => {
+    renderWithProviders(<ResultList results={[results[1]]} team={[]} onToggle={vi.fn()} />);
+
+    const link = screen.getByRole('link', { name: 'Aleksi Järvinen (avautuu uuteen välilehteen)' });
+    expect(link).toHaveAttribute('href', '/profile/aleksi');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('tells the matched level in words', () => {
