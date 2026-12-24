@@ -1,6 +1,6 @@
 # Task 03: A colleague's profile page, opened from home
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-2
 
@@ -45,14 +45,14 @@ curious about a colleague's new skill cannot see what else they know. Only
 
 ## Acceptance criteria
 
-- [ ] An e2e test signs in as a plain user, opens a colleague's profile from a
+- [x] An e2e test signs in as a plain user, opens a colleague's profile from a
       name on the home page and finds their name, email and competences and no
       roles, with `make e2e-preview`.
-- [ ] An e2e test opens a profile as a manager from a project's people and from
+- [x] An e2e test opens a profile as a manager from a project's people and from
       Find talent, where the search and the team are still there afterwards,
       with `make e2e-preview`.
-- [ ] Component tests cover no competences, an unknown person, a failed load
+- [x] Component tests cover no competences, an unknown person, a failed load
       and the user's own address, with `npm test` in `ui/osaan-ui`.
-- [ ] The accessibility gate scans the page at both widths and passes, with
+- [x] The accessibility gate scans the page at both widths and passes, with
       `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
