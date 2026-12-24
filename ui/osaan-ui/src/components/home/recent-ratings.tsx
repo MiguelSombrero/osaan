@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { initials } from '@/components/layout/account';
 import { RatingBar } from '@/components/ui/rating-bar';
@@ -22,7 +23,10 @@ function RatingRow({ rating, now }: { rating: RecentRating; now: Date }) {
       </span>
       <div className="min-w-0 break-words">
         <p>
-          <span className="font-medium">{name}</span> {t('updatedSkill')}{' '}
+          <Link href={`/profile/${rating.employeeId}`} className="font-medium text-action underline underline-offset-4">
+            {name}
+          </Link>{' '}
+          {t('updatedSkill')}{' '}
           <span className="font-medium">{rating.skillName}</span>
         </p>
         <time dateTime={rating.ratedAt} className="block text-sm text-muted">

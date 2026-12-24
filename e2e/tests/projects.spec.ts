@@ -207,7 +207,8 @@ test.describe("projects as mikko", () => {
       const heading = roster.getByRole("heading", { name: rosterName });
       await expect(heading).toBeFocused();
       await expectFocusInSight(page);
-      const disclosure = roster.getByText(person, { exact: true });
+      const disclosure = roster.getByText(new RegExp(`^(skills|osaamiset), ${person}$`, "i"));
+      await tabTo(page, roster.getByRole("link", { name: person }), tabKey(browserName));
       await tabTo(page, disclosure, tabKey(browserName));
       await page.keyboard.press("Enter");
       await expect(roster.getByText(/^react$/i)).toBeVisible();
@@ -218,6 +219,26 @@ test.describe("projects as mikko", () => {
       await expect(heading).toBeFocused();
       await expectFocusInSight(page);
       await expect(disclosure).toHaveCount(0);
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
+  test("opens a colleague's profile from a project's people", async ({ page, browserName }) => {
+    const name = `e2e-profile-link-${browserName}`;
+    try {
+      const id = await createProject(page.request, name);
+      const found = await page.request.get(`/api/employees/by-name?name=${encodeURIComponent(person)}`);
+      const [{ id: employeeId }] = await found.json() as { id: string }[];
+      // No share of their time: the other tests count how much of Liisa's is free
+      const added = await page.request.post(`/api/projects/${id}/members`, { data: { employeeId, allocation: 0 } });
+      expect(added.status()).toBe(201);
+
+      await page.goto(`/projects/${id}`);
+      await page.getByRole("region", { name: rosterName }).getByRole("link", { name: person }).click();
+
+      await expect(page).toHaveURL(new RegExp(`/profile/${employeeId}$`));
+      await expect(page.getByRole("heading", { level: 1, name: person })).toBeVisible();
     } finally {
       await cleanProject(page.request, name);
     }

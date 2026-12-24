@@ -280,6 +280,28 @@ test.describe("signed in as mikko", () => {
     await expect(main.getByRole("region", { name: /^(skills|osaamiset)$/i }).getByText(/ux design/i)).toBeVisible();
   });
 
+  test("a manager opens a profile from Find talent in a new tab, and keeps the search and the team", async ({ page }) => {
+    await openSignedIn(page);
+    await page.goto("/manager");
+    await page.getByPlaceholder(addSkill).fill("java");
+    await page.getByRole("option", { name: "java", exact: true }).click();
+    await page.getByRole("button", { name: rate(4) }).click();
+    await page.getByRole("button", { name: searchEmployees }).click();
+    const results = page.getByRole("heading", { level: 3 });
+    await expect(results.first()).toBeVisible();
+    await page.getByRole("button", { name: /^(add to team|lisää tiimiin): Aleksi Järvinen$/i }).click();
+    const found = await results.allTextContents();
+
+    const opened = page.context().waitForEvent("page");
+    await page.getByRole("link", { name: /^Aleksi Järvinen \((opens in a new tab|avautuu uuteen välilehteen)\)$/ }).click();
+    const profile = await opened;
+    await expect(profile.getByRole("heading", { level: 1, name: "Aleksi Järvinen" })).toBeVisible();
+
+    await expect(page).toHaveURL(/\/manager$/);
+    await expect(results).toHaveText(found);
+    await expect(page.getByRole("button", { name: /^(my team|tiimini)/i })).toContainText("1");
+  });
+
   test("a signed-in user can search the skill catalog", async ({ page }) => {
     await openSignedIn(page);
     await expect(page.getByRole("heading", { name: mySkills })).toBeVisible();
@@ -364,14 +386,14 @@ test.describe("signed in as mikko", () => {
 
     // The seeded profiles with java rated 4 or 5, the best first and equal levels by surname.
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([
-      "Aleksi Järvinen",
-      "Emilia Salonen",
-      "Petri Leinonen",
-      "Jari Mäkinen",
+      /^Aleksi Järvinen /,
+      /^Emilia Salonen /,
+      /^Petri Leinonen /,
+      /^Jari Mäkinen /,
     ]);
     // And those below it: java 3, 2 and 1.
     for (const name of ["Anna Korhonen", "Timo Heikkinen", "Liisa Laine"]) {
-      await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
     }
   });
 
@@ -389,10 +411,10 @@ test.describe("signed in as mikko", () => {
     // docker 4 and kubernetes 3 together: Timo's 5 and 5 beat Aleksi's 5 and 4, the two with 4 and 3
     // go by surname, and Emilia, who has docker 4 but no kubernetes, is left out.
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([
-      "Timo Heikkinen",
-      "Aleksi Järvinen",
-      "Petri Leinonen",
-      "Jari Mäkinen",
+      /^Timo Heikkinen /,
+      /^Aleksi Järvinen /,
+      /^Petri Leinonen /,
+      /^Jari Mäkinen /,
     ]);
   });
 });
@@ -406,6 +428,25 @@ test.describe("signed in as petri", () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: /^(page not found|sivua ei löydy)$/i })).toBeVisible();
     await expect(page.getByRole("main").getByRole("link", { name: /^(to the home page|etusivulle)$/i })).toHaveAttribute("href", "/");
+  });
+
+  test("a colleague's profile opens from their name on the home page, with no roles", async ({ page }) => {
+    await page.goto("/");
+    const names = page.getByRole("main").getByRole("listitem").getByRole("link").filter({ hasNotText: "Petri Leinonen" });
+    const name = (await names.first().textContent())!;
+
+    const answered = page.waitForResponse((response) => /\/api\/competences\/employees\//.test(response.url()));
+    await names.first().click();
+    const profile = await (await answered).json();
+    // Roles are not merely hidden: the browser never receives them
+    expect(Object.keys(profile).sort()).toEqual(["competences", "email", "firstName", "lastName"]);
+
+    const main = page.getByRole("main");
+    await expect(page).toHaveURL(/\/profile\/[0-9a-f-]{36}$/);
+    await expect(main.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+    await expect(main.getByText(profile.email, { exact: true })).toBeVisible();
+    await expect(main.getByRole("region", { name: /^(skills|osaamiset)$/i }).getByRole("listitem")).toHaveCount(profile.competences.length);
+    await expect(main.getByRole("region", { name: /^(your roles|roolisi)$/i })).toHaveCount(0);
   });
 
   test.describe("competence profile", () => {

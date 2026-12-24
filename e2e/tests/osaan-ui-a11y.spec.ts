@@ -100,6 +100,20 @@ const projectAdd = /^(add by name|lisää nimellä)$/i;
 const projectEmployeeName = /^(employee name|työntekijän nimi)$/i;
 const projectAllocation = /^(allocation|allokaatio)$/i;
 
+// Answered at the BFF: a long name and address, which must reflow
+const colleagueId = "00000000-0000-0000-0000-000000000008";
+const aColleague = {
+  firstName: "Aleksanteri-Aleksi",
+  lastName: "Pitkäsukunimenhaltija",
+  email: "aleksanteri-aleksi.pitkasukunimenhaltija@example.com",
+  competences: [{ id: colleagueId, skillName: "java", rating: 5 }, { id: aProject.id, skillName: "docker", rating: 2 }],
+};
+
+async function showColleague(page: Page, answer: (route: Route) => Promise<void>, id = colleagueId) {
+  await page.route(`**/api/competences/employees/${id}`, answer);
+  await page.goto(`/profile/${id}`);
+}
+
 const javaCondition = { skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", minimumRating: 4 };
 const aDemand = { id: "00000000-0000-0000-0000-000000000007", people: 1, competences: [javaCondition] };
 // A team that fits, and one larger than the single place left
@@ -426,6 +440,47 @@ const scenes: Scene[] = [
     },
   },
   {
+    name: "colleague profile",
+    user: "petri",
+    open: async (page) => {
+      await showColleague(page, answerWith(200, aColleague));
+      await expect(page.getByRole("heading", { level: 1, name: `${aColleague.firstName} ${aColleague.lastName}` })).toBeVisible();
+    },
+  },
+  {
+    name: "colleague profile, no skills saved",
+    user: "petri",
+    open: async (page) => {
+      await showColleague(page, answerWith(200, { ...aColleague, competences: [] }));
+      await expect(page.getByText(/^(no saved skills|ei tallennettuja osaamisia)\.$/i)).toBeVisible();
+    },
+  },
+  {
+    name: "colleague profile, unknown person",
+    user: "petri",
+    open: async (page) => {
+      await showColleague(page, answerWith(404, { title: "Not Found", status: 404 }));
+      await expect(page.getByRole("heading", { level: 1, name: /^(person not found|henkilöä ei löytynyt)$/i })).toBeVisible();
+    },
+  },
+  {
+    name: "colleague profile, failed",
+    user: "petri",
+    open: async (page) => {
+      await showColleague(page, failure);
+      await expect(page.getByRole("button", { name: /^(try again|yritä uudelleen)$/i })).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "colleague profile, the user's own address",
+    user: "mikko",
+    open: async (page) => {
+      const own = await (await page.request.get("/api/employees/me")).json();
+      await page.goto(`/profile/${own.employee.id}`);
+      await expect(page.getByRole("link", { name: /^(open your own profile|avaa oma profiilisi)$/i })).toBeVisible();
+    },
+  },
+  {
     name: "find talent, before a search",
     user: "mikko",
     open: async (page) => {
@@ -630,7 +685,7 @@ const scenes: Scene[] = [
       await showProject(page, members);
       await expect(page.getByRole("button", { name: projectAdd })).toBeDisabled();
       const roster = page.getByRole("region", { name: /^(project members|projektin jäsenet)$/i });
-      await roster.getByText("Jari Mäkinen", { exact: true }).click();
+      await roster.getByText(/^(skills|osaamiset), Jari Mäkinen$/i).click();
       await expect(roster.getByText("Java", { exact: true })).toBeVisible();
     },
   },

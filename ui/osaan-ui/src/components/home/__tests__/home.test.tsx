@@ -94,6 +94,7 @@ describe('Home', () => {
     const update = await main().findByRole('listitem');
     expect(update).toHaveTextContent('Jari Mäkinen päivitti osaamisen java');
     expect(update).toHaveTextContent('Edistynyt');
+    expect(within(update).getByRole('link', { name: 'Jari Mäkinen' })).toHaveAttribute('href', `/profile/${jari.employeeId}`);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hei, Mikko!');
     expect(main().getByRole('link', { name: 'Hallitse osaamisiasi' })).toHaveAttribute('href', '/competences');
     expect(main().getByRole('heading', { name: 'Kollegoiden viimeisimmät päivitykset' })).toBeInTheDocument();

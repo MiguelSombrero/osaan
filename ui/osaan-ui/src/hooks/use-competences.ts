@@ -5,6 +5,7 @@ import {
   getGetProfileQueryKey,
   useCreateCompetences,
   useDeleteCompetence as useGeneratedDeleteCompetence,
+  useGetColleagueProfile,
   useGetProfile,
   useGetRecentRatings,
   useUpdateCompetenceRating as useGeneratedUpdateCompetenceRating,
@@ -16,6 +17,11 @@ import {
  */
 function useCompetences() {
   return useGetProfile();
+}
+
+/** A colleague's profile; `enabled` is false for an address that is no id */
+function useColleagueProfile(employeeId: string, enabled: boolean) {
+  return useGetColleagueProfile(employeeId, { query: { enabled } });
 }
 
 function useInvalidateProfile() {
@@ -39,4 +45,4 @@ function useRecentRatings() {
   return useGetRecentRatings();
 }
 
-export { useCompetences, useRecentRatings, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };
+export { useColleagueProfile, useCompetences, useRecentRatings, useSaveCompetences, useDeleteCompetence, useUpdateCompetenceRating };

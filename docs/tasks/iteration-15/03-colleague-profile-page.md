@@ -1,6 +1,6 @@
 # Task 03: A colleague's profile page, opened from home
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-2
 
