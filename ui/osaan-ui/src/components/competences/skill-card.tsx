@@ -21,7 +21,11 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
   const { t } = useTranslation();
   const nameId = useId();
   const ownedId = useId();
+  const waitingId = useId();
   const owned = !selected && ownedRating !== undefined;
+  // An entry cached before approval existed says nothing, and is approved
+  const waiting = skill.approved === false;
+  const description = [waiting && waitingId, owned && ownedId].filter(Boolean).join(' ');
 
   return (
     <div
@@ -41,7 +45,7 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
         type="button"
         role="checkbox"
         aria-checked={selected}
-        aria-describedby={owned ? ownedId : undefined}
+        aria-describedby={description || undefined}
         onClick={() => onToggle(skill)}
         className={cn(
           'block min-h-6 w-full text-left font-sans font-medium text-sm leading-6',
@@ -69,13 +73,19 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
         <span aria-hidden="true" className="absolute top-4 right-4 size-[18px] rounded border-[1.5px] border-control" />
       )}
 
+      {waiting && (
+        <p id={waitingId} className="mt-1 text-xs font-medium text-brand font-sans">
+          {t('skillWaiting')}
+        </p>
+      )}
+
       {owned && (
         <p id={ownedId} className="mt-1 text-xs text-muted font-sans">
           {t('ownedSkill', { level: t(`rating${ownedRating}`) })}
         </p>
       )}
 
-      {!selected && !owned && (
+      {!selected && !owned && !waiting && (
         <p className="mt-1 text-xs text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 font-sans" suppressHydrationWarning>
           {t('clickToSelect')}
         </p>
@@ -84,7 +94,8 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
       {/* Inert while closed, so focus cannot reach it */}
       <div
         className={cn(
-          'expandable',
+          // The sideways room keeps a focus ring inside what `expandable` clips
+          'expandable -mx-1 px-1',
           selected ? 'expandable-open mt-3' : 'expandable-closed'
         )}
         inert={!selected}

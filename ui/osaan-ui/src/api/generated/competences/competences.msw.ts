@@ -64,6 +64,9 @@ export const getCreateCompetencesResponseMock400 = (overrideResponse: Partial<Ex
 export const getCreateCompetencesResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
+export const getCreateCompetencesResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+
+
 export const getCreateCompetencesResponseMock409 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
@@ -328,6 +331,19 @@ export const getCreateCompetencesMockHandler401 = (overrideResponse?: BffProblem
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateCompetencesResponseMock401(),
       { status: 401, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+
+export const getCreateCompetencesMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateCompetence[]>('*/api/competences/me', async (info: Parameters<HttpResponseResolver<PathParams, CreateCompetence[]>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateCompetencesResponseMock404(),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }

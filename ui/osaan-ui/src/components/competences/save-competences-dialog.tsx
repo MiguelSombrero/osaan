@@ -36,7 +36,7 @@ function SaveCompetencesDialog({
           <Button variant="secondary" size="md" onClick={onClose} disabled={isSaving}>
             {t('cancel')}
           </Button>
-          <Button variant="primary" size="md" onClick={onConfirm} loading={isSaving}>
+          <Button variant="primary" size="md" onClick={onConfirm} loading={isSaving} disabled={selection.size === 0}>
             {isSaving ? t('savingProfile') : t('saveProfile')}
           </Button>
         </>

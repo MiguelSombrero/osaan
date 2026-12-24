@@ -103,3 +103,7 @@ export type GetSkillsParams = {
   sort?: string[];
 };
 
+export type GetSkillByNameParams = {
+  name: string;
+};
+
