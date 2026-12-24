@@ -13,9 +13,9 @@ function RatingRow({ rating, now }: { rating: RecentRating; now: Date }) {
   const name = `${rating.firstName} ${rating.lastName}`;
 
   return (
-    <li className="grid grid-cols-[4rem_1fr] items-center gap-4 border-b-2 border-line py-6 md:grid-cols-[6rem_1fr] md:gap-10">
+    <li className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-4 border-b-2 border-line py-6 md:grid-cols-[6rem_1fr] md:gap-10">
       <SkillPlant rating={rating.rating} className="h-24 w-full md:h-36" />
-      <div className="min-w-0 break-words">
+      <div className="min-w-0 wrap-anywhere">
         <p className="font-display text-xl font-medium text-brand md:text-3xl">
           <Link href={`/profile/${rating.employeeId}`} className="text-action underline underline-offset-4">
             {name}

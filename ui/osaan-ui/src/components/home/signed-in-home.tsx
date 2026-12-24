@@ -52,7 +52,7 @@ function SignedInHome() {
           <h1 className="wrap-anywhere font-display text-5xl font-semibold leading-[1.05] md:text-8xl">
             {t('greeting', { name: userName?.split(' ')[0] ?? '' })}
           </h1>
-          <Link href="/competences" className={buttonClasses('primary', 'lg', 'mt-8 min-h-12 gap-2.5')}>
+          <Link href="/competences" className={buttonClasses('primary', 'lg', 'mt-8 h-auto min-h-12 max-w-full gap-2.5 py-2 text-center')}>
             {t('manageSkills')}
             <Icon name="arrow" className="h-4 w-4" />
           </Link>

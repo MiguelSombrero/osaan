@@ -71,11 +71,11 @@ function SubscriptionBed({ subscription }: { subscription: Subscription }) {
           )}
         </ul>
       </div>
-      <div className="on-frame rounded-b-[3rem] border-t-8 border-action bg-frame px-4 pb-8 text-center text-frame-text">
+      <div className="on-frame wrap-anywhere rounded-b-[3rem] border-t-8 border-action bg-frame px-4 pb-8 text-center text-frame-text">
         <Roots count={Math.min(matches.length, SHOWN)} className="h-20 w-full" />
         <ul className="flex flex-wrap justify-center gap-4">
           {subscription.conditions.map((condition) => (
-            <li key={condition.skillId} className="flex items-center gap-3 rounded-full bg-background px-5 py-2.5 font-display text-lg font-semibold text-foreground">
+            <li key={condition.skillId} className="flex max-w-full flex-wrap items-center justify-center gap-3 rounded-full bg-background px-5 py-2.5 font-display text-lg font-semibold text-foreground">
               <span className="break-words">{condition.skillName}</span>
               <RatingBar rating={condition.minRating} />
             </li>
@@ -98,7 +98,7 @@ function Subscriptions({ subscriptions, error, onRetry }: { subscriptions: Subsc
     <HomeSection title={t('yourSubscriptions')} link={{ href: '/manager', label: t('manageSubscriptions') }}>
       {error && <LoadFailed message={error} onRetry={onRetry} />}
       {!error && subscriptions.length === 0 && <p className="text-muted">{t('noSubscriptionsYet')}</p>}
-      <ul className="grid gap-24">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-24">
         {subscriptions.map((subscription) => (
           <SubscriptionBed key={subscription.id} subscription={subscription} />
         ))}

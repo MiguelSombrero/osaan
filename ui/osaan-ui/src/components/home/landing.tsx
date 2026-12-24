@@ -22,7 +22,7 @@ function Landing() {
     <AppShell bleed>
       <Container className="grid min-h-[calc(100svh-4rem)] items-end gap-6 pt-10 md:grid-cols-[1.1fr_1fr]">
         <div className="min-w-0 self-center md:pb-24">
-          <h1 className="font-display text-5xl font-semibold leading-[1.05] md:text-7xl" suppressHydrationWarning>
+          <h1 className="wrap-anywhere font-display text-5xl font-semibold leading-[1.05] md:text-7xl" suppressHydrationWarning>
             {t('heroTitleLine1')}
             <br />
             {t('heroTitleLine2')}
@@ -33,7 +33,7 @@ function Landing() {
           <Button
             variant="primary"
             size="lg"
-            className="mt-8 min-h-12"
+            className="mt-8 h-auto min-h-12 max-w-full py-2"
             loading={isLoading}
             onClick={() => signIn()}
             suppressHydrationWarning

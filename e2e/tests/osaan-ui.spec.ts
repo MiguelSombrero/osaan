@@ -235,16 +235,31 @@ test.describe("signed in as mikko", () => {
 
   test("home runs no animation under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    // The last section, so every drawing above it is on the page
-    await page.getByRole("main").getByRole("heading", { name: yourSubscriptions }).scrollIntoViewIfNeeded();
+    // A subscription with a match, so that the last section has its flowers
+    const condition = { skillId: "a3f8c2de-4b19-4f7d-9c72-6a0f4b1d93c5", skillName: "java", minRating: 4 };
+    await page.route("**/api/subscriptions", (route) => route.fulfill({ json: [{
+      id: "00000000-0000-0000-0000-000000000009", userId: "u", email: "u@example.com", conditions: [condition], createdAt: "2026-01-01T00:00:00Z",
+    }] }));
+    await page.route("**/api/employees/search**", (route) => route.fulfill({ json: [{
+      id: "00000000-0000-0000-0000-000000000002", firstName: "Jari", lastName: "Mäkinen", skills: [],
+    }] }));
+    const expectStill = async () => {
+      // The computed styles too: a short animation may have ended already
+      const animated = await page.evaluate(() =>
+        [...document.querySelectorAll("*")].filter((element) => getComputedStyle(element).animationName !== "none").length,
+      );
+      expect(animated).toBe(0);
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    };
 
-    // The computed styles too: a short animation may have ended already
-    const animated = await page.evaluate(() =>
-      [...document.querySelectorAll("*")].filter((element) => getComputedStyle(element).animationName !== "none").length,
-    );
-    expect(animated).toBe(0);
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.goto("/");
+    await page.getByRole("main").getByRole("link", { name: "Jari Mäkinen" }).last().scrollIntoViewIfNeeded();
+    await expectStill();
+
+    await page.context().clearCookies();
+    await page.goto("/");
+    await expect(page.getByRole("main").getByRole("button", { name: signInButton })).toBeEnabled();
+    await expectStill();
   });
 
   test("the session cookie carries no Keycloak token", async ({ page, context }) => {
