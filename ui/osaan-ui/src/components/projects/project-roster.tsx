@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MemberResponse } from '@/api/generated/projects/projects.schemas';
@@ -81,14 +82,20 @@ function MemberRow({ member, skills, onChange, onRemove, onStaleProject }: {
 
   return (
     <li className="grid gap-x-3 gap-y-1 py-2 md:grid-cols-[minmax(0,1fr)_auto]">
-      <details className="min-w-0">
-        <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-brand hover:underline">{name}</summary>
-        <div className="grid max-w-2xl gap-2 rounded-field bg-tint p-3">
-          <h3 className="font-display text-lg font-semibold text-brand">{t('skills')}</h3>
-          {skills ? <ProjectSkillList skills={skills} /> : <p className="text-sm text-muted">{t('projects.skillsUnavailable')}</p>}
-        </div>
-      </details>
-      <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="min-w-0">
+        <Link href={`/profile/${member.employeeId}`} className="inline-flex min-h-11 items-center font-semibold text-action underline underline-offset-4">
+          {name}
+        </Link>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2.5 text-sm text-brand hover:underline">
+            {t('skills')}<span className="sr-only">, {name}</span>
+          </summary>
+          <div className="grid max-w-2xl gap-2 rounded-field bg-tint p-3">
+            {skills ? <ProjectSkillList skills={skills} /> : <p className="text-sm text-muted">{t('projects.skillsUnavailable')}</p>}
+          </div>
+        </details>
+      </div>
+      <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 md:self-start">
         <span className="text-sm font-semibold">{allocation}</span>
         <Button ref={editButton} variant="ghost" size="sm" onClick={() => setEditing(true)} disabled={editing || removing}
           aria-label={t('projects.editAllocationNamed', { name })}>{t('projects.edit')}</Button>

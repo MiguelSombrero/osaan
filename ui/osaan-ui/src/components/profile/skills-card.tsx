@@ -1,29 +1,32 @@
 'use client';
 
-import { useId } from 'react';
-import Link from 'next/link';
-import { Trans, useTranslation } from 'react-i18next';
-import type { CompetenceProfile } from '@/api/generated/competences/competences.schemas';
+import { useId, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { bestFirst } from '@/components/competences/competence-profile-panel';
 import { Icon } from '@/components/layout/icon';
 import { RatingBar } from '@/components/ui/rating-bar';
-import { buttonClasses } from '@/components/ui/button';
-import { isCompetence } from '@/types/api';
+import { cn } from '@/lib/cn';
+import type { Competence } from '@/types/api';
 
 interface SkillsCardProps {
-  profile: CompetenceProfile | undefined;
-  isLoading: boolean;
-  failed: boolean;
+  competences: Competence[];
+  isLoading?: boolean;
+  failed?: boolean;
+  /** What to say, and offer, when there are no competences */
+  empty: ReactNode;
+  /** A note under the list */
+  note?: ReactNode;
+  className?: string;
 }
 
-/** The user's own competences, best first and read-only: My skills edits them */
-export function SkillsCard({ profile, isLoading, failed }: SkillsCardProps) {
+/** Competences, best first and read-only */
+export function SkillsCard({ competences: saved, isLoading = false, failed = false, empty, note, className }: SkillsCardProps) {
   const { t } = useTranslation();
   const headingId = useId();
-  const competences = bestFirst((profile?.competences ?? []).filter(isCompetence));
+  const competences = bestFirst(saved);
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card md:col-start-2 md:row-start-1 md:p-6">
+    <section aria-labelledby={headingId} className={cn('flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card md:p-6', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="text-2xl">{t('skills')}</h2>
         <span className="flex items-center gap-1.5 text-sm text-muted">
@@ -36,15 +39,7 @@ export function SkillsCard({ profile, isLoading, failed }: SkillsCardProps) {
       <p role="status" className="text-muted empty:hidden">{isLoading ? t('loading') : null}</p>
       <p role="alert" className="text-error empty:hidden">{failed ? t('profileLoadError') : null}</p>
 
-      {!isLoading && !failed && competences.length === 0 && (
-        <div className="grid gap-2">
-          <p className="font-medium">{t('profileEmpty')}</p>
-          <p>{t('profileEmptyHint')}</p>
-          <p className="mt-2">
-            <Link href="/competences" className={buttonClasses('primary', 'lg')}>{t('chooseSkills')}</Link>
-          </p>
-        </div>
-      )}
+      {!isLoading && !failed && competences.length === 0 && empty}
 
       {competences.length > 0 && (
         <>
@@ -59,12 +54,7 @@ export function SkillsCard({ profile, isLoading, failed }: SkillsCardProps) {
               </li>
             ))}
           </ul>
-          <p className="text-sm text-muted">
-            <Trans
-              i18nKey="profileSkillsNote"
-              components={{ page: <Link href="/competences" className="font-medium text-action underline underline-offset-4" /> }}
-            />
-          </p>
+          {note}
         </>
       )}
     </section>

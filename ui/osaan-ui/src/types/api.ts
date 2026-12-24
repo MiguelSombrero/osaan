@@ -1,5 +1,6 @@
 import type { SkillDto } from '@/api/generated/skills/skills.schemas';
 import type {
+  ColleagueProfile as GeneratedColleagueProfile,
   CompetenceDetail,
   EmployeeSearchResult as GeneratedEmployeeSearchResult,
   RecentRating as GeneratedRecentRating,
@@ -15,6 +16,10 @@ type Complete<T, K extends keyof T> = T & { [P in K]-?: NonNullable<T[P]> };
 
 export type Skill = Complete<SkillDto, 'id'>;
 export type Competence = Complete<CompetenceDetail, 'id' | 'skillName' | 'rating'>;
+export type ColleagueProfile = Omit<
+  Complete<GeneratedColleagueProfile, 'firstName' | 'lastName' | 'email'>,
+  'competences'
+> & { competences: Competence[] };
 export type RecentRating = Complete<
   GeneratedRecentRating,
   'employeeId' | 'firstName' | 'lastName' | 'skillId' | 'skillName' | 'rating' | 'ratedAt'
@@ -36,6 +41,18 @@ export const isSkill = (skill: SkillDto): skill is Skill => has(skill, 'id');
 
 export const isCompetence = <T extends CompetenceDetail>(competence: T): competence is T & Competence =>
   has(competence, 'id', 'skillName', 'rating');
+
+/** The colleague's profile with its complete competences, or none without a name and an email */
+export function toColleagueProfile(profile: GeneratedColleagueProfile | undefined): ColleagueProfile | undefined {
+  if (!profile || !has(profile, 'firstName', 'lastName', 'email')) return undefined;
+  return {
+    ...profile,
+    firstName: profile.firstName!,
+    lastName: profile.lastName!,
+    email: profile.email!,
+    competences: (profile.competences ?? []).filter(isCompetence),
+  };
+}
 
 export const isRecentRating = (rating: GeneratedRecentRating): rating is RecentRating =>
   has(rating, 'employeeId', 'firstName', 'lastName', 'skillId', 'skillName', 'rating', 'ratedAt');

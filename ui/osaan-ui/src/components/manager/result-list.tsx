@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/layout/icon';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { RatingBar } from '@/components/ui/rating-bar';
@@ -34,7 +36,15 @@ function ResultList({ results, team, onToggle }: ResultListProps) {
               {index + 1}
             </span>
             <div className="col-span-2 min-w-0 md:col-span-1">
-              <h3 className="font-sans font-semibold text-foreground">{name}</h3>
+              <h3 className="font-sans font-semibold">
+                {/* A new tab: the search and the team live only in this one */}
+                <Link href={`/profile/${employee.id}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-action underline underline-offset-4">
+                  {name}
+                  <Icon name="external" className="h-3.5 w-3.5" />
+                  {' '}
+                  <span className="sr-only">{t('opensInNewTab')}</span>
+                </Link>
+              </h3>
               <p className="text-xs text-muted font-sans">{employee.email}</p>
             </div>
             <Button

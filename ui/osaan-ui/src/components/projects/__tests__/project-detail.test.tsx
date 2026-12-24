@@ -56,7 +56,7 @@ describe('ProjectDetail', () => {
     renderWithProviders(<ProjectDetail id={id} />);
     expect(await screen.findByRole('heading', { name: 'Projektin A' })).toBeVisible();
     expect(screen.getByText('Tallennettu kuvaus')).toBeVisible();
-    expect(screen.getByText('Jari Mäkinen')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Jari Mäkinen' })).toHaveAttribute('href', `/profile/${id}`);
     expect(screen.getByText(/^100\s%$/)).toBeVisible();
   });
 
@@ -202,7 +202,7 @@ describe('ProjectDetail', () => {
     renderWithProviders(<ProjectDetail id={id} />);
     const coverage = await screen.findByText('2 osaajaa · paras 4/5');
     expect(coverage.parentElement).toHaveTextContent('Java');
-    const disclosure = screen.getByText('Jari Mäkinen', { exact: true });
+    const disclosure = screen.getAllByText('Osaamiset', { exact: false }).find((el) => el.closest('summary')?.textContent?.includes('Jari Mäkinen'))!.closest('summary')!;
     await user.click(disclosure);
     const member = disclosure.parentElement!;
     expect(member).toHaveAttribute('open');

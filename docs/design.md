@@ -197,6 +197,9 @@ Follow the 4 px scale. Use the parent's `gap` between siblings.
   Private roles use a tinted card, lock and “Vain sinä näet”. Competences
   use a white card, eye and “Näkyy kaikille kirjautuneille” for their
   intended audience when profiles become public.
+  A colleague's page has the same title band and competences card, without
+  roles or edit links, and at its own address a link to `/profile`.
+  A person's name links to it, and a link that opens a new tab says so.
 - **My skills** lists competences best first in a side panel beside the
   catalogue from tablet width up, in a sheet opened from the title band
   on phones. Hover previews a rating. Focus alone changes nothing.
