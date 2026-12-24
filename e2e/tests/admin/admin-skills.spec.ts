@@ -25,10 +25,10 @@ test.describe("as an admin", () => {
   test("the chosen language survives a reload", async ({ page }) => {
     await page.getByRole("button", { name: userMenu }).click();
     await page.getByRole("menuitemradio", { name: "English" }).click();
-    await expect(page.getByRole("link", { name: "Skills" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Skills", exact: true })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Skills", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // MUI's own texts follow the choice
     await expect(page.getByText("Rows per page")).toBeVisible();

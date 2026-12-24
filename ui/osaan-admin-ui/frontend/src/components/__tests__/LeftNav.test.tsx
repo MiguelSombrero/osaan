@@ -23,12 +23,12 @@ describe('LeftNav', () => {
     );
 
     expect(
-      await screen.findByRole('link', { name: 'Ehdotetut osaamiset, 2 odottaa' })
+      await screen.findByRole('link', { name: 'Ehdotetut osaamiset 2 odottaa' })
     ).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Hyväksy figma' }));
 
     expect(
-      await screen.findByRole('link', { name: 'Ehdotetut osaamiset, 1 odottaa' })
+      await screen.findByRole('link', { name: 'Ehdotetut osaamiset 1 odottaa' })
     ).toBeInTheDocument();
   });
 });

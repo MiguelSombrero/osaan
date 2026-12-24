@@ -79,7 +79,6 @@
   "suggestedSkillsDescription": "Approve or reject the skills users have added.",
   "awaitingDecision": "Awaiting decision",
   "suggested": {
-    "waitingCount": "{{count}} waiting",
     "empty": "No skills waiting for a decision.",
     "added": "Added",
     "decision": "Decision",
@@ -95,7 +94,8 @@
     "rejectFailed": "Rejecting the skill “{{name}}” failed.",
     "alreadyApproved": "Another admin already approved the skill “{{name}}”.",
     "alreadyRejected": "Another admin already rejected the skill “{{name}}”.",
-    "nameTaken": "The name “{{name}}” is already taken. Give another name or reject the suggestion."
+    "nameTaken": "The name “{{name}}” is already taken. Give another name or reject the suggestion.",
+    "waiting": "waiting"
   },
   "editSuggested": {
     "title": "Edit the name and approve",

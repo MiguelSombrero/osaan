@@ -19,6 +19,14 @@ import { useWaitingSkills } from '@/skill/hooks/useSkills';
 
 const navWidth = 248;
 const drawerWidth = 280;
+const onlyRead = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;
 
 interface LeftNavProps {
   /** Whether the collapsed navigation is open: the drawer on a screen too narrow for it beside the page */
@@ -60,17 +68,14 @@ export default function LeftNav({ open = false, onClose }: LeftNavProps) {
               aria-current={isSelected(path) ? 'page' : undefined}
               selected={isSelected(path)}
               onClick={onClose}
-              aria-label={
-                count > 0 ? `${label}, ${t('suggested.waitingCount', { count })}` : undefined
-              }
               sx={{ minHeight: 44, borderRadius: 1.25, gap: 1.25 }}
             >
               <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{icon}</ListItemIcon>
               <ListItemText primary={label} slotProps={{ primary: { sx: { fontWeight: 500 } } }} />
+              {/* Read as part of the link's name, "… 3 odottaa", which contains what it shows */}
               {count > 0 && (
                 <Box
                   component="span"
-                  aria-hidden="true"
                   sx={{
                     minWidth: 24,
                     px: 0.75,
@@ -83,6 +88,10 @@ export default function LeftNav({ open = false, onClose }: LeftNavProps) {
                   }}
                 >
                   {count}
+                  <Box component="span" sx={onlyRead}>
+                    {' '}
+                    {t('suggested.waiting')}
+                  </Box>
                 </Box>
               )}
             </ListItemButton>

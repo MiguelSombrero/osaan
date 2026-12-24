@@ -79,7 +79,6 @@
   "suggestedSkillsDescription": "Hyväksy tai hylkää käyttäjien lisäämät osaamiset.",
   "awaitingDecision": "Odottaa päätöstä",
   "suggested": {
-    "waitingCount": "{{count}} odottaa",
     "empty": "Ei päätöstä odottavia osaamisia.",
     "added": "Lisätty",
     "decision": "Päätös",
@@ -95,7 +94,8 @@
     "rejectFailed": "Osaamisen “{{name}}” hylkääminen epäonnistui.",
     "alreadyApproved": "Toinen ylläpitäjä ehti jo hyväksyä osaamisen “{{name}}”.",
     "alreadyRejected": "Toinen ylläpitäjä ehti jo hylätä osaamisen “{{name}}”.",
-    "nameTaken": "Nimi “{{name}}” on jo käytössä. Anna toinen nimi tai hylkää ehdotus."
+    "nameTaken": "Nimi “{{name}}” on jo käytössä. Anna toinen nimi tai hylkää ehdotus.",
+    "waiting": "odottaa"
   },
   "editSuggested": {
     "title": "Muokkaa nimeä ja hyväksy",
