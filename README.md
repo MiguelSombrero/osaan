@@ -81,22 +81,18 @@ leaves about 3 GiB for image builds and Testcontainers.
 Put the age private key for the dev secrets in `~/.config/sops/age/keys.txt`.
 If you use a separate key file, point `SOPS_AGE_KEY_FILE` at it.
 
-Set Docker Hub credentials to authenticate image pulls in dev, staging
-and Testkube. Without them the cluster pulls and polls anonymously,
-within Docker Hub's rate limits. Replace the placeholders, then run this
-from the repository root.
+Then run this from the repository root:
 
 ```bash
-export DOCKERHUB_USERNAME=...
-export DOCKERHUB_TOKEN=...
-
 make setup-cluster
 make cluster-status
 ```
 
-Rerun `make setup-cluster` with updated credentials to refresh the pull
-secrets. New Pods using the default ServiceAccount inherit its pull
-secret reference.
+The cluster pulls from Docker Hub anonymously, within its
+[pull limit](https://docs.docker.com/docker-hub/usage/pulls/) per IP address. A
+new cluster pulls about 40 images from there, so recreating it several times in
+a row can reach the limit: new Pods then wait in `ImagePullBackOff` with a
+`429` and start by themselves once it resets.
 
 The cluster runs the images CI publishes from `dev`, each at the commit tag
 that `images.yaml` on the `osaan-dev-images` branch records for it. ArgoCD
@@ -105,8 +101,8 @@ reads the chart and values from `dev` and that file from the branch, so
 
 `make setup-cluster` runs `./setup-cluster.sh`, which creates a one-node
 cluster on a pinned k3s image and the context `k3d-osaan-dev`, installs ArgoCD
-with its Helm chart, provides the age key and the Docker Hub credentials, and
-applies the root application. Nothing else: ArgoCD manages itself and installs
+with its Helm chart, provides the age key, and applies the root application.
+Nothing else: ArgoCD manages itself and installs
 every other component from [argocd/apps](argocd/apps/), one Application each,
 at the version declared there. They converge in the order of their sync waves
 in a few minutes; `make cluster-status` shows every Application Synced and
@@ -188,11 +184,10 @@ and the apps and Valkey that read it restart by themselves
 Only the Secret's `data` and `stringData` are encrypted, so a diff still shows
 which secret and key changed.
 
-Two things stay out of git. The age private key goes in
+One thing stays out of git: the age private key. It goes in
 `~/.config/sops/age/keys.txt` (or wherever `SOPS_AGE_KEY_FILE` points), and
 `setup-cluster.sh` puts it in the `argocd` namespace, where ArgoCD's
-repo-server mounts it. The Docker Hub
-credentials above are personal and are only ever environment variables.
+repo-server mounts it.
 
 Change a secret value (from the repository root; SOPS opens the decrypted file
 in `$EDITOR` and encrypts it again on save):

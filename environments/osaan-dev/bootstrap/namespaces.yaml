@@ -1,4 +1,5 @@
-# Namespaces setup-cluster.sh writes Secrets into before any Application runs.
+# These exist before any Application runs: argocd for the Secrets setup-cluster.sh
+# writes, the others for their labels.
 kind: Namespace
 apiVersion: v1
 metadata:
