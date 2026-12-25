@@ -23,12 +23,15 @@ being saved, or when an answer is slow:
 ## Scope
 
 - An edit made while a demand is saving is kept, and shows as not saved.
-- Each skill on My skills shows its own pending state and its own failure.
+- Each skill on My skills shows its own pending state and, in its row, its own
+  failure.
 - A staffing dialog closes once the change is stored and the project has
   reloaded. The other lists reload behind it.
 
 ## Constraints
 
+- PO, 2026-12-25: a failed rating or removal shows in that skill's row, so two
+  failures can show at once.
 - The dialogs' existing answers to conflicts (capacity or demand changed
   meanwhile) stay as they are.
 - `competence-profile-panel.tsx` is almost 290 lines. Moving a row with its
@@ -38,8 +41,7 @@ being saved, or when an answer is slow:
 
 ## Open questions
 
-- Where does the failure of one skill's rating show: in its row, or in the
-  message under the list as today, naming the skill? Suggested: in its row.
+**None.**
 
 ## Acceptance criteria
 
@@ -47,7 +49,7 @@ being saved, or when an answer is slow:
       after it, marked as not saved, with `npm test` in `ui/osaan-ui`. It fails
       today.
 - [ ] A test shows that when the first of two quick ratings fails, its failure
-      shows, with `npm test` in `ui/osaan-ui`. It fails today.
+      shows in its row, with `npm test` in `ui/osaan-ui`. It fails today.
 - [ ] A test shows that the dialog closes while the team search has not
       answered, with `npm test` in `ui/osaan-ui`. It fails today.
 - [ ] `make verify` is green.
