@@ -1,6 +1,6 @@
 # Task 11: Keep the focus after deselecting a skill and deleting a project
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-10
 
@@ -40,9 +40,9 @@ Not in this task: other removals, which already move the focus.
 
 ## Acceptance criteria
 
-- [ ] An automated test removes a selected skill with the X, using the keyboard,
+- [x] An automated test removes a selected skill with the X, using the keyboard,
       and finds the focus on that card's checkbox (`npm test` in `ui/osaan-ui`
       or `make e2e-preview`).
-- [ ] An e2e test deletes a project with the keyboard and finds the focus on the
+- [x] An e2e test deletes a project with the keyboard and finds the focus on the
       project list's heading, in sight, with `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
