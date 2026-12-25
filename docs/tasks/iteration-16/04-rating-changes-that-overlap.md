@@ -1,6 +1,6 @@
 # Task 04: Rating changes that overlap end in the right state
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-3
 
@@ -24,7 +24,7 @@ catalog for the skill's name, and then saves. Two things can happen meanwhile:
 - Changing the rating of a competence that is gone answers 404, stores nothing
   and publishes nothing.
 - When changes to two skills overlap and together newly meet a subscription,
-  its owner is emailed.
+  its owner is emailed once.
 
 ## Constraints
 
@@ -32,19 +32,25 @@ catalog for the skill's name, and then saves. Two things can happen meanwhile:
   skill changed in two tabs. This is about different skills and a missed mail.
 - No outbox and no lock across services, as in
   [the architecture](../../architecture.md#key-decisions).
+- PO, 2026-12-25: exactly one email, "if there is no big performance cost". One
+  person's rating changes take turns on a database lock inside
+  competence-profile-service, as project-service's allocations do. The lock costs
+  one short statement, and only overlapping changes of the same person wait.
+- No other service is called and no event is sent while the lock is held. The
+  previous rating is read under it.
+- PO, 2026-12-25: saving several skills, one of which was removed meanwhile,
+  stores that one again. The save already does this; it stays so.
 
 ## Open questions
 
-- Is one duplicate mail acceptable when two changes overlap? Reading the skills
-  again after the save makes sure that at least one event has both changes, but
-  sometimes both do. Suggested: yes.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] A test on PostgreSQL shows that a rating change whose competence is
       removed before the save answers 404 and publishes no event, with
       `./mvnw verify` in `microservices`. It fails today.
-- [ ] A test shows that of two overlapping changes to different skills, at
-      least one event lists both new ratings, through both ways of saving, with
+- [ ] A test shows that of two overlapping changes to different skills, exactly
+      one event lists both new ratings, through both ways of saving, with
       `./mvnw verify` in `microservices`. It fails today.
 - [ ] `make verify` is green.

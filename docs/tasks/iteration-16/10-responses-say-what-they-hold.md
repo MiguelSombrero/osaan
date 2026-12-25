@@ -1,6 +1,6 @@
 # Task 10: The APIs say which response fields are always there
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -24,6 +24,12 @@ check would fail.
 ## Constraints
 
 - Clients see no change in the JSON itself.
+- The rule is for the bodies of successful responses. A `ProblemDetail` may leave
+  fields out.
+- A type that is both sent and received must not make a request require what only
+  a response has. `SkillDto` in the catalog's admin export is one, so its request
+  gets a type of its own. [Task 12](12-requests-and-responses-of-their-own.md)
+  splits the other one, `CompetenceDto`, and goes before this.
 - The rule belongs in `osaan-core`'s `OpenApiContractRules`, which every
   service runs.
 - Both UIs' generated code changes. Generate it, never edit it.
@@ -34,7 +40,7 @@ check would fail.
 
 ## Acceptance criteria
 
-- [ ] The contract rule fails for a response field that is marked neither as
+- [ ] The contract rule fails for a field of a successful response that is marked neither as
       always there nor as nullable, and passes in every service, with
       `./mvnw test` in `microservices`. It fails today.
 - [ ] Both UIs type-check against the regenerated clients without the guards

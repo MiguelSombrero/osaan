@@ -1,6 +1,6 @@
 # Task 12: Editing a project and reading a profile have honest contracts
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -31,14 +31,17 @@ competence-profile-service, and `PATCH` where it changes one field.
 
 ## Constraints
 
+- PO, 2026-12-25: `PUT` only, with no time when `PATCH` also works. Editing a
+  project fails until both images are deployed, and in a tab opened before that
+  until it is reloaded.
 - The two images are not deployed at the same moment. Say in the PR what a
   short mismatch between osaan-ui and project-service does.
-- Follows [task 10](10-responses-say-what-they-hold.md).
+- Goes before [task 10](10-responses-say-what-they-hold.md), which marks the
+  response types this task separates from the requests.
 
 ## Open questions
 
-- Does `PATCH` keep working for a while beside `PUT`? Suggested: no, osaan-ui is
-  its only client, and editing a project fails only until both are deployed.
+**None.**
 
 ## Acceptance criteria
 

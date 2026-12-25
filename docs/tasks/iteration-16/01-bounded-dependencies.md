@@ -1,6 +1,6 @@
 # Task 01: A hung dependency holds a request for seconds, not longer
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-1
 
@@ -34,6 +34,8 @@ client library. The clients stay in their services.
 
 ## Constraints
 
+- PO, 2026-12-25: a request waits at most 1 s for a free connection, and each
+  service has 25 connections per host it calls, one for each request thread.
 - Set once, in `osaan-core`'s shared defaults or configuration, as the
   timeouts are.
 - project-service answers 503 for any refusal by the catalog, which
@@ -43,16 +45,15 @@ client library. The clients stay in their services.
 
 ## Open questions
 
-- How long may a request wait for a free connection? Suggested: 1 s, with room
-  for 25 connections per host, one for each request thread.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] A test sends more than five parallel calls to a stand-in that never
-      answers, and all end within the agreed time, with `./mvnw verify` in
+      answers, and all end within 9 s, with `./mvnw verify` in
       `microservices`. It fails today.
 - [ ] A test of skill-catalog-service shows that a lookup against a Valkey that
-      does not answer fails within the agreed time, with `./mvnw verify` in
+      does not answer fails within 3 s, with `./mvnw verify` in
       `microservices`. It fails today.
 - [ ] A test shows that a called service's 500, 502 and 503 are answered as
       503, with `./mvnw test` in `microservices`. It fails today.

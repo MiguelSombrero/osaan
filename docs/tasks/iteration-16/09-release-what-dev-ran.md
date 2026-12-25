@@ -1,6 +1,6 @@
 # Task 09: A release ships the digest dev ran, and its dry run cannot write
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-7
 
@@ -22,31 +22,33 @@
 ## Scope
 
 - A scan that cannot run does not fail a service's build.
-- A commit's tag, once pushed, keeps its digest, whatever is run again.
-- The pull request run of `release.yml` has a token that only reads.
+- A commit's tag, once pushed, keeps its digest, whatever is run again: an image
+  whose tag exists is not built again, for a service or a UI.
+- The pull request run of `release.yml` has a token that only reads, and makes no
+  release notes.
 
 ## Constraints
 
 - Only CI's token writes to `osaan-dev-images`, and nothing is tested against
   `origin`: scripts are tested against a throwaway repository.
-- Not known: whether Docker Hub refuses to overwrite these tags, and whether a
-  second build really has another digest. Find out first. If both rule the case
-  out, only the scan and the token are left.
+- A second run still marks the image as pushed and scans it, so that a tag whose
+  record failed gets recorded.
+- PO, 2026-12-25: only a dispatched release makes the release notes.
 - What a dispatched release does stays the same: plan, scan, approval, signing.
+- The rule is about writing to the repository (`contents`). CodeQL's pull request
+  run needs `security-events: write`.
 
 ## Open questions
 
-- Does the dry run on a pull request still show the release notes? They need the
-  write token. Suggested: no, only a dispatched release makes them.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] A test shows that a commit whose tag exists is not built again, or that a
-      release takes the digest dev recorded, with `node --test scripts/`. It
-      fails today.
-- [ ] No job in `release.yml` that runs on a pull request has a write
-      permission, and a test in `scripts/` holds every workflow to that, with
-      `node --test scripts/`. It fails today.
+- [ ] A test shows that an image whose tag exists in the registry is not built
+      again, with `node --test scripts/*.test.mjs`. It fails today.
+- [ ] A test shows that no job of any workflow that runs on a pull request has
+      `contents: write`, with `node --test scripts/*.test.mjs`. It fails today
+      for `release.yml`.
 - [ ] Both scan steps of the service job carry on after a failure, as the UI
       job's do.
 - [ ] `make verify` is green.

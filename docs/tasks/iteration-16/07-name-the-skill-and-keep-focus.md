@@ -1,6 +1,6 @@
 # Task 07: Rating controls name their skill, and paging keeps the focus
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-5
 
@@ -33,13 +33,14 @@ catch:
   results while the next ones load.
 - Texts in both languages. The key `removeNamed` exists.
 - [Iteration 15 task 11](../iteration-15/11-keep-focus-after-removal.md) covers
-  two other lost focuses. The two can be refined together.
+  two other lost focuses and changes the same page, so this follows it.
+- On the last page the focus stays on "Next", which says that it is unavailable
+  (`aria-disabled`), as [docs/design.md](../../design.md) has it for the admin
+  UI's paging.
 
 ## Open questions
 
-- Where does the focus go when the last page is reached and "Next" can no
-  longer be used? Suggested: it stays on the button, which says that it is
-  unavailable.
+**None.**
 
 ## Acceptance criteria
 

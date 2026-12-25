@@ -1,6 +1,6 @@
 # Task 11: The same mistake gets the same answer
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -17,16 +17,27 @@ The services answer the same mistake differently:
   subscription or a project.
 - **The catalog is down:** competence-matching-service answers 503, but its
   export does not say so.
+- **An unknown sort:** the catalog's lists sort by any field name. One that does
+  not exist may answer 500, where other invalid input answers 400.
 
 ## Scope
 
-- An unknown skill has one status and one problem type in all three services,
-  and osaan-ui's message for it is specific.
-- Someone else's competence is answered like someone else's project.
+- An unknown skill is a 404 with one problem type in all three services, which
+  lists the ids of the missing skills. osaan-ui's message for it is specific, and
+  My skills takes off exactly those skills without looking the others up.
+- Changing or removing someone else's competence answers 404, like someone else's
+  project.
+- A sort by a field the catalog's lists do not have answers 400.
 - competence-matching-service's export has the 503.
 
 ## Constraints
 
+- PO, 2026-12-25: 404 naming the skills, and 404 for someone else's competence.
+  Reading a colleague's rating history without being a manager stays 403.
+- PO, 2026-12-25: the unknown sort, a smaller finding of the sweep, is part of
+  this task. If its test cannot be made to fail, only that part is dropped.
+- osaan-ui's backend passes on only the problem fields it knows, so it needs the
+  new one.
 - Every error is `application/problem+json` and is tested against the spec
   ([Key decisions](../../architecture.md#key-decisions)).
 - A demand whose skill was deleted later is cleaned up when it is read. That
@@ -37,17 +48,16 @@ The services answer the same mistake differently:
 
 ## Open questions
 
-- Which status does an unknown skill get? Suggested: 404 with one shared problem
-  type, which two of the three services nearly do today.
-- Is someone else's competence 404? Suggested: yes, as it tells nothing about
-  what exists.
+**None.**
 
 ## Acceptance criteria
 
-- [ ] Tests in the three services show the same status and type for an unknown
-      skill, with `./mvnw test` in `microservices`. They fail today.
-- [ ] A test shows the agreed status for someone else's competence, with
-      `./mvnw test` in `microservices`.
-- [ ] A test shows My skills naming the problem from its type, with `npm test`
-      in `ui/osaan-ui`. It fails today.
+- [ ] Tests in the three services show the same 404, type and missing ids for
+      an unknown skill, with `./mvnw test` in `microservices`. They fail today.
+- [ ] Tests show 404 for changing and for removing someone else's competence,
+      with `./mvnw test` in `microservices`. They fail today.
+- [ ] A test shows 400 for a sort by an unknown field, with `./mvnw verify` in
+      `microservices`. It fails today.
+- [ ] A test shows My skills naming and taking off the missing skills from the
+      problem alone, with `npm test` in `ui/osaan-ui`. It fails today.
 - [ ] `make verify` is green.
