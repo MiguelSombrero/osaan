@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectResponse } from '@/api/generated/projects/projects.schemas';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/layout/page-header';
 import { Icon } from '@/components/layout/icon';
 import { CreateProjectDialog } from '@/components/projects/create-project-dialog';
-import { ProjectNotice } from '@/components/projects/project-feedback';
+import { ProjectListFocus, ProjectNotice } from '@/components/projects/project-feedback';
 import { Button, EmptyState, ErrorState } from '@/components/ui';
 import { useProjects } from '@/hooks/use-projects';
 import { apiErrorMessage } from '@/lib/api-error-message';
@@ -19,6 +19,12 @@ export default function ProjectsPage() {
   const router = useRouter();
   const announce = useContext(ProjectNotice);
   const [creating, setCreating] = useState(false);
+  const listFocus = useContext(ProjectListFocus);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (listFocus.take()) heading.current?.focus();
+  }, [listFocus]);
   const list = useProjects();
   const projects = list.data?.slice().sort((a, b) => a.name.localeCompare(b.name, i18n.language));
   const status = list.isPending ? t('loading')
@@ -39,7 +45,7 @@ export default function ProjectsPage() {
     } />}>
       <section className="wrap-anywhere rounded-card bg-surface p-5 shadow-card md:p-6" aria-labelledby="own-projects">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="own-projects" className="font-display text-2xl font-semibold text-brand">{t('projects.own')}</h2>
+          <h2 id="own-projects" ref={heading} tabIndex={-1} className="font-display text-2xl font-semibold text-brand">{t('projects.own')}</h2>
           <p role="status" className={list.isPending || (list.isSuccess && projects?.length) ? 'text-sm text-muted' : 'sr-only'}>{status}</p>
         </div>
         {list.isError ? (

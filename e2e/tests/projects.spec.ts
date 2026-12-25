@@ -224,6 +224,28 @@ test.describe("projects as mikko", () => {
     }
   });
 
+  test("deletes a project with the keyboard and focuses the project list's heading", async ({ page, browserName }) => {
+    const name = `e2e-delete-keyboard-${browserName}`;
+    try {
+      const id = await createProject(page.request, name);
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/projects/${id}`);
+      await expect(page.getByRole("button", { name: accountMenu })).toBeVisible();
+      await tabTo(page, page.getByRole("button", { name: deleteProject }), tabKey(browserName));
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("button", { name: cancel })).toBeFocused();
+      await tabTo(page, dialog.getByRole("button", { name: deleteProject }), tabKey(browserName));
+      await page.keyboard.press("Enter");
+
+      await expect(page).toHaveURL(/\/projects$/);
+      await expect(page.getByRole("heading", { name: /^(my projects|omat projektit)$/i })).toBeFocused();
+      await expectFocusInSight(page);
+    } finally {
+      await cleanProject(page.request, name);
+    }
+  });
+
   test("opens a colleague's profile from a project's people", async ({ page, browserName }) => {
     const name = `e2e-profile-link-${browserName}`;
     try {

@@ -17,7 +17,7 @@ import { AddProjectMemberDialog } from './add-project-member-dialog';
 import { EditProjectDialog } from './create-project-dialog';
 import { ProjectDemand } from './project-demand';
 import { DeleteProjectDialog } from './delete-project-dialog';
-import { ProjectNotice } from './project-feedback';
+import { ProjectListFocus, ProjectNotice } from './project-feedback';
 import { ProjectRoster } from './project-roster';
 import { ProjectSkillsOverview } from './project-skills';
 
@@ -59,6 +59,7 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
   const { t } = useTranslation();
   const router = useRouter();
   const notify = useContext(ProjectNotice);
+  const listFocus = useContext(ProjectListFocus);
   const [dialog, setDialog] = useState<'add' | 'edit' | 'delete'>();
   const [status, setStatus] = useState('');
   const rosterHeading = useRef<HTMLHeadingElement>(null);
@@ -122,6 +123,7 @@ function LoadedProjectDetail({ project, reloadFailed, retryLoad }: {
       }} />}
       {dialog === 'delete' && <DeleteProjectDialog id={project.id} name={project.name} onClose={() => setDialog(undefined)} onDeleted={() => {
         notify(t('projects.deleted'));
+        listFocus.request();
         router.replace('/projects');
       }} />}
     </AppShell>

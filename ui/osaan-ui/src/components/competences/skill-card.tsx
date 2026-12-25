@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import type { Skill } from '@/types/api';
@@ -22,6 +22,7 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
   const nameId = useId();
   const ownedId = useId();
   const waitingId = useId();
+  const checkboxRef = useRef<HTMLButtonElement>(null);
   const owned = !selected && ownedRating !== undefined;
   // An entry cached before approval existed says nothing, and is approved
   const waiting = skill.approved === false;
@@ -42,6 +43,7 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
       {/* The checkbox is the name. Until it is checked it also covers the card, so a click
           anywhere selects; the other controls are beside it, never inside it. */}
       <button
+        ref={checkboxRef}
         type="button"
         role="checkbox"
         aria-checked={selected}
@@ -58,7 +60,11 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
       {selected && (
         <button
           type="button"
-          onClick={() => onToggle(skill)}
+          onClick={() => {
+            onToggle(skill);
+            // This button goes with the selection, and the focus would go with it
+            checkboxRef.current?.focus();
+          }}
           className="absolute top-2.5 right-2 flex size-7 items-center justify-center rounded-full text-muted hover:text-foreground transition-colors"
           aria-label={t('removeNamed', { name: skill.name })}
         >
