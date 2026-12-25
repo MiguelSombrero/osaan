@@ -1,6 +1,6 @@
 # Task 12: Editing a project and reading a profile have honest contracts
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 

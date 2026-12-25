@@ -1,6 +1,6 @@
 # Task 10: The APIs say which response fields are always there
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 

@@ -1,6 +1,6 @@
 # Task 13: Renovate updates staging's platform images with dev's
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-9
 

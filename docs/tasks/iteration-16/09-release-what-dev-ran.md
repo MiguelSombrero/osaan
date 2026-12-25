@@ -1,6 +1,6 @@
 # Task 09: A release ships the digest dev ran, and its dry run cannot write
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-7
 

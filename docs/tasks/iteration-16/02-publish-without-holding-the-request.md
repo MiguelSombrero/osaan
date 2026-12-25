@@ -1,6 +1,6 @@
 # Task 02: A slow broker does not hold up saving skills
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-1
 

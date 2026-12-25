@@ -1,6 +1,6 @@
 # Task 03: Requests have a size limit
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-2
 

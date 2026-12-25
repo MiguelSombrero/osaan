@@ -1,6 +1,6 @@
 # Task 14: Competence and Subscription keep their own rules
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-10
 

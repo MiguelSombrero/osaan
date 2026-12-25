@@ -1,6 +1,6 @@
 # Task 06: Home says so when the session cannot be checked
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-4
 

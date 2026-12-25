@@ -1,6 +1,6 @@
 # Task 05: osaan-ui loses no edit and hides no failure
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-4
 

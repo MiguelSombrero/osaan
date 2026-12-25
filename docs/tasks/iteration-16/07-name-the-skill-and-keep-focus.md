@@ -1,6 +1,6 @@
 # Task 07: Rating controls name their skill, and paging keeps the focus
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-5
 

@@ -1,6 +1,6 @@
 # Task 04: Rating changes that overlap end in the right state
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-3
 

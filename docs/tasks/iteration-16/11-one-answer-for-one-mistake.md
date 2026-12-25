@@ -1,6 +1,6 @@
 # Task 11: The same mistake gets the same answer
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 

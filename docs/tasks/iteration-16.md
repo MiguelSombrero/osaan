@@ -38,20 +38,20 @@ test cannot be made to fail, the finding is dropped.
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-16/01-bounded-dependencies.md) | A hung dependency holds a request for seconds, not longer | needs-refinement |
-| [02](iteration-16/02-publish-without-holding-the-request.md) | A slow broker does not hold up saving skills | needs-refinement |
-| [03](iteration-16/03-bounded-input.md) | Requests have a size limit | needs-refinement |
-| [04](iteration-16/04-rating-changes-that-overlap.md) | Rating changes that overlap end in the right state | needs-refinement |
-| [05](iteration-16/05-changes-that-overlap-in-the-ui.md) | osaan-ui loses no edit and hides no failure | needs-refinement |
-| [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | needs-refinement |
-| [07](iteration-16/07-name-the-skill-and-keep-focus.md) | Rating controls name their skill, and paging keeps the focus | needs-refinement |
-| [08](iteration-16/08-gate-runs-what-a-change-affects.md) | The gate runs what a change affects | needs-refinement |
-| [09](iteration-16/09-release-what-dev-ran.md) | A release ships the digest dev ran, and its dry run cannot write | needs-refinement |
-| [10](iteration-16/10-responses-say-what-they-hold.md) | The APIs say which response fields are always there | needs-refinement |
-| [11](iteration-16/11-one-answer-for-one-mistake.md) | The same mistake gets the same answer | needs-refinement |
-| [12](iteration-16/12-requests-and-responses-of-their-own.md) | Editing a project and reading a profile have honest contracts | needs-refinement |
-| [13](iteration-16/13-renovate-covers-staging.md) | Renovate updates staging's platform images with dev's | needs-refinement |
-| [14](iteration-16/14-rules-in-the-domain-classes.md) | Competence and Subscription keep their own rules | needs-refinement |
+| [01](iteration-16/01-bounded-dependencies.md) | A hung dependency holds a request for seconds, not longer | refined |
+| [02](iteration-16/02-publish-without-holding-the-request.md) | A slow broker does not hold up saving skills | refined |
+| [03](iteration-16/03-bounded-input.md) | Requests have a size limit | refined |
+| [04](iteration-16/04-rating-changes-that-overlap.md) | Rating changes that overlap end in the right state | refined |
+| [05](iteration-16/05-changes-that-overlap-in-the-ui.md) | osaan-ui loses no edit and hides no failure | refined |
+| [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | refined |
+| [07](iteration-16/07-name-the-skill-and-keep-focus.md) | Rating controls name their skill, and paging keeps the focus | refined |
+| [08](iteration-16/08-gate-runs-what-a-change-affects.md) | The gate runs what a change affects | refined |
+| [09](iteration-16/09-release-what-dev-ran.md) | A release ships the digest dev ran, and its dry run cannot write | refined |
+| [10](iteration-16/10-responses-say-what-they-hold.md) | The APIs say which response fields are always there | refined |
+| [11](iteration-16/11-one-answer-for-one-mistake.md) | The same mistake gets the same answer | refined |
+| [12](iteration-16/12-requests-and-responses-of-their-own.md) | Editing a project and reading a profile have honest contracts | refined |
+| [13](iteration-16/13-renovate-covers-staging.md) | Renovate updates staging's platform images with dev's | refined |
+| [14](iteration-16/14-rules-in-the-domain-classes.md) | Competence and Subscription keep their own rules | refined |
 
 **Order.** 04, then 02, as both change `OwnProfileService`. 05 and 07 follow
 [iteration 15 task 11](iteration-15/11-keep-focus-after-removal.md) and each
