@@ -308,6 +308,8 @@ test.describe("signed in as mikko", () => {
 
     await page.getByRole("button", { name: phoneMenu }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    // WebKit applies the lock to its scrolling a frame after the menu is shown
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const before = await scrollY();
     const movedBehind = scrolls();
     await page.mouse.wheel(0, 400);
