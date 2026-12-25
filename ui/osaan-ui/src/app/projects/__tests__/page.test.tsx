@@ -1,8 +1,9 @@
+import { useContext, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { getCreateProjectMockHandler, getCreateProjectMockHandler409, getCreateProjectMockHandler500, getListProjectsMockHandler, getListProjectsMockHandler500 } from '@/api/generated/projects/projects.msw';
 import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
-import { ProjectFeedback } from '@/components/projects/project-feedback';
+import { ProjectFeedback, ProjectListFocus } from '@/components/projects/project-feedback';
 import ProjectsPage from '../page';
 
 const push = vi.hoisted(() => vi.fn());
@@ -32,6 +33,33 @@ describe('ProjectsPage', () => {
       expect.stringMatching(/^Zeta.*0 \/ 10 paikkaa/),
       expect.stringMatching(/^Ääni.*Jari Mäkinen.*1 \/ 10 paikkaa/),
     ]);
+  });
+
+  it('focuses the heading once when asked, also over a list that failed to load', async () => {
+    const user = userEvent.setup();
+    server.use(getListProjectsMockHandler500());
+    function AfterDeletion() {
+      const listFocus = useContext(ProjectListFocus);
+      const [shown, setShown] = useState(false);
+      return (
+        <>
+          <button onClick={listFocus.request}>pyydä</button>
+          <button onClick={() => setShown(!shown)}>vaihda</button>
+          {shown && <ProjectsPage />}
+        </>
+      );
+    }
+    renderWithProviders(<ProjectFeedback><AfterDeletion /></ProjectFeedback>);
+    const toggle = screen.getByRole('button', { name: 'vaihda' });
+
+    await user.click(screen.getByRole('button', { name: 'pyydä' }));
+    await user.click(toggle);
+    expect(screen.getByRole('heading', { name: 'Omat projektit' })).toHaveFocus();
+
+    // Left and opened again: nothing asks for the focus any more
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(screen.getByRole('heading', { name: 'Omat projektit' })).not.toHaveFocus();
   });
 
   it('announces an empty list and opens the saved project', async () => {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import { SkillCard } from '../skill-card';
@@ -30,6 +31,24 @@ describe('SkillCard', () => {
     await user.keyboard(' ');
 
     expect(onToggle).toHaveBeenCalledWith(skill);
+  });
+
+  // The X goes with the selection, and would take the focus to the page with it
+  it('leaves the focus on the checkbox when the X removes the skill', async () => {
+    const user = userEvent.setup();
+    function SelectedCard() {
+      const [selected, setSelected] = useState(true);
+      return (
+        <SkillCard skill={skill} selected={selected} rating={null} onToggle={() => setSelected(false)} onRate={vi.fn()} />
+      );
+    }
+    renderWithProviders(<SelectedCard />);
+
+    screen.getByRole('button', { name: 'Poista Java' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('checkbox', { name: 'Java' })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: 'Java' })).not.toBeChecked();
   });
 
   // The closed rating control is drawn with no height: focus would land on nothing visible

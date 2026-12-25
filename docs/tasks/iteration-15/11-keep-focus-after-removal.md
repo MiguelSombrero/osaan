@@ -1,6 +1,6 @@
 # Task 11: Keep the focus after deselecting a skill and deleting a project
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [15](../iteration-15.md)
 - **Covers:** DW-10
 
