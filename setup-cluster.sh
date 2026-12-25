@@ -75,7 +75,7 @@ echo "==> Waiting for cluster to become ready..."
 kubectl cluster-info >/dev/null
 
 echo ""
-echo "==> Creating the namespaces that take a bootstrap input..."
+echo "==> Creating the bootstrap namespaces..."
 kubectl apply -f environments/osaan-dev/bootstrap/namespaces.yaml
 
 echo ""
@@ -89,42 +89,6 @@ fi
 kubectl -n argocd create secret generic sops-age \
   --from-file=keys.txt="${AGE_KEY_FILE}" \
   --dry-run=client -o yaml | kubectl apply -f -
-
-if [ -z "${DOCKERHUB_USERNAME:-}" ] || [ -z "${DOCKERHUB_TOKEN:-}" ]; then
-  echo "⚠️  DOCKERHUB_USERNAME or DOCKERHUB_TOKEN is not set — the node will pull images from Docker Hub anonymously (rate-limited)."
-else
-  staging_namespace=$(kubectl get namespace osaan-staging --ignore-not-found -o name)
-  if [[ -z "${staging_namespace}" ]]; then
-    kubectl create -f environments/osaan-staging/namespace/namespace.yaml ||
-      kubectl get namespace osaan-staging >/dev/null
-  fi
-  for namespace in osaan-dev testkube osaan-staging; do
-    if ! kubectl create secret docker-registry dockerhub-credentials \
-      --docker-server=https://index.docker.io/v1/ \
-      --docker-username="${DOCKERHUB_USERNAME}" \
-      --docker-password="${DOCKERHUB_TOKEN}" \
-      -n "${namespace}" \
-      --dry-run=client -o yaml 2>/dev/null | kubectl apply -f - 2>/dev/null; then
-      echo "❌ Could not apply the Docker Hub pull secret in ${namespace}" >&2
-      exit 1
-    fi
-
-    kubectl wait --for=create serviceaccount/default -n "${namespace}" --timeout=30s >/dev/null
-    account=$(kubectl -n "${namespace}" get serviceaccount default \
-      -o jsonpath='{.metadata.resourceVersion}{" "}{.imagePullSecrets[*].name}')
-    if [[ " ${account} " != *' dockerhub-credentials '* ]]; then
-      read -r -a account_fields <<< "${account}"
-      # This patch replaces the list, so carry all entries and reject a stale read.
-      pull_secrets='{"name":"dockerhub-credentials"}'
-      for secret in "${account_fields[@]:1}"; do
-        pull_secrets+=",{\"name\":\"${secret}\"}"
-      done
-      kubectl patch serviceaccount default -n "${namespace}" \
-        -p "{\"metadata\":{\"resourceVersion\":\"${account_fields[0]}\"},\"imagePullSecrets\":[${pull_secrets}]}"
-    fi
-    echo "✅ Docker Hub image pull secret configured for ${namespace}"
-  done
-fi
 
 # The server exits without argocd-secret.
 kubectl apply -f environments/osaan-dev/bootstrap/argocd-secret.yaml
