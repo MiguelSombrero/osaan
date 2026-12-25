@@ -30,7 +30,7 @@ upgraded in the same task, so nothing is changed twice.
 | 12 | [Admin UI design and accessibility](iteration-12.md) | The admin UI's shell and pages redesigned from alternatives the PO chose, WCAG 2.2 AA held by tests, the unused employees page removed, and the project review's SHOULD findings addressed | ✅ Done |
 | 13 | [Projects](iteration-13.md) | Managers create projects in osaan-ui and put employees in them with an allocation, and nobody is ever allocated over 100% across all projects | ✅ Done |
 | 14 | [Project demands and matching teams](iteration-14.md) | A project says which competences it needs and from how many people at most, and its owner sees every team that meets it | ✅ Done |
-| 15 | [Small betterments](iteration-15.md) | Employees open colleagues' profiles and add skills the catalogue lacks, admins approve, edit or reject them, profiles show how skills grow, and the home page becomes attractive | ⬜ Todo |
+| 15 | [Small betterments](iteration-15.md) | Employees open colleagues' profiles and add skills the catalogue lacks, admins approve, edit or reject them, profiles show how skills grow, and the home page becomes attractive | ✅ Done |
 | 16 | [Quality sweep fixes](iteration-16.md) | The findings of the 2026-12-24 quality sweep fixed or dropped: slow dependencies and overlapping changes handled, a gate and releases that check what they claim, and API contracts that say what they do | ⬜ Todo |
 | 23 | [Progressive delivery on staging](iteration-23.md) | Releases reach `osaan-staging` without downtime: blue-green for the UIs, analysed canaries for the services, one app at a time within the memory budget | ⬜ Todo |
 
