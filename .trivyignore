@@ -11,11 +11,14 @@
 # the Build of that day still had the old packages. Delete an entry as soon as
 # a rebuilt base image no longer has its finding.
 
+# Extended on 2026-12-25 so v2026.12.6 can go out: the base images on Docker
+# Hub have not been rebuilt with the fixes.
+
 # Alpine 3.24 packages in the base images (the services' eclipse-temurin, the
 # UIs' and the admin backend's node, the admin UI's nginx).
-CVE-2026-140044 exp:2026-12-24
-CVE-2026-107494 exp:2026-12-24
-CVE-2026-124709 exp:2026-12-24
+CVE-2026-140044 exp:2027-01-03
+CVE-2026-107494 exp:2027-01-03
+CVE-2026-124709 exp:2027-01-03
 
 # Accepted on 2026-12-20 so v2026.12.1 can go out: busybox (with busybox-binsh
 # and ssl_client) is 1.37.0-r31 in every base image, and the fixes are r33
@@ -24,38 +27,30 @@ CVE-2026-124709 exp:2026-12-24
 CVE-2026-124747 exp:2027-01-03
 CVE-2026-38754 exp:2027-01-03
 
-# libxml2 in the admin UI's nginx base image. nginx does not parse XML.
-CVE-2026-11979 exp:2026-12-24
-CVE-2026-86138 exp:2026-12-24
-CVE-2026-86139 exp:2026-12-24
-CVE-2026-86140 exp:2026-12-24
-CVE-2026-86142 exp:2026-12-24
-CVE-2026-86143 exp:2026-12-24
-
 # node-tar bundled with npm in the node base image (usr/local/lib/node_modules/npm),
 # in osaan-ui and the admin backend. Neither app runs npm or extracts archives
 # at runtime. The entries hide these CVEs for a tar in an app's own lockfile
 # too; the lockfile scan in Verify reports the fix there, so check it by hand
 # before the entries expire.
-CVE-2026-140118 exp:2026-12-24
-CVE-2026-140119 exp:2026-12-24
-CVE-2026-140229 exp:2026-12-24
-CVE-2026-140230 exp:2026-12-24
-CVE-2026-140231 exp:2026-12-24
-CVE-2026-140234 exp:2026-12-24
-CVE-2026-140235 exp:2026-12-24
-CVE-2026-140236 exp:2026-12-24
-CVE-2026-140238 exp:2026-12-24
-CVE-2026-140239 exp:2026-12-24
-CVE-2026-140240 exp:2026-12-24
-CVE-2026-140241 exp:2026-12-24
-CVE-2026-140242 exp:2026-12-24
-CVE-2026-140244 exp:2026-12-24
-CVE-2026-140245 exp:2026-12-24
-CVE-2026-140246 exp:2026-12-24
-CVE-2026-140247 exp:2026-12-24
-CVE-2026-140248 exp:2026-12-24
-CVE-2026-140249 exp:2026-12-24
-CVE-2026-140250 exp:2026-12-24
-CVE-2026-140251 exp:2026-12-24
-CVE-2026-140252 exp:2026-12-24
+CVE-2026-140118 exp:2027-01-03
+CVE-2026-140119 exp:2027-01-03
+CVE-2026-140229 exp:2027-01-03
+CVE-2026-140230 exp:2027-01-03
+CVE-2026-140231 exp:2027-01-03
+CVE-2026-140234 exp:2027-01-03
+CVE-2026-140235 exp:2027-01-03
+CVE-2026-140236 exp:2027-01-03
+CVE-2026-140238 exp:2027-01-03
+CVE-2026-140239 exp:2027-01-03
+CVE-2026-140240 exp:2027-01-03
+CVE-2026-140241 exp:2027-01-03
+CVE-2026-140242 exp:2027-01-03
+CVE-2026-140244 exp:2027-01-03
+CVE-2026-140245 exp:2027-01-03
+CVE-2026-140246 exp:2027-01-03
+CVE-2026-140247 exp:2027-01-03
+CVE-2026-140248 exp:2027-01-03
+CVE-2026-140249 exp:2027-01-03
+CVE-2026-140250 exp:2027-01-03
+CVE-2026-140251 exp:2027-01-03
+CVE-2026-140252 exp:2027-01-03
