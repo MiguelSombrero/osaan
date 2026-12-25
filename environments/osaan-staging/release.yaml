@@ -1,11 +1,11 @@
 # Written by the release workflow (scripts/release.mjs); a promotion pull request changes it.
-version: v2026.12.5
+version: v2026.12.6
 digests:
-  employee-service: sha256:887e3d8439b673ee51b72d291afb3636fd508e00209183c5bcb2e62d6c048c33
-  skill-catalog-service: sha256:23b30cb832308591e63247ed0978eded3ec8f0bdfced350ff01a6fb06ebd8c8d
-  competence-profile-service: sha256:8f027463ac470ac820e00fc1910877cabc10b4860decf5675a5d9616448d7f64
-  competence-matching-service: sha256:d6ffe9832eaf98ba991d8a3d84a2e4564d3fe1435478cf0f927ff9d03f6c32ae
-  project-service: sha256:567837cff4078b525ffa2877e5b8f84167c3cceed06bc18e53f520c9ae9e5a9b
-  osaan-ui: sha256:8bd2814ad4e2aaa994f19f2ce7fb06e9b012ff0e58ff06fa8a2c0cc68f8e8d94
-  osaan-admin-ui: sha256:9af6ddb1bd559ca9f6590bfac4d6ff511bc764b1c10ad6be64190f6ac4350c8f
-  osaan-admin-backend: sha256:48e2cc3bfee1d8607dcb72551599fa65030c10340c0b74b44d5c6ce4903510ed
+  employee-service: sha256:6ff724f9fc6d58e884ac35cd05bc4f80bd4178478918db8e7615cceb376b4a0c
+  skill-catalog-service: sha256:5d97a3e7126ac8697deadf5c1bfb6d9649cfe5c7985a588483d6538ec8c73aa4
+  competence-profile-service: sha256:e65625a5a523401c4fc118093db3f1572eb4b5df004b0d30bef13f316eda2b0f
+  competence-matching-service: sha256:5d3f69dfd758c959b5a1ac59b3823a6edc36e944cc8b0103cfa30e83453ef55f
+  project-service: sha256:e0b762b3acfea8753ef7538870e2a03fe8baedc23ff3554be2d230c2d331ba77
+  osaan-ui: sha256:b0c5ac4bdfff619a163f859c9df2c510a1b94b94c2355fadf6a4d91903a67136
+  osaan-admin-ui: sha256:9e6ec74d7ac31bfbc894d629e80b0380f203de85242d9f08d1c66a8e8d3bcc7b
+  osaan-admin-backend: sha256:a69694c8d06b1e9f0d0e7f6323384acf02ff85418e122d7c448eb46eb8bd8262
