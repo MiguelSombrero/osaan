@@ -6,7 +6,7 @@
 
 ## Why
 
-Project review M5. [The rehearsal](../../../scripts/staging-rehearsal.mjs)
+Project review M5. The rehearsal
 can restore a database dump from the start of the run while staging
 writers are still active. A failed migration can therefore erase writes
 made after the dump. Cleanup deletes the dump even if restore fails.

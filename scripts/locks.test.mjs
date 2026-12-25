@@ -28,7 +28,6 @@ function assertNamesOwner(result, owner, { resource, command }) {
 const RIVALS = [
   ['verify', CLUSTER],
   ['reset', ['node', 'scripts/cluster-reset.mjs']],
-  ['rehearsal', ['node', 'scripts/staging-rehearsal.mjs']],
   ['setup', ['make', 'setup-cluster']],
   ['delete', ['make', 'delete-cluster']],
 ];
@@ -155,7 +154,7 @@ suite('commands that race for a lock', { concurrency: 3 }, () => {
       changed.child.kill('SIGKILL');
       fixture.release('restore');
       await changed.done;
-      for (const [tag, command] of [['verify', CLUSTER], ['rehearsal', ['node', 'scripts/staging-rehearsal.mjs']]]) {
+      for (const [tag, command] of [['verify', CLUSTER], ['setup', ['make', 'setup-cluster']]]) {
         const result = await finish(fixture, tag, command);
         assert.notEqual(result.code, 0, result.output);
         assert.match(result.output, new RegExp(`"cluster-verify" on branch fixture/branch \\(pid ${changed.child.pid}\\), which is no longer running`), result.output);

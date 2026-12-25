@@ -166,6 +166,24 @@ function requireRef(cwd, remote, ref, missing) {
   return commit;
 }
 
+// The migrations this release changed that staging's database has already applied:
+// Flyway refuses to start on them until the database is deleted.
+function editedMigrations(cwd, tip, candidate) {
+  if (!git(cwd, ['ls-tree', '--name-only', tip, '--', RELEASE_FILE])) return { staging: null, files: [] };
+  const staging = parseRelease(git(cwd, ['show', `${tip}:${RELEASE_FILE}`])).version;
+  const diff = git(cwd, ['diff', '--no-renames', '--diff-filter=MD', '--name-only', `refs/tags/${staging}`, candidate, '--', ':(glob)**/db/migration/**']);
+  return { staging, files: diff.split('\n').filter(Boolean) };
+}
+
+function databaseNotice(version, { staging, files }) {
+  if (files.length === 0) return '';
+  return [
+    `**Delete staging's database after the merge:** ${version} edits migrations that ${staging}, which staging runs, has applied.`,
+    '',
+    ...files.map((file) => `- \`${file}\``),
+  ].join('\n');
+}
+
 // Throws when a release must not be made. A dry run reports a missing
 // attestation instead, because the images built before they were added have none,
 // and plans a commit that is released already.
@@ -269,17 +287,19 @@ export async function planRelease({ cwd = '.', remote = 'origin', commit, user, 
     previous,
     commit: candidate,
     images: releaseImages,
+    notice: databaseNotice(version, editedMigrations(cwd, devTip, candidate)),
     releaseYaml: renderRelease({ version, digests: Object.fromEntries(releaseImages.map((image) => [image.app, image.digest])) }, appNames),
     warnings,
   };
 }
 
-function summary({ version, previous, commit, images, warnings }, dryRun) {
+function summary({ version, previous, commit, images, warnings, notice }, dryRun) {
   return [
     `## ${dryRun ? 'Dry run of ' : ''}${version}`,
     '',
     `Candidate \`${commit}\`; the previous release is ${previous ?? 'none'}.`,
     '',
+    ...(notice ? [notice, ''] : []),
     '| App | Recorded tag | Digest |',
     '|---|---|---|',
     ...images.map((image) => `| ${image.app} | \`${image.tag.slice(0, 7)}\` | \`${image.digest}\` |`),

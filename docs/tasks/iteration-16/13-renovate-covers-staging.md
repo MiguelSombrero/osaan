@@ -9,7 +9,7 @@
 Renovate reads the image versions under `environments/osaan-dev/` only.
 Staging has its own PostgreSQL, RabbitMQ and Mailpit, and its own Keycloak realm
 sync job. They have the same versions as dev today, but the next update moves
-dev alone. Staging then falls behind unseen, and a release is rehearsed on
+dev alone. Staging then falls behind unseen, and a release runs on
 another platform than the one dev ran it on.
 
 ## Scope
