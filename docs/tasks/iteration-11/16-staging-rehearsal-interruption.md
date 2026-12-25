@@ -8,7 +8,7 @@
 
 Project review M6, and the part of M5 that holds.
 
-In [the rehearsal](../../../scripts/staging-rehearsal.mjs), each step checks
+In the rehearsal, each step checks
 for an interrupt after its action has run and throws before returning the
 undo the action gave. A Ctrl-C during "pause the staging smoke triggers",
 "pause auto-sync" of the root app or "point staging at the branch" leaves

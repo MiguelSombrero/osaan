@@ -64,7 +64,6 @@ toward this layout. Re-laying out a whole service is a separate task.
 - Never edit a committed migration, not even a comment: Flyway refuses to start on a changed checksum
 - Never let a release's migrations break the release before it, which a rollback runs on the
   new schema: add what the new code reads, and drop or rename in a later release
-  (`make staging-rehearsal` checks it before a promotion merges)
 
 ## Testing
 

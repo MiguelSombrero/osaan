@@ -332,7 +332,7 @@ Commands that would change the same Maven output or the same cluster do not
 run together. `make verify` and `verify-changed`, `make build-services`,
 `make mutation` (Java) and the build of `make preview` hold a Maven lock for
 the worktree; builds in other worktrees run beside them. `make cluster-verify`
-(a skipped run excepted), `make cluster-reset`, `make staging-rehearsal`,
+(a skipped run excepted), `make cluster-reset`,
 `make setup-cluster` and `make delete-cluster` hold the one lock of the
 cluster, for the whole machine. `make cluster-verify` of a service takes both.
 The locks are files in `~/.osaan/locks`.
@@ -340,7 +340,7 @@ The locks are files in `~/.osaan/locks`.
 A command that finds a lock held exits at once without starting, and names the
 owner: its command, branch or detached commit and process ID. Do other work and
 try again; nothing waits or takes the lock over. If the owner has died after
-`make cluster-verify` or `make staging-rehearsal` had started changing the cluster,
+`make cluster-verify` had started changing the cluster,
 the next one exits and says to run `make cluster-reset`, which alone takes
 the lock over and restores the cluster. Any other lock of a dead owner is replaced.
 
@@ -436,33 +436,6 @@ image, and release the commit it records.
 
 ### Promotion and rollback
 
-Before merging the release's pull request, rehearse it on staging and report the
-result in the pull request: check out its branch, or name it, and run
-
-```bash
-make staging-rehearsal BRANCH=release/<version>
-```
-
-It needs the branch pushed and staging on dev's release, and takes a few
-minutes. It pauses `osaan-apps` and the staging smoke trigger, dumps staging's
-database, writes marker data (two skills, a competence of `petri`) and signs
-in to both UIs with the previous release running, then points staging at the
-branch, which updates it the way the merge will. While the skill consumer is
-down it sends a skill-deleted event straight to the broker. It checks that
-the Flyway histories show no failed migration, that the marker data is
-readable, that the event was processed once the consumer was back, and that
-both sessions survived. It then points staging back at dev, checks the data
-and sessions again on the previous release, now on the new schema, and runs
-`staging-smoke`. Whatever fails, staging is put back, the database from the
-dump when a migration ran, and the marker data removed; seeded data is never
-touched. A passing run leaves the release's migrations applied, which the
-merge would apply anyway. If it is interrupted hard, `make cluster-reset`
-restores `osaan-apps` and so the ApplicationSet. After a failed restore or an
-interrupt the summary lists what is still changed; a database dump that could
-not be restored is kept, with its path and restore command. With no newer
-release to promote, `BASE_BRANCH=<a pushed branch whose release.yaml names an
-earlier release>` makes staging follow that branch first, standing in for dev.
-
 Merging the release's pull request promotes staging. A rollback is a pull
 request that sets `environments/osaan-staging/release.yaml` to an earlier
 release's version and digests (copy them from that release's pull request, or
@@ -473,6 +446,12 @@ which reads the tag from the remote): it names exactly the apps of the tag's
 `apps.json`, the tag holds the chart and every value file staging reads, and each
 digest is what the image's version tag resolves to (an anonymous registry `HEAD`,
 which does not count against Docker Hub's pull limit).
+
+After a promotion, `make cluster-status` shows whether every staging app came
+up; `staging-smoke` only checks that the hosts answer. When the release plan and
+its pull request say that the release edits applied migrations, staging's
+database has to be deleted after the merge ([Staging](#staging)), and again after
+a rollback across that release: Flyway does not start on a changed migration.
 
 Once ArgoCD has changed the images, one `staging-smoke` run checks the staging
 hosts, 90 seconds after the first image update so that every Deployment has

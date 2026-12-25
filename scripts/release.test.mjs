@@ -114,6 +114,22 @@ test('the version counts the releases of the month and starts again in a new mon
   assert.deepEqual(nextVersion(['v2026.12.3', 'not-a-version', 'v1'], december), { version: 'v2026.12.4', previous: 'v2026.12.3' });
 });
 
+test('the plan names the migrations edited since the release staging runs, not the added ones', async () => {
+  const { remote } = origin();
+  const migration = (name) => `microservices/skill-catalog-service/src/main/resources/db/migration/${name}`;
+  const staged = 'version: v2026.12.0\ndigests:\n';
+  const [released, candidate] = commitTo(remote, 'dev', [
+    { files: { [migration('V1__create.sql')]: 'one', 'environments/osaan-staging/release.yaml': staged } },
+    { files: { [migration('V1__create.sql')]: 'edited', [migration('V2__add.sql')]: 'two' } },
+  ]);
+  tag(remote, 'v2026.12.0', released);
+  record(remote, { 'employee-service': candidate });
+  const { notice } = await plan(remote);
+  assert.match(notice, /Delete staging's database/);
+  assert.match(notice, /V1__create\.sql/);
+  assert.doesNotMatch(notice, /V2__add\.sql/);
+});
+
 test('the next version follows the tags of the repository', async () => {
   const { remote, commits } = origin();
   record(remote, { 'osaan-ui': commits[1] });

@@ -79,6 +79,6 @@ allocate, too little for a second version and an e2e run together.
 3. 03 and 04 after 02 and 06, with a release that carries 02's chart on
    staging. 03's preview routes are read from `dev`, so they merge only
    after that release.
-4. 05 after 03 and 04, and after
-   [iteration 8 task 04](iteration-8/04-upgrade-rollback-test.md)'s
-   rehearsal, which it must keep working.
+4. 05 after 03 and 04. The staging rehearsal of
+   [iteration 8 task 04](iteration-8/04-upgrade-rollback-test.md) was removed
+   on 2026-12-25, so nothing tests an upgrade or rollback before this.

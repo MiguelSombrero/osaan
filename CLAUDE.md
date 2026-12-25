@@ -112,7 +112,6 @@ make cluster-verify [COMPONENTS=employee-service]    # config, charts, Dockerfil
 make cluster-reset                  # every ArgoCD app back to what dev declares
 make cluster-status                 # ArgoCD apps, Testkube runs, certificates
 make setup-cluster | delete-cluster # the k3d cluster + ArgoCD, which installs the rest
-make staging-rehearsal              # a promotion PR's branch, before it merges
 
 # Diagnose and measure
 make test-report WORKFLOW=osaan-ui-e2e   # a workflow's latest Playwright report
