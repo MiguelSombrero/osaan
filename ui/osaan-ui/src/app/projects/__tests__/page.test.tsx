@@ -52,6 +52,11 @@ describe('ProjectsPage', () => {
     renderWithProviders(<ProjectFeedback><AfterDeletion /></ProjectFeedback>);
     const toggle = screen.getByRole('button', { name: 'vaihda' });
 
+    // Not asked: the focus stays where it was
+    await user.click(toggle);
+    expect(screen.getByRole('heading', { name: 'Omat projektit' })).not.toHaveFocus();
+    await user.click(toggle);
+
     await user.click(screen.getByRole('button', { name: 'pyydä' }));
     await user.click(toggle);
     expect(screen.getByRole('heading', { name: 'Omat projektit' })).toHaveFocus();
