@@ -1,6 +1,6 @@
 # Task 05: osaan-ui loses no edit and hides no failure
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-4
 
@@ -45,11 +45,11 @@ being saved, or when an answer is slow:
 
 ## Acceptance criteria
 
-- [ ] A test shows that a skill added to a demand during a save is still there
+- [x] A test shows that a skill added to a demand during a save is still there
       after it, marked as not saved, with `npm test` in `ui/osaan-ui`. It fails
       today.
-- [ ] A test shows that when the first of two quick ratings fails, its failure
+- [x] A test shows that when the first of two quick ratings fails, its failure
       shows in its row, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] A test shows that the dialog closes while the team search has not
+- [x] A test shows that the dialog closes while the team search has not
       answered, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
