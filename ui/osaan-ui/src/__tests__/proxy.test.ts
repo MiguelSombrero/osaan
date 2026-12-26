@@ -109,4 +109,14 @@ describe('route guard with Keycloak disabled', () => {
       expect(passesThrough(response)).toBe(true);
     }
   );
+
+  it.each([100_000, 100_001])('counts %i bytes without a Content-Length header', async (size) => {
+    const proxy = await loadProxy(false);
+    const request = new NextRequest('http://localhost/api/competences/me', {
+      method: 'POST',
+      body: new Uint8Array(size),
+    });
+    const response = await proxy(request);
+    expect(response.status).toBe(size === 100_000 ? 200 : 400);
+  });
 });
