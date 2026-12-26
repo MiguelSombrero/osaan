@@ -1,6 +1,6 @@
 # Task 04: Rating changes that overlap end in the right state
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-3
 
@@ -47,10 +47,10 @@ catalog for the skill's name, and then saves. Two things can happen meanwhile:
 
 ## Acceptance criteria
 
-- [ ] A test on PostgreSQL shows that a rating change whose competence is
+- [x] A test on PostgreSQL shows that a rating change whose competence is
       removed before the save answers 404 and publishes no event, with
       `./mvnw verify` in `microservices`. It fails today.
-- [ ] A test shows that of two overlapping changes to different skills, exactly
+- [x] A test shows that of two overlapping changes to different skills, exactly
       one event lists both new ratings, through both ways of saving, with
       `./mvnw verify` in `microservices`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
