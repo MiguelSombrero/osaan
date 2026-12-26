@@ -34,10 +34,17 @@ public class EmailNotificationAdapter implements NotificationPort {
             matches.get(i).conditions().forEach(c -> text.append(c.skillName()).append(", at least ")
                     .append(c.minRating()).append(": rated ").append(c.rating()).append('\n'));
         }
-        text.append("\nThe change: ").append(event.skillName()).append(" is rated ").append(event.rating()).append(", ")
-                .append(event.previousRating() == null
-                        ? "a new skill in the profile."
-                        : "up from " + event.previousRating() + ".");
+        for (CompetenceRatedEvent.Change change : event.changes()) {
+            CompetenceRatedEvent.RatedSkill skill = event.skills().stream()
+                    .filter(item -> item.skillId().equals(change.skillId())).findFirst().orElseThrow();
+            if (matches.stream().flatMap(match -> match.conditions().stream())
+                    .anyMatch(condition -> condition.skillName().equals(skill.skillName()))) {
+                text.append("\nThe change: ").append(skill.skillName()).append(" is rated ").append(skill.rating()).append(", ")
+                        .append(change.previousRating() == null
+                                ? "a new skill in the profile."
+                                : "up from " + change.previousRating() + ".");
+            }
+        }
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("competence-matching-service@osaan.dev.test");

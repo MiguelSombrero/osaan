@@ -144,7 +144,7 @@ class SkillDeletedEventConsumerIT {
 
         assertThat(competencesOfTheDeletedSkill()).isEmpty();
         assertThat(saved).extracting(Competence::getSkillId).containsExactly(javaId);
-        verify(events).publishCompetenceRated(argThat((CompetenceRatedEvent event) -> event.skillId().equals(javaId)));
+        verify(events).publishCompetenceRated(argThat((CompetenceRatedEvent event) -> event.changes().getFirst().skillId().equals(javaId)));
         verify(events).publishCompetenceRated(any());
         assertThat(ownProfile.getProfile(user).competences())
                 .extracting(OwnCompetence::skillName)

@@ -62,7 +62,7 @@ class CompetenceRatedEventProducerIT {
     void saveCompetences_publishesTheExampleMessage() {
         // The data of the example message, as the other services would answer it
         UUID employeeId = UUID.fromString(EXAMPLE.payload().get("employeeId").asString());
-        UUID skillId = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
+        UUID skillId = UUID.fromString(EXAMPLE.payload().get("changes").get(0).get("skillId").asString());
         SERVICES.stub("GET", "/v1/employees/anna-subject", 200, """
                 {"id":"%s","firstName":"Anna","lastName":"Korhonen",\
                 "email":"anna.korhonen@example.com","keycloakId":"anna-subject"}""".formatted(employeeId));

@@ -28,6 +28,20 @@ class EmailNotificationAdapterTest {
     private EmailNotificationAdapter adapter;
 
     @Test
+    void sendNotification_unrelatedChange_omitsItFromTheEmail() {
+        CompetenceRatedEvent python = event(2);
+        UUID other = UUID.randomUUID();
+        CompetenceRatedEvent save = new CompetenceRatedEvent(python.eventId(), python.ratedAt(), python.employeeId(),
+                python.firstName(), python.lastName(), python.email(),
+                List.of(python.changes().getFirst(), new CompetenceRatedEvent.Change(other, null)),
+                List.of(python.skills().getFirst(), new CompetenceRatedEvent.RatedSkill(other, "Docker", 4)));
+
+        adapter.sendNotification("subscriber@example.com", save, List.of(match(condition("Python", 3, 3))));
+
+        assertThat(sentMail().getText()).contains("Python is rated 3").doesNotContain("Docker");
+    }
+
+    @Test
     void sendNotification_oneSubscriptionOfOneCondition_namesTheEmployeeTheConditionAndTheRating() {
         adapter.sendNotification("subscriber@example.com", event(null), List.of(match(condition("Python", 3, 3))));
 
@@ -91,8 +105,8 @@ class EmailNotificationAdapterTest {
     }
 
     private static CompetenceRatedEvent event(Integer previousRating) {
-        return new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "John", "Doe",
-                "john@example.com", UUID.randomUUID(), "Python", previousRating, 3, null);
+        return CompetenceRatedEvent.read(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "John", "Doe",
+                "john@example.com", null, null, UUID.randomUUID(), "Python", previousRating, 3);
     }
 
     private static MatchedSubscription match(MatchedSubscription.MetCondition... conditions) {

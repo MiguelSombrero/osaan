@@ -4,6 +4,8 @@ import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -26,9 +28,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CompetenceEventProducerTest {
 
-    private static final CompetenceRatedEvent EVENT = new CompetenceRatedEvent(
+    private static final CompetenceRatedEvent EVENT = CompetenceRatedEvent.read(
             UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "John", "Doe", "john@example.com",
-            UUID.randomUUID(), "Python", null, 3, null);
+            null, null, UUID.randomUUID(), "Python", null, 3);
 
     @Mock
     private StreamBridge streamBridge;
@@ -65,6 +67,23 @@ class CompetenceEventProducerTest {
         assertThatThrownBy(() -> producer.publishCompetenceRated(EVENT))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not sent");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void publishCompetenceRated_sendOrConfirmationStalls_reportsLossWithinThreeSeconds(boolean connecting) {
+        when(streamBridge.send(eq(CompetenceEventProducer.BINDING), any())).thenAnswer(invocation -> {
+            if (connecting) {
+                new java.util.concurrent.CountDownLatch(1).await();
+            }
+            return true;
+        });
+
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(3), () -> {
+            assertThatThrownBy(() -> producer.publishCompetenceRated(EVENT))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("did not confirm");
+        });
     }
 
     private void brokerAnswers(boolean ack) {

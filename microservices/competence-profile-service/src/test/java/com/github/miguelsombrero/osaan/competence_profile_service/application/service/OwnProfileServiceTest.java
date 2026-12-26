@@ -76,6 +76,21 @@ class OwnProfileServiceTest {
     }
 
     @Test
+    void saveCompetences_twentyChanges_publishesOnce() {
+        List<Skill> skills = Stream.generate(() -> new Skill(UUID.randomUUID(), "Skill")).limit(20).toList();
+        when(integration.findSkillsByIds(any())).thenReturn(skills);
+        when(repository.saveAll(anyList())).thenAnswer(call -> call.getArgument(0));
+
+        ownProfile.saveCompetences(user, skills.stream()
+                .map(item -> new Competence(null, null, item.getId(), 3)).toList());
+
+        CompetenceRatedEvent event = publishedEvent();
+        assertThat(event.changes()).extracting(CompetenceRatedEvent.Change::skillId)
+                .containsExactlyInAnyOrderElementsOf(skills.stream().map(Skill::getId).toList());
+        assertThat(event.skills()).hasSize(20);
+    }
+
+    @Test
     void saveCompetences_newSkill_insertsACompetence() {
         Competence incoming = new Competence(null, null, SKILL_ID, 3);
         Competence savedEntity = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
@@ -132,10 +147,10 @@ class OwnProfileServiceTest {
         assertThat(published.firstName()).isEqualTo("John");
         assertThat(published.lastName()).isEqualTo("Doe");
         assertThat(published.email()).isEqualTo("john@example.com");
-        assertThat(published.skillId()).isEqualTo(SKILL_ID);
-        assertThat(published.skillName()).isEqualTo("Python");
-        assertThat(published.previousRating()).isNull();
-        assertThat(published.rating()).isEqualTo(3);
+        assertThat(published.changes().getFirst().skillId()).isEqualTo(SKILL_ID);
+        assertThat(published.skills().getFirst().skillName()).isEqualTo("Python");
+        assertThat(published.changes().getFirst().previousRating()).isNull();
+        assertThat(published.skills().getFirst().rating()).isEqualTo(3);
     }
 
     @Test
@@ -148,8 +163,8 @@ class OwnProfileServiceTest {
 
         ownProfile.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 5)));
 
-        assertThat(publishedEvent().previousRating()).isEqualTo(2);
-        assertThat(publishedEvent().rating()).isEqualTo(5);
+        assertThat(publishedEvent().changes().getFirst().previousRating()).isEqualTo(2);
+        assertThat(publishedEvent().skills().getFirst().rating()).isEqualTo(5);
     }
 
     @Test
@@ -174,7 +189,7 @@ class OwnProfileServiceTest {
     }
 
     @Test
-    void saveCompetences_severalSkillsInOneRequest_eachEventListsTheChangesUpToItAndNotAfter() {
+    void saveCompetences_severalSkillsInOneRequest_publishesTheFinalProfile() {
         UUID javaId = UUID.randomUUID();
         UUID dockerId = UUID.randomUUID();
         when(integration.findSkillsByIds(Set.of(javaId, dockerId)))
@@ -187,11 +202,7 @@ class OwnProfileServiceTest {
         ownProfile.saveCompetences(user, List.of(
                 new Competence(null, null, javaId, 4), new Competence(null, null, dockerId, 3)));
 
-        ArgumentCaptor<CompetenceRatedEvent> events = ArgumentCaptor.captor();
-        verify(producer, times(2)).publishCompetenceRated(events.capture());
-        assertThat(events.getAllValues().get(0).skills())
-                .containsExactly(new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4));
-        assertThat(events.getAllValues().get(1).skills()).containsExactly(
+        assertThat(publishedEvent().skills()).containsExactly(
                 new CompetenceRatedEvent.RatedSkill(dockerId, "Docker", 3),
                 new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4));
     }
@@ -271,7 +282,8 @@ class OwnProfileServiceTest {
         List<Competence> result = ownProfile.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 3)));
 
         assertThat(result).containsExactly(savedEntity);
-        assertThat(output.getAll()).contains("ERROR").contains("Lost CompetenceRatedEvent").contains(SKILL_ID.toString());
+        assertThat(output.getAll()).contains("ERROR").contains("Lost CompetenceRatedEvent").contains(SKILL_ID.toString())
+                .doesNotContain("John", "Doe", "john@example.com");
     }
 
     @Test
@@ -287,7 +299,7 @@ class OwnProfileServiceTest {
 
         assertThat(result).containsExactly(savedEntity);
         verify(repository, never()).delete(any());
-        assertThat(publishedEvent().skillId()).isEqualTo(SKILL_ID);
+        assertThat(publishedEvent().changes().getFirst().skillId()).isEqualTo(SKILL_ID);
     }
 
     @Test
@@ -415,10 +427,10 @@ class OwnProfileServiceTest {
 
         CompetenceRatedEvent published = publishedEvent();
         assertThat(published.employeeId()).isEqualTo(EMPLOYEE_ID);
-        assertThat(published.skillId()).isEqualTo(SKILL_ID);
-        assertThat(published.skillName()).isEqualTo("Python");
-        assertThat(published.previousRating()).isEqualTo(2);
-        assertThat(published.rating()).isEqualTo(5);
+        assertThat(published.changes().getFirst().skillId()).isEqualTo(SKILL_ID);
+        assertThat(published.skills().getFirst().skillName()).isEqualTo("Python");
+        assertThat(published.changes().getFirst().previousRating()).isEqualTo(2);
+        assertThat(published.skills().getFirst().rating()).isEqualTo(5);
     }
 
     @Test
