@@ -25,9 +25,8 @@ that skill's gates.
 3. **Never change before reading.** For each version crossed, read its
    release notes and migration guide. Search the repository for every API, config key and
    flag the guide changes or removes, and note each hit. If a version
-   postdates your training (Next.js 16, recent Expo, Spring Boot 4.x),
-   follow the docs shipped with the package or the official site, never
-   memory.
+   may postdate your training, follow the docs shipped with the package or the
+   official site, never memory.
 4. **Baseline.** Run the tests that cover the component and record the
    result. If nothing would catch a break the guide warns about, first add a
    test for that behaviour, and see it pass on the old version.

@@ -2,9 +2,9 @@
 
 Next.js 16 App Router, React 19.
 
-## This is NOT the Next.js you know
+## Next.js docs
 
-APIs, conventions and file structure may differ from your training data. Never write code before
+The installed Next.js may be newer than your training data. Never write code before
 reading the relevant guide in `node_modules/next/dist/docs/`. Heed deprecation notices.
 
 ## Read before touching
