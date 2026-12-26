@@ -22,7 +22,7 @@
     "managerFilePatterns": ["argocd/apps/*.yaml"]
   },
   "kubernetes": {
-    "managerFilePatterns": ["environments/osaan-dev/platform/**/*.yaml", "environments/osaan-dev/keycloak-realm/sync-job.yaml", "argocd/apps/argocd-app.yaml"]
+    "managerFilePatterns": ["environments/osaan-dev/platform/**/*.yaml", "environments/osaan-staging/platform/**/*.yaml", "environments/osaan-dev/keycloak-realm/sync-job.yaml", "environments/osaan-staging/keycloak-realm/sync-job.yaml", "argocd/apps/argocd-app.yaml"]
   },
   "customManagers": [
     {
@@ -46,7 +46,7 @@
     {
       "description": "Read the CloudNativePG imageName and k3s bootstrap image",
       "customType": "regex",
-      "managerFilePatterns": ["environments/osaan-dev/platform/postgres/postgres.yaml", "setup-cluster.sh"],
+      "managerFilePatterns": ["environments/osaan-dev/platform/postgres/postgres.yaml", "environments/osaan-staging/platform/postgres/postgres.yaml", "setup-cluster.sh"],
       "matchStrings": [
         "(?m)^ +imageName: (?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[^\\s]+)",
         "(?m)^K3S_IMAGE=\"(?<depName>rancher/k3s):(?<currentValue>[^\"]+)\""

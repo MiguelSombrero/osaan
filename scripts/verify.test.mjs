@@ -167,3 +167,9 @@ test('npm ci runs in CI, with no node_modules, or when the lockfile is newer tha
 test('a change to the Compose realm verifies the components whose tests read it', () => {
   assert.deepEqual(selectedBesidesScripts(['keycloak/realms/osaan-realm.json']).sort(), ['admin-backend', 'osaan-core']);
 });
+
+for (const path of ['platform/postgres/postgres.yaml', 'keycloak-realm/sync-job.yaml']) {
+  test(`staging changes to ${path} select Renovate`, () => {
+    assert.ok(selectComponents([`environments/osaan-staging/${path}`]).includes('renovate'));
+  });
+}
