@@ -1,6 +1,6 @@
 # Task 13: Renovate updates staging's platform images with dev's
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-9
 
@@ -31,10 +31,10 @@ Not in this task: the apps' own images in staging, which a release sets.
 
 ## Acceptance criteria
 
-- [ ] A test runs the real Renovate and finds staging's PostgreSQL, RabbitMQ,
+- [x] A test runs the real Renovate and finds staging's PostgreSQL, RabbitMQ,
       Mailpit and realm sync images among the dependencies it reads, with
       `node --test scripts/renovate.test.mjs`. It fails today.
-- [ ] A change under `environments/osaan-staging/platform/` or its
+- [x] A change under `environments/osaan-staging/platform/` or its
       `keycloak-realm/` selects the `renovate` component, shown by a test with
       `node --test scripts/verify.test.mjs`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
