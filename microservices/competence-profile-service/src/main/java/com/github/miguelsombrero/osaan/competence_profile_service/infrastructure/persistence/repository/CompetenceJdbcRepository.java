@@ -19,6 +19,10 @@ interface CompetenceJdbcRepository extends ListCrudRepository<CompetenceEntity, 
 
     Optional<CompetenceEntity> findByEmployeeIdAndSkillId(UUID employeeId, UUID skillId);
 
+    // A deletion can race the update without taking the employee advisory lock.
+    @Query("SELECT * FROM competences WHERE employee_id = :employeeId ORDER BY id FOR UPDATE")
+    List<CompetenceEntity> lockByEmployeeId(@Param("employeeId") UUID employeeId);
+
     void deleteBySkillId(UUID skillId);
 
     /** The two arrays are the conditions side by side: the skill of each and its minimum rating. */
