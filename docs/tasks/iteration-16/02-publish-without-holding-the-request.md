@@ -1,6 +1,6 @@
 # Task 02: A slow broker does not hold up saving skills
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-1
 
@@ -60,17 +60,17 @@ one event for each request.
 
 ## Acceptance criteria
 
-- [ ] A test shows that saving 20 changed skills publishes one event with all 20
+- [x] A test shows that saving 20 changed skills publishes one event with all 20
       changes, with `./mvnw verify` in `microservices`. It fails today.
-- [ ] A test with a broker that never confirms, and one with a broker that
+- [x] A test with a broker that never confirms, and one with a broker that
       cannot be reached, show that the save succeeds and its publishing ends
       within 3 s, logging the lost event, with `./mvnw verify` in
       `microservices`. They fail today.
-- [ ] Tests of competence-matching-service show that one save that newly meets
+- [x] Tests of competence-matching-service show that one save that newly meets
       two subscriptions of a manager through different skills queues one email,
       that the email leaves out a change in a skill neither asks for, and that an
       event of the old form is still handled, with `./mvnw test` in
       `microservices`. The first fails today.
-- [ ] A test shows that the log line of a lost event holds no name or email,
+- [x] A test shows that the log line of a lost event holds no name or email,
       with `./mvnw test` in `microservices`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

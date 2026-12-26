@@ -38,7 +38,7 @@ class EmailNotificationAdapterTest {
 
         adapter.sendNotification("subscriber@example.com", save, List.of(match(condition("Python", 3, 3))));
 
-        assertThat(sentMail().getText()).contains("Python is rated 3").doesNotContain("Docker");
+        assertThat(sentMail().getText()).containsOnlyOnce("Python is rated 3").doesNotContain("Docker");
     }
 
     @Test
