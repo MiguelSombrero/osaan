@@ -110,6 +110,21 @@ describe('route guard with Keycloak disabled', () => {
     }
   );
 
+  it.each([100_000, 100_001])('checks a declared length of %i before reading the body', async (size) => {
+    const guard = await loadProxy(false);
+    const request = new NextRequest('http://localhost/api/competences/me', {
+      method: 'POST',
+      headers: { 'Content-Length': String(size) },
+    });
+    const response = await guard(request);
+    if (size === 100_000) {
+      expect(passesThrough(response)).toBe(true);
+    } else {
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ detail: 'Request body exceeds 100 kB' });
+    }
+  });
+
   it.each([100_000, 100_001])('counts %i bytes without a Content-Length header', async (size) => {
     const proxy = await loadProxy(false);
     const request = new NextRequest('http://localhost/api/competences/me', {
