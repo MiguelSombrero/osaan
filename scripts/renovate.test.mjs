@@ -49,6 +49,10 @@ test('Renovate reads the dependency pins used by the checkout', () => {
     ['kubernetes', 'environments/osaan-dev/platform/rabbitmq/rabbitmq.yaml', 'rabbitmq'],
     ['kubernetes', 'environments/osaan-dev/keycloak-realm/sync-job.yaml', 'quay.io/keycloak/keycloak'],
     ['regex', 'environments/osaan-dev/platform/postgres/postgres.yaml', 'ghcr.io/cloudnative-pg/postgresql'],
+    ['kubernetes', 'environments/osaan-staging/platform/mail-server/mailpit.yaml', 'axllent/mailpit'],
+    ['kubernetes', 'environments/osaan-staging/platform/rabbitmq/rabbitmq.yaml', 'rabbitmq'],
+    ['kubernetes', 'environments/osaan-staging/keycloak-realm/sync-job.yaml', 'quay.io/keycloak/keycloak'],
+    ['regex', 'environments/osaan-staging/platform/postgres/postgres.yaml', 'ghcr.io/cloudnative-pg/postgresql'],
     ['regex', 'environments/osaan-dev/operators/keycloak/kustomization.yaml', 'keycloak/keycloak-k8s-resources'],
     ['regex', 'argocd/apps/valkey-app.yaml', 'valkey/valkey'],
   ]) {

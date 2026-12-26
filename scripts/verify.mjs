@@ -64,6 +64,8 @@ export const COMPONENTS = [
       'setup-cluster.sh',
       'argocd/apps/',
       ...['keycloak-realm', 'operators', 'platform', 'testkube'].map((dir) => `environments/osaan-dev/${dir}/`),
+      'environments/osaan-staging/platform/',
+      'environments/osaan-staging/keycloak-realm/',
     ],
     steps: [run('node', '--test', 'scripts/renovate.test.mjs')],
   },
