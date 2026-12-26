@@ -8,12 +8,14 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.reposit
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.entity.CompetenceEntity;
 import com.github.miguelsombrero.osaan.competence_profile_service.infrastructure.persistence.mapper.DomainEntityCompetenceMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Repository
 @RequiredArgsConstructor
@@ -21,6 +23,18 @@ class CompetenceRepositoryAdapter implements CompetenceRepository {
 
     private final CompetenceJdbcRepository repository;
     private final DomainEntityCompetenceMapper mapper;
+
+    private final JdbcClient jdbc;
+
+    @Override
+    @Transactional
+    public <T> T withRatingsLocked(UUID employeeId, Function<List<Competence>, T> write) {
+        // Even an empty profile needs a lock. Read in a separate statement to see the last holder's commit.
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "ratings:" + employeeId)
+                .query((row, index) -> 1).list();
+        return write.apply(toDomain(repository.lockByEmployeeId(employeeId)));
+    }
 
     /** One competence per employee and skill: a pair that is already saved, whoever saved it, gets the new rating. */
     @Override

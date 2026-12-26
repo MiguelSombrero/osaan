@@ -49,26 +49,25 @@ class OwnProfileService implements ManageOwnProfilePort {
         Employee employee = resolveOrCreateEmployee(user);
         UUID employeeId = employee.getId();
 
-        // The employee's competences are read once: they hold the rating each skill had before, and the
-        // skills every event lists. One catalog call names the skills of both, before anything is saved
-        Map<UUID, Competence> existing = repository.findByEmployeeId(employeeId).stream()
-                .collect(Collectors.toMap(Competence::getSkillId, c -> c));
+        List<Competence> stored = repository.findByEmployeeId(employeeId);
         Set<UUID> requestedSkillIds = competences.stream().map(Competence::getSkillId).collect(Collectors.toSet());
-        Map<UUID, Skill> skills = skillsById(Stream.concat(requestedSkillIds.stream(), existing.keySet().stream())
+        Map<UUID, Skill> skills = skillsById(Stream.concat(requestedSkillIds.stream(), stored.stream().map(Competence::getSkillId))
                 .distinct().toList());
         if (!skills.keySet().containsAll(requestedSkillIds)) {
             throw new ResourceNotFoundException("Skill not found");
         }
 
-        List<Competence> toSave = competences.stream()
-                .map(c -> new Competence(
-                        Optional.ofNullable(existing.get(c.getSkillId())).map(Competence::getId).orElse(null),
-                        employeeId, c.getSkillId(), c.getRating()))
-                .toList();
-
-        // Saved and committed here, so every event below describes data that is there
-        List<Competence> committed = repository.saveAll(toSave);
-        Set<UUID> deleted = skillsDeletedSince(requestedSkillIds);
+        RatingSave save = repository.withRatingsLocked(employeeId, current -> {
+            Map<UUID, Competence> existing = current.stream().collect(Collectors.toMap(Competence::getSkillId, c -> c));
+            List<Competence> toSave = competences.stream()
+                    .map(c -> new Competence(
+                            Optional.ofNullable(existing.get(c.getSkillId())).map(Competence::getId).orElse(null),
+                            employeeId, c.getSkillId(), c.getRating()))
+                    .toList();
+            return new RatingSave(current, repository.saveAll(toSave));
+        });
+        List<Competence> committed = save.saved();
+        Set<UUID> deleted = refreshSkills(requestedSkillIds, stored, save.before(), skills);
         committed.stream()
                 .filter(c -> deleted.contains(c.getSkillId()))
                 .forEach(this::removeOrphan);
@@ -77,11 +76,11 @@ class OwnProfileService implements ManageOwnProfilePort {
                 .toList();
 
         // Each event lists the skills as they are once its own change and the ones before it are applied
-        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChanges = ratedSkills(List.copyOf(existing.values()), skills);
+        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChanges = ratedSkills(save.before(), skills);
         deleted.forEach(afterChanges::remove);
         savedCompetences.forEach(c -> {
-            Integer previousRating = Optional.ofNullable(existing.get(c.getSkillId()))
-                    .map(Competence::getRating).orElse(null);
+            Integer previousRating = Optional.ofNullable(afterChanges.get(c.getSkillId()))
+                    .map(CompetenceRatedEvent.RatedSkill::rating).orElse(null);
             afterChanges.put(c.getSkillId(), ratedSkill(skills.get(c.getSkillId()), c.getRating()));
             if (!Integer.valueOf(c.getRating()).equals(previousRating)) {
                 publishRated(employee, skills.get(c.getSkillId()), previousRating, c.getRating(),
@@ -142,15 +141,23 @@ class OwnProfileService implements ManageOwnProfilePort {
             removeOrphan(competence);
             throw new ResourceNotFoundException("Skill not found");
         }
-        int previousRating = competence.getRating();
-
-        competence.setRating(rating);
-        Competence saved = repository.save(competence);
-
-        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChange = ratedSkills(stored, skills);
-        afterChange.put(skill.getId(), ratedSkill(skill, saved.getRating()));
-        publishRated(employee, skill, previousRating, saved.getRating(), inNameOrder(afterChange));
+        RatingSave save = repository.withRatingsLocked(employee.getId(), current -> {
+            Competence previous = current.stream().filter(c -> c.getId().equals(competenceId)).findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("Competence not found"));
+            Competence updated = new Competence(competenceId, employee.getId(), skill.getId(), rating);
+            return new RatingSave(current, List.of(previous.getRating() == rating ? previous : repository.save(updated)));
+        });
+        Competence saved = save.saved().getFirst();
+        refreshSkills(Set.of(), stored, save.before(), skills);
+        Map<UUID, CompetenceRatedEvent.RatedSkill> afterChange = ratedSkills(save.before(), skills);
+        int previousRating = afterChange.put(skill.getId(), ratedSkill(skill, saved.getRating())).rating();
+        if (previousRating != saved.getRating()) {
+            publishRated(employee, skill, previousRating, saved.getRating(), inNameOrder(afterChange));
+        }
         return saved;
+    }
+
+    private record RatingSave(List<Competence> before, List<Competence> saved) {
     }
 
     @Override
@@ -163,13 +170,23 @@ class OwnProfileService implements ManageOwnProfilePort {
      * A skill deleted mid-save may have had its SkillDeletedEvent handled before the commit, so the
      * catalog, which deletes before it publishes, is asked again. Best effort: a profile read removes a left-over.
      */
-    private Set<UUID> skillsDeletedSince(Set<UUID> savedSkillIds) {
+    private Set<UUID> refreshSkills(Set<UUID> savedSkillIds, List<Competence> stored,
+                                    List<Competence> current, Map<UUID, Skill> skills) {
+        // Another save may have added skills since the catalog lookup.
+        Set<UUID> lookup = current.stream().map(Competence::getSkillId).collect(Collectors.toSet());
+        stored.forEach(c -> lookup.remove(c.getSkillId()));
+        lookup.addAll(savedSkillIds);
+        if (lookup.isEmpty()) {
+            return Set.of();
+        }
         try {
             Set<UUID> deleted = new HashSet<>(savedSkillIds);
-            deleted.removeAll(skillsById(List.copyOf(savedSkillIds)).keySet());
+            Map<UUID, Skill> found = skillsById(List.copyOf(lookup));
+            skills.putAll(found);
+            deleted.removeAll(found.keySet());
             return deleted;
         } catch (RuntimeException e) {
-            log.warn("Could not check that skills {} still exist after saving competences in them", savedSkillIds, e);
+            log.warn("Could not check that skills {} still exist after saving competences in them", lookup, e);
             return Set.of();
         }
     }

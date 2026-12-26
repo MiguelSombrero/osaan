@@ -8,8 +8,12 @@ import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 public interface CompetenceRepository {
+
+    /** Run the write against the employee's current ratings in one transaction, excluding other rating changes. */
+    <T> T withRatingsLocked(UUID employeeId, Function<List<Competence>, T> write);
 
     List<Competence> saveAll(List<Competence> competences);
 
