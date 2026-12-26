@@ -1,6 +1,6 @@
 # Task 09: A release ships the digest dev ran, and its dry run cannot write
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-7
 
@@ -44,11 +44,11 @@
 
 ## Acceptance criteria
 
-- [ ] A test shows that an image whose tag exists in the registry is not built
+- [x] A test shows that an image whose tag exists in the registry is not built
       again, with `node --test scripts/*.test.mjs`. It fails today.
-- [ ] A test shows that no job of any workflow that runs on a pull request has
+- [x] A test shows that no job of any workflow that runs on a pull request has
       `contents: write`, with `node --test scripts/*.test.mjs`. It fails today
       for `release.yml`.
-- [ ] Both scan steps of the service job carry on after a failure, as the UI
+- [x] Both scan steps of the service job carry on after a failure, as the UI
       job's do.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

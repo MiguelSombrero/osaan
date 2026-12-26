@@ -31,12 +31,12 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     permissions:
-      # The notes API wants write access; this job writes nothing.
-      contents: write
+      contents: read
       actions: read
     outputs:
       commit: ${{ steps.plan.outputs.commit }}
       version: ${{ steps.plan.outputs.version }}
+      previous: ${{ steps.plan.outputs.previous }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       # Tags and the history of osaan-dev-images are fetched by the script.
@@ -58,17 +58,6 @@ jobs:
           mkdir -p plan
           node scripts/release.mjs plan --user "$DOCKERHUB_USERNAME" --out plan --commit "$COMMIT" $DRY_RUN > plan/summary.md
           cat plan/summary.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Generate the release notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.plan.outputs.version }}
-          COMMIT: ${{ steps.plan.outputs.commit }}
-          PREVIOUS: ${{ steps.plan.outputs.previous }}
-        run: |
-          arguments=(-f "tag_name=$VERSION" -f "target_commitish=$COMMIT")
-          if [ -n "$PREVIOUS" ]; then arguments+=(-f "previous_tag_name=$PREVIOUS"); fi
-          gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${arguments[@]}" --jq .body > plan/notes.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -136,6 +125,17 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
+      - name: Generate the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          PREVIOUS: ${{ needs.plan.outputs.previous }}
+        run: |
+          arguments=(-f "tag_name=$VERSION" -f "target_commitish=$COMMIT")
+          if [ -n "$PREVIOUS" ]; then arguments+=(-f "previous_tag_name=$PREVIOUS"); fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "${arguments[@]}" --jq .body > plan/notes.md
+
       # No rebuild: the version is another name for the digest that ran in dev.
       - name: Tag every image with the version
         run: |
@@ -194,6 +194,7 @@ jobs:
   promote:
     name: Open the promotion pull request
     needs: [plan, publish]
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
