@@ -7,7 +7,6 @@ import com.github.miguelsombrero.osaan.project_service.application.Person;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -42,13 +41,8 @@ class EmployeeServiceClient implements EmployeeDirectory {
             String url = UriComponentsBuilder.fromUriString(employeeServiceUrl + "/v1/employees")
                     .queryParam("employeeIds", ids.toArray())
                     .toUriString();
-            List<EmployeeResponse> employees;
-            try {
-                employees = client.get().uri(url).retrieve().body(new ParameterizedTypeReference<>() {
-                });
-            } catch (HttpServerErrorException failing) {
-                throw new ServiceUnavailableException(failing.getMessage());
-            }
+            List<EmployeeResponse> employees = client.get().uri(url).retrieve().body(new ParameterizedTypeReference<>() {
+            });
             if (employees == null) {
                 throw new ServiceUnavailableException("employee-service answered without a body");
             }

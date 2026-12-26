@@ -1,6 +1,6 @@
 # Task 01: A hung dependency holds a request for seconds, not longer
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-1
 
@@ -49,12 +49,12 @@ client library. The clients stay in their services.
 
 ## Acceptance criteria
 
-- [ ] A test sends more than five parallel calls to a stand-in that never
+- [x] A test sends more than five parallel calls to a stand-in that never
       answers, and all end within 9 s, with `./mvnw verify` in
       `microservices`. It fails today.
-- [ ] A test of skill-catalog-service shows that a lookup against a Valkey that
+- [x] A test of skill-catalog-service shows that a lookup against a Valkey that
       does not answer fails within 3 s, with `./mvnw verify` in
       `microservices`. It fails today.
-- [ ] A test shows that a called service's 500, 502 and 503 are answered as
+- [x] A test shows that a called service's 500, 502 and 503 are answered as
       503, with `./mvnw test` in `microservices`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

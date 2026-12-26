@@ -11,6 +11,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -59,10 +60,10 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * A service this one calls did not answer in time, refused the connection or cannot be called
+     * A service this one calls failed, did not answer in time, refused the connection or cannot be called
      * now. It fails visibly: an empty answer would look like "no results".
      */
-    @ExceptionHandler({ResourceAccessException.class, ServiceUnavailableException.class})
+    @ExceptionHandler({ResourceAccessException.class, HttpServerErrorException.class, ServiceUnavailableException.class})
     public ProblemDetail handleDownstreamNotAnswering(RuntimeException ex) {
         return createProblemDetail(SERVICE_UNAVAILABLE, "A service this one depends on is not answering", ex);
     }

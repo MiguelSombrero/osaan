@@ -126,11 +126,12 @@ class CompetenceProfileReadIT {
     }
 
     @Test
-    void getProfile_otherCatalogFailure_failsTheRead() throws Exception {
+    void getProfile_catalogReturns503_returns503() throws Exception {
         SERVICES.stub("GET", BY_IDS, 503, "{}");
 
         mockMvc.perform(get("/v1/competences").with(anna()))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(matchesExport("openapi/competence-profile.json", "/v1/competences"));
     }
 
     private String skillsJson(UUID... skillIds) {
