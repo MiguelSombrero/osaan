@@ -100,11 +100,15 @@ this orders them.
      iteration with a matching table row.
    - **Run the verifier** ([definition](ac-verifier.md)) once the review is
      done and its fixes are committed. Run `git status --porcelain` first and
-     save the output. Give a subagent on your own model (in Claude Code,
-     `ac-verifier`) the task file's path and nothing else: not your reasoning,
-     not a summary of the change. Run `git status --porcelain` again; if the
-     output differs, stop and tell the PO, since the verifier must never
-     edit. Fix each FAIL and rerun it, or dispute it with a reason; check an
+     save the output. Start a fresh subagent on your own model without
+     inherited conversation, able to run checks and request command-specific
+     permissions. Use the [verifier instructions](ac-verifier.md) (in Claude
+     Code, `ac-verifier`). Supply only the task file’s path. Omit your reasoning and
+     a summary of the change. Run `git status --porcelain` again; if the
+     output differs, stop and tell the PO. Normal ignored build products
+     are expected. If only the caller can request access, obtain it for the
+     blocked command and rerun the independent verifier with that access.
+     Fix each FAIL and rerun it, or dispute it with a reason; check an
      UNVERIFIABLE yourself. Keep the final table for the PR body, with each
      FAIL's outcome: the fixing commit, or the dispute.
 10. **Tick the criteria by running them.** For each acceptance criterion,
