@@ -1,0 +1,92 @@
+package com.github.miguelsombrero.osaan.project_service;
+
+import com.github.miguelsombrero.osaan.core.config.ServiceConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.env.Environment;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ServiceConfigurationTest {
+
+    @Test
+    void k3d_resolvesTheChartValuesAndSecrets() {
+        Environment environment = ServiceConfiguration.loadAsInK3d("project-service",
+                ServiceConfiguration.databaseSecret());
+
+        assertThat(environment.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://database.test:5432/test-db"
+                        + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory");
+        assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("test-user");
+        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("test-password");
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("https://keycloak.dev.test/realms/osaan");
+        assertThat(environment.getProperty("management.server.port")).isEqualTo("4004");
+        assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
+                .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
+        assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("true");
+        assertThat(environment.getProperty("server.port")).isEqualTo("8080");
+        assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
+    }
+
+    @Test
+    void chartVariables_areAllReadByTheConfiguration() {
+        assertThat(ServiceConfiguration.unreadChartVariables("project-service")).isEmpty();
+    }
+
+    @Test
+    void defaults_chartSetsNothing_suitK3d() {
+        Environment environment = ServiceConfiguration.load(Map.of());
+
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("https://keycloak.dev.test/realms/osaan");
+        assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
+                .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
+        assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("false");
+        assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("false");
+    }
+
+    @Test
+    void localProfile_pointsAtComposeWithSignInOff() {
+        Environment environment = ServiceConfiguration.load(Map.of("POSTGRES_PASSWORD", "compose-password"), "local");
+
+        assertThat(environment.getProperty("spring.datasource.url"))
+                .isEqualTo("jdbc:postgresql://localhost:5432/postgres");
+        assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("postgres");
+        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("compose-password");
+        assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("true");
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("http://localhost:8080/realms/osaan");
+        assertThat(environment.getProperty("server.port")).isEqualTo("8095");
+        assertThat(environment.getProperty("management.server.port")).isEqualTo("4005");
+        assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("false");
+        assertThat(environment.getProperty("springdoc.api-docs.enabled")).isEqualTo("true");
+        assertThat(environment.getProperty("springdoc.swagger-ui.enabled")).isEqualTo("true");
+    }
+
+    @Test
+    void localProfile_signInOn_validatesTokensAgainstComposeKeycloak() {
+        Environment environment = ServiceConfiguration.load(
+                Map.of("POSTGRES_PASSWORD", "compose-password", "APP_AUTH_DISABLED", "false"), "local");
+
+        assertThat(environment.getProperty("app.auth.disabled")).isEqualTo("false");
+        assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
+                .isEqualTo("http://localhost:8080/realms/osaan");
+    }
+
+    @Test
+    void managementSettings_areAllOnesSpringBootKnows() {
+        assertThat(ServiceConfiguration.unknownManagementSettings()).isEmpty();
+    }
+
+    @Test
+    void settings_areNotRepeated() {
+        assertThat(ServiceConfiguration.repeatedSettings()).isEmpty();
+    }
+
+    @Test
+    void localProfile_usesOnlyDeclaredPropertyNames() {
+        assertThat(ServiceConfiguration.undeclaredLocalSettings()).isEmpty();
+    }
+}

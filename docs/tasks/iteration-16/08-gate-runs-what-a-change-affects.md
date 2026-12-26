@@ -1,6 +1,6 @@
 # Task 08: The gate runs what a change affects
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-6
 
@@ -38,11 +38,11 @@ has one.
 
 ## Acceptance criteria
 
-- [ ] A test fails when a spec in osaan-ui's Orval configuration does not select
+- [x] A test fails when a spec in osaan-ui's Orval configuration does not select
       osaan-ui, with `node --test scripts/verify.test.mjs`. It fails today for
       the employee spec.
-- [ ] A test shows that the shared Java values select the services whose tests
+- [x] A test shows that the shared Java values select the services whose tests
       read them, with `node --test scripts/verify.test.mjs`. It fails today.
-- [ ] project-service's configuration test passes, with `./mvnw test` in
+- [x] project-service's configuration test passes, with `./mvnw test` in
       `microservices`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
