@@ -22,7 +22,7 @@ class ServiceConfigurationTest {
         assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("test-password");
         assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"))
                 .isEqualTo("https://keycloak.dev.test/realms/osaan");
-        assertThat(environment.getProperty("management.server.port")).isEqualTo("4005");
+        assertThat(environment.getProperty("management.server.port")).isEqualTo("4004");
         assertThat(environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"))
                 .isEqualTo("http://otel-collector.istio-system:4318/v1/traces");
         assertThat(environment.getProperty("management.tracing.export.otlp.enabled")).isEqualTo("true");
