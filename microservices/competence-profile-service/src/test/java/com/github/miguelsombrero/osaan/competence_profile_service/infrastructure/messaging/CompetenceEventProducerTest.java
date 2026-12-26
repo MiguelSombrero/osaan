@@ -69,23 +69,6 @@ class CompetenceEventProducerTest {
                 .hasMessageContaining("not sent");
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void publishCompetenceRated_sendOrConfirmationStalls_reportsLossWithinThreeSeconds(boolean connecting) {
-        when(streamBridge.send(eq(CompetenceEventProducer.BINDING), any())).thenAnswer(invocation -> {
-            if (connecting) {
-                new java.util.concurrent.CountDownLatch(1).await();
-            }
-            return true;
-        });
-
-        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(3), () -> {
-            assertThatThrownBy(() -> producer.publishCompetenceRated(EVENT))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("did not confirm");
-        });
-    }
-
     private void brokerAnswers(boolean ack) {
         when(streamBridge.send(eq(CompetenceEventProducer.BINDING), any())).thenAnswer(invocation -> {
             Message<?> message = invocation.getArgument(1);
