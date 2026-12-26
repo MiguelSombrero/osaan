@@ -249,9 +249,9 @@ The Job therefore creates the realm and imports the users of
 [seeded-users.txt](environments/osaan-dev/keycloak-realm/seeded-users.txt)
 with their ids before keycloak-config-cli runs, and on every sync a seeded user
 with another id is deleted and imported again (its open sessions end once).
-Add a seeded employee to that migration and to that file together. A migration
-that Flyway has applied is never edited, so the new employee goes in a new
-migration, and a cluster gets it on the next rollout.
+Add a seeded employee to that migration and to that file together. Flyway does
+not start on a database that ran the old migration, so recreate the database
+([Staging](#staging) has the commands; for dev, use the `osaan-dev` namespace).
 keycloak-config-cli applies the realm file on every run (its checksum cache is
 off), because a user imported again has none of the file's password, names and
 roles until it does; it sets the seeded passwords again each time.
