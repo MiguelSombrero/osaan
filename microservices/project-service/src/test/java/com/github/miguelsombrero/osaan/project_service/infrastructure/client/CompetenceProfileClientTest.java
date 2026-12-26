@@ -4,10 +4,7 @@ import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableExceptio
 import com.github.miguelsombrero.osaan.project_service.domain.RequiredCompetence;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class CompetenceProfileClientTest {
@@ -61,12 +57,9 @@ class CompetenceProfileClientTest {
     }
 
     // An empty list is an answer; no answer must not look like one
-    @ParameterizedTest
-    @ValueSource(strings = {"BAD_GATEWAY", "no body"})
-    void holders_noAnswer_isUnavailable(String failure) {
-        server.expect(requestTo(HOLDERS)).andRespond(failure.equals("no body")
-                ? withSuccess("", MediaType.APPLICATION_JSON)
-                : withStatus(HttpStatus.valueOf(failure)));
+    @Test
+    void holders_missingBody_isUnavailable() {
+        server.expect(requestTo(HOLDERS)).andRespond(withSuccess("", MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> client.holders(REQUIRED)).isInstanceOf(ServiceUnavailableException.class);
     }

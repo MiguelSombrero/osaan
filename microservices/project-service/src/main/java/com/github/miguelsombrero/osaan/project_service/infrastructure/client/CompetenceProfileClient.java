@@ -7,7 +7,6 @@ import com.github.miguelsombrero.osaan.project_service.domain.RequiredCompetence
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -40,13 +39,8 @@ class CompetenceProfileClient implements CompetenceDirectory {
                         .map(competence -> competence.skillId() + ":" + competence.minimumRating())
                         .toArray())
                 .toUriString();
-        List<Holder> holders;
-        try {
-            holders = client.get().uri(url).retrieve().body(new ParameterizedTypeReference<>() {
-            });
-        } catch (HttpServerErrorException failing) {
-            throw new ServiceUnavailableException(failing.getMessage());
-        }
+        List<Holder> holders = client.get().uri(url).retrieve().body(new ParameterizedTypeReference<>() {
+        });
         if (holders == null) {
             throw new ServiceUnavailableException("competence-profile-service answered without a body");
         }

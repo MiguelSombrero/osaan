@@ -21,6 +21,7 @@ import org.springframework.cloud.stream.binder.test.EnableTestBinder;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -151,6 +152,16 @@ class RedisSkillCacheIT {
     void emptyCache() {
         assertThat(cacheManager).isInstanceOf(RedisCacheManager.class);
         cacheManager.getCache(CacheNames.SKILLS).invalidate();
+    }
+
+    @Test
+    void getSkill_silentValkey_timesOutWithinThreeSeconds() {
+        redis.execute((RedisCallback<Object>) connection -> connection.execute("CLIENT",
+                "PAUSE".getBytes(StandardCharsets.UTF_8), "4000".getBytes(StandardCharsets.UTF_8)));
+
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> manageSkillsPort.getSkill(JAVA.id())).isInstanceOf(QueryTimeoutException.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
     }
 
     @Test

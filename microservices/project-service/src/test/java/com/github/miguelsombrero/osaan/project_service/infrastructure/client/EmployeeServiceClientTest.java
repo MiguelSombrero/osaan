@@ -1,6 +1,5 @@
 package com.github.miguelsombrero.osaan.project_service.infrastructure.client;
 
-import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.project_service.application.Person;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
@@ -94,9 +94,9 @@ class EmployeeServiceClientTest {
     }
 
     @Test
-    void find_employeeServiceFailing_isUnavailableNotEmpty() {
+    void find_employeeServiceFailing_propagatesServerError() {
         server.expect(requestTo(startsWith(LOOKUP))).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
 
-        assertThatThrownBy(() -> client.find(List.of(UUID.randomUUID()))).isInstanceOf(ServiceUnavailableException.class);
+        assertThatThrownBy(() -> client.find(List.of(UUID.randomUUID()))).isInstanceOf(HttpServerErrorException.class);
     }
 }

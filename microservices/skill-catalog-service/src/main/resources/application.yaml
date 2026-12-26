@@ -11,6 +11,7 @@ spring:
     table: flyway_skill_catalog_service
   data:
     redis:
+      timeout: 2s
       host: ${SPRING_DATA_REDIS_HOST:valkey.osaan-dev.svc.cluster.local}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
