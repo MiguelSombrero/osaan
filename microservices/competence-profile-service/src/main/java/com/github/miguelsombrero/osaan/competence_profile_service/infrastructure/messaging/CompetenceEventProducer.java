@@ -49,7 +49,12 @@ class CompetenceEventProducer implements CompetenceEventPublisher {
         }
         CorrelationData correlation = new CorrelationData(event.eventId().toString());
         headers.put(AmqpHeaders.PUBLISH_CONFIRM_CORRELATION, correlation);
-        Future<?> publication = workers.submit(() -> send(event, headers, correlation));
+        // StreamBridge creates its producer span on the publishing thread.
+        Future<?> publication = workers.submit(() -> {
+            try (Tracer.SpanInScope scope = tracer.withSpan(currentSpan)) {
+                send(event, headers, correlation);
+            }
+        });
         try {
             publication.get(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {

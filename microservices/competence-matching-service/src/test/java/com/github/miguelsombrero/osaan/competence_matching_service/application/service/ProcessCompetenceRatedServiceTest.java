@@ -44,6 +44,27 @@ class ProcessCompetenceRatedServiceTest {
     private ProcessCompetenceRatedService service;
 
     @Test
+    void processEvent_previousReleaseMessage_usesItsSingleChangeAndOtherSkills() {
+        tools.jackson.databind.node.ObjectNode payload = (tools.jackson.databind.node.ObjectNode)
+                com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample.load().payload().deepCopy();
+        payload.remove("changes");
+        payload.put("skillId", JAVA_ID.toString());
+        payload.put("skillName", "Java");
+        payload.put("previousRating", 2);
+        payload.put("rating", 4);
+        CompetenceRatedEvent event = tools.jackson.databind.json.JsonMapper.builder().build()
+                .treeToValue(payload, CompetenceRatedEvent.class);
+        when(repository.findWithConditionReachedBy(JAVA_ID, 2, 4)).thenReturn(List.of(
+                subscription("new@example.com", new SubscriptionCondition(JAVA_ID, 4),
+                        new SubscriptionCondition(DOCKER_ID, 3))));
+
+        service.processEvent(event);
+
+        verify(notificationQueue).queueNotification("new@example.com", event, List.of(
+                new MatchedSubscription(List.of(new MetCondition("Java", 4, 4), new MetCondition("Docker", 3, 3)))));
+    }
+
+    @Test
     void processEvent_twoNewMatchesForOneManager_queuesOneEmail() {
         CompetenceRatedEvent event = new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
                 "Anna", "Korhonen", OWNER_EMAIL,
