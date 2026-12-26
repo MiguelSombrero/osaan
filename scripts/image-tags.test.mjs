@@ -180,14 +180,14 @@ test('the record job waits for every build, runs on dev only, and records what t
 });
 
 // The matrix names the app, and build-image.yml marks it under that name, for a
-// service and for a UI.
+// service, a UI and a reused tag.
 test('every image a leg pushes is marked under the name of the app the record job will record', () => {
   assert.match(job('build-and-push'), /^ {6}app: \$\{\{ matrix\.image\.app \}\}$/m);
   const marks = [...IMAGE_BUILD.matchAll(/name: pushed-(.+)\n\s+path: (.+)\n/g)];
-  assert.equal(marks.length, 2);
+  assert.equal(marks.length, 3);
   for (const [, name, path] of marks) {
     assert.equal(name, '${{ inputs.app }}');
     assert.equal(path, `pushed/${name}`, 'the artifact holds the marker file of the same name');
   }
-  assert.equal([...IMAGE_BUILD.matchAll(/touch "pushed\/\$\{\{ inputs\.app \}\}"/g)].length, 2);
+  assert.equal([...IMAGE_BUILD.matchAll(/touch "pushed\/\$\{\{ inputs\.app \}\}"/g)].length, 3);
 });
