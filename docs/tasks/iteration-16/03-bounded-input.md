@@ -1,6 +1,6 @@
 # Task 03: Requests have a size limit
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-2
 
@@ -40,10 +40,10 @@ Not in this task: rate limits.
 
 ## Acceptance criteria
 
-- [ ] A controller test shows 400 for an empty list and for 101 skills,
+- [x] A controller test shows 400 for an empty list and for 101 skills,
       with `./mvnw test` in `microservices`. It fails today.
-- [ ] A route handler test shows that osaan-ui answers 400 to the same without
+- [x] A route handler test shows that osaan-ui answers 400 to the same without
       calling the service, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] A test against the built osaan-ui shows that a body over the limit is
+- [x] A test against the built osaan-ui shows that a body over the limit is
       refused, with `make e2e-preview`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
