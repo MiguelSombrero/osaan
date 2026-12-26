@@ -132,6 +132,22 @@ describe('CompetenceProfilePanel', () => {
   });
 
   // The levels stay focusable while a change is on its way, so the guard is the panel's own
+  it('shows both failed ratings in their own rows', async () => {
+    const user = userEvent.setup();
+    const gate = Promise.withResolvers<void>();
+    server.use(getUpdateCompetenceRatingMockHandler503(async () => {
+      await gate.promise;
+      return { title: 'Service Unavailable', status: 503 };
+    }));
+    renderWithProviders(panelFor(profileOf(['Java', 4], ['Python', 3])));
+    const [first, second] = screen.getAllByRole('listitem').map((item) => within(item));
+    await user.click(first.getByRole('button', { name: 'Asiantuntija' }));
+    await user.click(second.getByRole('button', { name: 'Asiantuntija' }));
+    gate.resolve();
+    expect(await first.findByRole('alert')).toBeVisible();
+    expect(second.getByRole('alert')).toBeVisible();
+  });
+
   it('sends one change while the first is being saved', async () => {
     const user = userEvent.setup();
     const sent = vi.fn();

@@ -95,6 +95,44 @@ describe('ProjectDemand', () => {
     expect(count()).toBe('1');
   });
 
+  it('keeps a skill added during a save as unsaved', async () => {
+    const gate = Promise.withResolvers<void>();
+    const saved = { ...demand, people: 1, competences: [demand.competences[0]] };
+    const user = setup({ saved: null });
+    server.use(getSaveDemandMockHandler(async () => {
+      await gate.promise;
+      server.use(getGetDemandMockHandler({ demand: saved }));
+      return saved;
+    }));
+    await addSkill(user, 'java');
+    const save = screen.getByRole('button', { name: 'Tallenna tarve' });
+    await user.click(save);
+    await addSkill(user, 'python');
+    gate.resolve();
+    await screen.findByText('2 tiimiä');
+    expect(screen.getByRole('button', { name: 'Poista ehto: python' })).toBeVisible();
+    expect(screen.getByText(/Näytetään tallennetun tarpeen tulokset/)).toBeVisible();
+    expect(screen.queryByText('Osaamistarve tallennettu.')).toBeNull();
+  });
+
+  it('closes the staffing dialog during the team reload', async () => {
+    const gate = Promise.withResolvers<void>();
+    const user = setup({ instead: [added] });
+    await screen.findByText('2 tiimiä');
+    let searching = false;
+    server.use(getGetDemandTeamsMockHandler(async () => {
+      searching = true;
+      await gate.promise;
+      return found;
+    }));
+    try {
+      await takePetri(user);
+      expect(searching).toBe(true);
+    } finally {
+      gate.resolve();
+    }
+  });
+
   it('saves a new demand and then lists its teams', async () => {
     let sent: DemandRequest | undefined;
     const user = setup({ saved: null });
