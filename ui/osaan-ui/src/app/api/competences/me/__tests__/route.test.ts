@@ -41,6 +41,12 @@ describe('POST /api/competences/me', () => {
 
   const SKILL_ID = '55555555-5555-4555-8555-555555555551';
 
+  it.each([0, 101])('rejects %i skills before forwarding', async (count) => {
+    const response = await POST(postRequest(Array(count).fill({ skillId: SKILL_ID, rating: 3 })));
+    expect(response.status).toBe(400);
+    expect(fetchWithAuth).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for an invalid rating in the array', async () => {
     const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 0 }]));
     expect(response.status).toBe(400);

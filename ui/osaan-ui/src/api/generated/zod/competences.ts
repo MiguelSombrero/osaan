@@ -46,7 +46,7 @@ export const CreateCompetencesBodyItem = zod.object({
   "rating": zod.int().min(createCompetencesBodyRatingMin).max(createCompetencesBodyRatingMax),
   "skillId": zod.string().regex(createCompetencesBodySkillIdRegExp)
 })
-export const CreateCompetencesBody = zod.array(CreateCompetencesBodyItem)
+export const CreateCompetencesBody = zod.array(CreateCompetencesBodyItem).min(1).max(100)
 
 export const createCompetencesResponseEmployeeIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 export const createCompetencesResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');

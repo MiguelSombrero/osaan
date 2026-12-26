@@ -105,6 +105,17 @@ class CompetenceControllerTest {
                 .build();
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {0, 101})
+    void rejectsOutOfRangeSave(int count) throws Exception {
+        String skill = """
+                {"skillId":"bbbbbbbb-0000-0000-0000-000000000001","rating":3}
+                """;
+        String body = "[" + String.join(",", java.util.Collections.nCopies(count, skill)) + "]";
+        mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void createCompetences_returns201WithSavedCompetences() throws Exception {
         Competence requested = new Competence(null, null, SKILL_ID, 3);

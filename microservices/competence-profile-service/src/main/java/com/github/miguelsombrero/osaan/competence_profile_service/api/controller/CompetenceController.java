@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -63,7 +64,9 @@ class CompetenceController {
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
     public List<CompetenceDto> createCompetences(
             @Parameter(hidden = true) AuthenticatedUser user,
-            @RequestBody List<@NotNull @Valid CompetenceDto> requested) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+                    array = @ArraySchema(minItems = 1, maxItems = 100, schema = @Schema(implementation = CompetenceDto.class))))
+            @RequestBody @Size(min = 1, max = 100) List<@NotNull @Valid CompetenceDto> requested) {
         List<Competence> toSave = requested.stream().map(mapper::toDomain).toList();
         return ownProfile.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
     }

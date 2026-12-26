@@ -132,6 +132,14 @@ async function removeSubscriptions(page: Requester, skill: string) {
   }
 }
 
+test("rejects oversized JSON even when the excess is whitespace", async ({ page }) => {
+  const response = await page.request.post("/api/competences/me", {
+    headers: { "Content-Type": "application/json" },
+    data: JSON.stringify([{ skillId: "55555555-5555-4555-8555-555555555551", rating: 3 }]).padEnd(100001),
+  });
+  expect(response.status()).toBe(400);
+});
+
 test("home page offers sign-in with Keycloak", async ({ page }) => {
   await page.goto("/");
 

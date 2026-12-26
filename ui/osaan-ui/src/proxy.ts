@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import { isKeycloakEnabled } from './lib/config';
-import { signInRequiredResponse } from './lib/problem';
+import { problemResponse, signInRequiredResponse } from './lib/problem';
 
 const publicRoutes = [
   '/',
@@ -31,8 +31,30 @@ async function hasSession(request: NextRequest): Promise<boolean> {
   return (await auth.api.getSession({ headers: request.headers })) !== null;
 }
 
+const maxBodyBytes = 100_000;
+
+async function oversized(request: NextRequest): Promise<boolean> {
+  const length = request.headers.get('content-length');
+  if (length !== null) return Number(length) > maxBodyBytes;
+  if (!request.body) return false;
+
+  // Next keeps a separate copy for the handler. Count chunked input before it gets there.
+  const reader = request.body.getReader();
+  let bytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return false;
+    bytes += value.byteLength;
+    if (bytes > maxBodyBytes) return true;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  if (await oversized(request)) {
+    return problemResponse(400, { detail: 'Request body exceeds 100 kB' });
+  }
 
   if (!isKeycloakEnabled) {
     return NextResponse.next();

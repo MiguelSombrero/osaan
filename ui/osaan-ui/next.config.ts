@@ -15,6 +15,8 @@ const typeCheck = process.env.OSAAN_TYPE_CHECK === "true"
 
 const nextConfig: NextConfig = {
   ...typeCheck,
+  // Next drops the whole chunk crossing this cap. Leave room for the proxy to see the overflow.
+  experimental: { proxyClientMaxBodySize: 200_000 },
   output: "standalone",
   poweredByHeader: false,
   // `next dev` would otherwise write an AGENTS.md into the worktree; CLAUDE.md is ours.

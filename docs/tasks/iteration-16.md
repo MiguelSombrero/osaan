@@ -40,7 +40,7 @@ test cannot be made to fail, the finding is dropped.
 |---|---|---|
 | [01](iteration-16/01-bounded-dependencies.md) | A hung dependency holds a request for seconds, not longer | done |
 | [02](iteration-16/02-publish-without-holding-the-request.md) | A slow broker does not hold up saving skills | refined |
-| [03](iteration-16/03-bounded-input.md) | Requests have a size limit | refined |
+| [03](iteration-16/03-bounded-input.md) | Requests have a size limit | done |
 | [04](iteration-16/04-rating-changes-that-overlap.md) | Rating changes that overlap end in the right state | done |
 | [05](iteration-16/05-changes-that-overlap-in-the-ui.md) | osaan-ui loses no edit and hides no failure | done |
 | [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | refined |
