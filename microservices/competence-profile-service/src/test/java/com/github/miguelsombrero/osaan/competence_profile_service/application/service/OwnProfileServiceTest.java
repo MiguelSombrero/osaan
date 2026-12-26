@@ -208,9 +208,44 @@ class OwnProfileServiceTest {
 
         ownProfile.updateCompetenceRating(user, own.getId(), 5);
 
+        verify(integration, times(1)).findSkillsByIds(any());
         assertThat(publishedEvent().skills()).containsExactly(
                 new CompetenceRatedEvent.RatedSkill(javaId, "Java", 4),
                 new CompetenceRatedEvent.RatedSkill(SKILL_ID, "Python", 5));
+    }
+
+    @Test
+    void saveCompetences_skillAddedDuringLookup_includesItInTheEvent() {
+        UUID other = UUID.randomUUID();
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of())
+                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, other, 4)));
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, other))).thenReturn(List.of(skill, new Skill(other, "Java")));
+        when(repository.saveAll(anyList())).thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 4)));
+
+        ownProfile.saveCompetences(user, List.of(new Competence(null, null, SKILL_ID, 4)));
+
+        assertThat(publishedEvent().skills()).containsExactly(
+                new CompetenceRatedEvent.RatedSkill(other, "Java", 4),
+                new CompetenceRatedEvent.RatedSkill(SKILL_ID, "Python", 4));
+    }
+
+    @Test
+    void saveCompetences_skillDeletedDuringSave_removesItFromTheResponseAndEvents() {
+        UUID other = UUID.randomUUID();
+        Competence removed = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
+        Competence kept = new Competence(UUID.randomUUID(), EMPLOYEE_ID, other, 4);
+        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(removed));
+        when(integration.findSkillsByIds(Set.of(SKILL_ID, other)))
+                .thenReturn(List.of(skill, new Skill(other, "Java")))
+                .thenReturn(List.of(new Skill(other, "Java")));
+        Competence changed = new Competence(removed.getId(), EMPLOYEE_ID, SKILL_ID, 4);
+        when(repository.saveAll(anyList())).thenReturn(List.of(changed, kept));
+
+        List<Competence> result = ownProfile.saveCompetences(user, List.of(changed, kept));
+
+        assertThat(result).containsExactly(kept);
+        verify(repository).delete(changed);
+        assertThat(publishedEvent().skills()).containsExactly(new CompetenceRatedEvent.RatedSkill(other, "Java", 4));
     }
 
     @Test
@@ -438,7 +473,8 @@ class OwnProfileServiceTest {
                 .map(skillId -> new Competence(null, null, skillId, 3)).toList();
         when(integration.findSkillsByIds(incoming.stream().map(Competence::getSkillId).collect(Collectors.toSet())))
                 .thenReturn(incoming.stream().map(c -> new Skill(c.getSkillId(), "skill")).toList());
-        when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of());
+        when(repository.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(List.of(new Competence(UUID.randomUUID(), EMPLOYEE_ID, incoming.getFirst().getSkillId(), 1)));
         when(repository.saveAll(anyList())).thenReturn(List.of());
 
         ownProfile.saveCompetences(user, incoming);
