@@ -61,7 +61,11 @@ toward this layout. Re-laying out a whole service is a separate task.
 
 ## Migrations (Flyway)
 
-- Never edit a committed migration, not even a comment: Flyway refuses to start on a changed checksum
+- Change a table or its seed data in the migration that creates it, not in a new `ALTER` one: only
+  seeded test data exists, so never write a data migration
+- Flyway refuses to start on a database that ran the old file, even for a changed comment. Say in the
+  PR that it must be recreated: `make clean` locally, and in k3d delete the `osaan-db` cluster and
+  restart the services ([the commands](../README.md#staging), with `osaan-dev` as the namespace)
 - Never let a release's migrations break the release before it, which a rollback runs on the
   new schema: add what the new code reads, and drop or rename in a later release
 
@@ -78,7 +82,7 @@ Every test earns its place ([the rule](../docs/tasks/README.md#how-we-work), ste
 | What | How | Example |
 |---|---|---|
 | Entity, value object | JUnit 5 + AssertJ, no Spring | `SkillNameTest` |
-| Application service | `@ExtendWith(MockitoExtension.class)`, `@Mock` ports, `@InjectMocks` | `CompetenceServiceTest` |
+| Application service | `@ExtendWith(MockitoExtension.class)`, `@Mock` ports, `@InjectMocks` | `CompetenceReadServiceTest` |
 | Controller | The real MVC slice: `@SpringJUnitWebConfig(<Service>MvcTestConfiguration.class)`, `webAppContextSetup` + `springSecurity()`, a `jwt()` default request, `@MockitoBean` ports and `JwtDecoder` | `SubscriptionControllerTest`, `SkillControllerTest` |
 | Security | The same slice per role and token: 401 without a token or with a bad one, 403 without the role; `<Service>LocalSecurityTest` and `<Service>SignInOffTest` for the `local` profile and sign-in off | `EmployeeSecurityTest` |
 | Repository (custom queries) | `@SpringBootTest` + `@Import(TestcontainersConfiguration.class)`, whose `@ServiceConnection` beans start PostgreSQL | `CompetenceRepositoryIT` |

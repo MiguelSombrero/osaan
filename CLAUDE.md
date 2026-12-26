@@ -50,8 +50,8 @@ The product owner (PO) decides; agents write all code and docs and advise.
   never against `origin`.
 - **Nothing from the host machine leaves it:** no absolute home paths, tokens,
   passwords or screenshots in commits, PRs or comments.
-- **Versions come from the registry, never memory.** Recent releases (Next.js
-  16, Spring Boot 4.x) postdate training: read the package's docs or its site.
+- **Versions come from the registry, never memory.** A release can
+  postdate your training: read the package's docs or its site.
 
 **Tests, docs and comments**
 
