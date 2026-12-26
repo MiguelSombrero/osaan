@@ -1,6 +1,6 @@
 # Task 01: A hung dependency holds a request for seconds, not longer
 
-- **Status:** refined
+- **Status:** in-progress
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-1
 

@@ -40,6 +40,7 @@ public class SubscriptionController {
     private final ApiDomainSubscriptionMapper mapper;
 
     @GetMapping
+    @ApiResponse(responseCode = "503", description = "The skill catalog is unavailable: retry")
     @ApiResponse(responseCode = "200", description = "OK")
     @Operation(summary = "List own subscriptions",
             description = "Returns the subscriptions owned by the authenticated user, with their conditions' skills' current names."
@@ -51,6 +52,7 @@ public class SubscriptionController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "503", description = "The skill catalog is unavailable: retry")
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or a skill the catalog does not have")
     @Operation(summary = "Create subscription",

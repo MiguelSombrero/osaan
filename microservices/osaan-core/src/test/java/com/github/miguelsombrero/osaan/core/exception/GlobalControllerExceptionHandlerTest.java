@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.net.SocketTimeoutException;
@@ -70,7 +71,7 @@ class GlobalControllerExceptionHandlerTest {
     // A timeout, a refused connection and an open circuit breaker all mean the same to the caller:
     // try again later. The address of the service stays in the log.
     @ParameterizedTest
-    @CsvSource({"unreachable", "unavailable"})
+    @CsvSource({"unreachable", "unavailable", "500", "502", "503"})
     void downstreamNotAnswering_returns503WithAFixedText(String kind) throws Exception {
         mockMvc.perform(get("/fail/down/{kind}", kind))
                 .andExpect(status().isServiceUnavailable())
@@ -115,6 +116,10 @@ class GlobalControllerExceptionHandlerTest {
             if (kind.equals("unreachable")) {
                 throw new ResourceAccessException("I/O error on GET request for \"http://internal-host/v1\"",
                         new SocketTimeoutException("Read timed out"));
+            }
+            if (!kind.equals("unavailable")) {
+                throw HttpServerErrorException.create(HttpStatus.valueOf(Integer.parseInt(kind)),
+                        "internal-host", new HttpHeaders(), null, null);
             }
             throw new ServiceUnavailableException("The circuit breaker of internal-host is open");
         }
