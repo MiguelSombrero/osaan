@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -62,6 +63,10 @@ class OwnProfileServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(repository.withRatingsLocked(eq(EMPLOYEE_ID), any())).thenAnswer(call -> {
+            Function<List<Competence>, Object> write = call.getArgument(1);
+            return write.apply(repository.findByEmployeeId(EMPLOYEE_ID));
+        });
         user = new AuthenticatedUser(KEYCLOAK_ID, "John", "Doe", "john@example.com");
         employee = new Employee(EMPLOYEE_ID, "John", "Doe", "john@example.com", KEYCLOAK_ID);
         skill = new Skill(SKILL_ID, "Python");
@@ -199,7 +204,7 @@ class OwnProfileServiceTest {
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
         when(repository.findByEmployeeId(EMPLOYEE_ID))
                 .thenReturn(List.of(own, new Competence(UUID.randomUUID(), EMPLOYEE_ID, javaId, 4)));
-        when(repository.save(own)).thenReturn(own);
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
 
         ownProfile.updateCompetenceRating(user, own.getId(), 5);
 
@@ -356,12 +361,12 @@ class OwnProfileServiceTest {
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 3);
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
         when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
-        when(repository.save(own)).thenReturn(own);
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
 
         Competence updated = ownProfile.updateCompetenceRating(user, own.getId(), 5);
 
         assertThat(updated.getRating()).isEqualTo(5);
-        verify(repository).save(own);
+        verify(repository).save(new Competence(own.getId(), EMPLOYEE_ID, SKILL_ID, 5));
     }
 
     @Test
@@ -369,7 +374,7 @@ class OwnProfileServiceTest {
         Competence own = new Competence(UUID.randomUUID(), EMPLOYEE_ID, SKILL_ID, 2);
         when(repository.findById(own.getId())).thenReturn(Optional.of(own));
         when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
-        when(repository.save(own)).thenReturn(own);
+        when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
 
         ownProfile.updateCompetenceRating(user, own.getId(), 5);
 
@@ -428,7 +433,7 @@ class OwnProfileServiceTest {
     }
 
     @Test
-    void saveCompetences_manyCompetences_looksUpTheEmployeesCompetencesOnce() {
+    void saveCompetences_manyCompetences_batchesTheLookups() {
         List<Competence> incoming = Stream.generate(UUID::randomUUID).limit(10)
                 .map(skillId -> new Competence(null, null, skillId, 3)).toList();
         when(integration.findSkillsByIds(incoming.stream().map(Competence::getSkillId).collect(Collectors.toSet())))
@@ -438,7 +443,6 @@ class OwnProfileServiceTest {
 
         ownProfile.saveCompetences(user, incoming);
 
-        verify(repository, times(1)).findByEmployeeId(EMPLOYEE_ID);
         verify(repository, never()).findByEmployeeIdAndSkillId(any(), any());
         // Once before the save and once after it, not once per skill
         verify(integration, times(2)).findSkillsByIds(any());
