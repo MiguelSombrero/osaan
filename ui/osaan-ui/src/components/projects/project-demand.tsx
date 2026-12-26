@@ -68,7 +68,10 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   const unsaved = draft.conditions.length > 0 && (!demand || dirty);
   const busy = save.isPending || remove.isPending;
 
+  const revision = useRef(0);
+
   function change(conditions: Condition[], people = draft.people) {
+    revision.current++;
     setEdited({ conditions, people: Math.min(people, Math.max(1, conditions.length)) });
     setStatus('');
     setError(undefined);
@@ -77,12 +80,12 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
   async function store(terms: Draft) {
     if (busy) return;
     setError(undefined);
+    const submitted = revision.current;
     setStatus(t('demand.saving'));
     try {
       await save.mutateAsync({ projectId, data: termsOf(terms) });
-      setEdited(terms);
       setStatus('');
-      showNotice(t('demand.saved'), 3000);
+      if (revision.current === submitted) showNotice(t('demand.saved'), 3000);
     } catch (error) {
       setStatus('');
       setError(error);
@@ -147,6 +150,7 @@ export function ProjectDemand({ projectId, memberCount }: { projectId: string; m
           </Button>
           {dirty && (
             <Button type="button" variant="secondary" onClick={() => {
+              revision.current++;
               setEdited(undefined);
               setError(undefined);
               headingRef.current?.focus();

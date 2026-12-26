@@ -49,12 +49,10 @@ export function useProjectAvailability(employeeIds: string[]) {
 export function useProjectStaffing(id: string) {
   const client = useQueryClient();
   async function refresh() {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: getGetProjectQueryKey(id) }),
-      client.invalidateQueries({ queryKey: getListProjectsQueryKey() }),
-      client.invalidateQueries({ queryKey: getAvailabilityQueryKey() }),
-      client.invalidateQueries({ queryKey: getGetDemandTeamsQueryKey(id) }),
-    ]);
+    void client.invalidateQueries({ queryKey: getListProjectsQueryKey() });
+    void client.invalidateQueries({ queryKey: getAvailabilityQueryKey() });
+    void client.invalidateQueries({ queryKey: getGetDemandTeamsQueryKey(id) });
+    await client.invalidateQueries({ queryKey: getGetProjectQueryKey(id) });
   }
   const options = { mutation: { onSuccess: refresh } };
   return {
