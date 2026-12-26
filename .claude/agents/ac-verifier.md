@@ -1,6 +1,6 @@
 ---
 name: ac-verifier
-description: Read-only check of a finished change against its task's acceptance criteria. Give it only the task file's path; it returns one PASS, FAIL or UNVERIFIABLE row per criterion.
+description: Independently run acceptance checks without editing source. Give it only the task file's path; it returns one PASS, FAIL or UNVERIFIABLE row per criterion.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
