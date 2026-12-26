@@ -71,4 +71,5 @@ PRs branch off `dev` after that merge.
 If implementing contradicts what a `refined` task file says, stop and
 re-refine that task with the PO. Do not improvise the difference. The
 re-refinement is a small refinement PR of its own (`iteration-N/refine-NN`),
-merged before the implementation continues on a branch rebased onto it.
+merged before the implementation continues on a branch updated with it: merge
+`origin/dev` if the branch is already pushed, never force-push.
