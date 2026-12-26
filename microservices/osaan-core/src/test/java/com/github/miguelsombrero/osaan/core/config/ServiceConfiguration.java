@@ -113,6 +113,9 @@ public final class ServiceConfiguration {
             try (Reader reader = Files.newBufferedReader(values)) {
                 Map<String, Object> chart = new Yaml().load(reader);
                 Map<?, ?> configMap = (Map<?, ?>) chart.get("configMap");
+                if (configMap == null) {
+                    continue;
+                }
                 Map<?, ?> data = (Map<?, ?>) configMap.get("data");
                 data.forEach((name, value) -> variables.put(name.toString(), value.toString()));
             } catch (IOException e) {
