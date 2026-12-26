@@ -62,11 +62,23 @@ test('a change in osaan-core selects osaan-core and every service that depends o
   );
 });
 
+test('shared Java values select every service configuration test', () => {
+  assert.deepEqual(selectedBesidesScripts(['environments/osaan-dev/app-defaults/java-service.yaml']).sort(), SERVICES.toSorted());
+});
+
+test('each Orval spec selects osaan-ui', () => {
+  const config = readFileSync(join(ROOT, 'ui/osaan-ui/orval.config.ts'), 'utf8');
+  const specs = Array.from(config.matchAll(/['"]([^'"]+\/openapi\/[^'"]+\.json)['"]/g), ([, spec]) => spec);
+  assert.ok(specs.length > 0);
+  for (const spec of specs) {
+    assert.ok(selectedBesidesScripts([`microservices/${spec}`]).includes('osaan-ui'), spec);
+  }
+});
+
 test('a change to an OpenAPI spec selects its service and the UIs that generate from it', () => {
   for (const [spec, ...selected] of [
     ['skill-catalog-service/openapi/admin.json', 'skill-catalog-service', 'admin-frontend'],
     ['skill-catalog-service/openapi/public.json', 'skill-catalog-service', 'admin-frontend', 'osaan-ui'],
-    ['employee-service/openapi/public.json', 'employee-service'],
     ['competence-profile-service/openapi/competence-profile.json', 'competence-profile-service', 'osaan-ui'],
     ['competence-matching-service/openapi/subscriptions.json', 'competence-matching-service', 'osaan-ui'],
     ['project-service/openapi/projects.json', 'project-service', 'osaan-ui'],

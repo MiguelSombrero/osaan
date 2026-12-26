@@ -86,7 +86,10 @@ export const COMPONENTS = [
   mavenModule('osaan-core', 'keycloak/realms/'),
   // The cache test runs under k3d's Valkey ACL.
   // Their tests start Testcontainers: `containers` makes the prerequisite check look at Docker.
-  ...SERVICE_APPS.map((app) => ({ ...mavenModule(app.name, ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : [])), containers: true })),
+  ...SERVICE_APPS.map((app) => ({
+    ...mavenModule(app.name, 'environments/osaan-dev/app-defaults/java-service.yaml', ...(app.name === 'skill-catalog-service' ? [VALKEY_ACL] : [])),
+    containers: true,
+  })),
   {
     name: 'admin-backend',
     containers: true,
@@ -112,9 +115,9 @@ export const COMPONENTS = [
     name: 'osaan-ui',
     containers: true,
     dir: appNamed('osaan-ui').source,
-    // The specs orval.config.ts generates from; the admin skill spec and the employee spec are not read.
     paths: [
       `${appNamed('osaan-ui').source}/`,
+      'microservices/employee-service/openapi/public.json',
       'microservices/skill-catalog-service/openapi/public.json',
       'microservices/competence-profile-service/openapi/',
       'microservices/competence-matching-service/openapi/',
