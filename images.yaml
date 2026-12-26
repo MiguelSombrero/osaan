@@ -2,9 +2,9 @@
 images:
   employee-service: "b522733f4a376a34041cca66384fcee0aa5f0815"
   skill-catalog-service: "b522733f4a376a34041cca66384fcee0aa5f0815"
-  competence-profile-service: "b522733f4a376a34041cca66384fcee0aa5f0815"
+  competence-profile-service: "01010bcc83a9478d27d894b680c231447eb935fa"
   competence-matching-service: "b522733f4a376a34041cca66384fcee0aa5f0815"
   project-service: "b522733f4a376a34041cca66384fcee0aa5f0815"
-  osaan-ui: "52596de31671903dfa919df23219a76116d11cd2"
+  osaan-ui: "01010bcc83a9478d27d894b680c231447eb935fa"
   osaan-admin-ui: "406477672ef7c2875bb5986c5ed9a7769a4181ff"
-  osaan-admin-backend: "406477672ef7c2875bb5986c5ed9a7769a4181ff"
+  osaan-admin-backend: "01010bcc83a9478d27d894b680c231447eb935fa"
