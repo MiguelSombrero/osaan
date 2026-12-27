@@ -12,10 +12,10 @@ import { UserMenu } from './user-menu';
 /** The links and the account from the tablet width up; sign-in and language at every width */
 function HeaderControls() {
   const { t } = useTranslation();
-  const { isAuthenticated, isLoading, signIn } = useAppSession();
+  const { status, isAuthenticated, isLoading, signIn } = useAppSession();
   const { links } = useNavLinks();
 
-  if (isLoading) return null;
+  if (isLoading || status === 'unavailable') return null;
 
   if (!isAuthenticated) {
     return (

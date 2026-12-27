@@ -1,11 +1,14 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { authClient } from '@/lib/auth/client';
 import { PROVIDER_ID } from '@/lib/auth/provider';
 import { setSigningOut } from '@/lib/auth/redirect';
 
+export const SessionFailure = createContext<(action: 'signIn' | 'signOut' | null) => void>(() => {});
+
 export interface AppSession {
-  status: 'loading' | 'authenticated' | 'unauthenticated';
+  status: 'unavailable' | 'loading' | 'authenticated' | 'unauthenticated';
   isLoading: boolean;
   isAuthenticated: boolean;
   userId: string | null;
@@ -16,9 +19,21 @@ export interface AppSession {
 }
 
 export function useAppSession(): AppSession {
-  const { data, isPending } = authClient.useSession();
+  const report = useContext(SessionFailure);
+  const { data, isPending, error } = authClient.useSession();
 
-  const status = isPending ? 'loading' : data ? 'authenticated' : 'unauthenticated';
+  async function run(action: 'signIn' | 'signOut', request: () => Promise<{ error: unknown }>) {
+    report(null);
+    try {
+      if (!(await request())?.error) return;
+    } catch {
+      // A network failure has no response.
+    }
+    if (action === 'signOut') setSigningOut(false);
+    report(action);
+  }
+
+  const status = error && error.status !== 401 ? 'unavailable' : isPending ? 'loading' : data ? 'authenticated' : 'unauthenticated';
 
   return {
     status,
@@ -28,15 +43,12 @@ export function useAppSession(): AppSession {
     userName: data?.user.name ?? null,
     userEmail: data?.user.email ?? null,
     signIn: (callbackUrl = '/') => {
-      void authClient.signIn.social({ provider: PROVIDER_ID, callbackURL: callbackUrl });
+      void run('signIn', () => authClient.signIn.social({ provider: PROVIDER_ID, callbackURL: callbackUrl }));
     },
     // Ends the app session, then Keycloak's, and Keycloak returns the browser to the app
     signOut: () => {
       setSigningOut(true);
-      void authClient.signOut().then(({ error }) => {
-        // Not signed out after all: the page must be able to send the user to sign in again
-        if (error) setSigningOut(false);
-      });
+      void run('signOut', () => authClient.signOut());
     },
   };
 }

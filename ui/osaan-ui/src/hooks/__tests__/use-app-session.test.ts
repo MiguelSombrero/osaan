@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppSession } from '@/hooks/use-app-session';
 
 const client = vi.hoisted(() => ({
-  session: { data: null as unknown, isPending: false },
+  session: { data: null, isPending: false } as { data: unknown; isPending: boolean; error?: { status: number } },
   signInSocial: vi.fn(),
   signOut: vi.fn(),
   setSigningOut: vi.fn(),
@@ -64,6 +64,12 @@ describe('useAppSession', () => {
       userName: 'Mikko Virtanen',
       userEmail: 'mikko@example.com',
     });
+  });
+
+  it('treats a refused session as signed out', () => {
+    client.session = { data: null, isPending: false, error: { status: 401 } };
+    const { result } = renderHook(() => useAppSession());
+    expect(result.current.status).toBe('unauthenticated');
   });
 
   it('signs in through Keycloak and comes back to the page asked for', () => {
