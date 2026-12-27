@@ -75,7 +75,7 @@ describe('PATCH /api/competences/me/[id]', () => {
   });
 
   it('forwards a valid rating update', async () => {
-    vi.mocked(fetchWithAuth).mockResolvedValue({ id: competenceId, skillName: 'Rust', rating: 4 });
+    vi.mocked(fetchWithAuth).mockResolvedValue({ id: competenceId, skillName: 'Rust', rating: 4, approved: true });
     const response = await PATCH(patchRequest({ rating: 4 }), ctx);
     expect(response.status).toBe(200);
     expect(fetchWithAuth).toHaveBeenCalledWith(

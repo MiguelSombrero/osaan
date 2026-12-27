@@ -6,57 +6,57 @@
  * OpenAPI spec version: 1.0.0
  */
 import { competenceProfileFetch } from '../../../lib/service-clients';
-export interface CompetenceDetail {
-  id?: string;
-  rating?: number;
-  skillName?: string;
+export interface CompetenceDetailResponse {
+  id: string;
+  rating: number;
+  skillName: string;
 }
 
-export interface ColleagueProfile {
-  competences?: CompetenceDetail[];
-  email?: string;
-  firstName?: string;
-  lastName?: string;
+export interface ColleagueProfileResponse {
+  competences: CompetenceDetailResponse[];
+  email: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface Competence {
-  employeeId?: string;
-  id?: string;
+  employeeId: string;
+  id: string;
   /**
      * @minimum 1
      * @maximum 5
      */
-  rating?: number;
+  rating: number;
   skillId: string;
 }
 
 export interface Rating {
-  rating?: number;
-  skillId?: string;
+  rating: number;
+  skillId: string;
 }
 
-export interface CompetenceHolder {
-  employeeId?: string;
-  ratings?: Rating[];
+export interface CompetenceHolderResponse {
+  employeeId: string;
+  ratings: Rating[];
 }
 
-export interface OwnCompetence {
-  approved?: boolean;
-  id?: string;
-  rating?: number;
-  skillName?: string;
+export interface ProfileSkill {
+  approved: boolean;
+  id: string;
+  rating: number;
+  skillName: string;
 }
 
 export interface ProfileEmployee {
-  email?: string;
-  firstName?: string;
-  id?: string;
-  lastName?: string;
+  email: string;
+  firstName: string;
+  id: string;
+  lastName: string;
 }
 
 export interface CompetenceProfile {
-  competences?: OwnCompetence[];
-  employee?: ProfileEmployee | null;
+  competences: ProfileSkill[];
+  employee: ProfileEmployee | null;
 }
 
 export interface CompetenceRequest {
@@ -68,24 +68,24 @@ export interface CompetenceRequest {
   skillId: string;
 }
 
-export interface EmployeeCompetences {
-  competences?: CompetenceDetail[];
-  employeeId?: string;
+export interface EmployeeCompetencesResponse {
+  competences: CompetenceDetailResponse[];
+  employeeId: string;
 }
 
 export interface RatedSkill {
-  rating?: number;
-  skillId?: string;
-  skillName?: string;
+  rating: number;
+  skillId: string;
+  skillName: string;
 }
 
-export interface EmployeeSearchResult {
-  email?: string;
-  firstName?: string;
-  id?: string;
-  lastName?: string;
-  score?: number;
-  skills?: RatedSkill[];
+export interface EmployeeSearchResultResponse {
+  email: string;
+  firstName: string;
+  id: string;
+  lastName: string;
+  score: number;
+  skills: RatedSkill[];
 }
 
 /**
@@ -106,22 +106,22 @@ export interface RatingHistoryEntry {
      * @nullable
      */
   ratedAt?: string | null;
-  rating?: number;
+  rating: number;
 }
 
 export interface RatingHistory {
-  competenceId?: string;
-  ratings?: RatingHistoryEntry[];
+  competenceId: string;
+  ratings: RatingHistoryEntry[];
 }
 
-export interface RecentRating {
-  employeeId?: string;
-  firstName?: string;
-  lastName?: string;
-  ratedAt?: string;
-  rating?: number;
-  skillId?: string;
-  skillName?: string;
+export interface RecentRatingResponse {
+  employeeId: string;
+  firstName: string;
+  lastName: string;
+  ratedAt: string;
+  rating: number;
+  skillId: string;
+  skillName: string;
 }
 
 export interface UpdateRatingRequest {
@@ -254,9 +254,9 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 /**
  * @summary Read competencies for up to twenty employees, for managers
  */
-export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetences[]> => {
+export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeCompetencesResponse[]> => {
 
-  return competenceProfileFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  return competenceProfileFetch<EmployeeCompetencesResponse[]>(getGetEmployeeCompetencesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -279,9 +279,9 @@ export const getGetColleagueProfileUrl = (employeeId: string,) => {
  * Name, email and competences, for any signed-in user
  * @summary Read a colleague's profile
  */
-export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<ColleagueProfile> => {
+export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<ColleagueProfileResponse> => {
 
-  return competenceProfileFetch<ColleagueProfile>(getGetColleagueProfileUrl(employeeId),
+  return competenceProfileFetch<ColleagueProfileResponse>(getGetColleagueProfileUrl(employeeId),
   {
     ...options,
     method: 'GET'
@@ -342,9 +342,9 @@ export const getGetHoldersUrl = (params: GetHoldersParams,) => {
  * Everyone with a rating of at least the minimum in one of the skills, with the ratings that do, in no set order
  * @summary Read who meets any of the conditions, for managers
  */
-export const getHolders = async (params: GetHoldersParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<CompetenceHolder[]> => {
+export const getHolders = async (params: GetHoldersParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<CompetenceHolderResponse[]> => {
 
-  return competenceProfileFetch<CompetenceHolder[]>(getGetHoldersUrl(params),
+  return competenceProfileFetch<CompetenceHolderResponse[]>(getGetHoldersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -367,9 +367,9 @@ export const getGetRecentRatingsUrl = () => {
  * Returns the latest ratings of other employees, newest first
  * @summary Get Recent Ratings
  */
-export const getRecentRatings = async ( options?: Parameters<typeof competenceProfileFetch>[1]): Promise<RecentRating[]> => {
+export const getRecentRatings = async ( options?: Parameters<typeof competenceProfileFetch>[1]): Promise<RecentRatingResponse[]> => {
 
-  return competenceProfileFetch<RecentRating[]>(getGetRecentRatingsUrl(),
+  return competenceProfileFetch<RecentRatingResponse[]>(getGetRecentRatingsUrl(),
   {
     ...options,
     method: 'GET'
@@ -405,9 +405,9 @@ export const getSearchUrl = (params: SearchParams,) => {
  * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
-export const search = async (params: SearchParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeSearchResult[]> => {
+export const search = async (params: SearchParams, options?: Parameters<typeof competenceProfileFetch>[1]): Promise<EmployeeSearchResultResponse[]> => {
 
-  return competenceProfileFetch<EmployeeSearchResult[]>(getSearchUrl(params),
+  return competenceProfileFetch<EmployeeSearchResultResponse[]>(getSearchUrl(params),
   {
     ...options,
     method: 'GET'

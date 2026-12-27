@@ -1,11 +1,11 @@
 {
   "components" : {
     "schemas" : {
-      "ColleagueProfile" : {
+      "ColleagueProfileResponse" : {
         "properties" : {
           "competences" : {
             "items" : {
-              "$ref" : "#/components/schemas/CompetenceDetail"
+              "$ref" : "#/components/schemas/CompetenceDetailResponse"
             },
             "type" : "array"
           },
@@ -19,6 +19,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "competences", "email", "firstName", "lastName" ],
         "type" : "object"
       },
       "Competence" : {
@@ -42,10 +43,10 @@
             "type" : "string"
           }
         },
-        "required" : [ "skillId" ],
+        "required" : [ "employeeId", "id", "rating", "skillId" ],
         "type" : "object"
       },
-      "CompetenceDetail" : {
+      "CompetenceDetailResponse" : {
         "properties" : {
           "id" : {
             "format" : "uuid",
@@ -59,9 +60,10 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "rating", "skillName" ],
         "type" : "object"
       },
-      "CompetenceHolder" : {
+      "CompetenceHolderResponse" : {
         "properties" : {
           "employeeId" : {
             "format" : "uuid",
@@ -74,13 +76,14 @@
             "type" : "array"
           }
         },
+        "required" : [ "employeeId", "ratings" ],
         "type" : "object"
       },
       "CompetenceProfile" : {
         "properties" : {
           "competences" : {
             "items" : {
-              "$ref" : "#/components/schemas/OwnCompetence"
+              "$ref" : "#/components/schemas/ProfileSkill"
             },
             "type" : "array"
           },
@@ -92,6 +95,7 @@
             } ]
           }
         },
+        "required" : [ "competences", "employee" ],
         "type" : "object"
       },
       "CompetenceRequest" : {
@@ -110,11 +114,11 @@
         "required" : [ "skillId" ],
         "type" : "object"
       },
-      "EmployeeCompetences" : {
+      "EmployeeCompetencesResponse" : {
         "properties" : {
           "competences" : {
             "items" : {
-              "$ref" : "#/components/schemas/CompetenceDetail"
+              "$ref" : "#/components/schemas/CompetenceDetailResponse"
             },
             "type" : "array"
           },
@@ -123,9 +127,10 @@
             "type" : "string"
           }
         },
+        "required" : [ "competences", "employeeId" ],
         "type" : "object"
       },
-      "EmployeeSearchResult" : {
+      "EmployeeSearchResultResponse" : {
         "properties" : {
           "email" : {
             "type" : "string"
@@ -151,25 +156,7 @@
             "type" : "array"
           }
         },
-        "type" : "object"
-      },
-      "OwnCompetence" : {
-        "properties" : {
-          "approved" : {
-            "type" : "boolean"
-          },
-          "id" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "rating" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "skillName" : {
-            "type" : "string"
-          }
-        },
+        "required" : [ "email", "firstName", "id", "lastName", "score", "skills" ],
         "type" : "object"
       },
       "ProblemDetail" : {
@@ -217,6 +204,27 @@
             "type" : "string"
           }
         },
+        "required" : [ "email", "firstName", "id", "lastName" ],
+        "type" : "object"
+      },
+      "ProfileSkill" : {
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skillName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "approved", "id", "rating", "skillName" ],
         "type" : "object"
       },
       "RatedSkill" : {
@@ -233,6 +241,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "rating", "skillId", "skillName" ],
         "type" : "object"
       },
       "Rating" : {
@@ -246,6 +255,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "rating", "skillId" ],
         "type" : "object"
       },
       "RatingHistory" : {
@@ -261,6 +271,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "competenceId", "ratings" ],
         "type" : "object"
       },
       "RatingHistoryEntry" : {
@@ -275,9 +286,10 @@
             "type" : "integer"
           }
         },
+        "required" : [ "rating" ],
         "type" : "object"
       },
-      "RecentRating" : {
+      "RecentRatingResponse" : {
         "properties" : {
           "employeeId" : {
             "format" : "uuid",
@@ -305,6 +317,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "employeeId", "firstName", "lastName", "ratedAt", "rating", "skillId", "skillName" ],
         "type" : "object"
       },
       "UpdateRatingRequest" : {
@@ -551,7 +564,7 @@
               "application/json" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/EmployeeCompetences"
+                    "$ref" : "#/components/schemas/EmployeeCompetencesResponse"
                   },
                   "type" : "array"
                 }
@@ -635,7 +648,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ColleagueProfile"
+                  "$ref" : "#/components/schemas/ColleagueProfileResponse"
                 }
               }
             },
@@ -820,7 +833,7 @@
               "application/json" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/CompetenceHolder"
+                    "$ref" : "#/components/schemas/CompetenceHolderResponse"
                   },
                   "type" : "array"
                 }
@@ -886,7 +899,7 @@
               "application/json" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/RecentRating"
+                    "$ref" : "#/components/schemas/RecentRatingResponse"
                   },
                   "type" : "array"
                 }
@@ -968,7 +981,7 @@
               "application/json" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/EmployeeSearchResult"
+                    "$ref" : "#/components/schemas/EmployeeSearchResultResponse"
                   },
                   "type" : "array"
                 }

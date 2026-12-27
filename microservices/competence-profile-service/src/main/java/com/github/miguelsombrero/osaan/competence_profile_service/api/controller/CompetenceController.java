@@ -1,15 +1,15 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.ColleagueProfile;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.ColleagueProfileResponse;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceHolderResponse;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.RecentRatingResponse;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceRequest;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.RatingHistoryDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.ProfileResponse;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.EmployeeCompetencesResponse;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.EmployeeSearchResultResponse;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
@@ -86,9 +86,9 @@ class CompetenceController {
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Invalid employee IDs")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
-    public List<EmployeeCompetences> getEmployeeCompetences(
+    public List<EmployeeCompetencesResponse> getEmployeeCompetences(
             @RequestParam @Size(min = 1, max = 20) List<UUID> employeeIds) {
-        return competences.getEmployeeCompetences(employeeIds);
+        return competences.getEmployeeCompetences(employeeIds).stream().map(mapper::toResponse).toList();
     }
 
     @GetMapping("/employees/{employeeId}")
@@ -98,8 +98,8 @@ class CompetenceController {
     @ApiResponse(responseCode = "400", description = "Invalid employee ID")
     @ApiResponse(responseCode = "404", description = "Not Found")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
-    public ColleagueProfile getColleagueProfile(@PathVariable UUID employeeId) {
-        return competences.getColleagueProfile(employeeId);
+    public ColleagueProfileResponse getColleagueProfile(@PathVariable UUID employeeId) {
+        return mapper.toResponse(competences.getColleagueProfile(employeeId));
     }
 
     @GetMapping("/employees/{employeeId}/history")
@@ -121,8 +121,8 @@ class CompetenceController {
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Get Recent Ratings", description = "Returns the latest ratings of other employees, newest first")
-    public List<RecentRating> getRecentRatings(@Parameter(hidden = true) AuthenticatedUser user) {
-        return competences.getRecentRatings(user);
+    public List<RecentRatingResponse> getRecentRatings(@Parameter(hidden = true) AuthenticatedUser user) {
+        return competences.getRecentRatings(user).stream().map(mapper::toResponse).toList();
     }
 
     @DeleteMapping("/{id}")
@@ -157,14 +157,15 @@ class CompetenceController {
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Search Competences", description = "Finds the employees who meet every condition, "
             + "best score first. A person's score is the sum of their ratings in the conditions' skills")
-    public List<EmployeeSearchResult> search(
+    public List<EmployeeSearchResultResponse> search(
             @Parameter(in = ParameterIn.QUERY, required = true,
                     array = @ArraySchema(minItems = 1, maxItems = 5, schema = @Schema(type = "string",
                             pattern = CONDITION_PATTERN, example = "bbbbbbbb-0000-0000-0000-000000000001:4")),
                     description = "One to five conditions, each a catalogue skill's id and a minimum rating from 1 to 5,"
                             + " as <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
-        return competences.search(conditions.stream().map(CompetenceController::toCondition).toList());
+        return competences.search(conditions.stream().map(CompetenceController::toCondition).toList())
+                .stream().map(mapper::toResponse).toList();
     }
 
     @GetMapping("/holders")
@@ -172,13 +173,13 @@ class CompetenceController {
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @Operation(summary = "Read who meets any of the conditions, for managers", description = "Everyone with a rating of at "
             + "least the minimum in one of the skills, with the ratings that do, in no set order")
-    public List<CompetenceHolder> getHolders(
+    public List<CompetenceHolderResponse> getHolders(
             @Parameter(in = ParameterIn.QUERY, required = true,
                     array = @ArraySchema(minItems = 1, maxItems = 5, schema = @Schema(type = "string",
                             pattern = CONDITION_PATTERN, example = "bbbbbbbb-0000-0000-0000-000000000001:4")),
                     description = "One to five conditions, each <skillId>:<minRating>. A skill appears once.")
             @RequestParam("condition") @Size(min = 1, max = 5) List<@Pattern(regexp = CONDITION_PATTERN) String> conditions) {
-        return competences.holders(conditions.stream().map(CompetenceController::toCondition).toList());
+        return competences.holders(conditions.stream().map(CompetenceController::toCondition).toList()).stream().map(mapper::toResponse).toList();
     }
 
     // An admin is a manager: only the hierarchy says so

@@ -8,5 +8,9 @@ import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
 @Schema(name = "Competence")
-public record CompetenceDto(UUID id, UUID employeeId, @NotNull UUID skillId, @Min(1) @Max(5) int rating) {
+public record CompetenceDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID employeeId,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull UUID skillId,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @Min(1) @Max(5) int rating) {
 }

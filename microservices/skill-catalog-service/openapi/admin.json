@@ -14,6 +14,19 @@
         },
         "type" : "object"
       },
+      "CreateSkillRequest" : {
+        "properties" : {
+          "name" : {
+            "description" : "Name of the skill",
+            "example" : "Java",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
       "GetWaitingSkillsResponse" : {
         "description" : "A page of the skills waiting for a decision",
         "properties" : {
@@ -59,6 +72,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "first", "last", "page", "size", "skills", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "ProblemDetail" : {
@@ -119,7 +133,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name" ],
+        "required" : [ "approved", "id", "name", "source" ],
         "type" : "object"
       },
       "WaitingSkillDto" : {
@@ -129,7 +143,7 @@
             "description" : "When the skill was added",
             "example" : "2026-12-02T10:15:30Z",
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "approved" : {
             "description" : "False, as the skill waits",
@@ -154,7 +168,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name" ],
+        "required" : [ "approved", "id", "name", "source" ],
         "type" : "object"
       }
     },
@@ -193,7 +207,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/SkillDto"
+                "$ref" : "#/components/schemas/CreateSkillRequest"
               }
             }
           },

@@ -12,10 +12,10 @@ import java.util.UUID;
 @AllArgsConstructor
 @Schema(description = "A condition of a subscription: a catalog skill and the lowest rating that meets it")
 public class ConditionDto {
-    @Schema(description = "Id of the catalog skill", example = "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12")
+    @Schema(description = "Id of the catalog skill", example = "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12", requiredMode = Schema.RequiredMode.REQUIRED)
     private UUID skillId;
-    @Schema(description = "The skill's current name in the catalog", example = "Java")
+    @Schema(description = "The skill's current name in the catalog", example = "Java", requiredMode = Schema.RequiredMode.REQUIRED)
     private String skillName;
-    @Schema(description = "Minimum competence rating (integer)", example = "3")
+    @Schema(description = "Minimum competence rating (integer)", example = "3", requiredMode = Schema.RequiredMode.REQUIRED)
     private int minRating;
 }

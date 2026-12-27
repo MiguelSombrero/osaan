@@ -12,6 +12,7 @@ import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'ms
 
 import type {
   ApproveSkillRequest,
+  CreateSkillRequest,
   GetWaitingSkillsResponse,
   ProblemDetail,
   SkillDto,
@@ -106,7 +107,10 @@ export const getGetWaitingSkillsResponseMock = (
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      addedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -127,7 +131,10 @@ export const getGetWaitingSkillsResponseMock200 = (
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      addedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -391,13 +398,13 @@ export const getCreateSkillMockHandler = (
   overrideResponse?:
     | SkillDto
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<SkillDto> | SkillDto),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -415,13 +422,13 @@ export const getCreateSkillMockHandler201 = (
   overrideResponse?:
     | SkillDto
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<SkillDto> | SkillDto),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -439,13 +446,13 @@ export const getCreateSkillMockHandler400 = (
   overrideResponse?:
     | ProblemDetail
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -463,13 +470,13 @@ export const getCreateSkillMockHandler401 = (
   overrideResponse?:
     | ProblemDetail
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -487,13 +494,13 @@ export const getCreateSkillMockHandler403 = (
   overrideResponse?:
     | ProblemDetail
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -511,13 +518,13 @@ export const getCreateSkillMockHandler409 = (
   overrideResponse?:
     | ProblemDetail
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'
@@ -535,13 +542,13 @@ export const getCreateSkillMockHandler500 = (
   overrideResponse?:
     | ProblemDetail
     | ((
-        info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]
+        info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]
       ) => Promise<ProblemDetail> | ProblemDetail),
   options?: RequestHandlerOptions
 ) => {
-  return http.post<PathParams, SkillDto>(
+  return http.post<PathParams, CreateSkillRequest>(
     '*/v1/admin/skills',
-    async (info: Parameters<HttpResponseResolver<PathParams, SkillDto>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<PathParams, CreateSkillRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'

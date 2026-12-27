@@ -36,10 +36,11 @@ describe('ConditionsBox', () => {
     onSubscribe.mockReset();
     server.use(
       getGetSkillsMockHandler({
+        page: 0, size: 12, totalElements: 4, totalPages: 1, first: true, last: true,
         skills: [
-          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java' },
-          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', name: 'JavaScript' },
-          ...['Docker', 'Go', 'Rust', 'Ada'].map((name, i) => ({ id: `dddddddd-dddd-4ddd-8ddd-dddddddddd${i}0`, name })),
+          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java', approved: true, source: 'ADMIN' as const },
+          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', name: 'JavaScript', approved: true, source: 'ADMIN' as const },
+          ...['Docker', 'Go', 'Rust', 'Ada'].map((name, i) => ({ id: `dddddddd-dddd-4ddd-8ddd-dddddddddd${i}0`, name, approved: true, source: 'ADMIN' as const })),
         ],
       })
     );

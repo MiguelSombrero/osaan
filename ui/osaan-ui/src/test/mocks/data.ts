@@ -1,4 +1,4 @@
-import type { CompetenceProfile, EmployeeSearchResult } from '@/api/generated/competences/competences.schemas';
+import type { CompetenceProfile, EmployeeSearchResultResponse as EmployeeSearchResult } from '@/api/generated/competences/competences.schemas';
 import type { SubscriptionDto } from '@/api/generated/subscriptions/subscriptions.schemas';
 
 // Explicit answers for tests that assert on what they render, shaped by the generated types.
@@ -13,8 +13,8 @@ export const mockCompetenceProfile = {
     email: 'matti@example.com',
   },
   competences: [
-    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', skillName: 'Java', rating: 4 },
-    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'TypeScript', rating: 3 },
+    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', skillName: 'Java', rating: 4, approved: true },
+    { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'TypeScript', rating: 3, approved: true },
   ],
 } satisfies CompetenceProfile;
 
@@ -24,6 +24,7 @@ export const mockEmployeeSearchResults = [
     firstName: 'Jane',
     lastName: 'Smith',
     email: 'jane@example.com',
+    score: 1,
     skills: [],
   },
   {
@@ -31,6 +32,7 @@ export const mockEmployeeSearchResults = [
     firstName: 'Bob',
     lastName: 'Jones',
     email: 'bob@example.com',
+    score: 1,
     skills: [],
   },
 ] satisfies EmployeeSearchResult[];

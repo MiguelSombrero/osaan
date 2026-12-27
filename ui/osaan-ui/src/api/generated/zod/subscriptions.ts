@@ -17,14 +17,14 @@ export const getSubscriptionsResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9
 
 export const GetSubscriptionsResponseItem = zod.object({
   "conditions": zod.array(zod.object({
-  "minRating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skillId": zod.string().regex(getSubscriptionsResponseConditionsItemSkillIdRegExp).optional().describe('Id of the catalog skill'),
-  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog')
-}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).optional().describe('The conditions a person must all meet, in the order they were made'),
-  "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
-  "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
-  "id": zod.string().regex(getSubscriptionsResponseIdRegExp).optional().describe('Unique subscription identifier'),
-  "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
+  "minRating": zod.int().describe('Minimum competence rating (integer)'),
+  "skillId": zod.string().regex(getSubscriptionsResponseConditionsItemSkillIdRegExp).describe('Id of the catalog skill'),
+  "skillName": zod.string().describe('The skill\'s current name in the catalog')
+}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).describe('The conditions a person must all meet, in the order they were made'),
+  "createdAt": zod.iso.datetime({"offset":true}).describe('Creation timestamp (UTC)'),
+  "email": zod.string().describe('Email address for notifications, as the owner\'s token last carried it'),
+  "id": zod.string().regex(getSubscriptionsResponseIdRegExp).describe('Unique subscription identifier'),
+  "userId": zod.string().describe('Keycloak subject (sub) of the owning user')
 }).describe('Subscription to a search for people who meet all its conditions, for matching notifications')
 export const GetSubscriptionsResponse = zod.array(GetSubscriptionsResponseItem)
 
@@ -55,14 +55,14 @@ export const createSubscriptionResponseIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0
 
 export const CreateSubscriptionResponse = zod.object({
   "conditions": zod.array(zod.object({
-  "minRating": zod.int().optional().describe('Minimum competence rating (integer)'),
-  "skillId": zod.string().regex(createSubscriptionResponseConditionsItemSkillIdRegExp).optional().describe('Id of the catalog skill'),
-  "skillName": zod.string().optional().describe('The skill\'s current name in the catalog')
-}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).optional().describe('The conditions a person must all meet, in the order they were made'),
-  "createdAt": zod.iso.datetime({"offset":true}).optional().describe('Creation timestamp (UTC)'),
-  "email": zod.string().optional().describe('Email address for notifications, as the owner\'s token last carried it'),
-  "id": zod.string().regex(createSubscriptionResponseIdRegExp).optional().describe('Unique subscription identifier'),
-  "userId": zod.string().optional().describe('Keycloak subject (sub) of the owning user')
+  "minRating": zod.int().describe('Minimum competence rating (integer)'),
+  "skillId": zod.string().regex(createSubscriptionResponseConditionsItemSkillIdRegExp).describe('Id of the catalog skill'),
+  "skillName": zod.string().describe('The skill\'s current name in the catalog')
+}).describe('A condition of a subscription: a catalog skill and the lowest rating that meets it')).describe('The conditions a person must all meet, in the order they were made'),
+  "createdAt": zod.iso.datetime({"offset":true}).describe('Creation timestamp (UTC)'),
+  "email": zod.string().describe('Email address for notifications, as the owner\'s token last carried it'),
+  "id": zod.string().regex(createSubscriptionResponseIdRegExp).describe('Unique subscription identifier'),
+  "userId": zod.string().describe('Keycloak subject (sub) of the owning user')
 }).describe('Subscription to a search for people who meet all its conditions, for matching notifications')
 
 

@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.UUID;
 
 @Schema(name = "RatingHistory")
-public record RatingHistoryDto(UUID competenceId, List<Entry> ratings) {
+public record RatingHistoryDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID competenceId,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Entry> ratings) {
 
     @Schema(name = "RatingHistoryEntry")
     public record Entry(
-            int rating,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int rating,
             @Schema(types = {"string", "null"}, format = "date-time",
                     description = "Null for a rating set before times were kept") Instant ratedAt) {
     }

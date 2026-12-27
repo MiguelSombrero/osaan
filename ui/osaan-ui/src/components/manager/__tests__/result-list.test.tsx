@@ -8,6 +8,7 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
   firstName,
   lastName,
   email: `${id}@example.com`,
+  score: 1,
   skills: [{ skillId: 'java', skillName: 'Java', rating }],
 });
 
@@ -66,6 +67,7 @@ describe('ResultList', () => {
   it('lists each person\'s skills as the service gave them', () => {
     const both: EmployeeSearchResult = {
       ...person('a', 'Eero', 'Äkkinen', 4),
+      score: 1,
       skills: [
         { skillId: 'docker', skillName: 'Docker', rating: 2 },
         { skillId: 'java', skillName: 'Java', rating: 5 },

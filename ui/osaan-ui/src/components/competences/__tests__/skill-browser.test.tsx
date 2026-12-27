@@ -26,7 +26,7 @@ function respondWithPages(totalPages: number) {
       const page = Number(url.searchParams.get('page') ?? 0);
       requested(url.searchParams.get('page'), url.searchParams.get('query'));
       return {
-        skills: [{ id: `00000000-0000-4000-8000-00000000000${page}`, name: `Skill on page ${page}` }],
+        skills: [{ id: `00000000-0000-4000-8000-00000000000${page}`, name: `Skill on page ${page}`, approved: true, source: 'ADMIN' as const }],
         page,
         size: 12,
         totalElements: totalPages,
@@ -54,7 +54,7 @@ function catalogue(names: string[], total?: number) {
       const query = new URL(request.url).searchParams.get('query') ?? '';
       const skills = names
         .filter((name) => name.includes(query.toLowerCase()))
-        .map((name, index) => ({ id: `10000000-0000-4000-8000-00000000000${index}`, name, approved: true }));
+        .map((name, index) => ({ id: `10000000-0000-4000-8000-00000000000${index}`, name, approved: true, source: 'ADMIN' as const }));
       return {
         skills,
         page: 0,
@@ -220,7 +220,7 @@ describe('SkillBrowser', () => {
     server.use(
       getGetSkillByNameMockHandler(({ request }) => {
         lookedUp(new URL(request.url).searchParams.get('name'));
-        return { id: elm.id, name: 'c', approved: true };
+        return { id: elm.id, name: 'c', approved: true, source: 'ADMIN' as const };
       })
     );
     await searchFor(user, 'c');
@@ -241,7 +241,7 @@ describe('SkillBrowser', () => {
         added(await request.json());
         await answered;
         // The search, read again after the add, now has it too
-        server.use(getGetSkillsMockHandler({ skills: [elm], page: 0, totalElements: 1, totalPages: 1 }));
+        server.use(getGetSkillsMockHandler({ skills: [elm], first: true, last: true, size: 12, page: 0, totalElements: 1, totalPages: 1 }));
         return elm;
       })
     );
@@ -343,7 +343,8 @@ describe('SkillBrowser', () => {
   it('marks a waiting skill among the results', async () => {
     server.use(
       getGetSkillsMockHandler({
-        skills: [elm, { id: '30000000-0000-4000-8000-000000000000', name: 'java', approved: true }],
+        skills: [elm, { id: '30000000-0000-4000-8000-000000000000', name: 'java', approved: true, source: 'ADMIN' as const }],
+        first: true, last: true, size: 12,
         page: 0,
         totalElements: 2,
         totalPages: 1,

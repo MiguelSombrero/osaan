@@ -1,6 +1,6 @@
 # Task 10: The APIs say which response fields are always there
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -40,9 +40,9 @@ check would fail.
 
 ## Acceptance criteria
 
-- [ ] The contract rule fails for a field of a successful response that is marked neither as
+- [x] The contract rule fails for a field of a successful response that is marked neither as
       always there nor as nullable, and passes in every service, with
       `./mvnw test` in `microservices`. It fails today.
-- [ ] Both UIs type-check against the regenerated clients without the guards
+- [x] Both UIs type-check against the regenerated clients without the guards
       this task removes, with `make verify`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

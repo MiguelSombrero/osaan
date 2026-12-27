@@ -14,7 +14,6 @@ import { useManagerAccess } from '@/hooks/use-nav-links';
 import { useProjects } from '@/hooks/use-projects';
 import { useSubscriptions } from '@/hooks/use-subscriptions';
 import { apiErrorMessage } from '@/lib/api-error-message';
-import { isCompetence, isRecentRating, isSubscription } from '@/types/api';
 import { Tree } from './art';
 import { Invitation } from './invitation';
 import { Projects } from './projects';
@@ -40,9 +39,9 @@ function SignedInHome() {
   if (settled && !shown) setShown(true);
 
   const message = (error: unknown) => (error ? apiErrorMessage(error, t) : undefined);
-  const competences = (profile.data?.competences ?? []).filter(isCompetence);
+  const competences = profile.data?.competences ?? [];
   // Invitations only when it is known that there is nothing
-  const noCompetences = profile.isSuccess && (profile.data.competences ?? []).length === 0;
+  const noCompetences = profile.isSuccess && competences.length === 0;
   const noProjects = isManager && projects.isSuccess && projects.data.length === 0;
 
   return (
@@ -90,7 +89,7 @@ function SignedInHome() {
             <StrongestSkills competences={competences} error={message(profile.error)} onRetry={() => void profile.refetch()} />
           )}
           <RecentRatings
-            ratings={(recent.data ?? []).filter(isRecentRating)}
+            ratings={recent.data ?? []}
             error={message(recent.error)}
             onRetry={() => void recent.refetch()}
             isManager={isManager}
@@ -100,7 +99,7 @@ function SignedInHome() {
           )}
           {isManager && (
             <Subscriptions
-              subscriptions={(subscriptions.data ?? []).filter(isSubscription)}
+              subscriptions={subscriptions.data ?? []}
               error={message(subscriptions.error)}
               onRetry={() => void subscriptions.refetch()}
             />

@@ -52,7 +52,10 @@ describe('SkillForm', () => {
 
   it('refuses a name of only spaces when Lisää is pressed', async () => {
     const posted = vi.fn();
-    server.use(getCreateSkillMockHandler(() => void posted()));
+    server.use(getCreateSkillMockHandler(() => {
+      posted();
+      return { id: '1', name: 'Java', source: 'ADMIN', approved: true };
+    }));
     const user = userEvent.setup();
     renderWithProviders(<SkillForm />);
 
@@ -69,7 +72,7 @@ describe('SkillForm', () => {
     server.use(
       getCreateSkillMockHandler(async ({ request }) => {
         posted(await request.json());
-        return { id: '1', name: 'a' };
+        return { source: 'ADMIN' as const, approved: true, id: '1', name: 'a' };
       })
     );
     const user = userEvent.setup();
@@ -97,7 +100,7 @@ describe('SkillForm', () => {
     server.use(
       getCreateSkillMockHandler(async ({ request }) => {
         posted(await request.json());
-        return { id: '1', name: 'React' };
+        return { source: 'ADMIN' as const, approved: true, id: '1', name: 'React' };
       })
     );
     const user = userEvent.setup();
@@ -149,7 +152,7 @@ describe('SkillForm', () => {
       http.post('*/v1/admin/skills', () => problemResponse(500, 'server-error'), { once: true }),
       getCreateSkillMockHandler(async () => {
         await answered;
-        return { id: '1', name: 'Test' };
+        return { source: 'ADMIN' as const, approved: true, id: '1', name: 'Test' };
       })
     );
     const user = userEvent.setup();

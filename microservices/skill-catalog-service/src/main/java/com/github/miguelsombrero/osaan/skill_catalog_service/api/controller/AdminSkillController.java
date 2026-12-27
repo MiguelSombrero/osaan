@@ -1,6 +1,7 @@
 package com.github.miguelsombrero.osaan.skill_catalog_service.api.controller;
 
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.ApproveSkillRequest;
+import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.CreateSkillRequest;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.GetWaitingSkillsResponse;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.dto.SkillDto;
 import com.github.miguelsombrero.osaan.skill_catalog_service.api.mapper.ApiDomainSkillMapper;
@@ -43,8 +44,8 @@ class AdminSkillController {
     @ApiResponse(responseCode = "409", description = "A skill with this name exists; while it waits for a decision, "
             + "the type is urn:osaan:problem:skill-awaits-review")
     @Operation(summary = "Create Skill", description = "Creates new skill and returns created skill with generated ID.")
-    public ResponseEntity<SkillDto> createSkill(@Valid @RequestBody SkillDto skill) {
-        Skill created = manageSkillsPort.createSkill(skill.getName());
+    public ResponseEntity<SkillDto> createSkill(@Valid @RequestBody CreateSkillRequest skill) {
+        Skill created = manageSkillsPort.createSkill(skill.name());
         SkillDto dto = apiMapper.domainToApi(created);
         URI location = URI.create("/v1/admin/skills/" + dto.getId());
         return ResponseEntity.created(location).body(dto);

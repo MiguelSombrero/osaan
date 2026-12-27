@@ -40,7 +40,7 @@ describe('useAddSkill', () => {
     const reads = vi.fn();
     server.use(getGetSkillsMockHandler(() => {
       reads();
-      return { skills: [] };
+      return { page: 0, size: 12, totalElements: 0, totalPages: 1, first: true, last: true, skills: [] };
     }));
     const { result } = renderHook(() => ({ search: useSkills({ query: 'elm' }), add: useAddSkill() }), {
       wrapper: Providers,

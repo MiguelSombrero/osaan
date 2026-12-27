@@ -66,6 +66,24 @@ class OpenApiContractRulesTest {
                 .isEqualTo(reported);
     }
 
+    @Test
+    void violations_unmarkedResponseField_reportsField() {
+        String document = VALID.replace("\"type\": \"string\"", """
+                "type": "object", "properties": {"skillName": {"type": "string"}}
+                """);
+
+        assertThat(violations(document)).anyMatch(message -> message.contains("skillName"));
+    }
+
+    @Test
+    void violations_nullableResponseField_acceptsNullAlternative() {
+        String document = VALID.replace("\"type\": \"string\"", """
+                "type": "object", "properties": {"employee": {"oneOf": [{"type": "object"}, {"type": "null"}]}}
+                """);
+
+        assertThat(violations(document)).isEmpty();
+    }
+
     private static List<String> violations(String document) {
         return OpenApiContractRules.violations(JsonMapper.builder().build().readTree(document));
     }

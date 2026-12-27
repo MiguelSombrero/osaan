@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { RatingBar } from '@/components/ui/rating-bar';
 import { useSubscriptionMatches } from '@/hooks/use-subscriptions';
-import { toEmployeeSearchResults, type EmployeeSearchResult, type Subscription } from '@/types/api';
+import { type EmployeeSearchResult, type Subscription } from '@/types/api';
 import { MorePlant, PersonFlower, Roots } from './art';
 import { HomeSection, LoadFailed } from './section';
 
@@ -37,7 +37,7 @@ function Person({ person, subscription, order }: { person: EmployeeSearchResult;
 function SubscriptionBed({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation();
   const { data, isError, isPending } = useSubscriptionMatches(subscription);
-  const matches = toEmployeeSearchResults(data);
+  const matches = data ?? [];
   const rest = matches.length - Math.min(matches.length, SHOWN);
   const href = `/manager?subscription=${subscription.id}`;
   const conditions = subscription.conditions

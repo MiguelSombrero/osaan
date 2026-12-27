@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useSkills } from '@/hooks/use-skills';
-import { isSkill } from '@/types/api';
 import { useDebounce } from '@/hooks/use-debounce';
 import { cn } from '@/lib/cn';
 
@@ -40,7 +39,7 @@ export function SkillCombobox({
   });
 
   const suggestions = useMemo(() => {
-    const list = (data?.skills ?? []).filter(isSkill);
+    const list = data?.skills ?? [];
     if (!value.trim()) return list.slice(0, 8);
     const lower = value.trim().toLowerCase();
     return list.filter((s) => s.name.toLowerCase().includes(lower)).slice(0, 8);

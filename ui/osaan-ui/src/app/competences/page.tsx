@@ -20,7 +20,6 @@ import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
 import { useRemovedSkills } from '@/hooks/use-skills';
 import { useTransient } from '@/hooks/use-transient';
-import { isCompetence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +45,7 @@ export default function CompetencesPage() {
   // Not `isPending`: it renders a timer late, after the request has left, and Escape in between would close the dialog
   const [isSaving, setIsSaving] = useState(false);
   const { data: profileData, isLoading: profileLoading, error: profileError } = useCompetences();
-  const competences = (profileData?.competences ?? []).filter(isCompetence);
+  const competences = profileData?.competences ?? [];
   const owned = new Map(competences.map((c) => [c.skillName, c.rating]));
 
   const handleRatingUpdated = (skillName: string, rating: Rating) => {

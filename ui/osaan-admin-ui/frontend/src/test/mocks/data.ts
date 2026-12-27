@@ -44,12 +44,12 @@ export const mockAuthDisabled: AuthState = {
 };
 
 export const mockSkills: SkillDto[] = [
-  { id: '1', name: 'TypeScript' },
-  { id: '2', name: 'React' },
-  { id: '3', name: 'Java' },
-  { id: '4', name: 'Spring Boot' },
-  { id: '5', name: 'Kubernetes' },
-  { id: '6', name: 'PostgreSQL' },
+  { source: 'ADMIN' as const, approved: true, id: '1', name: 'TypeScript' },
+  { source: 'ADMIN' as const, approved: true, id: '2', name: 'React' },
+  { source: 'ADMIN' as const, approved: true, id: '3', name: 'Java' },
+  { source: 'ADMIN' as const, approved: true, id: '4', name: 'Spring Boot' },
+  { source: 'ADMIN' as const, approved: true, id: '5', name: 'Kubernetes' },
+  { source: 'ADMIN' as const, approved: true, id: '6', name: 'PostgreSQL' },
 ];
 
 /**
@@ -62,7 +62,7 @@ export function skillsBackedBy(skills: SkillDto[]) {
   return [
     getGetSkillsMockHandler(({ request }) => skillsPage(list, new URL(request.url))),
     getCreateSkillMockHandler(async ({ request }) => {
-      const skill: SkillDto = { ...(await request.json()), id: crypto.randomUUID() };
+      const skill: SkillDto = { ...(await request.json()), id: crypto.randomUUID(), approved: true, source: 'ADMIN' };
       list.push(skill);
       return skill;
     }),

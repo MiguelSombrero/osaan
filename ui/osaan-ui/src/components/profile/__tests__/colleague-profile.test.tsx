@@ -37,8 +37,8 @@ const colleague = {
   lastName: 'Laine',
   email: 'liisa@example.com',
   competences: [
-    { id: 'cccccccc-0000-4000-8000-000000000001', skillName: 'Docker', rating: 2 },
-    { id: 'cccccccc-0000-4000-8000-000000000002', skillName: 'Java', rating: 5 },
+    { id: 'cccccccc-0000-4000-8000-000000000001', skillName: 'Docker', rating: 2, approved: true },
+    { id: 'cccccccc-0000-4000-8000-000000000002', skillName: 'Java', rating: 5, approved: true },
   ],
 };
 
@@ -105,28 +105,7 @@ describe('ColleagueProfile', () => {
     expect(screen.queryByRole('button', { name: 'Yritä uudelleen' })).not.toBeInTheDocument();
   });
 
-  it('lists only the competences that have a name and a rating', async () => {
-    server.use(
-      getGetColleagueProfileMockHandler({
-        ...colleague,
-        competences: [...colleague.competences, { id: 'cccccccc-0000-4000-8000-000000000003', skillName: 'Rust' }],
-      })
-    );
 
-    renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
-
-    expect(await screen.findByText('Java')).toBeInTheDocument();
-    expect(screen.queryByText('Rust')).not.toBeInTheDocument();
-  });
-
-  it('takes an answer without a name for a failed load', async () => {
-    server.use(getGetColleagueProfileMockHandler({ email: colleague.email, competences: [] }));
-
-    renderWithProviders(<ColleagueProfile employeeId={colleagueId} />);
-
-    expect(await screen.findByRole('button', { name: 'Yritä uudelleen' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Profiili' })).toBeInTheDocument();
-  });
 
   it('says the same of an address that is no id, without asking the service', async () => {
     const asked = vi.fn();

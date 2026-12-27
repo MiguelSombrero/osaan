@@ -6,7 +6,7 @@ import { CompetenceRow } from './competence-row';
 import { Spinner } from '@/components/ui/spinner';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import type { CompetenceProfile } from '@/api/generated/competences/competences.schemas';
-import { isCompetence, type Competence } from '@/types/api';
+import { type Competence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
 interface CompetenceProfilePanelProps {
@@ -32,7 +32,7 @@ function CompetenceProfilePanel({
   heading = true,
 }: CompetenceProfilePanelProps) {
   const { t } = useTranslation();
-  const sorted = bestFirst((profile?.competences ?? []).filter(isCompetence));
+  const sorted = bestFirst(profile?.competences ?? []);
   const hasSkills = sorted.length > 0;
 
   // A row re-rated with the pointer moves to its new place only once the pointer leaves the list:

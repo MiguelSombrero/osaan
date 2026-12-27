@@ -8,10 +8,9 @@ import {
   useAddMember, useAddTeam, useAvailability, useChangeAllocation, useRemoveMember,
 } from '@/api/generated/projects/projects';
 import type { EmployeeDirectoryEntry } from '@/api/generated/employees/employees.schemas';
-import { isCompetence } from '@/types/api';
 import { useDebounce } from './use-debounce';
 
-export type ProjectCandidate = Required<Pick<EmployeeDirectoryEntry, 'id' | 'firstName' | 'lastName' | 'email'>>;
+export type ProjectCandidate = EmployeeDirectoryEntry;
 
 export function useProjectCandidates(input: string) {
   const name = input.trim();
@@ -19,8 +18,6 @@ export function useProjectCandidates(input: string) {
   const query = useFindEmployeesByName({ name: search }, {
     query: {
       enabled: !!name && name === search,
-      select: (people) => people.filter((person): person is ProjectCandidate =>
-        !!person.id && !!person.firstName && !!person.lastName && !!person.email),
     },
   });
   return { ...query, data: name === search ? query.data : undefined, waiting: !!name && search !== name };
@@ -31,7 +28,7 @@ export function useProjectSkills(employeeIds: string[]) {
     query: {
       enabled: employeeIds.length > 0,
       select: (profiles) => new Map(profiles.map((profile) => [
-        profile.employeeId, (profile.competences ?? []).filter(isCompetence),
+        profile.employeeId, profile.competences,
       ])),
     },
   });

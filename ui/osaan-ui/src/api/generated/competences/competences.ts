@@ -26,15 +26,15 @@ import type {
 
 import type {
   BffProblem,
-  ColleagueProfile,
+  ColleagueProfileResponse,
   Competence,
   CompetenceProfile,
   CreateCompetence,
-  EmployeeCompetences,
-  EmployeeSearchResult,
+  EmployeeCompetencesResponse,
+  EmployeeSearchResultResponse,
   GetEmployeeCompetencesParams,
   RatingHistory,
-  RecentRating,
+  RecentRatingResponse,
   SearchEmployeesParams,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
@@ -296,9 +296,9 @@ export const getGetEmployeeCompetencesUrl = (params: GetEmployeeCompetencesParam
 /**
  * @summary Read competencies for up to twenty employees, for managers
  */
-export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeCompetences[]> => {
+export const getEmployeeCompetences = async (params: GetEmployeeCompetencesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeCompetencesResponse[]> => {
 
-  return customFetch<EmployeeCompetences[]>(getGetEmployeeCompetencesUrl(params),
+  return customFetch<EmployeeCompetencesResponse[]>(getGetEmployeeCompetencesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -398,9 +398,9 @@ export const getGetColleagueProfileUrl = (employeeId: string,) => {
  * Name, email and competences, for any signed-in user
  * @summary Read a colleague's profile
  */
-export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<ColleagueProfile> => {
+export const getColleagueProfile = async (employeeId: string, options?: Parameters<typeof customFetch>[1]): Promise<ColleagueProfileResponse> => {
 
-  return customFetch<ColleagueProfile>(getGetColleagueProfileUrl(employeeId),
+  return customFetch<ColleagueProfileResponse>(getGetColleagueProfileUrl(employeeId),
   {
     ...options,
     method: 'GET'
@@ -740,9 +740,9 @@ export const getGetRecentRatingsUrl = () => {
  * Returns the latest ratings of other employees, newest first
  * @summary Get Recent Ratings
  */
-export const getRecentRatings = async ( options?: Parameters<typeof customFetch>[1]): Promise<RecentRating[]> => {
+export const getRecentRatings = async ( options?: Parameters<typeof customFetch>[1]): Promise<RecentRatingResponse[]> => {
 
-  return customFetch<RecentRating[]>(getGetRecentRatingsUrl(),
+  return customFetch<RecentRatingResponse[]>(getGetRecentRatingsUrl(),
   {
     ...options,
     method: 'GET'
@@ -867,9 +867,9 @@ export const getSearchEmployeesUrl = (params: SearchEmployeesParams,) => {
  * Finds the employees who meet every condition, best score first. A person's score is the sum of their ratings in the conditions' skills
  * @summary Search Competences
  */
-export const searchEmployees = async (params: SearchEmployeesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeSearchResult[]> => {
+export const searchEmployees = async (params: SearchEmployeesParams, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeSearchResultResponse[]> => {
 
-  return customFetch<EmployeeSearchResult[]>(getSearchEmployeesUrl(params),
+  return customFetch<EmployeeSearchResultResponse[]>(getSearchEmployeesUrl(params),
   {
     ...options,
     method: 'GET'

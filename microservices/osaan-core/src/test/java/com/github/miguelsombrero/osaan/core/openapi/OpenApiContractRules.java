@@ -79,6 +79,8 @@ public final class OpenApiContractRules {
                 }
             } else if (status < 400) {
                 checkContent(where, content, "application/json", violations);
+                checkFields(document, content.path("application/json").path("schema"), where,
+                        new java.util.HashSet<>(), violations);
                 if (PROBLEM_REF.equals(content.path("application/json").path("schema").path("$ref").asString(""))) {
                     violations.add(where + ": a success is declared as a ProblemDetail");
                 }
@@ -103,6 +105,56 @@ public final class OpenApiContractRules {
         return !base.isMissingNode()
                 && schema.path("properties").propertyNames().containsAll(base.path("properties").propertyNames())
                 && base.path("required").valueStream().allMatch(field -> schema.path("required").valueStream().anyMatch(field::equals));
+    }
+
+    private static void checkFields(JsonNode document, JsonNode schema, String where,
+                                    Set<String> visited, List<String> violations) {
+        String ref = schema.path("$ref").asString("");
+        if (ref.startsWith("#/")) {
+            if (visited.add(ref)) {
+                checkFields(document, document.at(ref.substring(1)), where + " " + ref, visited, violations);
+            }
+            return;
+        }
+        if (schema.has("items")) {
+            checkFields(document, schema.path("items"), where, visited, violations);
+        }
+        for (String keyword : List.of("allOf", "oneOf", "anyOf")) {
+            for (JsonNode branch : schema.path(keyword)) {
+                checkFields(document, branch, where, visited, violations);
+            }
+        }
+        for (Map.Entry<String, JsonNode> field : schema.path("properties").properties()) {
+            String name = field.getKey();
+            JsonNode property = field.getValue();
+            if (!contains(schema.path("required"), name) && !allowsNull(property)) {
+                violations.add(where + ": " + name + " is neither required nor nullable");
+            }
+            checkFields(document, property, where + "." + name, visited, violations);
+        }
+    }
+
+    private static boolean allowsNull(JsonNode property) {
+        if (contains(property.path("type"), "null") || property.path("nullable").asBoolean(false)) {
+            return true;
+        }
+        for (String keyword : List.of("oneOf", "anyOf")) {
+            for (JsonNode branch : property.path(keyword)) {
+                if ("null".equals(branch.path("type").asString(""))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean contains(JsonNode values, String expected) {
+        for (JsonNode value : values) {
+            if (expected.equals(value.asString(""))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void checkContent(String where, JsonNode content, String mediaType, List<String> violations) {
