@@ -15,7 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -73,7 +73,7 @@ class ProjectController {
     @ApiResponse(responseCode = "404", description = "Project not found")
     @ApiResponse(responseCode = "409", description = "Name already in use (urn:osaan:problem:project-name-duplicate)")
     @ApiResponse(responseCode = "503", description = "employee-service does not answer, so the people cannot be named")
-    @PatchMapping("/{id}")
+    @PutMapping("/{id}")
     public ProjectResponse editProject(
             @Parameter(hidden = true) AuthenticatedUser caller, @PathVariable UUID id,
             @Valid @RequestBody ProjectRequest request) {

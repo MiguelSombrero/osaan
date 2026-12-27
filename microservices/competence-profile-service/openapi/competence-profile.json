@@ -86,7 +86,7 @@
           },
           "employee" : {
             "oneOf" : [ {
-              "$ref" : "#/components/schemas/Employee"
+              "$ref" : "#/components/schemas/ProfileEmployee"
             }, {
               "type" : "null"
             } ]
@@ -94,25 +94,20 @@
         },
         "type" : "object"
       },
-      "Employee" : {
+      "CompetenceRequest" : {
         "properties" : {
-          "email" : {
-            "type" : "string"
+          "rating" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
+            "type" : "integer"
           },
-          "firstName" : {
-            "type" : "string"
-          },
-          "id" : {
+          "skillId" : {
             "format" : "uuid",
-            "type" : "string"
-          },
-          "keycloakId" : {
-            "type" : "string"
-          },
-          "lastName" : {
             "type" : "string"
           }
         },
+        "required" : [ "skillId" ],
         "type" : "object"
       },
       "EmployeeCompetences" : {
@@ -204,6 +199,24 @@
           }
         },
         "required" : [ "status", "title" ],
+        "type" : "object"
+      },
+      "ProfileEmployee" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "RatedSkill" : {
@@ -413,7 +426,7 @@
             "application/json" : {
               "schema" : {
                 "items" : {
-                  "$ref" : "#/components/schemas/Competence"
+                  "$ref" : "#/components/schemas/CompetenceRequest"
                 },
                 "maxItems" : 100,
                 "minItems" : 1,

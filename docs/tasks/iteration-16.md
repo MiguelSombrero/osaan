@@ -49,7 +49,7 @@ test cannot be made to fail, the finding is dropped.
 | [09](iteration-16/09-release-what-dev-ran.md) | A release ships the digest dev ran, and its dry run cannot write | done |
 | [10](iteration-16/10-responses-say-what-they-hold.md) | The APIs say which response fields are always there | refined |
 | [11](iteration-16/11-one-answer-for-one-mistake.md) | The same mistake gets the same answer | refined |
-| [12](iteration-16/12-requests-and-responses-of-their-own.md) | Editing a project and reading a profile have honest contracts | refined |
+| [12](iteration-16/12-requests-and-responses-of-their-own.md) | Editing a project and reading a profile have honest contracts | done |
 | [13](iteration-16/13-renovate-covers-staging.md) | Renovate updates staging's platform images with dev's | done |
 | [14](iteration-16/14-rules-in-the-domain-classes.md) | Competence and Subscription keep their own rules | refined |
 

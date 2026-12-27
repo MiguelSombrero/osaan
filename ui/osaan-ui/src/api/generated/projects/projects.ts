@@ -486,6 +486,79 @@ export function useGetProject<TData = Awaited<ReturnType<typeof getProject>>, TE
 
 
 
+export const getEditProjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/projects/${id}`
+}
+
+/**
+ * @summary Replace the name and description of a project owned by the caller
+ */
+export const editProject = async (id: string,
+    projectRequest: ProjectRequest, options?: Parameters<typeof customFetch>[1]): Promise<ProjectResponse> => {
+
+  return customFetch<ProjectResponse>(getEditProjectUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(projectRequest)
+  }
+);}
+
+
+
+
+
+export const getEditProjectMutationKey = () => ['editProject'] as const;
+
+export const getEditProjectMutationOptions = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext> => {
+
+const mutationKey = getEditProjectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editProject>>, EditProjectMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editProject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditProjectMutationResult = NonNullable<Awaited<ReturnType<typeof editProject>>>
+    export type EditProjectMutationBody = BodyType<ProjectRequest>
+    export type EditProjectMutationError = ErrorType<BffProblem>
+    export type EditProjectMutationVariables = {id: string;data: BodyType<ProjectRequest>}
+
+    /** @summary Replace the name and description of a project owned by the caller */
+export const useEditProject = <TError = ErrorType<BffProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof editProject>>,
+        TError,
+        EditProjectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEditProjectMutationOptions(options), queryClient);
+    }
+
 export const getDeleteProjectUrl = (id: string,) => {
 
 
@@ -556,79 +629,6 @@ export const useDeleteProject = <TError = ErrorType<BffProblem>,
         TContext
       > => {
       return useMutation(getDeleteProjectMutationOptions(options), queryClient);
-    }
-
-export const getEditProjectUrl = (id: string,) => {
-
-
-
-
-  return `/api/projects/${id}`
-}
-
-/**
- * @summary Replace the name and description of a project owned by the caller
- */
-export const editProject = async (id: string,
-    projectRequest: ProjectRequest, options?: Parameters<typeof customFetch>[1]): Promise<ProjectResponse> => {
-
-  return customFetch<ProjectResponse>(getEditProjectUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(projectRequest)
-  }
-);}
-
-
-
-
-
-export const getEditProjectMutationKey = () => ['editProject'] as const;
-
-export const getEditProjectMutationOptions = <TError = ErrorType<BffProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext> => {
-
-const mutationKey = getEditProjectMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editProject>>, EditProjectMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  editProject(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type EditProjectMutationResult = NonNullable<Awaited<ReturnType<typeof editProject>>>
-    export type EditProjectMutationBody = BodyType<ProjectRequest>
-    export type EditProjectMutationError = ErrorType<BffProblem>
-    export type EditProjectMutationVariables = {id: string;data: BodyType<ProjectRequest>}
-
-    /** @summary Replace the name and description of a project owned by the caller */
-export const useEditProject = <TError = ErrorType<BffProblem>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editProject>>, TError,EditProjectMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof editProject>>,
-        TError,
-        EditProjectMutationVariables,
-        TContext
-      > => {
-      return useMutation(getEditProjectMutationOptions(options), queryClient);
     }
 
 export const getGetDemandUrl = (projectId: string,) => {

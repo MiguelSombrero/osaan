@@ -26,7 +26,6 @@ export const GetProfileResponse = zod.object({
   "email": zod.string().optional(),
   "firstName": zod.string().optional(),
   "id": zod.string().regex(getProfileResponseEmployeeOneIdRegExp).optional(),
-  "keycloakId": zod.string().optional(),
   "lastName": zod.string().optional()
 }),zod.null()]).optional()
 })

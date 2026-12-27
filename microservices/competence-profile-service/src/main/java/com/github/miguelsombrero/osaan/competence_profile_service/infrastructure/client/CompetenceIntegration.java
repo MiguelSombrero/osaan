@@ -31,6 +31,12 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
 
     private static final int MAX_IDS_PER_REQUEST = 100;
 
+    record EmployeeResponse(UUID id, String firstName, String lastName, String email, String keycloakId) {
+        Employee toEmployee() {
+            return new Employee(id, firstName, lastName, email, keycloakId);
+        }
+    }
+
     record SkillPage(List<Skill> skills) {
     }
 
@@ -50,12 +56,12 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
     @Override
     public Optional<Employee> getEmployeeByKeycloakId(String keycloakId) {
         try {
-            Employee employee = client.get()
+            EmployeeResponse employee = client.get()
                     .uri(employeeServiceUrl + "/v1/employees/{keycloakId}", keycloakId)
                     .retrieve()
-                    .body(Employee.class);
+                    .body(EmployeeResponse.class);
 
-            return Optional.ofNullable(employee);
+            return Optional.ofNullable(employee).map(EmployeeResponse::toEmployee);
         } catch (HttpClientErrorException.NotFound e) {
             return Optional.empty();
         }
@@ -67,7 +73,7 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
         return client.post()
                 .uri(employeeServiceUrl + "/v1/employees")
                 .retrieve()
-                .body(Employee.class);
+                .body(EmployeeResponse.class).toEmployee();
     }
 
     @Override
@@ -98,8 +104,8 @@ public class CompetenceIntegration implements CompetenceDirectoryPort {
 
         return client.get().uri(url)
                 .retrieve()
-                .body(new ParameterizedTypeReference<>() {
-                });
+                .body(new ParameterizedTypeReference<List<EmployeeResponse>>() {
+                }).stream().map(EmployeeResponse::toEmployee).toList();
     }
 
     /** An empty list would look like "nobody knows the skill": the caller is told employee-service is down. */

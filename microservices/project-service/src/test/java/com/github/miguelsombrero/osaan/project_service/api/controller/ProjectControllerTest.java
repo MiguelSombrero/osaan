@@ -38,6 +38,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -128,11 +129,17 @@ class ProjectControllerTest {
     void editProject_owner_returnsUpdatedProject() throws Exception {
         when(repository.update(ID, OWNER, DETAILS)).thenReturn(Optional.of(SAVED));
 
-        mvc.perform(as(patch(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mvc.perform(as(put(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, PROJECT))
                 .andExpect(jsonPath("$.name").value("Delivery"))
                 .andExpect(jsonPath("$.description").value("Release work"));
+
+    }
+    @Test
+    void patchProject_returns405() throws Exception {
+        mvc.perform(as(patch(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
@@ -159,7 +166,7 @@ class ProjectControllerTest {
         mvc.perform(as(get(PROJECT, ID), OTHER, role))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, PROJECT));
-        mvc.perform(as(patch(PROJECT, ID), OTHER, role).contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mvc.perform(as(put(PROJECT, ID), OTHER, role).contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, PROJECT));
         mvc.perform(as(delete(PROJECT, ID), OTHER, role))
@@ -194,7 +201,7 @@ class ProjectControllerTest {
         mvc.perform(as(post(PROJECTS), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, PROJECTS));
-        mvc.perform(as(patch(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(as(put(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, PROJECT));
         verifyNoInteractions(repository);
@@ -213,7 +220,7 @@ class ProjectControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(matchesExport(EXPORT, PROJECTS))
                 .andExpect(jsonPath("$.name").value(details.name()));
-        mvc.perform(as(patch(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(as(put(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, PROJECT))
                 .andExpect(jsonPath("$.name").value(details.name()));
@@ -228,7 +235,7 @@ class ProjectControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(matchesExport(EXPORT, PROJECTS))
                 .andExpect(jsonPath("$.type").value("urn:osaan:problem:project-name-duplicate"));
-        mvc.perform(as(patch(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mvc.perform(as(put(PROJECT, ID), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isConflict())
                 .andExpect(matchesExport(EXPORT, PROJECT))
                 .andExpect(jsonPath("$.type").value("urn:osaan:problem:project-name-duplicate"));
@@ -249,7 +256,7 @@ class ProjectControllerTest {
         mvc.perform(as(get(PROJECT, "invalid"), OWNER, "MANAGER"))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, PROJECT));
-        mvc.perform(as(patch(PROJECT, "invalid"), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mvc.perform(as(put(PROJECT, "invalid"), OWNER, "MANAGER").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isBadRequest())
                 .andExpect(matchesExport(EXPORT, PROJECT));
         mvc.perform(as(delete(PROJECT, "invalid"), OWNER, "MANAGER"))

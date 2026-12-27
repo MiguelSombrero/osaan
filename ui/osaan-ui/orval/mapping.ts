@@ -10,10 +10,9 @@ interface Route {
   /** Names the generated function and hook, when the service's operationId would not fit. */
   operationId?: string;
   /**
-   * The browser's request body is stricter than the service's: a copy of the body schema without
-   * the properties the BFF fills in (`omit`) and with the ones the browser must send (`require`).
+   * The browser requires fields that the service defaults.
    */
-  body?: { name: string; omit?: string[]; require?: string[] };
+  body?: { name: string; require?: string[] };
   /**
    * Statuses the BFF answers besides success: its own 400 (validation) and the 4xx a service passes
    * through; a manager route also hides itself from other users with 404. 401, 500, 502 and 503 are
@@ -60,7 +59,7 @@ export const MAPPING = {
     },
     createCompetences: {
       path: '/api/competences/me',
-      body: { name: 'CreateCompetence', omit: ['id', 'employeeId'], require: ['rating'] },
+      body: { name: 'CreateCompetence', require: ['rating'] },
       errors: [400, 404, 409],
     },
     updateCompetenceRating: {
@@ -248,10 +247,9 @@ function browserBody(requestBody: Json, route: Route, schemas: Record<string, Js
   const base = schemas[refName(itemsOrSelf)];
   if (!base) throw new Error(`orval/mapping.ts: request body of ${route.path} is not a component schema`);
 
-  const { omit = [], require = [], name } = route.body;
-  const properties = Object.fromEntries(Object.entries(base.properties as Json).filter(([property]) => !omit.includes(property)));
-  const required = [...new Set([...((base.required as string[] | undefined) ?? []), ...require])].filter((property) => !omit.includes(property));
-  schemas[name] = { ...base, properties, required };
+  const { require = [], name } = route.body;
+  const required = [...new Set([...((base.required as string[] | undefined) ?? []), ...require])];
+  schemas[name] = { ...base, required };
 
   const replacement = { $ref: `#/components/schemas/${name}` };
   return { ...requestBody, content: { ...(requestBody.content as Json), 'application/json': { ...json, schema: schema.type === 'array' ? { ...schema, items: replacement } : replacement } } };

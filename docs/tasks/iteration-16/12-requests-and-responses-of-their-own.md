@@ -1,6 +1,6 @@
 # Task 12: Editing a project and reading a profile have honest contracts
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -45,9 +45,9 @@ competence-profile-service, and `PATCH` where it changes one field.
 
 ## Acceptance criteria
 
-- [ ] Tests show that `PUT` replaces both fields and that `PATCH` answers 405,
+- [x] Tests show that `PUT` replaces both fields and that `PATCH` answers 405,
       with `./mvnw test` in `microservices`. They fail today.
-- [ ] A test shows the own profile's JSON without `keycloakId`, with
+- [x] A test shows the own profile's JSON without `keycloakId`, with
       `./mvnw test` in `microservices`. It fails today.
-- [ ] The browser test that edits a project passes, with `make e2e-preview`.
-- [ ] `make verify` is green.
+- [x] The browser test that edits a project passes, with `make e2e-preview`.
+- [x] `make verify` is green.
