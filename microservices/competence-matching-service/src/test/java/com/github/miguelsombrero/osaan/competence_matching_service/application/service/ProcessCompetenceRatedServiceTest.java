@@ -8,6 +8,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent.RatedSkill;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +21,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
@@ -45,14 +48,14 @@ class ProcessCompetenceRatedServiceTest {
 
     @Test
     void processEvent_previousReleaseMessage_usesItsSingleChangeAndOtherSkills() {
-        tools.jackson.databind.node.ObjectNode payload = (tools.jackson.databind.node.ObjectNode)
-                com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample.load().payload().deepCopy();
+        ObjectNode payload = (ObjectNode)
+                CompetenceRatedEventExample.load().payload().deepCopy();
         payload.remove("changes");
         payload.put("skillId", JAVA_ID.toString());
         payload.put("skillName", "Java");
         payload.put("previousRating", 2);
         payload.put("rating", 4);
-        CompetenceRatedEvent event = tools.jackson.databind.json.JsonMapper.builder().build()
+        CompetenceRatedEvent event = JsonMapper.builder().build()
                 .treeToValue(payload, CompetenceRatedEvent.class);
         when(repository.findWithConditionReachedBy(JAVA_ID, 2, 4)).thenReturn(List.of(
                 subscription("new@example.com", new SubscriptionCondition(JAVA_ID, 4),

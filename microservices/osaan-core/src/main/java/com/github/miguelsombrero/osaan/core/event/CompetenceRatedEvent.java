@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.core.event;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -22,20 +24,20 @@ public record CompetenceRatedEvent(
     public record RatedSkill(UUID skillId, String skillName, int rating) {
     }
 
-    @com.fasterxml.jackson.annotation.JsonCreator
+    @JsonCreator
     public static CompetenceRatedEvent read(
-            @com.fasterxml.jackson.annotation.JsonProperty("eventId") UUID eventId,
-            @com.fasterxml.jackson.annotation.JsonProperty("ratedAt") Instant ratedAt,
-            @com.fasterxml.jackson.annotation.JsonProperty("employeeId") UUID employeeId,
-            @com.fasterxml.jackson.annotation.JsonProperty("firstName") String firstName,
-            @com.fasterxml.jackson.annotation.JsonProperty("lastName") String lastName,
-            @com.fasterxml.jackson.annotation.JsonProperty("email") String email,
-            @com.fasterxml.jackson.annotation.JsonProperty("changes") List<Change> changes,
-            @com.fasterxml.jackson.annotation.JsonProperty("skills") List<RatedSkill> skills,
-            @com.fasterxml.jackson.annotation.JsonProperty("skillId") UUID skillId,
-            @com.fasterxml.jackson.annotation.JsonProperty("skillName") String skillName,
-            @com.fasterxml.jackson.annotation.JsonProperty("previousRating") Integer previousRating,
-            @com.fasterxml.jackson.annotation.JsonProperty("rating") int rating) {
+            @JsonProperty("eventId") UUID eventId,
+            @JsonProperty("ratedAt") Instant ratedAt,
+            @JsonProperty("employeeId") UUID employeeId,
+            @JsonProperty("firstName") String firstName,
+            @JsonProperty("lastName") String lastName,
+            @JsonProperty("email") String email,
+            @JsonProperty("changes") List<Change> changes,
+            @JsonProperty("skills") List<RatedSkill> skills,
+            @JsonProperty("skillId") UUID skillId,
+            @JsonProperty("skillName") String skillName,
+            @JsonProperty("previousRating") Integer previousRating,
+            @JsonProperty("rating") int rating) {
         return new CompetenceRatedEvent(eventId, ratedAt, employeeId, firstName, lastName, email,
                 changes == null ? List.of(new Change(skillId, previousRating)) : changes,
                 skills == null ? List.of(new RatedSkill(skillId, skillName, rating)) : skills);

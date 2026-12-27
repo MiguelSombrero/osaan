@@ -5,6 +5,7 @@ import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
@@ -31,7 +32,7 @@ class CompetenceEventProducer implements CompetenceEventPublisher {
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(0, 16, 30, TimeUnit.SECONDS,
             new SynchronousQueue<>(), Thread.ofVirtual().factory());
 
-    @jakarta.annotation.PreDestroy
+    @PreDestroy
     void stop() {
         workers.shutdownNow();
     }
