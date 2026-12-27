@@ -190,6 +190,7 @@ class CompetenceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(matchesExport(EXPORT, COMPETENCES))
                 .andExpect(jsonPath("$.employee.id").value(EMPLOYEE_ID.toString()))
+                .andExpect(jsonPath("$.employee.keycloakId").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.competences[0].id").value(COMPETENCE_ID.toString()))
                 .andExpect(jsonPath("$.competences[0].skillName").value("Java"))
                 .andExpect(jsonPath("$.competences[0].rating").value(4));

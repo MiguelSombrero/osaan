@@ -53,18 +53,27 @@ export interface OwnCompetence {
   skillName?: string;
 }
 
-export interface Employee {
+export interface ProfileEmployee {
   email?: string;
   firstName?: string;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   id?: string;
-  keycloakId?: string;
   lastName?: string;
 }
 
 export interface CompetenceProfile {
   competences?: OwnCompetence[];
-  employee?: Employee | null;
+  employee?: ProfileEmployee | null;
+}
+
+export interface CompetenceRequest {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating?: number;
+  /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  skillId: string;
 }
 
 export interface EmployeeCompetences {

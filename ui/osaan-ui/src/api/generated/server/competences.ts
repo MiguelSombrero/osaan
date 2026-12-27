@@ -47,17 +47,25 @@ export interface OwnCompetence {
   skillName?: string;
 }
 
-export interface Employee {
+export interface ProfileEmployee {
   email?: string;
   firstName?: string;
   id?: string;
-  keycloakId?: string;
   lastName?: string;
 }
 
 export interface CompetenceProfile {
   competences?: OwnCompetence[];
-  employee?: Employee | null;
+  employee?: ProfileEmployee | null;
+}
+
+export interface CompetenceRequest {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating?: number;
+  skillId: string;
 }
 
 export interface EmployeeCompetences {
@@ -209,14 +217,14 @@ export const getCreateCompetencesUrl = () => {
  * Creates new competences for the authenticated user
  * @summary Create Competences
  */
-export const createCompetences = async (competence: Competence[], options?: Parameters<typeof competenceProfileFetch>[1]): Promise<Competence[]> => {
+export const createCompetences = async (competenceRequest: CompetenceRequest[], options?: Parameters<typeof competenceProfileFetch>[1]): Promise<Competence[]> => {
 
   return competenceProfileFetch<Competence[]>(getCreateCompetencesUrl(),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(competence)
+    body: JSON.stringify(competenceRequest)
   }
 );}
 

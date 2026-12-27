@@ -148,19 +148,6 @@ export const GetProjectResponse = zod.object({
 
 
 /**
- * @summary Permanently delete a project owned by the caller, which frees its people's allocations
- */
-export const deleteProjectPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-
-
-export const DeleteProjectParams = zod.object({
-  "id": zod.coerce.string().regex(deleteProjectPathIdRegExp)
-})
-
-export const DeleteProjectResponse = zod.void()
-
-
-/**
  * @summary Replace the name and description of a project owned by the caller
  */
 export const editProjectPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
@@ -207,6 +194,19 @@ export const EditProjectResponse = zod.object({
 })),
   "name": zod.string().min(editProjectResponseNameMin).max(editProjectResponseNameMax)
 })
+
+
+/**
+ * @summary Permanently delete a project owned by the caller, which frees its people's allocations
+ */
+export const deleteProjectPathIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+
+export const DeleteProjectParams = zod.object({
+  "id": zod.coerce.string().regex(deleteProjectPathIdRegExp)
+})
+
+export const DeleteProjectResponse = zod.void()
 
 
 /**

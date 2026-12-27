@@ -4,9 +4,10 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.mo
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceDto;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.CompetenceRequest;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.RatingHistoryDto;
 import com.github.miguelsombrero.osaan.competence_profile_service.api.mapper.ApiDomainCompetenceMapper;
-import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
+import com.github.miguelsombrero.osaan.competence_profile_service.api.dto.ProfileResponse;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeSearchResult;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ManageOwnProfilePort;
@@ -65,8 +66,8 @@ class CompetenceController {
     public List<CompetenceDto> createCompetences(
             @Parameter(hidden = true) AuthenticatedUser user,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
-                    array = @ArraySchema(minItems = 1, maxItems = 100, schema = @Schema(implementation = CompetenceDto.class))))
-            @RequestBody @Size(min = 1, max = 100) List<@NotNull @Valid CompetenceDto> requested) {
+                    array = @ArraySchema(minItems = 1, maxItems = 100, schema = @Schema(implementation = CompetenceRequest.class))))
+            @RequestBody @Size(min = 1, max = 100) List<@NotNull @Valid CompetenceRequest> requested) {
         List<Competence> toSave = requested.stream().map(mapper::toDomain).toList();
         return ownProfile.saveCompetences(user, toSave).stream().map(mapper::toDto).toList();
     }
@@ -76,8 +77,8 @@ class CompetenceController {
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Get Competence Profile", description = "Returns the authenticated user's competence profile")
-    public CompetenceProfile getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
-        return ownProfile.getProfile(user);
+    public ProfileResponse getProfile(@Parameter(hidden = true) AuthenticatedUser user) {
+        return mapper.toResponse(ownProfile.getProfile(user));
     }
 
     @GetMapping("/employees")

@@ -820,7 +820,7 @@
         "summary" : "Read a project owned by the caller",
         "tags" : [ "Project" ]
       },
-      "patch" : {
+      "put" : {
         "operationId" : "editProject",
         "parameters" : [ {
           "in" : "path",

@@ -23,7 +23,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   });
 }
 
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return handleRoute('editing a project', async () => {
     const accessToken = await requireManagerAccess(request.headers);
     const { id } = parsePathParams(EditProjectParams, await params);
