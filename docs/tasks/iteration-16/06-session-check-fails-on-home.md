@@ -1,6 +1,6 @@
 # Task 06: Home says so when the session cannot be checked
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-4
 
@@ -41,15 +41,15 @@ user sees Next.js's plain one.
 
 ## Acceptance criteria
 
-- [ ] Tests of home and the shell show the "try again" view when the session
+- [x] Tests of home and the shell show the "try again" view when the session
       check answers 503, and the landing page when there is no session, with
       `npm test` in `ui/osaan-ui`. The first fails today.
-- [ ] Tests show a message when signing in or out fails, with `npm test` in
+- [x] Tests show a message when signing in or out fails, with `npm test` in
       `ui/osaan-ui`. They fail today.
-- [ ] Tests show that a failed role check is tried again and that a manager's
+- [x] Tests show that a failed role check is tried again and that a manager's
       links stay meanwhile, with `npm test` in `ui/osaan-ui`. They fail today.
-- [ ] A test shows no "Sign in" button in the top bar when the session check
+- [x] A test shows no "Sign in" button in the top bar when the session check
       answers 503, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] A test of the error page finds its text and a "try again" that renders the
+- [x] A test of the error page finds its text and a "try again" that renders the
       page again, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

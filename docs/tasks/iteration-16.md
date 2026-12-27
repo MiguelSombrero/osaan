@@ -43,7 +43,7 @@ test cannot be made to fail, the finding is dropped.
 | [03](iteration-16/03-bounded-input.md) | Requests have a size limit | done |
 | [04](iteration-16/04-rating-changes-that-overlap.md) | Rating changes that overlap end in the right state | done |
 | [05](iteration-16/05-changes-that-overlap-in-the-ui.md) | osaan-ui loses no edit and hides no failure | done |
-| [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | in-progress |
+| [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | done |
 | [07](iteration-16/07-name-the-skill-and-keep-focus.md) | Rating controls name their skill, and paging keeps the focus | refined |
 | [08](iteration-16/08-gate-runs-what-a-change-affects.md) | The gate runs what a change affects | done |
 | [09](iteration-16/09-release-what-dev-ran.md) | A release ships the digest dev ran, and its dry run cannot write | done |
