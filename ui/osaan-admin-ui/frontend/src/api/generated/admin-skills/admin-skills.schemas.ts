@@ -39,8 +39,11 @@ export const WaitingSkillDtoSource = {
  * A skill waiting for an admin's decision
  */
 export interface WaitingSkillDto {
-  /** When the skill was added */
-  addedAt: string;
+  /**
+   * When the skill was added
+   * @nullable
+   */
+  addedAt?: string | null;
   /** False, as the skill waits */
   approved: boolean;
   /** Unique identifier of the skill */

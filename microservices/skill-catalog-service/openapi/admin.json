@@ -143,7 +143,7 @@
             "description" : "When the skill was added",
             "example" : "2026-12-02T10:15:30Z",
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "approved" : {
             "description" : "False, as the skill waits",
@@ -168,7 +168,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "addedAt", "approved", "id", "name", "source" ],
+        "required" : [ "approved", "id", "name", "source" ],
         "type" : "object"
       }
     },

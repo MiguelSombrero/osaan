@@ -20,7 +20,7 @@ public record WaitingSkillDto(
         @Schema(description = "False, as the skill waits", example = "false", requiredMode = Schema.RequiredMode.REQUIRED)
         Boolean approved,
 
-        @Schema(description = "When the skill was added", example = "2026-12-02T10:15:30Z", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "When the skill was added", example = "2026-12-02T10:15:30Z", types = {"string", "null"}, format = "date-time")
         Instant addedAt
 ) {
 }

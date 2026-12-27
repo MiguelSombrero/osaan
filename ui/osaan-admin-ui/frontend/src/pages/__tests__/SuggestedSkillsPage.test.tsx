@@ -43,7 +43,7 @@ const staysOpen = () =>
 
 describe('SuggestedSkillsPage', () => {
   it('lists each waiting skill with the date it was added, and without one if there is none', async () => {
-    setup([waiting[0], { source: 'USER' as const, approved: false, addedAt: '2026-12-01T10:00:00Z', id: '9', name: 'go' }]);
+    setup([waiting[0], { source: 'USER' as const, approved: false, addedAt: null, id: '9', name: 'go' }]);
 
     expect(await row('figma')).toHaveTextContent('2.12.2026');
     expect(await row('go')).not.toHaveTextContent('Lisätty');

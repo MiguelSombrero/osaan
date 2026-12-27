@@ -107,7 +107,10 @@ export const getGetWaitingSkillsResponseMock = (
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      addedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -128,7 +131,10 @@ export const getGetWaitingSkillsResponseMock200 = (
   size: faker.number.int({ min: 0, max: 100 }),
   skills: Array.from({ length: faker.number.int({ min: 0, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      addedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      addedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       approved: faker.datatype.boolean(),
       id: faker.string.uuid(),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
