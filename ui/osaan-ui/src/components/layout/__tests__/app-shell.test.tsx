@@ -72,7 +72,7 @@ describe('AppShell', () => {
     answerManagerAccess(true);
     renderShell();
     await screen.findAllByRole('link', { name: 'Projektit' });
-    const failed = vi.fn(() => new HttpResponse(null, { status: 503 }));
+    const failed = vi.fn(() => HttpResponse.json({ isManager: false }, { status: 503 }));
     server.use(http.get('*/api/auth/manager', failed));
     act(() => {
       focusManager.setFocused(false);
@@ -248,6 +248,9 @@ describe('AppShell', () => {
     await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Kirjautuminen epäonnistui'));
     expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/' });
+    vi.mocked(authClient.signIn.social).mockImplementationOnce(() => new Promise<never>(() => {}));
+    await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('offers no sign-in while the session is still loading, so none flashes at a signed-in user', () => {

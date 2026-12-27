@@ -367,6 +367,7 @@ describe('Home', () => {
     renderHome(true);
 
     expect(screen.queryByRole('button', { name: /kirjaudu/i })).not.toBeInTheDocument();
+    expect(main().getByRole('heading', { name: 'Etusivu' })).toBeInTheDocument();
     expect(main().getByRole('status')).toBeInTheDocument();
   });
 
