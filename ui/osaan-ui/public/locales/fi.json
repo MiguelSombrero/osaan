@@ -218,6 +218,8 @@
   "clickToSelect": "Napsauta valitaksesi",
   "somethingWentWrong": "Jokin meni pieleen",
 
+  "signInFailed": "Kirjautuminen epäonnistui. Yritä uudelleen.",
+  "signOutFailed": "Uloskirjautuminen epäonnistui. Yritä uudelleen.",
   "signInButton": "Kirjaudu sisään",
   "signInAgain": "Kirjaudu uudelleen",
   "toHome": "Etusivulle",
