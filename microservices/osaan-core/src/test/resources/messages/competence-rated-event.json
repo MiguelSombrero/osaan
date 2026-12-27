@@ -10,10 +10,12 @@
     "firstName": "Anna",
     "lastName": "Korhonen",
     "email": "anna.korhonen@example.com",
-    "skillId": "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
-    "skillName": "Java",
-    "previousRating": 2,
-    "rating": 4,
+    "changes": [
+      {
+        "skillId": "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12",
+        "previousRating": 2
+      }
+    ],
     "skills": [
       {
         "skillId": "7c3f9a10-5b2e-4d86-b1a4-0e9d6c8f2a53",

@@ -26,18 +26,21 @@ public class ProcessCompetenceRatedService implements ProcessCompetenceRatedPort
 
     @Override
     public void processEvent(CompetenceRatedEvent event) {
-        // A new competence had no rating, which no minimum is at or below
-        int previousRating = event.previousRating() == null ? 0 : event.previousRating();
         Map<UUID, CompetenceRatedEvent.RatedSkill> skills = event.skills().stream()
                 .collect(Collectors.toMap(CompetenceRatedEvent.RatedSkill::skillId, s -> s, (first, last) -> last));
         Map<UUID, Integer> ratings = new HashMap<>();
         skills.forEach((skillId, skill) -> ratings.put(skillId, skill.rating()));
 
-        // The change newly meets a subscription when one of its conditions is reached by it (the repository
-        // answers those) and, the list holding this change, the rest are met too. The list holds the changes
-        // up to this event only, so of a request's events the one that completes a subscription mails it
+        Map<UUID, Integer> before = new HashMap<>(ratings);
+        for (CompetenceRatedEvent.Change change : event.changes()) {
+            before.put(change.skillId(), change.previousRating() == null ? 0 : change.previousRating());
+        }
         Map<String, List<MatchedSubscription>> byRecipient = new LinkedHashMap<>();
-        repository.findWithConditionReachedBy(event.skillId(), previousRating, event.rating()).stream()
+        event.changes().stream()
+                .flatMap(change -> repository.findWithConditionReachedBy(change.skillId(),
+                        before.get(change.skillId()), ratings.get(change.skillId())).stream())
+                .distinct()
+                .filter(subscription -> !subscription.isMetBy(before))
                 .filter(subscription -> subscription.isMetBy(ratings))
                 .filter(subscription -> !isOwner(subscription, event))
                 .forEach(subscription -> byRecipient

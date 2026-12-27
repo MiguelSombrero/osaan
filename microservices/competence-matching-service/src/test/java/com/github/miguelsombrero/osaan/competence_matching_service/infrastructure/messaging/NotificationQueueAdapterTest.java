@@ -30,8 +30,8 @@ import static org.mockito.Mockito.when;
 class NotificationQueueAdapterTest {
 
     private static final CompetenceRatedEvent EVENT =
-            new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3, null);
+            CompetenceRatedEvent.read(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
+                    "John", "Doe", "john@example.com", null, null, UUID.randomUUID(), "Python", 2, 3);
     private static final List<MatchedSubscription> MATCHES =
             List.of(new MatchedSubscription(List.of(new MatchedSubscription.MetCondition("Python", 3, 3))));
 

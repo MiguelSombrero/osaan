@@ -8,6 +8,7 @@ import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent.RatedSkill;
+import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEventExample;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +21,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
@@ -42,6 +45,46 @@ class ProcessCompetenceRatedServiceTest {
 
     @InjectMocks
     private ProcessCompetenceRatedService service;
+
+    @Test
+    void processEvent_previousReleaseMessage_usesItsSingleChangeAndOtherSkills() {
+        ObjectNode payload = (ObjectNode)
+                CompetenceRatedEventExample.load().payload().deepCopy();
+        payload.remove("changes");
+        payload.put("skillId", JAVA_ID.toString());
+        payload.put("skillName", "Java");
+        payload.put("previousRating", 2);
+        payload.put("rating", 4);
+        CompetenceRatedEvent event = JsonMapper.builder().build()
+                .treeToValue(payload, CompetenceRatedEvent.class);
+        when(repository.findWithConditionReachedBy(JAVA_ID, 2, 4)).thenReturn(List.of(
+                subscription("new@example.com", new SubscriptionCondition(JAVA_ID, 4),
+                        new SubscriptionCondition(DOCKER_ID, 3))));
+
+        service.processEvent(event);
+
+        verify(notificationQueue).queueNotification("new@example.com", event, List.of(
+                new MatchedSubscription(List.of(new MetCondition("Java", 4, 4), new MetCondition("Docker", 3, 3)))));
+    }
+
+    @Test
+    void processEvent_twoNewMatchesForOneManager_queuesOneEmail() {
+        CompetenceRatedEvent event = new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
+                "Anna", "Korhonen", OWNER_EMAIL,
+                List.of(new CompetenceRatedEvent.Change(JAVA_ID, 2), new CompetenceRatedEvent.Change(DOCKER_ID, null)),
+                List.of(java(5), new RatedSkill(DOCKER_ID, "Docker", 3)));
+        when(repository.findWithConditionReachedBy(JAVA_ID, 2, 5)).thenReturn(List.of(
+                subscription("new@example.com", new SubscriptionCondition(JAVA_ID, 4))));
+        when(repository.findWithConditionReachedBy(DOCKER_ID, 0, 3)).thenReturn(List.of(
+                subscription("new@example.com", new SubscriptionCondition(DOCKER_ID, 2))));
+
+        service.processEvent(event);
+
+        verify(notificationQueue).queueNotification("new@example.com", event, List.of(
+                new MatchedSubscription(List.of(new MetCondition("Java", 4, 5))),
+                new MatchedSubscription(List.of(new MetCondition("Docker", 2, 3)))));
+        verifyNoMoreInteractions(notificationQueue);
+    }
 
     @Test
     void processEvent_asksForTheSubscriptionsTheChangeReaches() {
@@ -177,7 +220,7 @@ class ProcessCompetenceRatedServiceTest {
 
     private static CompetenceRatedEvent event(UUID skillId, Integer previousRating, int rating, List<RatedSkill> skills) {
         String skillName = skillId.equals(JAVA_ID) ? "Java" : "Docker";
-        return new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "Anna", "Korhonen",
-                OWNER_EMAIL, skillId, skillName, previousRating, rating, skills);
+        return CompetenceRatedEvent.read(UUID.randomUUID(), Instant.now(), UUID.randomUUID(), "Anna", "Korhonen",
+                OWNER_EMAIL, null, skills, skillId, skillName, previousRating, rating);
     }
 }

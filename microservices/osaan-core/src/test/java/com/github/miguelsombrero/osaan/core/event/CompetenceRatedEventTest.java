@@ -12,12 +12,16 @@ class CompetenceRatedEventTest {
     @Test
     void deserialize_messageWithoutTheSkills_listsTheOneSkillItNames() {
         ObjectNode payload = (ObjectNode) CompetenceRatedEventExample.load().payload().deepCopy();
+        payload.remove("changes");
+        payload.put("skillId", "e8b2d4f6-1a3c-4d5e-9f70-2c4a6b8d0e12");
+        payload.put("skillName", "Java");
+        payload.put("rating", 4);
         payload.remove("skills");
 
         CompetenceRatedEvent event = JsonMapper.builder().build()
                 .treeToValue(payload, CompetenceRatedEvent.class);
 
         assertThat(event.skills()).containsExactly(
-                new CompetenceRatedEvent.RatedSkill(event.skillId(), "Java", 4));
+                new CompetenceRatedEvent.RatedSkill(event.changes().getFirst().skillId(), "Java", 4));
     }
 }

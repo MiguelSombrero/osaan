@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -75,7 +76,7 @@ class OwnProfileService implements ManageOwnProfilePort {
                 .filter(c -> !deleted.contains(c.getSkillId()))
                 .toList();
 
-        // Each event lists the skills as they are once its own change and the ones before it are applied
+        List<CompetenceRatedEvent.Change> changes = new ArrayList<>();
         Map<UUID, CompetenceRatedEvent.RatedSkill> afterChanges = ratedSkills(save.before(), skills);
         deleted.forEach(afterChanges::remove);
         savedCompetences.forEach(c -> {
@@ -83,10 +84,13 @@ class OwnProfileService implements ManageOwnProfilePort {
                     .map(CompetenceRatedEvent.RatedSkill::rating).orElse(null);
             afterChanges.put(c.getSkillId(), ratedSkill(skills.get(c.getSkillId()), c.getRating()));
             if (!Integer.valueOf(c.getRating()).equals(previousRating)) {
-                publishRated(employee, skills.get(c.getSkillId()), previousRating, c.getRating(),
-                        inNameOrder(afterChanges));
+                changes.add(new CompetenceRatedEvent.Change(c.getSkillId(), previousRating));
             }
         });
+        if (!changes.isEmpty()) {
+            publishRated(employee, changes, inNameOrder(afterChanges));
+        }
+
 
         return savedCompetences;
     }
@@ -152,7 +156,7 @@ class OwnProfileService implements ManageOwnProfilePort {
         Map<UUID, CompetenceRatedEvent.RatedSkill> afterChange = ratedSkills(save.before(), skills);
         int previousRating = afterChange.put(skill.getId(), ratedSkill(skill, saved.getRating())).rating();
         if (previousRating != saved.getRating()) {
-            publishRated(employee, skill, previousRating, saved.getRating(), inNameOrder(afterChange));
+            publishRated(employee, List.of(new CompetenceRatedEvent.Change(skill.getId(), previousRating)), inNameOrder(afterChange));
         }
         return saved;
     }
@@ -197,7 +201,7 @@ class OwnProfileService implements ManageOwnProfilePort {
     }
 
     /** Best effort: the competence is saved, so a failed publish is logged and the request succeeds. There is no outbox. */
-    private void publishRated(Employee employee, Skill skill, Integer previousRating, int rating,
+    private void publishRated(Employee employee, List<CompetenceRatedEvent.Change> changes,
                               List<CompetenceRatedEvent.RatedSkill> skillsAfter) {
         CompetenceRatedEvent event = new CompetenceRatedEvent(
                 UUID.randomUUID(),
@@ -206,17 +210,13 @@ class OwnProfileService implements ManageOwnProfilePort {
                 employee.getFirstName(),
                 employee.getLastName(),
                 employee.getEmail(),
-                skill.getId(),
-                skill.getName(),
-                previousRating,
-                rating,
+                changes,
                 skillsAfter);
         try {
             producer.publishCompetenceRated(event);
         } catch (RuntimeException e) {
-            log.error("Lost CompetenceRatedEvent: the competence in skill {} of employee {} was saved with rating {}"
-                            + " (previously {}), but subscribers were not notified: {}",
-                    skill.getId(), employee.getId(), rating, previousRating, event, e);
+            log.error("Lost CompetenceRatedEvent {} for employee {}, changed skills {} ({})",
+                    event.eventId(), employee.getId(), changes, e.getClass().getSimpleName());
         }
     }
 

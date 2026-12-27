@@ -54,7 +54,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class CompetenceRatedEventConsumerIT {
 
     private static final CompetenceRatedEventExample EXAMPLE = CompetenceRatedEventExample.load();
-    private static final UUID JAVA_ID = UUID.fromString(EXAMPLE.payload().get("skillId").asString());
+    private static final UUID JAVA_ID = UUID.fromString(EXAMPLE.payload().get("changes").get(0).get("skillId").asString());
     // Anna's other skill in the example, rated 3
     private static final UUID DOCKER_ID = UUID.fromString(EXAMPLE.payload().get("skills").get(0).get("skillId").asString());
     private static final JsonMapper JSON = JsonMapper.builder().build();

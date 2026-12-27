@@ -51,8 +51,8 @@ class CompetenceEventConsumerConfigTest {
     @InjectMocks
     private CompetenceEventConsumerConfig consumerConfig;
 
-    private static final CompetenceRatedEvent EVENT = new CompetenceRatedEvent(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
-                    "John", "Doe", "john@example.com", UUID.randomUUID(), "Python", 2, 3, null);
+    private static final CompetenceRatedEvent EVENT = CompetenceRatedEvent.read(UUID.randomUUID(), Instant.now(), UUID.randomUUID(),
+                    "John", "Doe", "john@example.com", null, null, UUID.randomUUID(), "Python", 2, 3);
     private static final List<MatchedSubscription> MATCHES =
             List.of(new MatchedSubscription(List.of(new MatchedSubscription.MetCondition("Python", 3, 3))));
 
