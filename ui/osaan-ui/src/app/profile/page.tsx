@@ -14,7 +14,7 @@ import { useAppSession } from '@/hooks/use-app-session';
 import { useCompetences, useOwnRatingHistory } from '@/hooks/use-competences';
 import { useOwnEmployee } from '@/hooks/use-own-employee';
 import { apiErrorMessage } from '@/lib/api-error-message';
-import { isCompetence, toRatingHistories } from '@/types/api';
+import { toRatingHistories } from '@/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +53,7 @@ export default function ProfilePage() {
             onRetry: () => void history.refetch(),
             note: t('history.noteOwn'),
           }}
-          competences={(competences.data?.competences ?? []).filter(isCompetence)}
+          competences={competences.data?.competences ?? []}
           isLoading={competences.isLoading}
           failed={competences.isError}
           className="md:col-start-2 md:row-start-1"

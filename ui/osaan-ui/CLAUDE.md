@@ -64,8 +64,6 @@ Optional agent skill: [Modern Web Guidance](README.md#modern-web-guidance).
   `src/lib/validation/schemas/` adapts them where the browser differs from the service (trimmed and
   bounded text, a required rating, no forwarded defaults); route handlers and forms
   (`react-hook-form`) use the same ones
-- The specs leave every response field optional: `src/types/api.ts` holds the types with the fields
-  the screens need required, and the guards that drop an item without them
 - A new rule needs its message key in both locale files. `src/lib/validation/i18n-error-map.ts`
   tries `validation.fields.<field>.<code>`, `validation.custom.<message>`,
   `validation.codes.<code>`, then `validation.generic`

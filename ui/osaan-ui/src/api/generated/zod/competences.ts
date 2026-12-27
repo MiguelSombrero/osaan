@@ -17,17 +17,17 @@ export const getProfileResponseEmployeeOneIdRegExp = new RegExp('^[0-9a-fA-F]{8}
 
 export const GetProfileResponse = zod.object({
   "competences": zod.array(zod.object({
-  "approved": zod.boolean().optional(),
-  "id": zod.string().regex(getProfileResponseCompetencesItemIdRegExp).optional(),
-  "rating": zod.int().optional(),
-  "skillName": zod.string().optional()
-})).optional(),
+  "approved": zod.boolean(),
+  "id": zod.string().regex(getProfileResponseCompetencesItemIdRegExp),
+  "rating": zod.int(),
+  "skillName": zod.string()
+})),
   "employee": zod.union([zod.object({
-  "email": zod.string().optional(),
-  "firstName": zod.string().optional(),
-  "id": zod.string().regex(getProfileResponseEmployeeOneIdRegExp).optional(),
-  "lastName": zod.string().optional()
-}),zod.null()]).optional()
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "id": zod.string().regex(getProfileResponseEmployeeOneIdRegExp),
+  "lastName": zod.string()
+}),zod.null()])
 })
 
 
@@ -56,9 +56,9 @@ export const createCompetencesResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8
 
 
 export const CreateCompetencesResponseItem = zod.object({
-  "employeeId": zod.string().regex(createCompetencesResponseEmployeeIdRegExp).optional(),
-  "id": zod.string().regex(createCompetencesResponseIdRegExp).optional(),
-  "rating": zod.int().min(createCompetencesResponseRatingMin).max(createCompetencesResponseRatingMax).optional(),
+  "employeeId": zod.string().regex(createCompetencesResponseEmployeeIdRegExp),
+  "id": zod.string().regex(createCompetencesResponseIdRegExp),
+  "rating": zod.int().min(createCompetencesResponseRatingMin).max(createCompetencesResponseRatingMax),
   "skillId": zod.string().regex(createCompetencesResponseSkillIdRegExp)
 })
 export const CreateCompetencesResponse = zod.array(CreateCompetencesResponseItem)
@@ -83,11 +83,11 @@ export const getEmployeeCompetencesResponseEmployeeIdRegExp = new RegExp('^[0-9a
 
 export const GetEmployeeCompetencesResponseItem = zod.object({
   "competences": zod.array(zod.object({
-  "id": zod.string().regex(getEmployeeCompetencesResponseCompetencesItemIdRegExp).optional(),
-  "rating": zod.int().optional(),
-  "skillName": zod.string().optional()
-})).optional(),
-  "employeeId": zod.string().regex(getEmployeeCompetencesResponseEmployeeIdRegExp).optional()
+  "id": zod.string().regex(getEmployeeCompetencesResponseCompetencesItemIdRegExp),
+  "rating": zod.int(),
+  "skillName": zod.string()
+})),
+  "employeeId": zod.string().regex(getEmployeeCompetencesResponseEmployeeIdRegExp)
 })
 export const GetEmployeeCompetencesResponse = zod.array(GetEmployeeCompetencesResponseItem)
 
@@ -108,13 +108,13 @@ export const getColleagueProfileResponseCompetencesItemIdRegExp = new RegExp('^[
 
 export const GetColleagueProfileResponse = zod.object({
   "competences": zod.array(zod.object({
-  "id": zod.string().regex(getColleagueProfileResponseCompetencesItemIdRegExp).optional(),
-  "rating": zod.int().optional(),
-  "skillName": zod.string().optional()
-})).optional(),
-  "email": zod.string().optional(),
-  "firstName": zod.string().optional(),
-  "lastName": zod.string().optional()
+  "id": zod.string().regex(getColleagueProfileResponseCompetencesItemIdRegExp),
+  "rating": zod.int(),
+  "skillName": zod.string()
+})),
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string()
 })
 
 
@@ -126,11 +126,11 @@ export const getOwnRatingHistoryResponseCompetenceIdRegExp = new RegExp('^[0-9a-
 
 
 export const GetOwnRatingHistoryResponseItem = zod.object({
-  "competenceId": zod.string().regex(getOwnRatingHistoryResponseCompetenceIdRegExp).optional(),
+  "competenceId": zod.string().regex(getOwnRatingHistoryResponseCompetenceIdRegExp),
   "ratings": zod.array(zod.object({
   "ratedAt": zod.iso.datetime({"offset":true}).nullish().describe('Null for a rating set before times were kept'),
-  "rating": zod.int().optional()
-})).optional()
+  "rating": zod.int()
+}))
 })
 export const GetOwnRatingHistoryResponse = zod.array(GetOwnRatingHistoryResponseItem)
 
@@ -150,11 +150,11 @@ export const getRatingHistoryResponseCompetenceIdRegExp = new RegExp('^[0-9a-fA-
 
 
 export const GetRatingHistoryResponseItem = zod.object({
-  "competenceId": zod.string().regex(getRatingHistoryResponseCompetenceIdRegExp).optional(),
+  "competenceId": zod.string().regex(getRatingHistoryResponseCompetenceIdRegExp),
   "ratings": zod.array(zod.object({
   "ratedAt": zod.iso.datetime({"offset":true}).nullish().describe('Null for a rating set before times were kept'),
-  "rating": zod.int().optional()
-})).optional()
+  "rating": zod.int()
+}))
 })
 export const GetRatingHistoryResponse = zod.array(GetRatingHistoryResponseItem)
 
@@ -168,13 +168,13 @@ export const getRecentRatingsResponseSkillIdRegExp = new RegExp('^[0-9a-fA-F]{8}
 
 
 export const GetRecentRatingsResponseItem = zod.object({
-  "employeeId": zod.string().regex(getRecentRatingsResponseEmployeeIdRegExp).optional(),
-  "firstName": zod.string().optional(),
-  "lastName": zod.string().optional(),
-  "ratedAt": zod.iso.datetime({"offset":true}).optional(),
-  "rating": zod.int().optional(),
-  "skillId": zod.string().regex(getRecentRatingsResponseSkillIdRegExp).optional(),
-  "skillName": zod.string().optional()
+  "employeeId": zod.string().regex(getRecentRatingsResponseEmployeeIdRegExp),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "ratedAt": zod.iso.datetime({"offset":true}),
+  "rating": zod.int(),
+  "skillId": zod.string().regex(getRecentRatingsResponseSkillIdRegExp),
+  "skillName": zod.string()
 })
 export const GetRecentRatingsResponse = zod.array(GetRecentRatingsResponseItem)
 
@@ -198,16 +198,16 @@ export const searchEmployeesResponseSkillsItemSkillIdRegExp = new RegExp('^[0-9a
 
 
 export const SearchEmployeesResponseItem = zod.object({
-  "email": zod.string().optional(),
-  "firstName": zod.string().optional(),
-  "id": zod.string().regex(searchEmployeesResponseIdRegExp).optional(),
-  "lastName": zod.string().optional(),
-  "score": zod.int().optional(),
+  "email": zod.string(),
+  "firstName": zod.string(),
+  "id": zod.string().regex(searchEmployeesResponseIdRegExp),
+  "lastName": zod.string(),
+  "score": zod.int(),
   "skills": zod.array(zod.object({
-  "rating": zod.int().optional(),
-  "skillId": zod.string().regex(searchEmployeesResponseSkillsItemSkillIdRegExp).optional(),
-  "skillName": zod.string().optional()
-})).optional()
+  "rating": zod.int(),
+  "skillId": zod.string().regex(searchEmployeesResponseSkillsItemSkillIdRegExp),
+  "skillName": zod.string()
+}))
 })
 export const SearchEmployeesResponse = zod.array(SearchEmployeesResponseItem)
 
@@ -255,8 +255,8 @@ export const updateCompetenceRatingResponseSkillIdRegExp = new RegExp('^[0-9a-fA
 
 
 export const UpdateCompetenceRatingResponse = zod.object({
-  "employeeId": zod.string().regex(updateCompetenceRatingResponseEmployeeIdRegExp).optional(),
-  "id": zod.string().regex(updateCompetenceRatingResponseIdRegExp).optional(),
-  "rating": zod.int().min(updateCompetenceRatingResponseRatingMin).max(updateCompetenceRatingResponseRatingMax).optional(),
+  "employeeId": zod.string().regex(updateCompetenceRatingResponseEmployeeIdRegExp),
+  "id": zod.string().regex(updateCompetenceRatingResponseIdRegExp),
+  "rating": zod.int().min(updateCompetenceRatingResponseRatingMin).max(updateCompetenceRatingResponseRatingMax),
   "skillId": zod.string().regex(updateCompetenceRatingResponseSkillIdRegExp)
 })

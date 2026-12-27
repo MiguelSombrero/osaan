@@ -15,7 +15,7 @@ import { useColleagueProfile, useColleagueRatingHistory } from '@/hooks/use-comp
 import { useManagerAccess } from '@/hooks/use-nav-links';
 import { useOwnEmployee } from '@/hooks/use-own-employee';
 import { apiErrorMessage } from '@/lib/api-error-message';
-import { toColleagueProfile, toRatingHistories } from '@/types/api';
+import { toRatingHistories } from '@/types/api';
 
 /** A profile as colleagues see it: no roles, and nothing that edits it */
 export function ColleagueProfile({ employeeId }: { employeeId: string }) {
@@ -28,7 +28,7 @@ export function ColleagueProfile({ employeeId }: { employeeId: string }) {
   const history = useColleagueRatingHistory(employeeId, isId && access.isManager);
 
   const unknown = !isId || (colleague.error instanceof ApiError && colleague.error.status === 404);
-  const profile = unknown ? undefined : toColleagueProfile(colleague.data);
+  const profile = unknown ? undefined : colleague.data;
   // Data without a name or an email is no profile to show either
   const failed = !unknown && !profile && !colleague.isPending;
   // Whether the history shows is settled before the skills are drawn, so no row changes after

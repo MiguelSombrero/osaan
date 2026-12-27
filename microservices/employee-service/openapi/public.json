@@ -17,6 +17,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "email", "firstName", "id", "lastName" ],
         "type" : "object"
       },
       "EmployeeDto" : {
@@ -45,7 +46,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "email", "firstName", "lastName" ],
+        "required" : [ "email", "firstName", "id", "keycloakId", "lastName" ],
         "type" : "object"
       },
       "ProblemDetail" : {

@@ -28,9 +28,10 @@ describe('SkillCombobox', () => {
     onSelect.mockReset();
     server.use(
       getGetSkillsMockHandler({
+        page: 0, size: 12, totalElements: 2, totalPages: 1, first: true, last: true,
         skills: [
-          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java' },
-          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', name: 'JavaScript' },
+          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java', approved: true, source: 'ADMIN' as const },
+          { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd4', name: 'JavaScript', approved: true, source: 'ADMIN' as const },
         ],
       })
     );

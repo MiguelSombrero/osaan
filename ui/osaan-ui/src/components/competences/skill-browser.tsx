@@ -6,7 +6,6 @@ import { ApiError } from '@/api/fetcher';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { cn } from '@/lib/cn';
 import { useSkillByName, useSkills } from '@/hooks/use-skills';
-import { isSkill } from '@/types/api';
 import { SearchInput, Spinner, EmptyState, ErrorState, Pagination, Button } from '@/components/ui';
 import { AddSkillOffer, type AddedSkill } from './add-skill-offer';
 import { SkillCard } from './skill-card';
@@ -51,7 +50,7 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate, onSelect, remov
     page,
     size: 12,
   });
-  const skills = (data?.skills ?? []).filter(isSkill);
+  const skills = data?.skills ?? [];
   const found = data?.totalElements ?? skills.length;
 
   // The one just added comes first, whatever page it sorts on, until the search changes

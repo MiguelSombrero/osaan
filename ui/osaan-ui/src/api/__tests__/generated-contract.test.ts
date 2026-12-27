@@ -54,14 +54,14 @@ describe('generated response schemas accept what the real services send', () => 
     expect(GetProfileResponse.safeParse({ employee: null, competences: [] }).success).toBe(true);
   });
 
-  it('absent optional fields', () => {
-    for (const schema of [GetProfileResponse, GetSkillsResponse]) expect(schema.safeParse({}).success).toBe(true);
-    expect(SearchEmployeesResponse.safeParse([{ id: ID }, { skills: [{}] }]).success).toBe(true);
-    expect(GetSubscriptionsResponse.safeParse([{}]).success).toBe(true);
+  it('missing required response fields fail validation', () => {
+    for (const schema of [GetProfileResponse, GetSkillsResponse]) expect(schema.safeParse({}).success).toBe(false);
+    expect(SearchEmployeesResponse.safeParse([{ id: ID }, { skills: [{}] }]).success).toBe(false);
+    expect(GetSubscriptionsResponse.safeParse([{}]).success).toBe(false);
   });
 
   it('a complete profile', () => {
-    const profile = { employee: { id: ID, firstName: 'A', lastName: 'B', email: 'a@b.fi', keycloakId: 'k' }, competences: [{ id: ID, skillName: 'Java', rating: 4 }] };
+    const profile = { employee: { id: ID, firstName: 'A', lastName: 'B', email: 'a@b.fi', keycloakId: 'k' }, competences: [{ id: ID, skillName: 'Java', rating: 4, approved: true }] };
     expect(GetProfileResponse.safeParse(profile).success).toBe(true);
   });
 });

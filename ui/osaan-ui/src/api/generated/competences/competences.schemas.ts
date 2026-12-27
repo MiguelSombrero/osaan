@@ -5,65 +5,65 @@
  * API for managing competences
  * OpenAPI spec version: 1.0.0
  */
-export interface CompetenceDetail {
+export interface CompetenceDetailResponse {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
-  rating?: number;
-  skillName?: string;
+  id: string;
+  rating: number;
+  skillName: string;
 }
 
-export interface ColleagueProfile {
-  competences?: CompetenceDetail[];
-  email?: string;
-  firstName?: string;
-  lastName?: string;
+export interface ColleagueProfileResponse {
+  competences: CompetenceDetailResponse[];
+  email: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface Competence {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  employeeId?: string;
+  employeeId: string;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
+  id: string;
   /**
      * @minimum 1
      * @maximum 5
      */
-  rating?: number;
+  rating: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
   skillId: string;
 }
 
 export interface Rating {
-  rating?: number;
+  rating: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  skillId?: string;
+  skillId: string;
 }
 
-export interface CompetenceHolder {
+export interface CompetenceHolderResponse {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  employeeId?: string;
-  ratings?: Rating[];
+  employeeId: string;
+  ratings: Rating[];
 }
 
-export interface OwnCompetence {
-  approved?: boolean;
+export interface ProfileSkill {
+  approved: boolean;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
-  rating?: number;
-  skillName?: string;
+  id: string;
+  rating: number;
+  skillName: string;
 }
 
 export interface ProfileEmployee {
-  email?: string;
-  firstName?: string;
+  email: string;
+  firstName: string;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
-  lastName?: string;
+  id: string;
+  lastName: string;
 }
 
 export interface CompetenceProfile {
-  competences?: OwnCompetence[];
-  employee?: ProfileEmployee | null;
+  competences: ProfileSkill[];
+  employee: ProfileEmployee | null;
 }
 
 export interface CompetenceRequest {
@@ -76,27 +76,27 @@ export interface CompetenceRequest {
   skillId: string;
 }
 
-export interface EmployeeCompetences {
-  competences?: CompetenceDetail[];
+export interface EmployeeCompetencesResponse {
+  competences: CompetenceDetailResponse[];
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  employeeId?: string;
+  employeeId: string;
 }
 
 export interface RatedSkill {
-  rating?: number;
+  rating: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  skillId?: string;
-  skillName?: string;
+  skillId: string;
+  skillName: string;
 }
 
-export interface EmployeeSearchResult {
-  email?: string;
-  firstName?: string;
+export interface EmployeeSearchResultResponse {
+  email: string;
+  firstName: string;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  id?: string;
-  lastName?: string;
-  score?: number;
-  skills?: RatedSkill[];
+  id: string;
+  lastName: string;
+  score: number;
+  skills: RatedSkill[];
 }
 
 /**
@@ -117,25 +117,25 @@ export interface RatingHistoryEntry {
      * @nullable
      */
   ratedAt?: string | null;
-  rating?: number;
+  rating: number;
 }
 
 export interface RatingHistory {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  competenceId?: string;
-  ratings?: RatingHistoryEntry[];
+  competenceId: string;
+  ratings: RatingHistoryEntry[];
 }
 
-export interface RecentRating {
+export interface RecentRatingResponse {
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  employeeId?: string;
-  firstName?: string;
-  lastName?: string;
-  ratedAt?: string;
-  rating?: number;
+  employeeId: string;
+  firstName: string;
+  lastName: string;
+  ratedAt: string;
+  rating: number;
   /** @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
-  skillId?: string;
-  skillName?: string;
+  skillId: string;
+  skillName: string;
 }
 
 export interface UpdateRatingRequest {

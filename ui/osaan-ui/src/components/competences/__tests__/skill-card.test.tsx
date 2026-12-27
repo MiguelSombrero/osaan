@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, screen, userEvent, within } from '@/test/renderWithProviders';
 import { SkillCard } from '../skill-card';
 
-const skill = { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java' };
+const skill = { id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', name: 'Java', approved: true, source: 'ADMIN' as const };
 
 function renderCard(selected: boolean) {
   const onToggle = vi.fn();

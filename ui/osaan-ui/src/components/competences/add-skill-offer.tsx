@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useAddSkill, useFindSkill } from '@/hooks/use-skills';
 import { apiErrorMessage } from '@/lib/api-error-message';
-import { isSkill, type Skill } from '@/types/api';
+import { type Skill } from '@/types/api';
 
 export interface AddedSkill {
   skill: Skill;
@@ -45,14 +45,14 @@ function AddSkillOffer({ name, onAdded }: AddSkillOfferProps) {
     setFailure(null);
     try {
       const skill = await addSkill.mutateAsync({ data: { name } });
-      if (isSkill(skill)) onAdded(skill, 'added');
+      onAdded(skill, 'added');
     } catch (error) {
       // Any other 409 means that the name is taken: the user gets that skill
       const taken =
         error instanceof ApiError && error.status === 409 &&
         (error.data as { type?: string } | undefined)?.type !== WAITING_LIMIT;
       const existing = taken ? await findSkill(name).catch(() => undefined) : undefined;
-      if (existing && isSkill(existing)) onAdded(existing, 'existing');
+      if (existing) onAdded(existing, 'existing');
       else setFailure(explain(error));
     } finally {
       adding.current = false;

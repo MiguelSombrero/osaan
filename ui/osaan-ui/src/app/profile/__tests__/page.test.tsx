@@ -80,24 +80,6 @@ describe('ProfilePage', () => {
     expect(within(skillsRegion).queryByText('Et ole vielä tallentanut osaamisia')).not.toBeInTheDocument();
   });
 
-  it('lists only the competences that have a name and a rating', async () => {
-    server.use(
-      getGetOwnEmployeeMockHandler({ employee: record, roles: ['USER'] }),
-      getGetProfileMockHandler({
-        employee: record,
-        competences: [
-          { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', skillName: 'Java', rating: 4 },
-          { id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2', skillName: 'Rust' },
-        ],
-      })
-    );
-
-    renderWithProviders(<ProfilePage />);
-
-    const skills = within(await screen.findByRole('region', { name: 'Osaamiset' }));
-    expect(await skills.findByText('Java')).toBeInTheDocument();
-    expect(skills.queryByText('Rust')).not.toBeInTheDocument();
-  });
 
   it('marks the profile link in the user menu as the current page', async () => {
     const user = userEvent.setup();

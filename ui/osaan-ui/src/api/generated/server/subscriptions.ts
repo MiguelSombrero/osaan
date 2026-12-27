@@ -11,11 +11,11 @@ import { competenceMatchingFetch } from '../../../lib/service-clients';
  */
 export interface ConditionDto {
   /** Minimum competence rating (integer) */
-  minRating?: number;
+  minRating: number;
   /** Id of the catalog skill */
-  skillId?: string;
+  skillId: string;
   /** The skill's current name in the catalog */
-  skillName?: string;
+  skillName: string;
 }
 
 /**
@@ -61,15 +61,15 @@ export interface ProblemDetail {
  */
 export interface SubscriptionDto {
   /** The conditions a person must all meet, in the order they were made */
-  conditions?: ConditionDto[];
+  conditions: ConditionDto[];
   /** Creation timestamp (UTC) */
-  createdAt?: string;
+  createdAt: string;
   /** Email address for notifications, as the owner's token last carried it */
-  email?: string;
+  email: string;
   /** Unique subscription identifier */
-  id?: string;
+  id: string;
   /** Keycloak subject (sub) of the owning user */
-  userId?: string;
+  userId: string;
 }
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {

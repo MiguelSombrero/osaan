@@ -60,6 +60,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "first", "last", "page", "size", "skills", "totalElements", "totalPages" ],
         "type" : "object"
       },
       "ProblemDetail" : {
@@ -120,7 +121,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "name" ],
+        "required" : [ "approved", "id", "name", "source" ],
         "type" : "object"
       }
     },

@@ -10,14 +10,14 @@
  */
 export interface ConditionDto {
   /** Minimum competence rating (integer) */
-  minRating?: number;
+  minRating: number;
   /**
      * Id of the catalog skill
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
-  skillId?: string;
+  skillId: string;
   /** The skill's current name in the catalog */
-  skillName?: string;
+  skillName: string;
 }
 
 /**
@@ -66,18 +66,18 @@ export interface ProblemDetail {
  */
 export interface SubscriptionDto {
   /** The conditions a person must all meet, in the order they were made */
-  conditions?: ConditionDto[];
+  conditions: ConditionDto[];
   /** Creation timestamp (UTC) */
-  createdAt?: string;
+  createdAt: string;
   /** Email address for notifications, as the owner's token last carried it */
-  email?: string;
+  email: string;
   /**
      * Unique subscription identifier
      * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
      */
-  id?: string;
+  id: string;
   /** Keycloak subject (sub) of the owning user */
-  userId?: string;
+  userId: string;
 }
 
 /**

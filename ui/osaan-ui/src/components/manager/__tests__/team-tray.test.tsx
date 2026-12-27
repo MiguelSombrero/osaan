@@ -5,6 +5,7 @@ import type { EmployeeSearchResult } from '@/types/api';
 import { TeamTray } from '../team-tray';
 
 const person = (id: string, firstName: string, lastName: string, skills: [string, number][]): EmployeeSearchResult => ({
+  score: 1,
   id,
   firstName,
   lastName,

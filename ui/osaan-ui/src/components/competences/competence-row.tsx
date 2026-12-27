@@ -6,11 +6,11 @@ import { RatingSegment } from '@/components/ui/rating-bar';
 import { Spinner } from '@/components/ui/spinner';
 import { apiErrorMessage } from '@/lib/api-error-message';
 import { useDeleteCompetence, useUpdateCompetenceRating } from '@/hooks/use-competences';
-import type { OwnCompetence } from '@/api/generated/competences/competences.schemas';
+import type { ProfileSkill } from '@/api/generated/competences/competences.schemas';
 import { type Competence } from '@/types/api';
 import type { Rating } from '@/types/rating';
 
-type PanelCompetence = Competence & Pick<OwnCompetence, 'approved'>;
+type PanelCompetence = Competence & Partial<Pick<ProfileSkill, 'approved'>>;
 
 interface CompetenceRowProps {
   competence: PanelCompetence;

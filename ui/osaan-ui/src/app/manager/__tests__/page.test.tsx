@@ -37,6 +37,7 @@ const subscriptionOf = (id: string, conditions: { skillId: string; minRating: nu
   id,
   conditions: conditions.map((c) => ({ ...c, skillName: skillNames[c.skillId] })),
   email: 'mikko@example.com',
+  userId: 'owner',
   createdAt: '2026-12-01T10:00:00Z',
 });
 const subscription = (id: string, skillId: string, _skillName: string, rating: number): SubscriptionDto =>
@@ -51,6 +52,7 @@ const person = (id: string, firstName: string, lastName: string, rating: number)
   firstName,
   lastName,
   email: `${id}@example.com`,
+  score: 1,
   skills: [{ skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', skillName: 'Java', rating }],
 });
 
@@ -85,10 +87,11 @@ describe('ManagerPage', () => {
     url.query = '';
     server.use(
       getGetSkillsMockHandler({
+        page: 0, size: 12, totalPages: 1, totalElements: 3, first: true, last: true,
         skills: [
-          { id: JAVA, name: 'Java' },
-          { id: CUCUMBER, name: 'Cucumber' },
-          { id: RUST, name: 'Rust' },
+          { id: JAVA, name: 'Java', approved: true, source: 'ADMIN' as const },
+          { id: CUCUMBER, name: 'Cucumber', approved: true, source: 'ADMIN' as const },
+          { id: RUST, name: 'Rust', approved: true, source: 'ADMIN' as const },
         ],
       }),
       // Nobody has Cucumber
@@ -422,14 +425,6 @@ describe('ManagerPage', () => {
       ]);
     });
 
-    it('leaves out a subscription the service sent without its skill name', async () => {
-      stored = [{ id: cucumberFour.id, conditions: [{ skillId: CUCUMBER, minRating: 4 }] }, javaFour];
-      renderWithProviders(<ManagerPage />);
-
-      await pick('Java');
-
-      expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    });
 
     it('loads a subscription into the box and searches, so its matches are the results', async () => {
       const user = userEvent.setup();

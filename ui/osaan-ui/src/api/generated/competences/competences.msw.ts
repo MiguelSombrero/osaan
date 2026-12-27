@@ -21,15 +21,15 @@ import type {
 
 import type {
   BffProblem,
-  ColleagueProfile,
+  ColleagueProfileResponse,
   Competence,
   CompetenceProfile,
   CreateCompetence,
-  EmployeeCompetences,
-  EmployeeSearchResult,
+  EmployeeCompetencesResponse,
+  EmployeeSearchResultResponse,
   ProfileEmployee,
   RatingHistory,
-  RecentRating,
+  RecentRatingResponse,
   UpdateCompetenceRatingRequest
 } from './competences.schemas';
 
@@ -79,10 +79,10 @@ export const getCreateCompetencesResponseMock502 = (overrideResponse: Partial<Ex
 
 export const getCreateCompetencesResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
-export const getGetEmployeeCompetencesResponseMock = (overrideResponse?: EmployeeCompetences[]): EmployeeCompetences[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")})))
+export const getGetEmployeeCompetencesResponseMock = (overrideResponse?: EmployeeCompetencesResponse[]): EmployeeCompetencesResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")})))
 
 
-export const getGetEmployeeCompetencesResponseMock200 = (overrideResponse?: EmployeeCompetences[]): EmployeeCompetences[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")})))
+export const getGetEmployeeCompetencesResponseMock200 = (overrideResponse?: EmployeeCompetencesResponse[]): EmployeeCompetencesResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")})))
 
 
 export const getGetEmployeeCompetencesResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
@@ -102,10 +102,10 @@ export const getGetEmployeeCompetencesResponseMock502 = (overrideResponse: Parti
 
 export const getGetEmployeeCompetencesResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
-export const getGetColleagueProfileResponseMock = (overrideResponse: Partial<Extract<ColleagueProfile, object>> = {}): ColleagueProfile => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getGetColleagueProfileResponseMock = (overrideResponse: Partial<Extract<ColleagueProfileResponse, object>> = {}): ColleagueProfileResponse => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
-export const getGetColleagueProfileResponseMock200 = (overrideResponse: Partial<Extract<ColleagueProfile, object>> = {}): ColleagueProfile => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getGetColleagueProfileResponseMock200 = (overrideResponse: Partial<Extract<ColleagueProfileResponse, object>> = {}): ColleagueProfileResponse => ({competences: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), rating: faker.number.int({min: 1, max: 5}), skillName: faker.string.alpha({length: {min: 10, max: 20}})})), email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
 
 
 export const getGetColleagueProfileResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
@@ -165,10 +165,10 @@ export const getGetRatingHistoryResponseMock502 = (overrideResponse: Partial<Ext
 
 export const getGetRatingHistoryResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
-export const getGetRecentRatingsResponseMock = (overrideResponse?: RecentRating[]): RecentRating[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
+export const getGetRecentRatingsResponseMock = (overrideResponse?: RecentRatingResponse[]): RecentRatingResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
 
 
-export const getGetRecentRatingsResponseMock200 = (overrideResponse?: RecentRating[]): RecentRating[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
+export const getGetRecentRatingsResponseMock200 = (overrideResponse?: RecentRatingResponse[]): RecentRatingResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({employeeId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), firstName: faker.string.alpha({length: {min: 10, max: 20}}), lastName: faker.string.alpha({length: {min: 10, max: 20}}), ratedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})})))
 
 
 export const getGetRecentRatingsResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
@@ -182,10 +182,10 @@ export const getGetRecentRatingsResponseMock502 = (overrideResponse: Partial<Ext
 
 export const getGetRecentRatingsResponseMock503 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
-export const getSearchEmployeesResponseMock = (overrideResponse?: EmployeeSearchResult[]): EmployeeSearchResult[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), lastName: faker.string.alpha({length: {min: 10, max: 20}}), score: faker.number.int({min: 1, max: 5}), skills: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})}))})))
+export const getSearchEmployeesResponseMock = (overrideResponse?: EmployeeSearchResultResponse[]): EmployeeSearchResultResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), lastName: faker.string.alpha({length: {min: 10, max: 20}}), score: faker.number.int({min: 1, max: 5}), skills: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})}))})))
 
 
-export const getSearchEmployeesResponseMock200 = (overrideResponse?: EmployeeSearchResult[]): EmployeeSearchResult[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), lastName: faker.string.alpha({length: {min: 10, max: 20}}), score: faker.number.int({min: 1, max: 5}), skills: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})}))})))
+export const getSearchEmployeesResponseMock200 = (overrideResponse?: EmployeeSearchResultResponse[]): EmployeeSearchResultResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({email: faker.string.alpha({length: {min: 10, max: 20}}), firstName: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), lastName: faker.string.alpha({length: {min: 10, max: 20}}), score: faker.number.int({min: 1, max: 5}), skills: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({rating: faker.number.int({min: 1, max: 5}), skillId: faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"), skillName: faker.string.alpha({length: {min: 10, max: 20}})}))})))
 
 
 export const getSearchEmployeesResponseMock400 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
@@ -441,7 +441,7 @@ export const getCreateCompetencesMockHandler503 = (overrideResponse?: BffProblem
   }, options)
 }
 
-export const getGetEmployeeCompetencesMockHandler = (overrideResponse?: EmployeeCompetences[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeCompetences[]> | EmployeeCompetences[]), options?: RequestHandlerOptions) => {
+export const getGetEmployeeCompetencesMockHandler = (overrideResponse?: EmployeeCompetencesResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeCompetencesResponse[]> | EmployeeCompetencesResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/competences/employees', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -454,7 +454,7 @@ export const getGetEmployeeCompetencesMockHandler = (overrideResponse?: Employee
 }
 
 
-export const getGetEmployeeCompetencesMockHandler200 = (overrideResponse?: EmployeeCompetences[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeCompetences[]> | EmployeeCompetences[]), options?: RequestHandlerOptions) => {
+export const getGetEmployeeCompetencesMockHandler200 = (overrideResponse?: EmployeeCompetencesResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeCompetencesResponse[]> | EmployeeCompetencesResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/competences/employees', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -544,7 +544,7 @@ export const getGetEmployeeCompetencesMockHandler503 = (overrideResponse?: BffPr
   }, options)
 }
 
-export const getGetColleagueProfileMockHandler = (overrideResponse?: ColleagueProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfile> | ColleagueProfile), options?: RequestHandlerOptions) => {
+export const getGetColleagueProfileMockHandler = (overrideResponse?: ColleagueProfileResponse | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfileResponse> | ColleagueProfileResponse), options?: RequestHandlerOptions) => {
   return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
 
 
@@ -557,7 +557,7 @@ export const getGetColleagueProfileMockHandler = (overrideResponse?: ColleaguePr
 }
 
 
-export const getGetColleagueProfileMockHandler200 = (overrideResponse?: ColleagueProfile | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfile> | ColleagueProfile), options?: RequestHandlerOptions) => {
+export const getGetColleagueProfileMockHandler200 = (overrideResponse?: ColleagueProfileResponse | ((info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => Promise<ColleagueProfileResponse> | ColleagueProfileResponse), options?: RequestHandlerOptions) => {
   return http.get<{ employeeId: string }>('*/api/competences/employees/:employeeId', async (info: Parameters<HttpResponseResolver<{ employeeId: string }>>[0]) => {
 
 
@@ -827,7 +827,7 @@ export const getGetRatingHistoryMockHandler503 = (overrideResponse?: BffProblem 
   }, options)
 }
 
-export const getGetRecentRatingsMockHandler = (overrideResponse?: RecentRating[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RecentRating[]> | RecentRating[]), options?: RequestHandlerOptions) => {
+export const getGetRecentRatingsMockHandler = (overrideResponse?: RecentRatingResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RecentRatingResponse[]> | RecentRatingResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/competences/recent', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -840,7 +840,7 @@ export const getGetRecentRatingsMockHandler = (overrideResponse?: RecentRating[]
 }
 
 
-export const getGetRecentRatingsMockHandler200 = (overrideResponse?: RecentRating[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RecentRating[]> | RecentRating[]), options?: RequestHandlerOptions) => {
+export const getGetRecentRatingsMockHandler200 = (overrideResponse?: RecentRatingResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RecentRatingResponse[]> | RecentRatingResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/competences/recent', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -904,7 +904,7 @@ export const getGetRecentRatingsMockHandler503 = (overrideResponse?: BffProblem 
   }, options)
 }
 
-export const getSearchEmployeesMockHandler = (overrideResponse?: EmployeeSearchResult[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeSearchResult[]> | EmployeeSearchResult[]), options?: RequestHandlerOptions) => {
+export const getSearchEmployeesMockHandler = (overrideResponse?: EmployeeSearchResultResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeSearchResultResponse[]> | EmployeeSearchResultResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/employees/search', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -917,7 +917,7 @@ export const getSearchEmployeesMockHandler = (overrideResponse?: EmployeeSearchR
 }
 
 
-export const getSearchEmployeesMockHandler200 = (overrideResponse?: EmployeeSearchResult[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeSearchResult[]> | EmployeeSearchResult[]), options?: RequestHandlerOptions) => {
+export const getSearchEmployeesMockHandler200 = (overrideResponse?: EmployeeSearchResultResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<EmployeeSearchResultResponse[]> | EmployeeSearchResultResponse[]), options?: RequestHandlerOptions) => {
   return http.get('*/api/employees/search', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 

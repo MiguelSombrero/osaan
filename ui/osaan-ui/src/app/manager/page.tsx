@@ -15,8 +15,6 @@ import { useEmployeeSearch } from '@/hooks/use-employee-search';
 import { useTransient } from '@/hooks/use-transient';
 import { useCreateSubscription, useDeleteSubscription, useSubscriptions } from '@/hooks/use-subscriptions';
 import {
-  isSubscription,
-  toEmployeeSearchResults,
   type EmployeeSearchResult,
   type Subscription,
 } from '@/types/api';
@@ -37,14 +35,14 @@ export default function ManagerPage() {
   const createSubscription = useCreateSubscription();
   const deleteSubscription = useDeleteSubscription();
   const subscriptions = useMemo(
-    () => (subscriptionsQuery.data ?? []).filter(isSubscription),
+    () => subscriptionsQuery.data ?? [],
     [subscriptionsQuery.data]
   );
   // The conditions in the box, and the ones last searched, which the results are for
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [searched, setSearched] = useState<Condition[] | null>(null);
   const [notice, showNotice] = useTransient<{ text: string; failed: boolean }>();
-  const data = found && toEmployeeSearchResults(found);
+  const data = found;
   const [team, setTeam] = useState<EmployeeSearchResult[]>([]);
   // On a phone the conditions fold into one line once there are results to look at
   const [conditionsOpen, setConditionsOpen] = useState(true);

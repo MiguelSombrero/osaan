@@ -41,7 +41,7 @@ function setup({ saved = demand as DemandResponse | null, teams = found, memberC
   server.use(
     getGetDemandMockHandler({ demand: saved }),
     getGetDemandTeamsMockHandler(teams),
-    getGetSkillsMockHandler({ skills: [{ id: java, name: 'java' }, { id: python, name: 'python' }] }),
+    getGetSkillsMockHandler({ page: 0, size: 12, totalElements: 2, totalPages: 1, first: true, last: true, skills: [{ id: java, name: 'java', approved: true, source: 'ADMIN' as const }, { id: python, name: 'python', approved: true, source: 'ADMIN' as const }] }),
   );
   if (instead.length) server.use(...instead);
   renderWithProviders(<ProjectDemand projectId={id} memberCount={memberCount} />);

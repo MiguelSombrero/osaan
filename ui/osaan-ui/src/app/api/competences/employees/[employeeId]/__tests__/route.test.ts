@@ -23,7 +23,7 @@ describe('GET /api/competences/employees/[employeeId]', () => {
       firstName: 'Liisa',
       lastName: 'Virtanen',
       email: 'liisa@example.com',
-      competences: [{ id: 'cccccccc-0000-0000-0000-000000000001', skillName: 'java', rating: 4 }],
+      competences: [{ id: 'cccccccc-0000-0000-0000-000000000001', skillName: 'java', rating: 4, approved: true }],
     };
     vi.mocked(fetchWithAuth).mockResolvedValue({ ...profile, keycloakId: 'liisa-subject', roles: ['USER'] });
 

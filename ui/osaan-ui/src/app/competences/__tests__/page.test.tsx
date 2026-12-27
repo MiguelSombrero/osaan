@@ -51,7 +51,7 @@ function pressEscape(dialog: HTMLElement) {
 
 const catalogueOf = (name: string) =>
   getGetSkillsMockHandler({
-    skills: [{ id: '00000000-0000-4000-8000-000000000150', name }],
+    skills: [{ id: '00000000-0000-4000-8000-000000000150', name, approved: true, source: 'ADMIN' as const }],
     page: 0, size: 12, totalElements: 1, totalPages: 1, first: true, last: true,
   });
 
@@ -101,7 +101,7 @@ describe('CompetencesPage', () => {
       getGetSkillsMockHandler(({ request }) => {
         const size = new URL(request.url).searchParams.get('size') ?? '';
         requestedSizes.push(size);
-        const skills = size === '100' ? [{ id: '00000000-0000-4000-8000-000000000001', name: 'Java' }] : [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig' }];
+        const skills = size === '100' ? [{ id: '00000000-0000-4000-8000-000000000001', name: 'Java', approved: true, source: 'ADMIN' as const }] : [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig', approved: true, source: 'ADMIN' as const }];
         return { skills, page: 0, size: Number(size), totalElements: skills.length, totalPages: 1, first: true, last: true };
       })
     );
@@ -236,10 +236,10 @@ describe('CompetencesPage', () => {
   it('takes a skill that has left the catalogue off the selection and says so', async () => {
     const user = userEvent.setup();
     session.current = { data: null, isPending: false };
-    const zag = { id: '00000000-0000-4000-8000-000000000151', name: 'Zag' };
+    const zag = { id: '00000000-0000-4000-8000-000000000151', name: 'Zag', approved: true, source: 'ADMIN' as const };
     server.use(
       getGetSkillsMockHandler({
-        skills: [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig' }, zag],
+        skills: [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig', approved: true, source: 'ADMIN' as const }, zag],
         page: 0, size: 12, totalElements: 2, totalPages: 1, first: true, last: true,
       }),
       getCreateCompetencesMockHandler404({ title: 'Not Found', status: 404 }),

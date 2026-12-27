@@ -48,6 +48,7 @@ const javaSubscription = {
   id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
   conditions: [{ skillId: jari.skillId, skillName: 'java', minRating: 4 }],
   email: 'mikko.virtanen@example.com',
+  userId: 'owner',
   createdAt: '2026-01-01T00:00:00Z',
 };
 
@@ -55,6 +56,7 @@ const match = (number: number, firstName = 'A') => ({
   id: `eeeeeeee-eeee-4eee-8eee-eeeeeeeeee${String(number).padStart(2, '0')}`,
   firstName,
   lastName: 'Niemi',
+  score: 1,
   skills: [{ skillId: jari.skillId, skillName: 'java', rating: 4 }],
 });
 
@@ -62,9 +64,10 @@ const skills = (...ratings: [string, number][]) =>
   ratings.map(([skillName, rating], index) => ({
     id: `cccccccc-cccc-4ccc-8ccc-cccccccccc${String(index).padStart(2, '0')}`,
     skillName,
+    approved: true,
     rating,
   }));
-const profile = (competences: ReturnType<typeof skills>) => ({ employee: null, competences });
+const profile = (competences: ReturnType<typeof skills>) => ({ employee: { id: jari.employeeId, firstName: 'Jari', lastName: 'Mäkinen', email: 'jari@example.com' }, competences });
 
 const project = {
   id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',

@@ -24,7 +24,7 @@ function renderPanel() {
 function profileOf(...competences: [skillName: string, rating: number][]) {
   return {
     ...mockCompetenceProfile,
-    competences: competences.map(([skillName, rating]) => ({ id: `id-${skillName}`, skillName, rating })),
+    competences: competences.map(([skillName, rating]) => ({ id: `id-${skillName}`, skillName, rating, approved: true })),
   };
 }
 
@@ -84,7 +84,7 @@ describe('CompetenceProfilePanel', () => {
     server.use(
       getUpdateCompetenceRatingMockHandler(() => {
         sent();
-        return { id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 1 };
+        return { employeeId: 'employee', id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 1 };
       })
     );
     renderWithProviders(panelFor(profileOf(['Java', 4])));
@@ -155,7 +155,7 @@ describe('CompetenceProfilePanel', () => {
       getUpdateCompetenceRatingMockHandler(async () => {
         sent();
         await new Promise((resolve) => setTimeout(resolve, 100));
-        return { id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 5 };
+        return { employeeId: 'employee', id: 'id-Java', skillId: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2', rating: 5 };
       })
     );
     renderWithProviders(panelFor(profileOf(['Java', 4])));

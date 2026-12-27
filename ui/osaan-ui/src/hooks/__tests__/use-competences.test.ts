@@ -91,7 +91,7 @@ describe('useUpdateCompetenceRating', () => {
     server.use(
       getUpdateCompetenceRatingMockHandler(async ({ params, request }) => {
         patched(params, await request.json());
-        return { ...java, rating: 5, skillId: SKILL_ID };
+        return { employeeId: mockCompetenceProfile.employee.id, ...java, rating: 5, skillId: SKILL_ID };
       })
     );
 
@@ -119,7 +119,7 @@ describe('useSaveCompetences', () => {
     server.use(
       getCreateCompetencesMockHandler(async ({ request }) => {
         posted(await request.json());
-        return [{ skillId: SKILL_ID, rating: 3 }];
+        return [{ id: 'new', employeeId: mockCompetenceProfile.employee.id, skillId: SKILL_ID, rating: 3 }];
       })
     );
 
