@@ -72,9 +72,9 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'Zebra' },
-        { id: '2', name: 'Apple' },
-        { id: '3', name: 'Mango' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'Zebra' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'Apple' },
+        { source: 'ADMIN' as const, approved: true, id: '3', name: 'Mango' },
       ])
     );
 
@@ -104,9 +104,9 @@ describe('SkillList', () => {
   it('displays filtered skills when search matches', async () => {
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'TypeScript' },
-        { id: '2', name: 'JavaScript' },
-        { id: '3', name: 'Python' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'TypeScript' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'JavaScript' },
+        { source: 'ADMIN' as const, approved: true, id: '3', name: 'Python' },
       ])
     );
 
@@ -121,7 +121,7 @@ describe('SkillList', () => {
     // 25 skills, Skill 01 .. Skill 25, so name order is numeric order
     const manySkills: SkillDto[] = Array.from({ length: 25 }, (_, i) => {
       const n = String(i + 1).padStart(2, '0');
-      return { id: n, name: `Skill ${n}` };
+      return { source: 'ADMIN' as const, approved: true, id: n, name: `Skill ${n}` };
     });
 
     it('shows the first page and the range of rows displayed', async () => {
@@ -226,8 +226,8 @@ describe('SkillList', () => {
   it('names each delete button after its skill', async () => {
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'React' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'Vue' },
       ])
     );
 
@@ -241,8 +241,8 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'React' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'Vue' },
       ])
     );
 
@@ -262,8 +262,8 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'React' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'Vue' },
       ])
     );
 
@@ -289,8 +289,8 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'React' },
-        { id: '2', name: 'Vue' },
+        { source: 'ADMIN' as const, approved: true, id: '1', name: 'React' },
+        { source: 'ADMIN' as const, approved: true, id: '2', name: 'Vue' },
       ])
     );
 
@@ -305,7 +305,7 @@ describe('SkillList', () => {
 
   it('asks which skill is deleted and that every profile loses it', async () => {
     const user = userEvent.setup();
-    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+    server.use(...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }]));
 
     renderWithProviders(<SkillList />);
 
@@ -318,7 +318,7 @@ describe('SkillList', () => {
     const deleted: unknown[] = [];
     server.use(
       getDeleteSkillMockHandler(({ params }) => void deleted.push(params.skillId)),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -333,7 +333,7 @@ describe('SkillList', () => {
 
   it('closes the dialog on Escape when nothing is being deleted', async () => {
     const user = userEvent.setup();
-    server.use(...skillsBackedBy([{ id: '1', name: 'React' }]));
+    server.use(...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }]));
 
     renderWithProviders(<SkillList />);
     await openDeleteDialog(user, 'React');
@@ -352,7 +352,7 @@ describe('SkillList', () => {
         once: true,
       }),
       getDeleteSkillMockHandler(async () => void (await answered)),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -374,7 +374,7 @@ describe('SkillList', () => {
     const answered = new Promise<void>(resolve => (answer = resolve));
     server.use(
       getDeleteSkillMockHandler(async () => void (await answered)),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -394,7 +394,7 @@ describe('SkillList', () => {
     const deleted: unknown[] = [];
     server.use(
       getDeleteSkillMockHandler(({ params }) => void deleted.push(params.skillId)),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -411,7 +411,7 @@ describe('SkillList', () => {
     // The first handler that matches answers
     server.use(
       getDeleteSkillMockHandler500(problemBody(500)),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -438,7 +438,7 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       http.delete('*/v1/admin/skills/:id', () => problemResponse(401, 'unauthorized')),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -471,7 +471,7 @@ describe('SkillList', () => {
     const user = userEvent.setup();
     server.use(
       http.delete('*/v1/admin/skills/:id', () => new HttpResponse('boom', { status: 500 })),
-      ...skillsBackedBy([{ id: '1', name: 'React' }])
+      ...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'React' }])
     );
 
     renderWithProviders(<SkillList />);
@@ -487,8 +487,8 @@ describe('SkillList', () => {
   it('marks the skills waiting for a decision, and only those', async () => {
     server.use(
       ...skillsBackedBy([
-        { id: '1', name: 'java', approved: true },
-        { id: '2', name: 'rust', approved: false },
+        { source: 'ADMIN' as const, id: '1', name: 'java', approved: true },
+        { source: 'ADMIN' as const, id: '2', name: 'rust', approved: false },
       ])
     );
 

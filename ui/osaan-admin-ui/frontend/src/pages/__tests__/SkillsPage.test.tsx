@@ -13,7 +13,7 @@ import SkillsPage from '../SkillsPage';
 
 describe('SkillsPage', () => {
   it('lists a created skill: creating refetches the skill list', async () => {
-    server.use(...skillsBackedBy([{ id: '1', name: 'Java' }]));
+    server.use(...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'Java' }]));
     const user = userEvent.setup();
 
     renderWithProviders(<SkillsPage />);
@@ -28,7 +28,7 @@ describe('SkillsPage', () => {
   });
 
   it('says in one status area, under the field, that a skill was added and then that one was deleted', async () => {
-    server.use(...skillsBackedBy([{ id: '1', name: 'Java' }]));
+    server.use(...skillsBackedBy([{ source: 'ADMIN' as const, approved: true, id: '1', name: 'Java' }]));
     const user = userEvent.setup();
 
     renderWithProviders(<SkillsPage />);
@@ -59,7 +59,7 @@ describe('SkillsPage', () => {
       http.get('*/v1/skills', ({ request }) => void requested.push(new URL(request.url).search)),
       ...skillsBackedBy(
         Array.from({ length: 25 }, (_, i) => ({
-          id: String(i),
+          source: 'ADMIN' as const, approved: true, id: String(i),
           name: `Skill ${String(i + 1).padStart(2, '0')}`,
         }))
       )

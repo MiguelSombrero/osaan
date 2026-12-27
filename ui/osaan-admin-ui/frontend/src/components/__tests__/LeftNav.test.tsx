@@ -9,8 +9,8 @@ describe('LeftNav', () => {
   it('tells how many skills are waiting, and one fewer after a decision', async () => {
     server.use(
       ...waitingSkillsBackedBy([
-        { id: '1', name: 'figma' },
-        { id: '2', name: 'rust' },
+        { source: 'USER' as const, approved: false, addedAt: '2026-12-01T10:00:00Z', id: '1', name: 'figma' },
+        { source: 'USER' as const, approved: false, addedAt: '2026-12-01T10:00:00Z', id: '2', name: 'rust' },
       ])
     );
     const user = userEvent.setup();
