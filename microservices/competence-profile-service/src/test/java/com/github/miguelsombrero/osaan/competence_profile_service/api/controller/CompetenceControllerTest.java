@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
+import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.RecentRating;
 import java.time.Instant;
@@ -103,6 +105,19 @@ class CompetenceControllerTest {
                 .apply(springSecurity())
                 .defaultRequest(get("/").header(HttpHeaders.AUTHORIZATION, "Bearer " + token.getTokenValue()))
                 .build();
+    }
+
+    @Test
+    void getEmployeeCompetences_returnsEachEmployeesRatings() throws Exception {
+        when(competences.getEmployeeCompetences(List.of(EMPLOYEE_ID))).thenReturn(List.of(
+                new EmployeeCompetences(EMPLOYEE_ID, List.of(new CompetenceDetail(COMPETENCE_ID, "Java", 4)))));
+
+        mockMvc.perform(get(COMPETENCES + "/employees").param("employeeIds", EMPLOYEE_ID.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].employeeId").value(EMPLOYEE_ID.toString()))
+                .andExpect(jsonPath("$[0].competences[0].skillName").value("Java"))
+                .andExpect(jsonPath("$[0].competences[0].rating").value(4))
+                .andExpect(matchesExport(EXPORT, COMPETENCES + "/employees"));
     }
 
     @ParameterizedTest
