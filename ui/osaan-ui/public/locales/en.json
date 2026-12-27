@@ -218,6 +218,8 @@
   "clickToSelect": "Click to select",
   "somethingWentWrong": "Something went wrong",
 
+  "signInFailed": "Sign-in failed. Try again.",
+  "signOutFailed": "Sign-out failed. Try again.",
   "signInButton": "Sign in",
   "signInAgain": "Sign in again",
   "toHome": "To the home page",

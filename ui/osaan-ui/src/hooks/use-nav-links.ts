@@ -15,7 +15,7 @@ export interface NavLink {
 
 async function readManagerAccess({ signal }: { signal: AbortSignal }): Promise<boolean> {
   const response = await fetch('/api/auth/manager', { signal });
-  if (!response.ok) return false;
+  if (!response.ok) throw new Error('Manager check failed');
   const permissions = (await response.json()) as { isManager: boolean };
   return permissions.isManager === true;
 }
@@ -30,7 +30,7 @@ export function useManagerAccess(): { isManager: boolean; isPending: boolean } {
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,
-    retry: false,
+    retry: 2,
   });
   return { isManager: isManager === true, isPending };
 }

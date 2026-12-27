@@ -1,3 +1,4 @@
+import { focusManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -8,8 +9,10 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 import { server } from '@/test/mocks/server';
 
 const session = vi.hoisted(() => ({
-  current: { data: null as unknown, isPending: false },
+  current: { data: null, isPending: false } as { data: unknown; isPending: boolean; error?: { status: number } },
 }));
+
+vi.mock('@/lib/auth/redirect', () => ({ setSigningOut: vi.fn(), redirectToSignIn: vi.fn() }));
 
 vi.mock('@/lib/auth/client', () => ({
   authClient: {
@@ -56,6 +59,41 @@ const renderShell = () => renderWithProviders(<AppShell>content</AppShell>);
 describe('AppShell', () => {
   beforeEach(() => {
     session.current = liisa;
+  });
+
+  it('hides account controls on a session failure', () => {
+    session.current = { data: null, isPending: false, error: { status: 503 } };
+    renderShell();
+    expect(screen.queryByRole('button', { name: /Käyttäjävalikko/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kirjaudu sisään' })).not.toBeInTheDocument();
+  });
+
+  it('keeps manager links until a retry confirms a changed role', async () => {
+    answerManagerAccess(true);
+    renderShell();
+    await screen.findAllByRole('link', { name: 'Projektit' });
+    const failed = vi.fn(() => new HttpResponse(null, { status: 503 }));
+    server.use(http.get('*/api/auth/manager', failed));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      focusManager.setFocused(undefined);
+    });
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    answerManagerAccess(false);
+    expect(screen.getAllByRole('link', { name: 'Projektit' }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryAllByRole('link', { name: 'Projektit' })).toHaveLength(0), { timeout: 3000 });
+  });
+
+  it('reports a rejected sign-out', async () => {
+    const user = userEvent.setup();
+    answerManagerAccess(false);
+    vi.mocked(authClient.signOut).mockRejectedValueOnce(new Error());
+    renderShell();
+    await user.click(screen.getByRole('button', { name: /Käyttäjävalikko/ }));
+    await user.click(screen.getByRole('button', { name: 'Kirjaudu ulos' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Uloskirjautuminen epäonnistui'));
   });
 
   it('gives a plain user no manager link, in the bars, the menu or the footer', async () => {
@@ -206,7 +244,9 @@ describe('AppShell', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Valikko' })).not.toBeInTheDocument();
 
+    vi.mocked(authClient.signIn.social).mockRejectedValueOnce(new Error());
     await user.click(screen.getByRole('button', { name: 'Kirjaudu sisään' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Kirjautuminen epäonnistui'));
     expect(authClient.signIn.social).toHaveBeenCalledWith({ provider: 'keycloak', callbackURL: '/' });
   });
 

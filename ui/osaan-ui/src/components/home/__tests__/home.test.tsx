@@ -14,7 +14,7 @@ import { server } from '@/test/mocks/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
 const session = vi.hoisted(() => ({
-  current: { data: null as unknown, isPending: false },
+  current: { data: null, isPending: false } as { data: unknown; isPending: boolean; error?: { status: number } },
 }));
 
 vi.mock('@/lib/auth/client', () => ({
@@ -107,6 +107,14 @@ describe('Home', () => {
       getListProjectsMockHandler([project]),
       http.get('*/api/employees/search', () => HttpResponse.json([match(1)]))
     );
+  });
+
+  it('hides account controls on a session failure', () => {
+    session.current = { data: null, isPending: false, error: { status: 503 } };
+    renderHome();
+    expect(screen.getByRole('heading', { name: 'Palvelu ei vastaa' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Yritä uudelleen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kirjaudu sisään' })).not.toBeInTheDocument();
   });
 
   it('shows a plain user colleagues’ updates and asks for no subscriptions', async () => {
