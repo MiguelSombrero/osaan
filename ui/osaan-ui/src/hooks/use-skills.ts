@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/fetcher';
 import {
   getGetSkillByNameQueryKey,
@@ -14,8 +14,8 @@ import {
 import type { GetSkillsParams } from '@/api/generated/skills/skills.schemas';
 import type { SelectedSkill } from './use-competence-selection';
 
-export function useSkills(params: GetSkillsParams) {
-  return useGetSkills(params);
+export function useSkills(params: GetSkillsParams, keepPage = false) {
+  return useGetSkills(params, { query: { placeholderData: keepPage ? keepPreviousData : undefined } });
 }
 
 /** Whether a skill has exactly this name, which the paged, partial search cannot tell. 404 means none. */

@@ -107,6 +107,7 @@ function SkillCard({ skill, selected, rating, ownedRating, onToggle, onRate }: S
         inert={!selected}
       >
         <RatingControl
+          label={t('newSkillRating', { name: skill.name })}
           value={rating}
           onChange={(r) => onRate(skill.id, r)}
           size="sm"

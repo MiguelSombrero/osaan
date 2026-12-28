@@ -29,6 +29,7 @@ function SearchInput({
   const [localValue, setLocalValue] = useState(value);
   // While focused, a debounced onChange echoing back as the value prop could
   // overwrite newer keystrokes.
+  const inputRef = useRef<HTMLInputElement>(null);
   const isFocusedRef = useRef(false);
 
   // Sync from outside, but never clobber active local edits.
@@ -54,6 +55,7 @@ function SearchInput({
         </svg>
       </span>
       <input
+        ref={inputRef}
         id={id}
         aria-label={label}
         type="search"
@@ -78,6 +80,7 @@ function SearchInput({
         <button
           type="button"
           onClick={() => {
+            inputRef.current?.focus();
             setLocalValue('');
             onChange('');
           }}

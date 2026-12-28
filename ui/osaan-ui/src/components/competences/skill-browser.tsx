@@ -45,11 +45,11 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate, onSelect, remov
   // As the catalogue stores it
   const name = searchQuery.trim().toLowerCase();
 
-  const { data, isLoading, error, refetch } = useSkills({
+  const { data, isLoading, isPlaceholderData, error, refetch } = useSkills({
     query: searchQuery.trim() || undefined,
     page,
     size: 12,
-  });
+  }, page > 0);
   const skills = data?.skills ?? [];
   const found = data?.totalElements ?? skills.length;
 
@@ -58,7 +58,7 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate, onSelect, remov
   const shown = pinned ? [pinned.skill, ...skills.filter((skill) => skill.id !== pinned.skill.id)] : skills;
 
   // Offered only once it is known that no skill has the name: a slow answer never offers wrongly
-  const searched = !!data && !isLoading && !error && name !== '' && !pinned;
+  const searched = !!data && !isPlaceholderData && !error && name !== '' && !pinned;
   const unmatched = searched && !skills.some((skill) => skill.name === name);
   const allShown = (data?.totalElements ?? 0) <= (data?.skills?.length ?? 0);
   const lookup = useSkillByName(name, unmatched && !allShown);
@@ -163,10 +163,10 @@ function SkillBrowser({ selectedSkills, owned, onToggle, onRate, onSelect, remov
                     page={data.page ?? 0}
                     totalPages={data.totalPages ?? 0}
                     totalElements={data.totalElements ?? 0}
-                    onPrev={() => setPage((p) => p - 1)}
-                    onNext={() => setPage((p) => p + 1)}
-                    isFirst={data.first ?? true}
-                    isLast={data.last ?? true}
+                    onPrev={() => setPage((data.page ?? 0) - 1)}
+                    onNext={() => setPage((data.page ?? 0) + 1)}
+                    isFirst={isPlaceholderData || (data.first ?? true)}
+                    isLast={isPlaceholderData || (data.last ?? true)}
                   />
                 )}
               </>

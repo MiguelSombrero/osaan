@@ -45,6 +45,15 @@ describe('bestFirst', () => {
 });
 
 describe('CompetenceProfilePanel', () => {
+  it('names each skill and exposes its saved rating', () => {
+    renderWithProviders(panelFor(profileOf(['Java', 3], ['Python', 5])));
+    for (const [skill, rating] of [['Java', 'Osaava'], ['Python', 'Asiantuntija']] as const) {
+      const group = screen.getByRole('group', { name: `Päivitä taso: ${skill}` });
+      expect(within(group).getByRole('button', { pressed: true })).toHaveAccessibleName(rating);
+      expect(screen.getByRole('button', { name: `Poista ${skill}` })).toBeVisible();
+    }
+  });
+
   it('lists the best skills first, equal ratings by name', () => {
     renderWithProviders(panelFor(profileOf(['Scala', 3], ['Python', 5], ['Java', 3])));
 
@@ -171,7 +180,7 @@ describe('CompetenceProfilePanel', () => {
   // The removed row takes the focused button with it, and focus would fall to the page
   it('keeps focus in the list as rows are removed', async () => {
     const user = userEvent.setup();
-    const trash = (skill: string) => within(row(skill)).getByRole('button', { name: 'Poista osaaminen' });
+    const trash = (skill: string) => screen.getByRole('button', { name: `Poista ${skill}` });
     const remove = async (skill: string) => {
       await user.click(trash(skill));
       await user.click(screen.getByRole('button', { name: 'Poista' }));
@@ -205,7 +214,7 @@ describe('CompetenceProfilePanel', () => {
     );
     renderWithProviders(panelFor(profileOf(['Java', 4])));
 
-    await user.click(screen.getByRole('button', { name: 'Poista osaaminen' }));
+    await user.click(screen.getByRole('button', { name: 'Poista Java' }));
     await user.click(screen.getByRole('button', { name: 'Poista' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     // The spinner is part of its name while it waits
@@ -219,17 +228,17 @@ describe('CompetenceProfilePanel', () => {
     const user = userEvent.setup();
     renderWithProviders(panelFor(profileOf(['Java', 4])));
 
-    await user.click(screen.getByRole('button', { name: 'Poista osaaminen' }));
+    await user.click(screen.getByRole('button', { name: 'Poista Java' }));
     await user.click(screen.getByRole('button', { name: 'Peruuta' }));
 
-    expect(screen.getByRole('button', { name: 'Poista osaaminen' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Poista Java' })).toHaveFocus();
   });
 
   // The button is drawn only on row hover; a keyboard user must see it too
   it('shows the delete button when it has keyboard focus', () => {
     renderPanel();
 
-    const [remove] = screen.getAllByRole('button', { name: 'Poista osaaminen' });
+    const [remove] = screen.getAllByRole('button', { name: /Poista .+/ });
     expect(remove).toHaveClass('focus-visible:opacity-100');
   });
 
@@ -238,7 +247,7 @@ describe('CompetenceProfilePanel', () => {
     server.use(getDeleteCompetenceMockHandler404({ title: 'Not Found', status: 404 }));
     renderPanel();
 
-    await user.click(screen.getAllByRole('button', { name: 'Poista osaaminen' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /Poista .+/ })[0]);
     await user.click(screen.getByRole('button', { name: 'Poista' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Kohdetta ei löytynyt. Se on voitu poistaa, päivitä sivu.');

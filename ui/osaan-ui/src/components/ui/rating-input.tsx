@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import type { Rating } from '@/types/rating';
 
 interface RatingInputProps {
+  label?: string;
   value: Rating | null;
   onChange: (rating: Rating) => void;
   disabled?: boolean;
@@ -14,6 +15,7 @@ interface RatingInputProps {
 }
 
 function RatingInput({
+  label,
   value,
   onChange,
   disabled = false,
@@ -34,7 +36,7 @@ function RatingInput({
         className={cn('flex items-center', size === 'sm' ? 'gap-1' : 'gap-1.5')}
         onMouseLeave={() => setHovered(null)}
         role="group"
-        aria-label={t('minimumRating', { defaultValue: 'Skill rating' })}
+        aria-label={label ?? t('minimumRating', { defaultValue: 'Skill rating' })}
       >
         {([1, 2, 3, 4, 5] as Rating[]).map((level) => {
           const color = active !== null && level <= active ? `var(--rating-${active})` : undefined;
