@@ -90,6 +90,14 @@ describe('SkillBrowser', () => {
     requested.mockReset();
   });
 
+  it('returns focus to search after clearing', async () => {
+    const user = userEvent.setup();
+    renderBrowser();
+    await user.type(searchBox(), 'java');
+    await user.click(screen.getByRole('button', { name: 'Tyhjennä haku' }));
+    expect(searchBox()).toHaveFocus();
+  });
+
   it('pages through the skills', async () => {
     const user = userEvent.setup();
     respondWithPages(3);

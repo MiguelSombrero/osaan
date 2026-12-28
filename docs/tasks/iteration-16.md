@@ -44,7 +44,7 @@ test cannot be made to fail, the finding is dropped.
 | [04](iteration-16/04-rating-changes-that-overlap.md) | Rating changes that overlap end in the right state | done |
 | [05](iteration-16/05-changes-that-overlap-in-the-ui.md) | osaan-ui loses no edit and hides no failure | done |
 | [06](iteration-16/06-session-check-fails-on-home.md) | Home says so when the session cannot be checked | done |
-| [07](iteration-16/07-name-the-skill-and-keep-focus.md) | Rating controls name their skill, and paging keeps the focus | refined |
+| [07](iteration-16/07-name-the-skill-and-keep-focus.md) | Rating controls name their skill, and paging keeps the focus | in-progress |
 | [08](iteration-16/08-gate-runs-what-a-change-affects.md) | The gate runs what a change affects | done |
 | [09](iteration-16/09-release-what-dev-ran.md) | A release ships the digest dev ran, and its dry run cannot write | done |
 | [10](iteration-16/10-responses-say-what-they-hold.md) | The APIs say which response fields are always there | done |

@@ -593,6 +593,17 @@ test.describe("signed in as petri", () => {
     });
   });
 
+  test("keyboard paging keeps focus on Next", async ({ page }) => {
+    await openSignedIn(page);
+    const next = page.getByRole("button", { name: /^(Next|Seuraava)$/i });
+    await next.focus();
+    for (const number of [2, 3]) {
+      await page.keyboard.press("Enter");
+      await expect(page.getByText(new RegExp(`(Page|Sivu) ${number}\\b`, "i"))).toBeVisible();
+      await expect(next).toBeFocused();
+    }
+  });
+
   test.describe("competence profile", () => {
     const testSkill = () => {
       const skill = testCompetenceSkills[test.info().project.name];

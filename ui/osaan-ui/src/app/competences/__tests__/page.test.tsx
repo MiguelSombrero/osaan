@@ -313,7 +313,7 @@ describe('CompetencesPage', () => {
     );
     renderWithProviders(<CompetencesPage />);
 
-    await user.click((await screen.findAllByRole('button', { name: 'Poista osaaminen' }))[0]);
+    await user.click((await screen.findAllByRole('button', { name: /Poista .+/ }))[0]);
     await user.click(screen.getByRole('button', { name: 'Poista' }));
 
     expect(await screen.findByText('Java poistettu')).toBeInTheDocument();
