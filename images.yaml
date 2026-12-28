@@ -5,6 +5,6 @@ images:
   competence-profile-service: "a310beadc0bc9db52f90ddcf62d40092820226e2"
   competence-matching-service: "a310beadc0bc9db52f90ddcf62d40092820226e2"
   project-service: "a310beadc0bc9db52f90ddcf62d40092820226e2"
-  osaan-ui: "a310beadc0bc9db52f90ddcf62d40092820226e2"
+  osaan-ui: "8b1c676cb9bd1eed44ec601776aa656c5271f189"
   osaan-admin-ui: "a310beadc0bc9db52f90ddcf62d40092820226e2"
-  osaan-admin-backend: "01010bcc83a9478d27d894b680c231447eb935fa"
+  osaan-admin-backend: "8b1c676cb9bd1eed44ec601776aa656c5271f189"
