@@ -1,6 +1,6 @@
 # Task 07: Rating controls name their skill, and paging keeps the focus
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-5
 
@@ -44,11 +44,11 @@ catch:
 
 ## Acceptance criteria
 
-- [ ] Tests find the rating group and the remove button of each skill by the
+- [x] Tests find the rating group and the remove button of each skill by the
       skill's name, with `npm test` in `ui/osaan-ui`. They fail today.
-- [ ] A browser test pages the catalogue forward with the keyboard twice
+- [x] A browser test pages the catalogue forward with the keyboard twice
       without the focus leaving the paging buttons, with `make e2e-preview`. It
       fails today.
-- [ ] A test shows that clearing the search leaves the focus in the field, with
+- [x] A test shows that clearing the search leaves the focus in the field, with
       `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
