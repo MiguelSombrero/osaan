@@ -19,12 +19,13 @@ import { server } from '@/test/mocks/server';
 
 const requested = vi.fn<(page: string | null, query: string | null) => void>();
 
-function respondWithPages(totalPages: number) {
+function respondWithPages(totalPages: number, pending?: Promise<void>) {
   server.use(
-    getGetSkillsMockHandler(({ request }) => {
+    getGetSkillsMockHandler(async ({ request }) => {
       const url = new URL(request.url);
       const page = Number(url.searchParams.get('page') ?? 0);
       requested(url.searchParams.get('page'), url.searchParams.get('query'));
+      if (page || url.searchParams.has('query')) await pending;
       return {
         skills: [{ id: `00000000-0000-4000-8000-00000000000${page}`, name: `Skill on page ${page}`, approved: true, source: 'ADMIN' as const }],
         page,
@@ -96,17 +97,42 @@ describe('SkillBrowser', () => {
     await user.type(searchBox(), 'java');
     await user.click(screen.getByRole('button', { name: 'Tyhjennä haku' }));
     expect(searchBox()).toHaveFocus();
+    expect(searchBox()).toHaveValue('');
   });
 
-  it('pages through the skills', async () => {
+  it('keeps the current page and blocks repeat presses while the next page loads', async () => {
     const user = userEvent.setup();
-    respondWithPages(3);
+    const pending = Promise.withResolvers<void>();
+    respondWithPages(3, pending.promise);
     renderBrowser();
     await screen.findByText('Skill on page 0');
+    const next = screen.getByRole('button', { name: 'Seuraava' });
+    const previous = screen.getByRole('button', { name: 'Edellinen' });
+    await user.click(next);
+    await waitFor(() => expect(requested).toHaveBeenLastCalledWith('1', null));
+    expect(screen.getByText('Skill on page 0')).toBeVisible();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Enter}');
+    pending.resolve();
+    await screen.findByText('Skill on page 1');
+    await user.click(next);
+    await screen.findByText('Skill on page 2');
+    await user.click(previous);
+    expect(await screen.findByText('Skill on page 1')).toBeVisible();
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Seuraava' }));
-
-    expect(await screen.findByText('Skill on page 1')).toBeInTheDocument();
+  it('withholds the previous list and add offer during a new search', async () => {
+    const user = userEvent.setup();
+    const pending = Promise.withResolvers<void>();
+    respondWithPages(1, pending.promise);
+    renderBrowser();
+    await screen.findByText('Skill on page 0');
+    await user.type(searchBox(), 'java');
+    await waitFor(() => expect(requested).toHaveBeenLastCalledWith('0', 'java'));
+    expect(screen.queryByText('Skill on page 0')).not.toBeInTheDocument();
+    expect(offer('java')).not.toBeInTheDocument();
+    pending.resolve();
+    expect(await screen.findByRole('button', { name: 'Lisää “java”' })).toBeVisible();
   });
 
   it('keeps the page the user chose while nothing is typed', async () => {
