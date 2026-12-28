@@ -47,9 +47,9 @@ describe('bestFirst', () => {
 describe('CompetenceProfilePanel', () => {
   it('names each skill and exposes its saved rating', () => {
     renderWithProviders(panelFor(profileOf(['Java', 3], ['Python', 5])));
-    for (const [skill, rating] of [['Java', 3], ['Python', 5]] as const) {
+    for (const [skill, rating] of [['Java', 'Osaava'], ['Python', 'Asiantuntija']] as const) {
       const group = screen.getByRole('group', { name: `Päivitä taso: ${skill}` });
-      expect(within(group).getByRole('button', { pressed: true })).toHaveTextContent(String(rating));
+      expect(within(group).getByRole('button', { pressed: true })).toHaveAccessibleName(rating);
       expect(screen.getByRole('button', { name: `Poista ${skill}` })).toBeVisible();
     }
   });

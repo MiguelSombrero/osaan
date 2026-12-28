@@ -97,7 +97,7 @@ export function CompetenceRow({ competence, onDelete, onUpdateRating, onRatingUp
           <div
             className="flex items-center"
             role="group"
-            aria-label={t('updateRating', { defaultValue: 'Update rating' })}
+            aria-label={t('updateRating', { name: skillName })}
             onMouseLeave={() => setPreviewedRating(null)}
           >
             {([1, 2, 3, 4, 5] as Rating[]).map((level) => (
@@ -106,6 +106,7 @@ export function CompetenceRow({ competence, onDelete, onUpdateRating, onRatingUp
                 type="button"
                 // Not `disabled`, which would drop keyboard focus while the rating is saved
                 aria-disabled={isPending}
+                aria-pressed={currentRating === level}
                 aria-label={`${t(`rating${level}`, { defaultValue: String(level) })}`}
                 onClick={(e) => {
                   // A click made with Enter or Space has no click count
@@ -136,7 +137,7 @@ export function CompetenceRow({ competence, onDelete, onUpdateRating, onRatingUp
           onClick={() => setConfirmDelete('asking')}
           disabled={isPending}
           className="flex size-7 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150 text-muted hover:text-error disabled:cursor-default"
-          aria-label={t('removeSkill', { defaultValue: 'Remove skill' })}
+          aria-label={t('removeNamed', { name: skillName })}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="3 6 5 6 21 6" />

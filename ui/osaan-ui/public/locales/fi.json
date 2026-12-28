@@ -213,7 +213,8 @@
   "remove": "Poista",
   "removeSkill": "Poista osaaminen",
   "removeNamed": "Poista {{name}}",
-  "updateRating": "Päivitä taso",
+  "newSkillRating": "Arvioi {{name}}",
+  "updateRating": "Päivitä taso: {{name}}",
 
   "clickToSelect": "Napsauta valitaksesi",
   "somethingWentWrong": "Jokin meni pieleen",

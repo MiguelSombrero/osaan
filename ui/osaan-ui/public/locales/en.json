@@ -213,7 +213,8 @@
   "remove": "Remove",
   "removeSkill": "Remove skill",
   "removeNamed": "Remove {{name}}",
-  "updateRating": "Update rating",
+  "newSkillRating": "Rate {{name}}",
+  "updateRating": "Update rating: {{name}}",
 
   "clickToSelect": "Click to select",
   "somethingWentWrong": "Something went wrong",

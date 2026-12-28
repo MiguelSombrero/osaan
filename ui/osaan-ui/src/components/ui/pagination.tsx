@@ -41,8 +41,9 @@ function Pagination({
         <Button
           variant="secondary"
           size="sm"
-          onClick={onPrev}
-          disabled={isFirst}
+          onClick={isFirst ? undefined : onPrev}
+          aria-disabled={isFirst}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           aria-label={t('previous')}
           suppressHydrationWarning
         >
@@ -54,8 +55,9 @@ function Pagination({
         <Button
           variant="secondary"
           size="sm"
-          onClick={onNext}
-          disabled={isLast}
+          onClick={isLast ? undefined : onNext}
+          aria-disabled={isLast}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           aria-label={t('next')}
           suppressHydrationWarning
         >

@@ -594,6 +594,13 @@ test.describe("signed in as petri", () => {
   });
 
   test("keyboard paging keeps focus on Next", async ({ page }) => {
+    await page.route("**/api/skills?**", async (route) => {
+      const index = Number(new URL(route.request().url()).searchParams.get("page"));
+      await route.fulfill({ json: {
+        skills: [{ id: "20000000-0000-4000-8000-000000000001", name: `Skill ${index}`, approved: true, source: "ADMIN" }],
+        page: index, first: index === 0, last: index === 2, totalElements: 25, totalPages: 3, size: 12,
+      } });
+    });
     await openSignedIn(page);
     const next = page.getByRole("button", { name: /^(Next|Seuraava)$/i });
     await next.focus();
@@ -602,6 +609,9 @@ test.describe("signed in as petri", () => {
       await expect(page.getByText(new RegExp(`(Page|Sivu) ${number}\\b`, "i"))).toBeVisible();
       await expect(next).toBeFocused();
     }
+    await expect(next).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Enter");
+    await expect(next).toBeFocused();
   });
 
   test.describe("competence profile", () => {

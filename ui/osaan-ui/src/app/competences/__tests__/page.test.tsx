@@ -108,7 +108,8 @@ describe('CompetencesPage', () => {
     renderWithProviders(<CompetencesPage />);
 
     await user.click(await screen.findByRole('checkbox', { name: /Zig/ }));
-    await user.click(screen.getByRole('button', { name: /3 — Osaava/ }));
+    const levels = screen.getByRole('group', { name: 'Arvioi Zig' });
+    await user.click(within(levels).getByRole('button', { name: /3 — Osaava/ }));
     await user.click(screen.getByRole('button', { name: 'Tallenna profiili' }));
 
     const dialog = await screen.findByRole('dialog');

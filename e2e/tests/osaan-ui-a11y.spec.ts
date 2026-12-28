@@ -33,7 +33,7 @@ const findTalent = /^(find talent|etsi osaajia)$/i;
 const home = /^(home|etusivu)$/i;
 const skipToContent = /^(skip to content|siirry sisältöön)$/i;
 const mySkills = /^(my skills|osaamiseni)$/i;
-const deleteSkill = /^(remove skill|poista osaaminen)$/i;
+const deleteSkill = /^(remove .+|poista .+)$/i;
 const confirmDelete = /^(remove|poista)$/i;
 const cancel = /^(cancel|peruuta)$/i;
 const rate = (level: number) => new RegExp(`^${level} — `);
@@ -1080,7 +1080,7 @@ test.describe("keyboard only, as sari", () => {
     // The row has moved to its new place, with the focus
     await expect(advancedLevel).toBeFocused();
     await expectFocusInSight(page);
-    await tabTo(page, row.getByRole("button", { name: deleteSkill }));
+    await tabTo(page, row.getByRole("button", { name: new RegExp(`^(remove|poista) ${skill}$`, "i") }));
     await page.keyboard.press("Enter");
     // Focus moves into the confirm row, rather than falling to the page
     await expect(page.getByRole("button", { name: cancel })).toBeFocused();
