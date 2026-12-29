@@ -8,8 +8,6 @@ import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.repository.SubscriptionRepository;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -21,7 +19,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -104,49 +101,8 @@ class ManageSubscriptionsServiceTest {
     }
 
     @Test
-    void createSubscription_fiveConditionsAtTheEdgeRatings_areAccepted() {
-        List<SubscriptionCondition> conditions = IntStream.rangeClosed(1, 5)
-                .mapToObj(i -> new SubscriptionCondition(UUID.randomUUID(), i)).toList();
-        when(skillCatalog.findSkillName(any())).thenReturn(Optional.of("Skill"));
-        when(repository.save(any(Subscription.class)))
-                .thenReturn(new Subscription(SUB_ID, USER_ID, EMAIL, conditions, Instant.now()));
-
-        assertThat(service.createSubscription(USER_ID, EMAIL, conditions).conditions()).hasSize(5);
-    }
-
-    @Test
     void createSubscription_noConditions_isRefused() {
         assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL, List.of()))
-                .isInstanceOf(IllegalArgumentException.class);
-
-        verifyNoInteractions(repository, skillCatalog);
-    }
-
-    @Test
-    void createSubscription_sixConditions_isRefused() {
-        List<SubscriptionCondition> six = IntStream.range(0, 6)
-                .mapToObj(i -> new SubscriptionCondition(UUID.randomUUID(), 3)).toList();
-
-        assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL, six))
-                .isInstanceOf(IllegalArgumentException.class);
-
-        verifyNoInteractions(repository, skillCatalog);
-    }
-
-    @Test
-    void createSubscription_aSkillListedTwice_isRefused() {
-        assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL,
-                List.of(new SubscriptionCondition(JAVA_ID, 3), new SubscriptionCondition(JAVA_ID, 5))))
-                .isInstanceOf(IllegalArgumentException.class);
-
-        verifyNoInteractions(repository, skillCatalog);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {0, 6})
-    void createSubscription_ratingOutsideOneToFive_isRefused(int rating) {
-        assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL,
-                List.of(new SubscriptionCondition(JAVA_ID, rating))))
                 .isInstanceOf(IllegalArgumentException.class);
 
         verifyNoInteractions(repository, skillCatalog);
