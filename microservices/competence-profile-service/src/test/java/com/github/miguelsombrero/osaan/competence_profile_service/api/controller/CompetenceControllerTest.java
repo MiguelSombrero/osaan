@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.api.controller;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceDetail;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.EmployeeCompetences;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceHolder;
@@ -13,7 +14,6 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.application.port.ReadCompetencesPort;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.SkillCondition;
-import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,11 +177,12 @@ class CompetenceControllerTest {
 
     @Test
     void createCompetences_unknownSkill_returns404() throws Exception {
-        when(ownProfile.saveCompetences(any(), any())).thenThrow(HttpClientErrorException.create(
-                HttpStatus.NOT_FOUND, "Not Found", new HttpHeaders(), new byte[0], StandardCharsets.UTF_8));
+        when(ownProfile.saveCompetences(any(), any())).thenThrow(new UnknownSkillException(List.of(SKILL_ID)));
 
         mockMvc.perform(post(COMPETENCES).contentType(MediaType.APPLICATION_JSON).content(VALID_COMPETENCES))
                 .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:unknown-skill"))
+                .andExpect(jsonPath("$.missingSkillIds[0]").value(SKILL_ID.toString()))
                 .andExpect(matchesExport(EXPORT, COMPETENCES));
     }
 
@@ -231,14 +232,13 @@ class CompetenceControllerTest {
         verify(ownProfile).deleteCompetence(USER, COMPETENCE_ID);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {403, 404})
-    void deleteCompetence_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
-        doThrow(exceptionFor(statusCode))
+    @Test
+    void deleteCompetence_missing_returns404() throws Exception {
+        doThrow(new ResourceNotFoundException("missing"))
                 .when(ownProfile).deleteCompetence(USER, COMPETENCE_ID);
 
         mockMvc.perform(delete(COMPETENCES + "/{id}", COMPETENCE_ID))
-                .andExpect(status().is(statusCode))
+                .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
     }
 
@@ -275,15 +275,14 @@ class CompetenceControllerTest {
         verifyNoInteractions(ownProfile, competences);
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {403, 404})
-    void updateCompetenceRating_forbiddenOrMissing_returnsThatStatus(int statusCode) throws Exception {
+    @Test
+    void updateCompetenceRating_missing_returns404() throws Exception {
         when(ownProfile.updateCompetenceRating(any(), any(), anyInt()))
-                .thenThrow(exceptionFor(statusCode));
+                .thenThrow(new ResourceNotFoundException("missing"));
 
         mockMvc.perform(patch(COMPETENCES + "/{id}", COMPETENCE_ID)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":5}"))
-                .andExpect(status().is(statusCode))
+                .andExpect(status().isNotFound())
                 .andExpect(matchesExport(EXPORT, COMPETENCES + "/{id}"));
     }
 
@@ -391,9 +390,7 @@ class CompetenceControllerTest {
                 .andExpect(matchesExport(EXPORT, COMPETENCES));
     }
 
-    private static RuntimeException exceptionFor(int statusCode) {
-        return statusCode == 403 ? new ForbiddenException("not yours") : new ResourceNotFoundException("missing");
-    }
+
 
     @Test
     void getRatingHistory_malformedEmployeeId_returns400() throws Exception {

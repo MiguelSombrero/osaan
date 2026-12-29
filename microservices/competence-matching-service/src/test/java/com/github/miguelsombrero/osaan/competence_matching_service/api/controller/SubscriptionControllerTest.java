@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.api.controller;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
@@ -143,12 +144,24 @@ class SubscriptionControllerTest {
     }
 
     @Test
-    void createSubscription_serviceRefusesTheConditions_returns400() throws Exception {
+    void createSubscription_catalogUnavailable_returns503() throws Exception {
         when(manageSubscriptionsPort.createSubscription(USER_ID, EMAIL, CONDITIONS))
-                .thenThrow(new IllegalArgumentException("The catalog has no skill " + SKILL_ID));
+                .thenThrow(new com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException("Catalog offline"));
 
         mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
+    }
+
+    @Test
+    void createSubscription_missingSkill_returns404() throws Exception {
+        when(manageSubscriptionsPort.createSubscription(USER_ID, EMAIL, CONDITIONS))
+                .thenThrow(new UnknownSkillException(List.of(SKILL_ID)));
+
+        mockMvc.perform(post(SUBSCRIPTIONS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:unknown-skill"))
+                .andExpect(jsonPath("$.missingSkillIds[0]").value(SKILL_ID.toString()))
                 .andExpect(matchesExport(EXPORT, SUBSCRIPTIONS));
     }
 

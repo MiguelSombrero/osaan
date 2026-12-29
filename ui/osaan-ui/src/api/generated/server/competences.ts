@@ -124,6 +124,19 @@ export interface RecentRatingResponse {
   skillName: string;
 }
 
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface UnknownSkillProblem {
+  detail?: string;
+  instance?: string;
+  missingSkillIds?: string[];
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export interface UpdateRatingRequest {
   /**
      * @minimum 1

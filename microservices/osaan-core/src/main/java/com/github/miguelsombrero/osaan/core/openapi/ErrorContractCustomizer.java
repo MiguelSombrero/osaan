@@ -1,5 +1,7 @@
 package com.github.miguelsombrero.osaan.core.openapi;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
+import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -35,10 +37,10 @@ class ErrorContractCustomizer implements GlobalOpenApiCustomizer {
         openApi.getComponents().addSchemas(SCHEMA, problemDetail());
         openApi.getPaths().values().stream()
                 .flatMap(path -> path.readOperations().stream())
-                .forEach(this::describeErrors);
+                .forEach(operation -> describeErrors(operation, openApi.getComponents()));
     }
 
-    private void describeErrors(Operation operation) {
+    private void describeErrors(Operation operation, Components components) {
         ApiResponses responses = operation.getResponses();
         if (operation.getSecurity() != null && !operation.getSecurity().isEmpty()) {
             add(responses, HttpStatus.UNAUTHORIZED);
@@ -47,9 +49,15 @@ class ErrorContractCustomizer implements GlobalOpenApiCustomizer {
         add(responses, HttpStatus.INTERNAL_SERVER_ERROR);
         responses.forEach((code, response) -> {
             if (Integer.parseInt(code) >= 400) {
+                String schema = SCHEMA;
+                if (response.getDescription() != null && response.getDescription().contains(UnknownSkillException.TYPE)) {
+                    schema = "UnknownSkillProblem";
+                    components.addSchemas(schema, problemDetail().addProperty("missingSkillIds",
+                            new ArraySchema().items(field("string", "uuid"))));
+                }
                 response.setContent(new Content().addMediaType(MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                         new io.swagger.v3.oas.models.media.MediaType()
-                                .schema(new JsonSchema().$ref("#/components/schemas/" + SCHEMA))));
+                                .schema(new JsonSchema().$ref("#/components/schemas/" + schema))));
             }
         });
         // A stable order for the exports

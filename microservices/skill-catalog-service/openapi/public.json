@@ -209,6 +209,16 @@
             },
             "description" : "OK"
           },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Unknown sort field"
+          },
           "401" : {
             "content" : {
               "application/problem+json" : {

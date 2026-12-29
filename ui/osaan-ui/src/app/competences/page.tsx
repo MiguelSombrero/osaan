@@ -18,7 +18,7 @@ import { Modal } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 import { useCompetenceSelection } from '@/hooks/use-competence-selection';
 import { useSaveCompetences, useCompetences } from '@/hooks/use-competences';
-import { useRemovedSkills } from '@/hooks/use-skills';
+import { useInvalidateSkills } from '@/hooks/use-skills';
 import { useTransient } from '@/hooks/use-transient';
 import type { Rating } from '@/types/rating';
 
@@ -39,7 +39,7 @@ export default function CompetencesPage() {
   >();
 
   const saveMutation = useSaveCompetences();
-  const findRemoved = useRemovedSkills();
+  const invalidateSkills = useInvalidateSkills();
   // Skills found to be gone from the catalogue when a save was refused
   const [removed, setRemoved] = useState<string[]>([]);
   // Not `isPending`: it renders a timer late, after the request has left, and Escape in between would close the dialog
@@ -75,8 +75,12 @@ export default function CompetencesPage() {
       showNotice({ kind: 'saved' }, 3000);
     } catch (err) {
       // A chosen skill may have been rejected since it was chosen: take it off, or no save succeeds
-      const gone = err instanceof ApiError && err.status === 404 ? await findRemoved(selected) : [];
+      const problem = err instanceof ApiError && err.status === 404 ? err.data : undefined;
+      const gone = problem?.type === 'urn:osaan:problem:unknown-skill' && Array.isArray(problem.missingSkillIds)
+        ? Array.from(selected.keys()).filter((id) => problem.missingSkillIds.includes(id))
+        : [];
       if (gone.length > 0) {
+        void invalidateSkills();
         deselect(gone);
         setRemoved((earlier) => [...earlier, ...gone]);
         const names = gone.map((id) => selected.get(id)?.name).join(', ');

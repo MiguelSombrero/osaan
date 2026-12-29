@@ -9,6 +9,9 @@ export function apiErrorMessage(error: unknown, t: TFunction): string {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError ? t('errors.network') : t('errors.generic');
   }
+  if (error.status === 404 && error.data?.type === 'urn:osaan:problem:unknown-skill') {
+    return t('demand.skillUnknown');
+  }
   switch (error.status) {
     case 400:
     case 401:

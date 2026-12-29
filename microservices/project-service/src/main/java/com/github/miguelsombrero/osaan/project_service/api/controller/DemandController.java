@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.project_service.api.controller;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandRequest;
 import com.github.miguelsombrero.osaan.project_service.api.dto.DemandResponse;
@@ -45,7 +46,7 @@ class DemandController {
     @ApiResponse(responseCode = "400", description = "Invalid request, or refused with the problem type in `type`: "
             + ProjectProblems.COMPETENCE_COUNT + ", " + ProjectProblems.SKILL_REPEATED + ", "
             + ProjectProblems.INVALID_RATING + ", " + ProjectProblems.INVALID_PEOPLE + " or " + ProjectProblems.TOO_MANY_PEOPLE)
-    @ApiResponse(responseCode = "404", description = "Project not found, or no such skill (" + ProjectProblems.UNKNOWN_SKILL + ")")
+    @ApiResponse(responseCode = "404", description = "Project not found, or no such skill (" + UnknownSkillException.TYPE + ")")
     @ApiResponse(responseCode = "503", description = "skill-catalog-service does not answer, so the skills cannot be checked: retry")
     @PutMapping
     public DemandResponse saveDemand(
