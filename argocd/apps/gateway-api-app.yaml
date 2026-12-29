@@ -11,7 +11,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/kubernetes-sigs/gateway-api.git
-    targetRevision: v1.7.0   # https://github.com/kubernetes-sigs/gateway-api/releases
+    targetRevision: v1.7.1   # https://github.com/kubernetes-sigs/gateway-api/releases
     path: config/crd
   destination:
     server: https://kubernetes.default.svc
