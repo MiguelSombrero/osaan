@@ -51,7 +51,7 @@ test cannot be made to fail, the finding is dropped.
 | [11](iteration-16/11-one-answer-for-one-mistake.md) | The same mistake gets the same answer | done |
 | [12](iteration-16/12-requests-and-responses-of-their-own.md) | Editing a project and reading a profile have honest contracts | done |
 | [13](iteration-16/13-renovate-covers-staging.md) | Renovate updates staging's platform images with dev's | done |
-| [14](iteration-16/14-rules-in-the-domain-classes.md) | Competence and Subscription keep their own rules | in-progress |
+| [14](iteration-16/14-rules-in-the-domain-classes.md) | Competence and Subscription keep their own rules | done |
 
 **Order.** 04, then 02, as both change `OwnProfileService`. 05 and 07 follow
 [iteration 15 task 11](iteration-15/11-keep-focus-after-removal.md) and each

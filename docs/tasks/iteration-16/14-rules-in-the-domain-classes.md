@@ -1,6 +1,6 @@
 # Task 14: Competence and Subscription keep their own rules
 
-- **Status:** in-progress
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-10
 
@@ -37,9 +37,9 @@ Not in this task: any change in what the APIs answer, and the other entities.
 
 ## Acceptance criteria
 
-- [ ] Tests of `Competence` and `Subscription` without Spring show each rule
+- [x] Tests of `Competence` and `Subscription` without Spring show each rule
       refusing what breaks it, with `./mvnw test` in `microservices`. They fail
       today.
-- [ ] The controller tests of both services pass unchanged, with `./mvnw test`
+- [x] The controller tests of both services pass unchanged, with `./mvnw test`
       in `microservices`.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.
