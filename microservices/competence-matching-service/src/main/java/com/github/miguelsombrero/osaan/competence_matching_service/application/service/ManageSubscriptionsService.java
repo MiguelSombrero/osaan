@@ -26,8 +26,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManageSubscriptionsService implements ManageSubscriptionsPort {
 
-    private static final int MAX_CONDITIONS = 5;
-
     private final SubscriptionRepository repository;
     private final SkillCatalogPort skillCatalog;
 
@@ -45,17 +43,16 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
 
     @Override
     public SubscriptionDetail createSubscription(String userId, String email, List<SubscriptionCondition> conditions) {
-        requireValid(conditions);
+        Subscription subscription = new Subscription(null, userId, email, conditions, Instant.now());
         Map<UUID, Optional<String>> names = new HashMap<>();
-        List<UUID> missing = conditions.stream().map(SubscriptionCondition::skillId)
+        List<UUID> missing = subscription.getConditions().stream().map(SubscriptionCondition::skillId)
                 .filter(id -> names.computeIfAbsent(id, skillCatalog::findSkillName).isEmpty()).toList();
         if (!missing.isEmpty()) {
             throw new UnknownSkillException(missing);
         }
         refreshEmail(userId, email);
 
-        Subscription subscription = new Subscription(null, userId, email, List.copyOf(conditions), Instant.now());
-        log.debug("Saving a subscription with {} conditions", conditions.size());
+        log.debug("Saving a subscription with {} conditions", subscription.getConditions().size());
         return detail(repository.save(subscription), names).orElseThrow();
     }
 
@@ -64,18 +61,6 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
         int deleted = repository.deleteByIdAndUserId(id, userId);
         if (deleted == 0) {
             throw new ResourceNotFoundException("Subscription not found");
-        }
-    }
-
-    private static void requireValid(List<SubscriptionCondition> conditions) {
-        if (conditions.isEmpty() || conditions.size() > MAX_CONDITIONS) {
-            throw new IllegalArgumentException("A subscription has one to " + MAX_CONDITIONS + " conditions");
-        }
-        if (conditions.stream().map(SubscriptionCondition::skillId).distinct().count() < conditions.size()) {
-            throw new IllegalArgumentException("A skill is listed twice");
-        }
-        if (conditions.stream().anyMatch(c -> c.minRating() < 1 || c.minRating() > 5)) {
-            throw new IllegalArgumentException("A minimum rating is from 1 to 5");
         }
     }
 
