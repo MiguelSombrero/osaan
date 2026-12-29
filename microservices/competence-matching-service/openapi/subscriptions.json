@@ -124,6 +124,42 @@
         },
         "required" : [ "conditions", "createdAt", "email", "id", "userId" ],
         "type" : "object"
+      },
+      "UnknownSkillProblem" : {
+        "description" : "An error, as RFC 9457 problem details",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          },
+          "missingSkillIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "format" : "uri-reference",
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "title" ],
+        "type" : "object"
       }
     },
     "securitySchemes" : {
@@ -250,7 +286,7 @@
                 }
               }
             },
-            "description" : "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or a skill the catalog does not have"
+            "description" : "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or an invalid condition"
           },
           "401" : {
             "content" : {
@@ -271,6 +307,16 @@
               }
             },
             "description" : "Forbidden"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnknownSkillProblem"
+                }
+              }
+            },
+            "description" : "Unknown skill (urn:osaan:problem:unknown-skill), missingSkillIds lists the absent IDs"
           },
           "500" : {
             "content" : {

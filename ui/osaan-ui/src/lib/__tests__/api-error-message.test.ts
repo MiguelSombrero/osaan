@@ -7,6 +7,13 @@ const i18n = createI18n('fi');
 const message = (error: unknown) => apiErrorMessage(error, i18n.t.bind(i18n));
 
 describe('apiErrorMessage', () => {
+  it('distinguishes a missing skill from other missing resources', () => {
+    const data = { type: 'urn:osaan:problem:unknown-skill' };
+    expect(message(new ApiError('missing', 404, data))).toBe(i18n.t('demand.skillUnknown'));
+    expect(message(new ApiError('missing', 404))).toBe(i18n.t('errors.status404'));
+    expect(message(new ApiError('invalid', 400, data))).toBe(i18n.t('errors.status400'));
+  });
+
   it.each([
     [400, 'Pyyntö ei kelvannut. Tarkista tiedot ja yritä uudelleen.'],
     [401, 'Istunto on päättynyt. Kirjaudu sisään uudelleen.'],

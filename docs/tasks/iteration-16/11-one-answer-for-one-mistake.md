@@ -1,6 +1,6 @@
 # Task 11: The same mistake gets the same answer
 
-- **Status:** refined
+- **Status:** done
 - **Iteration:** [16](../iteration-16.md)
 - **Covers:** DW-8
 
@@ -52,12 +52,12 @@ The services answer the same mistake differently:
 
 ## Acceptance criteria
 
-- [ ] Tests in the three services show the same 404, type and missing ids for
+- [x] Tests in the three services show the same 404, type and missing ids for
       an unknown skill, with `./mvnw test` in `microservices`. They fail today.
-- [ ] Tests show 404 for changing and for removing someone else's competence,
+- [x] Tests show 404 for changing and for removing someone else's competence,
       with `./mvnw test` in `microservices`. They fail today.
-- [ ] A test shows 400 for a sort by an unknown field, with `./mvnw verify` in
+- [x] A test shows 400 for a sort by an unknown field, with `./mvnw verify` in
       `microservices`. It fails today.
-- [ ] A test shows My skills naming and taking off the missing skills from the
+- [x] A test shows My skills naming and taking off the missing skills from the
       problem alone, with `npm test` in `ui/osaan-ui`. It fails today.
-- [ ] `make verify` is green.
+- [x] `make verify` is green.

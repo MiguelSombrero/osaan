@@ -52,6 +52,18 @@ export const getGetSkillsResponseMock200 = (
   ...overrideResponse,
 });
 
+export const getGetSkillsResponseMock400 = (
+  overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
+): ProblemDetail => ({
+  detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  instance: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  status: faker.number.int({ min: 0, max: 100 }),
+  timestamp: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getGetSkillsResponseMock401 = (
   overrideResponse: Partial<Extract<ProblemDetail, object>> = {}
 ): ProblemDetail => ({
@@ -458,6 +470,28 @@ export const getGetSkillsMockHandler200 = (
             : overrideResponse
           : getGetSkillsResponseMock200(),
         { status: 200 }
+      );
+    },
+    options
+  );
+};
+
+export const getGetSkillsMockHandler400 = (
+  overrideResponse?:
+    | ProblemDetail
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProblemDetail> | ProblemDetail),
+  options?: RequestHandlerOptions
+) => {
+  return http.get(
+    '*/v1/skills',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSkillsResponseMock400(),
+        { status: 400, headers: { 'Content-Type': 'application/problem+json' } }
       );
     },
     options

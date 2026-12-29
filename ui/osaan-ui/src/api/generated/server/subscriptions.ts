@@ -72,6 +72,19 @@ export interface SubscriptionDto {
   userId: string;
 }
 
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface UnknownSkillProblem {
+  detail?: string;
+  instance?: string;
+  missingSkillIds?: string[];
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];

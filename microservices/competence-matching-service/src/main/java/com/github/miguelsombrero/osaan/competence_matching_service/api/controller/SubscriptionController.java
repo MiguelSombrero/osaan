@@ -54,7 +54,8 @@ public class SubscriptionController {
     @PostMapping
     @ApiResponse(responseCode = "503", description = "The skill catalog is unavailable: retry")
     @ApiResponse(responseCode = "201", description = "Created")
-    @ApiResponse(responseCode = "400", description = "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or a skill the catalog does not have")
+    @ApiResponse(responseCode = "400", description = "Bad Request: not one to five conditions, a skill listed twice, a minimum outside 1-5, or an invalid condition")
+    @ApiResponse(responseCode = "404", description = "Unknown skill (urn:osaan:problem:unknown-skill), missingSkillIds lists the absent IDs")
     @Operation(summary = "Create subscription",
             description = "Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. " +
                     "Owner and recipient email are derived from the authenticated user.")

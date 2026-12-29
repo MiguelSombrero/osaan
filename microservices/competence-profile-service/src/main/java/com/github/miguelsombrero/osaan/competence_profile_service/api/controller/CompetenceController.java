@@ -59,7 +59,7 @@ class CompetenceController {
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "201", description = "Created")
     @ApiResponse(responseCode = "400", description = "Bad Request")
-    @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "404", description = "Unknown skill (urn:osaan:problem:unknown-skill) with missingSkillIds, or resource not found")
     @ApiResponse(responseCode = "409", description = "The employee was created by another request just now")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Create Competences", description = "Creates new competences for the authenticated user")
@@ -139,7 +139,7 @@ class CompetenceController {
     @PatchMapping("/{id}")
     @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "Bad Request")
-    @ApiResponse(responseCode = "404", description = "Not Found")
+    @ApiResponse(responseCode = "404", description = "Unknown skill (urn:osaan:problem:unknown-skill) with missingSkillIds, or resource not found")
     @ApiResponse(responseCode = "503", description = UNAVAILABLE)
     @Operation(summary = "Update Competence Rating", description = "Updates the rating of a competence in the authenticated user's profile")
     public CompetenceDto updateCompetenceRating(

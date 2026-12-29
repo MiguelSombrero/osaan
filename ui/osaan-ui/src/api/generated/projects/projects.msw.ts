@@ -26,6 +26,7 @@ import type {
   AvailabilityResponse,
   BffProblem,
   BffTeamRefusalProblem,
+  BffUnknownSkillProblem,
   DemandRequest,
   DemandResponse,
   NarrowingRequest,
@@ -211,7 +212,7 @@ export const getSaveDemandResponseMock400 = (overrideResponse: Partial<Extract<B
 export const getSaveDemandResponseMock401 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
 
 
-export const getSaveDemandResponseMock404 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
+export const getSaveDemandResponseMock404 = (overrideResponse: Partial<Extract<BffUnknownSkillProblem, object>> = {}): BffUnknownSkillProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, missingSkillIds: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.fromRegExp("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"))), ...overrideResponse})
 
 
 export const getSaveDemandResponseMock500 = (overrideResponse: Partial<Extract<BffProblem, object>> = {}): BffProblem => ({type: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.number.int({min: 1, max: 5}), detail: faker.string.alpha({length: {min: 10, max: 20}}), errors: {}, ...overrideResponse})
@@ -1170,7 +1171,7 @@ export const getSaveDemandMockHandler401 = (overrideResponse?: BffProblem | ((in
 }
 
 
-export const getSaveDemandMockHandler404 = (overrideResponse?: BffProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffProblem> | BffProblem), options?: RequestHandlerOptions) => {
+export const getSaveDemandMockHandler404 = (overrideResponse?: BffUnknownSkillProblem | ((info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => Promise<BffUnknownSkillProblem> | BffUnknownSkillProblem), options?: RequestHandlerOptions) => {
   return http.put<{ projectId: string }, DemandRequest>('*/api/projects/:projectId/demand', async (info: Parameters<HttpResponseResolver<{ projectId: string }, DemandRequest>>[0]) => {
 
 

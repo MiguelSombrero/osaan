@@ -148,12 +148,23 @@ class DemandControllerTest {
                 arguments(body("1", Stream.of(JAVA, PYTHON, SCRUM, GO, RUST, KOTLIN)
                         .map(skill -> competence(skill, "3")).toArray(String[]::new)), 400, "demand-competence-count"),
                 arguments(body("1", one, competence(JAVA, "5")), 400, "demand-skill-repeated"),
-                arguments(body("1", competence(DELETED, "3")), 404, "demand-skill-unknown"),
+
                 arguments(body("1", competence(JAVA, "0")), 400, "demand-rating-invalid"),
                 arguments(body("1", competence(JAVA, "6")), 400, "demand-rating-invalid"),
                 arguments(body("1", competence(JAVA, "4.5")), 400, "demand-rating-invalid"),
                 arguments(body("0", one), 400, "demand-people-invalid"),
                 arguments(body("1.5", one, competence(PYTHON, "4")), 400, "demand-people-invalid"));
+    }
+
+    @Test
+    void unknownSkillNamesTheMissingId() throws Exception {
+        givenOwnedProject();
+
+        mvc.perform(save(body("1", competence(DELETED, "3"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:osaan:problem:unknown-skill"))
+                .andExpect(jsonPath("$.missingSkillIds[0]").value(DELETED.toString()))
+                .andExpect(matchesExport(EXPORT, DEMAND));
     }
 
     @ParameterizedTest

@@ -33,6 +33,14 @@ class GlobalControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String CONFLICT_DETAIL = "The request conflicts with existing data";
 
+    @ExceptionHandler(UnknownSkillException.class)
+    public ProblemDetail unknownSkill(UnknownSkillException ex) {
+        ProblemDetail problem = createProblemDetail(NOT_FOUND, ex.getMessage(), ex);
+        problem.setType(java.net.URI.create(UnknownSkillException.TYPE));
+        problem.setProperty("missingSkillIds", ex.missingSkillIds());
+        return problem;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleResourceNotFoundExceptions(ResourceNotFoundException ex) {
         return createProblemDetail(NOT_FOUND, ex.getMessage(), ex);

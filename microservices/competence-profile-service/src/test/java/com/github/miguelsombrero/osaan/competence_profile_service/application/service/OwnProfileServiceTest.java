@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -9,7 +10,6 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
-import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.exception.ServiceUnavailableException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
@@ -349,7 +349,8 @@ class OwnProfileServiceTest {
 
         assertThatThrownBy(() -> ownProfile.saveCompetences(user,
                 List.of(new Competence(null, null, SKILL_ID, 3), new Competence(null, null, missingSkillId, 3))))
-                .isInstanceOf(ResourceNotFoundException.class);
+                .isInstanceOfSatisfying(UnknownSkillException.class, error ->
+                        assertThat(error.missingSkillIds()).containsExactly(missingSkillId));
 
         verify(repository, never()).saveAll(anyList());
         verifyNoInteractions(producer);
@@ -381,7 +382,7 @@ class OwnProfileServiceTest {
         Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
         when(repository.findById(other.getId())).thenReturn(Optional.of(other));
 
-        assertThrows(() -> ownProfile.deleteCompetence(user, other.getId()), ForbiddenException.class);
+        assertThrows(() -> ownProfile.deleteCompetence(user, other.getId()), ResourceNotFoundException.class);
 
         verify(repository, never()).delete(any());
     }
@@ -454,7 +455,7 @@ class OwnProfileServiceTest {
         when(repository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(List.of(own));
 
         assertThatThrownBy(() -> ownProfile.updateCompetenceRating(user, own.getId(), 5))
-                .isInstanceOf(ResourceNotFoundException.class);
+                .isInstanceOf(UnknownSkillException.class);
 
         verify(repository).delete(own);
         verify(repository, never()).save(any());
@@ -466,7 +467,7 @@ class OwnProfileServiceTest {
         Competence other = new Competence(UUID.randomUUID(), UUID.randomUUID(), SKILL_ID, 3);
         when(repository.findById(other.getId())).thenReturn(Optional.of(other));
 
-        assertThrows(() -> ownProfile.updateCompetenceRating(user, other.getId(), 5), ForbiddenException.class);
+        assertThrows(() -> ownProfile.updateCompetenceRating(user, other.getId(), 5), ResourceNotFoundException.class);
 
         verify(repository, never()).save(any());
     }
