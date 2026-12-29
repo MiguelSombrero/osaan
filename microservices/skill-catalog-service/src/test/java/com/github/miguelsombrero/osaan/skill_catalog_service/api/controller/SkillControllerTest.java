@@ -85,6 +85,13 @@ class SkillControllerTest {
     }
 
     @Test
+    void getSkillsByIds_unknownSort_returns400() throws Exception {
+        mockMvc.perform(get(BY_IDS).param("ids", SKILL_ID.toString()).param("sort", "nonexistent"))
+                .andExpect(status().isBadRequest())
+                .andExpect(matchesExport(EXPORT, BY_IDS));
+    }
+
+    @Test
     void getSkills_serviceFails_returns500() throws Exception {
         when(manageSkillsPort.getSkills(any(), any())).thenThrow(new IllegalStateException("boom"));
 
