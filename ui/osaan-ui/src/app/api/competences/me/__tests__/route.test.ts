@@ -6,6 +6,7 @@ vi.mock('@/lib/server-api', () => ({
 }));
 
 import { fetchWithAuth } from '@/lib/server-api';
+import { UpstreamError } from '@/lib/upstream-errors';
 import { GET, POST } from '../route';
 
 function postRequest(body: unknown) {
@@ -51,6 +52,16 @@ describe('POST /api/competences/me', () => {
     const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 0 }]));
     expect(response.status).toBe(400);
     expect(fetchWithAuth).not.toHaveBeenCalled();
+  });
+
+  it('passes the missing skill IDs through to My skills', async () => {
+    const problem = { type: 'urn:osaan:problem:unknown-skill', missingSkillIds: [SKILL_ID] };
+    vi.mocked(fetchWithAuth).mockRejectedValue(new UpstreamError(404, problem));
+
+    const response = await POST(postRequest([{ skillId: SKILL_ID, rating: 3 }]));
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject(problem);
   });
 
   it('forwards a valid array body and returns 201', async () => {

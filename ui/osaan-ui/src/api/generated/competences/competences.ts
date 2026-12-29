@@ -26,6 +26,7 @@ import type {
 
 import type {
   BffProblem,
+  BffUnknownSkillProblem,
   ColleagueProfileResponse,
   Competence,
   CompetenceProfile,
@@ -225,7 +226,7 @@ export const createCompetences = async (createCompetence: CreateCompetence[], op
 
 export const getCreateCompetencesMutationKey = () => ['createCompetences'] as const;
 
-export const getCreateCompetencesMutationOptions = <TError = ErrorType<BffProblem>,
+export const getCreateCompetencesMutationOptions = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext> => {
 
@@ -254,14 +255,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateCompetencesMutationResult = NonNullable<Awaited<ReturnType<typeof createCompetences>>>
     export type CreateCompetencesMutationBody = BodyType<CreateCompetence[]>
-    export type CreateCompetencesMutationError = ErrorType<BffProblem>
+    export type CreateCompetencesMutationError = ErrorType<BffProblem | BffUnknownSkillProblem>
     export type CreateCompetencesMutationVariables = {data: BodyType<CreateCompetence[]>}
 
     /**
  * Creates new competences for the authenticated user
  * @summary Create Competences
  */
-export const useCreateCompetences = <TError = ErrorType<BffProblem>,
+export const useCreateCompetences = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompetences>>, TError,CreateCompetencesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createCompetences>>,
@@ -1075,7 +1076,7 @@ export const updateCompetenceRating = async (id: string,
 
 export const getUpdateCompetenceRatingMutationKey = () => ['updateCompetenceRating'] as const;
 
-export const getUpdateCompetenceRatingMutationOptions = <TError = ErrorType<BffProblem>,
+export const getUpdateCompetenceRatingMutationOptions = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext> => {
 
@@ -1104,14 +1105,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateCompetenceRatingMutationResult = NonNullable<Awaited<ReturnType<typeof updateCompetenceRating>>>
     export type UpdateCompetenceRatingMutationBody = BodyType<UpdateCompetenceRatingRequest>
-    export type UpdateCompetenceRatingMutationError = ErrorType<BffProblem>
+    export type UpdateCompetenceRatingMutationError = ErrorType<BffProblem | BffUnknownSkillProblem>
     export type UpdateCompetenceRatingMutationVariables = {id: string;data: BodyType<UpdateCompetenceRatingRequest>}
 
     /**
  * Updates the rating of a competence in the authenticated user's profile
  * @summary Update Competence Rating
  */
-export const useUpdateCompetenceRating = <TError = ErrorType<BffProblem>,
+export const useUpdateCompetenceRating = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompetenceRating>>, TError,UpdateCompetenceRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateCompetenceRating>>,

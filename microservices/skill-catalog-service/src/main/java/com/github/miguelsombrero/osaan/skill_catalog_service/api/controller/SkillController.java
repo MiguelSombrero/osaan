@@ -70,6 +70,7 @@ class SkillController {
     @GetMapping
     @ApiResponse(responseCode = "200", description = "OK")
     @Operation(summary = "Get skills", description = "Get all skills with pagination support. Use 'page' (zero-based), 'size', and 'sort' query parameters.")
+    @ApiResponse(responseCode = "400", description = "Unknown sort field")
     public GetSkillsResponse getSkills(
             @Parameter(in = ParameterIn.QUERY,
                     description = "Filter skills by name (case-insensitive, partial match).",
@@ -78,6 +79,7 @@ class SkillController {
             @ParameterObject @PageableDefault(size = 20, sort = "name")
             Pageable pageable
     ) {
+        validateSort(pageable);
         return apiMapper.domainToApi(manageSkillsPort.getSkills(query, pageable));
     }
 
@@ -104,6 +106,7 @@ class SkillController {
             @ParameterObject @PageableDefault(size = MAX_IDS, sort = "name")
             Pageable pageable
     ) {
+        validateSort(pageable);
         return apiMapper.domainToApi(manageSkillsPort.getSkillsByIds(ids, pageable));
     }
 
@@ -118,5 +121,12 @@ class SkillController {
     ) {
         Skill skill = manageSkillsPort.getSkill(skillId);
         return apiMapper.domainToApi(skill);
+    }
+
+    private static void validateSort(Pageable pageable) {
+        if (pageable.getSort().stream().anyMatch(order ->
+                !java.util.Set.of("id", "name", "source", "approved").contains(order.getProperty()))) {
+            throw new IllegalArgumentException("Unknown skill sort field");
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.project_service.application;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.project_service.domain.Demand;
 import com.github.miguelsombrero.osaan.project_service.domain.DemandRepository;
@@ -7,7 +8,6 @@ import com.github.miguelsombrero.osaan.project_service.domain.DemandTerms;
 import com.github.miguelsombrero.osaan.project_service.domain.Project;
 import com.github.miguelsombrero.osaan.project_service.domain.ProjectRepository;
 import com.github.miguelsombrero.osaan.project_service.domain.RequiredCompetence;
-import com.github.miguelsombrero.osaan.project_service.domain.UnknownSkillException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +32,7 @@ public class DemandService {
         Set<UUID> skillIds = skillIds(terms);
         Map<UUID, String> names = catalog.names(skillIds);
         if (!names.keySet().containsAll(skillIds)) {
-            throw new UnknownSkillException();
+            throw new UnknownSkillException(skillIds.stream().filter(id -> !names.containsKey(id)).toList());
         }
         return new NamedDemand(saving.save(projectId, ownerSubject, terms), names);
     }

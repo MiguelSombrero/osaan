@@ -32,6 +32,7 @@ import type {
   AvailabilityResponse,
   BffProblem,
   BffTeamRefusalProblem,
+  BffUnknownSkillProblem,
   DemandRequest,
   DemandResponse,
   NarrowingRequest,
@@ -775,7 +776,7 @@ export const saveDemand = async (projectId: string,
 
 export const getSaveDemandMutationKey = () => ['saveDemand'] as const;
 
-export const getSaveDemandMutationOptions = <TError = ErrorType<BffProblem>,
+export const getSaveDemandMutationOptions = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext> => {
 
@@ -804,14 +805,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SaveDemandMutationResult = NonNullable<Awaited<ReturnType<typeof saveDemand>>>
     export type SaveDemandMutationBody = BodyType<DemandRequest>
-    export type SaveDemandMutationError = ErrorType<BffProblem>
+    export type SaveDemandMutationError = ErrorType<BffProblem | BffUnknownSkillProblem>
     export type SaveDemandMutationVariables = {projectId: string;data: BodyType<DemandRequest>}
 
     /**
  * A project has one demand. Saving replaces it.
  * @summary Save the demand of a project owned by the caller
  */
-export const useSaveDemand = <TError = ErrorType<BffProblem>,
+export const useSaveDemand = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveDemand>>, TError,SaveDemandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof saveDemand>>,
