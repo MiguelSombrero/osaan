@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.SkillCatalogPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.domain.entity.Subscription;
@@ -96,7 +97,8 @@ class ManageSubscriptionsServiceTest {
 
         assertThatThrownBy(() -> service.createSubscription(USER_ID, EMAIL,
                 List.of(new SubscriptionCondition(JAVA_ID, 3), new SubscriptionCondition(GONE_ID, 3))))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOfSatisfying(UnknownSkillException.class, error ->
+                        assertThat(error.missingSkillIds()).containsExactly(GONE_ID));
 
         verifyNoInteractions(repository);
     }

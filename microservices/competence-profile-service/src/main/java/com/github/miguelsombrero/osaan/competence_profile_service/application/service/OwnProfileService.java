@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_profile_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.OwnCompetence;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.CompetenceProfile;
 import com.github.miguelsombrero.osaan.competence_profile_service.application.model.Employee;
@@ -10,7 +11,6 @@ import com.github.miguelsombrero.osaan.competence_profile_service.application.po
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.entity.Competence;
 import com.github.miguelsombrero.osaan.competence_profile_service.domain.repository.CompetenceRepository;
 import com.github.miguelsombrero.osaan.core.event.CompetenceRatedEvent;
-import com.github.miguelsombrero.osaan.core.exception.ForbiddenException;
 import com.github.miguelsombrero.osaan.core.exception.ResourceNotFoundException;
 import com.github.miguelsombrero.osaan.core.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
@@ -54,8 +54,10 @@ class OwnProfileService implements ManageOwnProfilePort {
         Set<UUID> requestedSkillIds = competences.stream().map(Competence::getSkillId).collect(Collectors.toSet());
         Map<UUID, Skill> skills = skillsById(Stream.concat(requestedSkillIds.stream(), stored.stream().map(Competence::getSkillId))
                 .distinct().toList());
-        if (!skills.keySet().containsAll(requestedSkillIds)) {
-            throw new ResourceNotFoundException("Skill not found");
+        Set<UUID> missing = new HashSet<>(requestedSkillIds);
+        missing.removeAll(skills.keySet());
+        if (!missing.isEmpty()) {
+            throw new UnknownSkillException(missing);
         }
 
         RatingSave save = repository.withRatingsLocked(employeeId, current -> {
@@ -143,7 +145,7 @@ class OwnProfileService implements ManageOwnProfilePort {
         Skill skill = skills.get(competence.getSkillId());
         if (skill == null) {
             removeOrphan(competence);
-            throw new ResourceNotFoundException("Skill not found");
+            throw new UnknownSkillException(List.of(competence.getSkillId()));
         }
         RatingSave save = repository.withRatingsLocked(employee.getId(), current -> {
             Competence previous = current.stream().filter(c -> c.getId().equals(competenceId)).findFirst()
@@ -263,7 +265,7 @@ class OwnProfileService implements ManageOwnProfilePort {
         Competence competence = repository.findById(competenceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Competence not found"));
         if (!competence.getEmployeeId().equals(employee.getId())) {
-            throw new ForbiddenException("Competence " + competenceId + " belongs to another employee");
+            throw new ResourceNotFoundException("Competence not found");
         }
         return competence;
     }

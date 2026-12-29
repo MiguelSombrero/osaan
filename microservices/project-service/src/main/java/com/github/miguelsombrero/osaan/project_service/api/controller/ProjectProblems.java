@@ -17,7 +17,6 @@ import com.github.miguelsombrero.osaan.project_service.domain.RepeatedSkillExcep
 import com.github.miguelsombrero.osaan.project_service.domain.InvalidRatingException;
 import com.github.miguelsombrero.osaan.project_service.domain.InvalidPeopleException;
 import com.github.miguelsombrero.osaan.project_service.domain.TooManyPeopleException;
-import com.github.miguelsombrero.osaan.project_service.domain.UnknownSkillException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -46,7 +45,6 @@ class ProjectProblems {
     static final String INVALID_RATING = "urn:osaan:problem:demand-rating-invalid";
     static final String INVALID_PEOPLE = "urn:osaan:problem:demand-people-invalid";
     static final String TOO_MANY_PEOPLE = "urn:osaan:problem:demand-too-many-people";
-    static final String UNKNOWN_SKILL = "urn:osaan:problem:demand-skill-unknown";
     static final String ALL_MET = "urn:osaan:problem:demand-all-met";
     static final String NOTHING_MET = "urn:osaan:problem:demand-nothing-met";
     static final String DEMAND_CHANGED = "urn:osaan:problem:demand-changed";
@@ -121,11 +119,6 @@ class ProjectProblems {
     @ExceptionHandler(TooManyPeopleException.class)
     ProblemDetail tooManyPeople() {
         return problem(HttpStatus.BAD_REQUEST, "A demand is for at most as many people as it has competences", TOO_MANY_PEOPLE);
-    }
-
-    @ExceptionHandler(UnknownSkillException.class)
-    ProblemDetail unknownSkill() {
-        return problem(HttpStatus.NOT_FOUND, "No skill has this ID", UNKNOWN_SKILL);
     }
 
     @ExceptionHandler(AllCompetencesMetException.class)

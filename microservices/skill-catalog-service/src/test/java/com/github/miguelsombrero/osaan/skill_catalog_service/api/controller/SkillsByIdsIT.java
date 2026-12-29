@@ -44,4 +44,14 @@ class SkillsByIdsIT {
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.skills[*].id", containsInAnyOrder(known.get(0), known.get(1))));
     }
+
+    @Test
+    void unknownSortIsInvalidInput(@Autowired WebApplicationContext context) throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+
+        mockMvc.perform(get("/v1/skills").param("sort", "nonexistent")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
 }

@@ -138,6 +138,20 @@ export interface RecentRatingResponse {
   skillName: string;
 }
 
+/**
+ * An error, as RFC 9457 problem details
+ */
+export interface UnknownSkillProblem {
+  detail?: string;
+  instance?: string;
+  /** @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  missingSkillIds?: string[];
+  status: number;
+  timestamp?: string;
+  title: string;
+  type?: string;
+}
+
 export interface UpdateRatingRequest {
   /**
      * @minimum 1
@@ -155,6 +169,19 @@ export interface BffProblem {
   status: number;
   detail?: string;
   errors?: unknown;
+}
+
+/**
+ * An error from the Next.js backend-for-frontend, as application/problem+json
+ */
+export interface BffUnknownSkillProblem {
+  type?: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: unknown;
+  /** @items.pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ */
+  missingSkillIds?: string[];
 }
 
 export interface CreateCompetence {

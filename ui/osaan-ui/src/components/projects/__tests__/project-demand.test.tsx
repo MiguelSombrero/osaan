@@ -301,7 +301,7 @@ describe('ProjectDemand', () => {
     ['demand-rating-invalid', 'Tason täytyy olla 1–5.'],
     ['demand-people-invalid', 'Henkilöiden määrän täytyy olla vähintään 1.'],
     ['demand-too-many-people', 'Henkilöitä voi olla enintään yhtä monta kuin osaamisia.'],
-    ['demand-skill-unknown', 'Valittua osaamista ei enää ole luettelossa.'],
+    ['unknown-skill', 'Valittua osaamista ei enää ole luettelossa.'],
   ])('tells why %s was refused and keeps what was chosen', async (problem, text) => {
     const user = setup({ saved: null });
     server.use(getSaveDemandMockHandler400({ type: `urn:osaan:problem:${problem}`, title: 'Bad Request', status: 400 }));

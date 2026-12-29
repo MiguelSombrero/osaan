@@ -26,6 +26,7 @@ import type {
 
 import type {
   BffProblem,
+  BffUnknownSkillProblem,
   CreateSubscriptionRequest,
   SubscriptionDto
 } from './subscriptions.schemas';
@@ -216,7 +217,7 @@ export const createSubscription = async (createSubscriptionRequest: CreateSubscr
 
 export const getCreateSubscriptionMutationKey = () => ['createSubscription'] as const;
 
-export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BffProblem>,
+export const getCreateSubscriptionMutationOptions = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext> => {
 
@@ -245,14 +246,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof createSubscription>>>
     export type CreateSubscriptionMutationBody = BodyType<CreateSubscriptionRequest>
-    export type CreateSubscriptionMutationError = ErrorType<BffProblem>
+    export type CreateSubscriptionMutationError = ErrorType<BffProblem | BffUnknownSkillProblem>
     export type CreateSubscriptionMutationVariables = {data: BodyType<CreateSubscriptionRequest>}
 
     /**
  * Registers interest in people who meet one to five conditions, each a catalog skill at a minimum rating. Owner and recipient email are derived from the authenticated user.
  * @summary Create subscription
  */
-export const useCreateSubscription = <TError = ErrorType<BffProblem>,
+export const useCreateSubscription = <TError = ErrorType<BffProblem | BffUnknownSkillProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSubscription>>, TError,CreateSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createSubscription>>,

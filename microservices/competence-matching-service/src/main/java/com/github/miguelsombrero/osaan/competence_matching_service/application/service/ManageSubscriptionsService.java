@@ -1,5 +1,6 @@
 package com.github.miguelsombrero.osaan.competence_matching_service.application.service;
 
+import com.github.miguelsombrero.osaan.core.exception.UnknownSkillException;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.model.SubscriptionDetail;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.ManageSubscriptionsPort;
 import com.github.miguelsombrero.osaan.competence_matching_service.application.port.SkillCatalogPort;
@@ -46,8 +47,11 @@ public class ManageSubscriptionsService implements ManageSubscriptionsPort {
     public SubscriptionDetail createSubscription(String userId, String email, List<SubscriptionCondition> conditions) {
         requireValid(conditions);
         Map<UUID, Optional<String>> names = new HashMap<>();
-        conditions.forEach(c -> names.computeIfAbsent(c.skillId(), skillCatalog::findSkillName)
-                .orElseThrow(() -> new IllegalArgumentException("The catalog has no skill " + c.skillId())));
+        List<UUID> missing = conditions.stream().map(SubscriptionCondition::skillId)
+                .filter(id -> names.computeIfAbsent(id, skillCatalog::findSkillName).isEmpty()).toList();
+        if (!missing.isEmpty()) {
+            throw new UnknownSkillException(missing);
+        }
         refreshEmail(userId, email);
 
         Subscription subscription = new Subscription(null, userId, email, List.copyOf(conditions), Instant.now());

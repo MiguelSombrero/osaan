@@ -243,12 +243,13 @@ describe('CompetencesPage', () => {
         skills: [{ id: '00000000-0000-4000-8000-000000000150', name: 'Zig', approved: true, source: 'ADMIN' as const }, zag],
         page: 0, size: 12, totalElements: 2, totalPages: 1, first: true, last: true,
       }),
-      getCreateCompetencesMockHandler404({ title: 'Not Found', status: 404 }),
-      http.get('*/api/skills/by-name', ({ request }) =>
-        new URL(request.url).searchParams.get('name') === 'Zag'
-          ? HttpResponse.json(zag)
-          : HttpResponse.json({ title: 'Not Found', status: 404 }, { status: 404 })
-      )
+      getCreateCompetencesMockHandler404({
+        title: 'Not Found',
+        type: 'urn:osaan:problem:unknown-skill',
+        status: 404,
+        missingSkillIds: ['00000000-0000-4000-8000-000000000150'],
+      }),
+      http.get('*/api/skills/by-name', () => HttpResponse.error())
     );
     renderWithProviders(<CompetencesPage />);
 

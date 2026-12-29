@@ -42,7 +42,7 @@ const problems: Record<string, string> = {
   'urn:osaan:problem:demand-rating-invalid': 'demand.ratingInvalid',
   'urn:osaan:problem:demand-people-invalid': 'demand.peopleInvalid',
   'urn:osaan:problem:demand-too-many-people': 'demand.tooManyPeople',
-  'urn:osaan:problem:demand-skill-unknown': 'demand.skillUnknown',
+  'urn:osaan:problem:unknown-skill': 'demand.skillUnknown',
 };
 
 const card = 'grid gap-3 rounded-card bg-surface p-5 shadow-card md:p-6';
