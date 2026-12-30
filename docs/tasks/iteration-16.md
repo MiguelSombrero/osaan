@@ -75,3 +75,30 @@ tasks 13 and 14. The rest are dropped:
   It stops every site but the sibling hosts under `dev.test`, which are all ours.
 - **Broker-confirm code is written three times.** Task 02 changes one of the
   three, so they will differ more than today.
+
+## Closing notes
+
+The PO approved closure after all 14 tasks merged. On 2026-12-29, `make verify`
+passed all 14 components on `dev` at `beee2c33`. After both changed services
+rolled out, `cluster-smoke` 105 passed 10 checks, `osaan-admin-ui-e2e` 84 passed
+21 with 7 skipped, and `osaan-ui-e2e` 106 passed 368 with 422 skipped.
+
+| Done when | Evidence |
+|---|---|
+| DW-1 | `SilentCatalogIT` bounded 25 parallel calls, `RedisSkillCacheIT` bounded a stalled lookup and `ProfilePublicationIT` covered a blocked send and a missing confirm. One save of 20 changes published one event. |
+| DW-2 | Controller and route tests rejected 0 and 101 skills. The built UI refused oversized JSON even when whitespace put it over the limit. |
+| DW-3 | `RatingOverlapIT` on PostgreSQL showed no event after removal and exactly one event with both new ratings for each save path. Matching tests checked one notification. Delivery remains best effort as agreed in [task 02](iteration-16/02-publish-without-holding-the-request.md). |
+| DW-4 | UI tests preserved edits during a save, showed both failed ratings, retried role checks and exposed session, sign-in, sign-out and page failures. |
+| DW-5 | Tests checked skill names, pressed ratings and focus after clearing search. The keyboard test kept focus on Next through two page changes, including the last page. |
+| DW-6 | `verify.test.mjs` checked which clients run for each API export and that shared Java values select every service configuration test. |
+| DW-7 | The release dry run matched all eight dev image tags and digests in containerd. The two admin pods reported other digest aliases for the same image configurations. Workflow tests checked tag reuse and read-only repository contents on pull requests. No release was dispatched. |
+| DW-8 | Contract tests rejected unmarked response fields. The three services returned the same missing-skill problem. Project edits used PUT, PATCH returned 405 and the browser saved the edit. |
+| DW-9 | Real Renovate extraction found the four shared platform images in both environments. The grouping rules cover both copies. No live upgrade PR was observed. |
+| DW-10 | All 20 domain tests and 59 unchanged controller tests passed. Mutation testing caught all 35 mutations in task 14. |
+
+The four decisions under [Dropped at refinement](#dropped-at-refinement) stand.
+No further findings were carried forward. The merged gate passed all 629 user
+UI tests after the disputed verifier failure in [PR 361](https://github.com/MiguelSombrero/osaan/pull/361).
+An ArgoCD health check timed out once and recovered on the next reconciliation.
+All 50 applications were then synced and healthy. The task PRs record the
+reasons for accepting surviving mutations.
