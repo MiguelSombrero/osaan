@@ -1,6 +1,6 @@
 # Task 02: A settings page for a project
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-2, DW-5

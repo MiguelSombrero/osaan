@@ -1,6 +1,6 @@
 # Task 03: The project list tells demands and their matches
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-3
 

@@ -50,11 +50,11 @@ The PO set the scope on 2027-01-02:
 
 | ID | Task | Status |
 |---|---|---|
-| [01](iteration-17/01-maximum-people.md) | A project has its own maximum of people | needs-refinement |
-| [02](iteration-17/02-project-settings-page.md) | A settings page for a project | needs-refinement |
-| [03](iteration-17/03-matches-in-the-project-list.md) | The project list tells demands and their matches | needs-refinement |
-| [04](iteration-17/04-projects-page-look.md) | A new look for the Projects page | needs-refinement |
-| [05](iteration-17/05-project-page-look.md) | A new look for the project page and its team's competences | needs-refinement |
+| [01](iteration-17/01-maximum-people.md) | A project has its own maximum of people | refined |
+| [02](iteration-17/02-project-settings-page.md) | A settings page for a project | refined |
+| [03](iteration-17/03-matches-in-the-project-list.md) | The project list tells demands and their matches | refined |
+| [04](iteration-17/04-projects-page-look.md) | A new look for the Projects page | refined |
+| [05](iteration-17/05-project-page-look.md) | A new look for the project page and its team's competences | refined |
 
 **Order.** 01, 03, 04, 02, 05. 01 changes what the others show, and 03 gives 04
 its demands. 04 sets the look that the other two pages continue, so 02 follows it

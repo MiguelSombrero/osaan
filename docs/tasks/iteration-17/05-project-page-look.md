@@ -1,6 +1,6 @@
 # Task 05: A new look for the project page and its team's competences
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-4, DW-5

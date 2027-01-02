@@ -1,6 +1,6 @@
 # Task 01: A project has its own maximum of people
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-1
 

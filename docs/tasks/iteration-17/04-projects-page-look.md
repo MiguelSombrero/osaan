@@ -1,6 +1,6 @@
 # Task 04: A new look for the Projects page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-3, DW-5
