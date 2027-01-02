@@ -1,6 +1,6 @@
 # Task 04: A new look for the Projects page
 
-- **Status:** needs-refinement
+- **Status:** refined
 - **Kind:** design
 - **Iteration:** [17](../iteration-17.md)
 - **Covers:** DW-3, DW-5
@@ -21,8 +21,9 @@ which is what a manager with many projects comes to see.
 - **A project with a demand shows the competences it asks for and the number of
   matching teams**, such as "Osaamistarve: Java ja Python" and a round badge
   with the number. How it looks is part of the choice.
-- A demand that nobody meets, a project without a demand and a number that could
-  not be read each look different.
+- A demand that nobody meets and a project without a demand look different. When
+  the demands cannot be read, the projects show without them, and the page has one
+  message with a retry.
 - Creating a project stays on the page.
 - Empty, one project, many projects, loading and error states.
 - Phone and desktop widths, and all text in Finnish and English.
@@ -43,30 +44,39 @@ which is what a manager with many projects comes to see.
   than five seconds and none under `prefers-reduced-motion: reduce`. It says that
   pages other than home "stay quiet". The PO's request changes that for the
   project pages, so this task updates the guide.
+- **Home's limits hold here and in [task 05](05-project-page-look.md)** (PO,
+  2027-01-02: "Samat rajat"). Today's colours and fonts stay, pictures are drawn as
+  SVG or approved by the PO before they are committed, and motion is CSS alone.
+  [Task 02](02-project-settings-page.md) keeps them too, as it continues this look.
+- **The demand links to the teams** on the project page, and the project's name to
+  the top of that page (PO, 2027-01-02: "Suoraan tiimeihin"). They are two links
+  side by side, never one inside the other. The focus lands on the teams' heading,
+  also when the teams are still loading.
+- **Projects are in order of name** (PO, 2027-01-02: "Nimen mukaan"). One of the
+  three mockups puts those with a demand first. If the PO picks that, the list must
+  not reorder itself when the demands arrive after the projects.
+- One message for the whole page when demands fail (PO, 2027-01-02: "Yksi ilmoitus
+  sivulla"). Until they arrive, no project claims to have none.
+- The PO accepted these, 2027-01-02 ("Kaikki käy"): the demand shows names without
+  minimum ratings, and more than 50 teams show as "50+".
 - The badge's number has words for a screen reader, and its meaning does not rest
   on colour alone.
 
 ## Open questions
 
-1. Home's limits were: today's colours and fonts stay, pictures are drawn as SVG
-   or approved by the PO, and motion is CSS alone. Do they hold here and in
-   [task 05](05-project-page-look.md)? Proposal: yes.
-2. Does the demand or its number lead somewhere of its own, such as to the teams
-   on the project page? Proposal: yes, to the teams.
-3. In what order are the projects? Today by name. Proposal: by name still, with
-   one mockup that puts projects with an unfilled demand first.
-4. Do projects with a demand show the minimum ratings too? Proposal: names only,
-   as in the PO's example.
+**None.**
 
 ## Acceptance criteria
 
 - [ ] The PO chose a direction, quoted here.
 - [ ] Component tests show a demand with matches, with none and with more than
-      50, a project without a demand and a number that could not be read, with
+      50, a project without a demand, demands still loading and demands that could
+      not be read, with
       `npm test` in `ui/osaan-ui`.
 - [ ] An e2e test saves a demand on a project, and the Projects page shows its
-      competences and the same number of teams as the project page, with
-      `make e2e-preview ARGS=tests/projects.spec.ts`.
+      competences and the same number of teams as the project page without a
+      reload. Its link, used with the keyboard, puts the focus on the teams'
+      heading, with `make e2e-preview ARGS=tests/projects.spec.ts`.
 - [ ] A browser test under reduced motion finds no running animation on the page,
       with `make e2e-preview ARGS=tests/projects.spec.ts`.
 - [ ] The accessibility gate scans the page empty, with projects with and without
