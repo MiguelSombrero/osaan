@@ -21,7 +21,8 @@ The PO set the scope on 2027-01-02:
   and description are.
 - **The Projects page and the project page get a new look**, made with the same
   methods as home's but not copied from it. Both are design tasks. The demand
-  is designed together with the Projects page.
+  is designed together with the Projects page. At refinement the PO made the
+  settings page a design task too.
 - **Editing and deleting a project move to a settings page.** The project page
   keeps only a button to it, such as a cogwheel.
 - **"Tiimin osaamiset" is designed again** as part of the project page's new
@@ -41,9 +42,9 @@ The PO set the scope on 2027-01-02:
   project page shows.
 - **DW-4:** On the project page a manager sees at a glance the team's strongest
   competences and who has them, and can see every competence of the team.
-- **DW-5:** The Projects page and the project page are each built to a direction
-  the PO chose, work at both widths and with reduced motion, and pass the
-  accessibility gate.
+- **DW-5:** The Projects page, the project page and its settings page are each
+  built to a direction the PO chose, work at both widths and with reduced
+  motion, and pass the accessibility gate.
 
 ## Tasks
 
@@ -55,6 +56,7 @@ The PO set the scope on 2027-01-02:
 | [04](iteration-17/04-projects-page-look.md) | A new look for the Projects page | needs-refinement |
 | [05](iteration-17/05-project-page-look.md) | A new look for the project page and its team's competences | needs-refinement |
 
-**Order.** 01 first, as it changes what 02, 04 and 05 show. 02 and 03 follow it
-and can run side by side. 04 follows 03. 05 follows 02 and 04, so that the
-project page continues the look chosen for the Projects page.
+**Order.** 01, 03, 04, 02, 05. 01 changes what the others show, and 03 gives 04
+its demands. 04 sets the look that the other two pages continue, so 02 follows it
+now that the settings page is designed too. 05 comes last: it places 02's settings
+button.

@@ -46,23 +46,22 @@ are, and there is no way to see the rest.
   merged. The page continues the look chosen in task 04.
 - [docs/design.md](../../design.md) binds the page, as in
   [task 04](04-projects-page-look.md#constraints).
+- **The strongest competence has the best single level** (PO, 2027-01-02: "Paras
+  taso ensin"), then the most people at 4 or 5, then the name. One person at 5 comes
+  before three at 4.
+- Five of the strongest show before the rest are opened, and the mockups may vary
+  the number (PO, 2027-01-02: "Kaikki käy").
+- **Each direction may order the page's sections as it likes** (PO, 2027-01-02:
+  "Vapaasti"). This replaces the order set in
+  [iteration 14 task 03](../iteration-14/03-demands-in-the-ui.md#constraints).
+- The section does not tell which of the demand's competences the team already has
+  (PO, 2027-01-02: "Ei").
 - The browser already has every member's competences and levels, so no service
   changes.
 
 ## Open questions
 
-1. What makes a competence strong: the best single level, how many people have
-   it, or both? Today the number of people comes first. Proposal: the best level
-   first, then how many have it at 4 or 5.
-2. How many of the strongest show before the rest are opened? Proposal: five,
-   and the mockups may vary it.
-3. May the order of the sections change from members, competences, demand and
-   teams, which the PO set in
-   [iteration 14 task 03](../iteration-14/03-demands-in-the-ui.md#constraints)?
-   Proposal: yes, in one of the directions.
-4. Does the section tell which of the demand's competences the team already has?
-   Proposal: no. The demand can be narrowed by a person today, and this would
-   grow the task.
+**None.**
 
 ## Acceptance criteria
 
